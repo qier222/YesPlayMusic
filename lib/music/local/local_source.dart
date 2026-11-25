@@ -90,6 +90,13 @@ class LocalSource extends Source {
     Op.stream,
   };
 
+  @override
+  Set<SearchKind> get searchKinds => const {
+    SearchKind.tracks,
+    SearchKind.albums,
+    SearchKind.artists,
+  };
+
   List<LocalEntry> _entries = const [];
   Map<String, LocalEntry> _byPath = const {};
   Map<String, List<LocalEntry>> _byAlbum = const {};
