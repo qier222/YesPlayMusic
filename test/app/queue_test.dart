@@ -4,9 +4,89 @@ import 'dart:io';
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yesplaymusic/data.dart';
+import 'package:yesplaymusic/music/eq.dart';
 import 'package:yesplaymusic/music/models.dart' as m;
+import 'package:yesplaymusic/music/player.dart';
 import 'package:yesplaymusic/music/source.dart';
 import 'package:yesplaymusic/state.dart';
+
+/// Fake local source so engine-backed playback tests never touch the network.
+class _FakeLocal extends Source {
+  @override
+  final m.SourceInfo info = const m.SourceInfo(id: 'local', name: 'local');
+
+  @override
+  final Set<String> ops = {Op.stream};
+
+  @override
+  Future<m.AudioStream> stream(String id, {String quality = 'high'}) async =>
+      m.AudioStream(url: 'file:///music/$id.flac', type: 'flac');
+}
+
+/// Fake playback engine recording open/play/pause/seek calls.
+class _FakeEngine implements PlaybackEngine {
+  final opens = <({String key, bool play})>[];
+  final seeks = <Duration>[];
+  int playCalls = 0;
+  int pauseCalls = 0;
+
+  @override
+  void Function(Duration)? onPosition, onDuration;
+  @override
+  void Function(bool)? onPlaying;
+  @override
+  void Function()? onCompleted;
+  @override
+  void Function(String)? onError;
+  @override
+  void Function(String key)? onAdvanced;
+  @override
+  String? queuedKey;
+  @override
+  Duration get duration => Duration.zero;
+
+  @override
+  Future<void> open(
+    m.AudioStream s, {
+    required String key,
+    bool play = true,
+    Duration? start,
+    String rg = 'no',
+    double gainDb = 0,
+  }) async {
+    opens.add((key: key, play: play));
+  }
+
+  @override
+  Future<void> queueNext(
+    m.AudioStream s, {
+    required String key,
+    String rg = 'no',
+    double gainDb = 0,
+  }) async {}
+  @override
+  Future<void> dropQueued() async {}
+  @override
+  Future<void> setReplayGain(String rg, double gainDb) async {}
+  @override
+  Future<void> setEq(EqSettings s) async {}
+  @override
+  Future<void> play() async => playCalls++;
+  @override
+  Future<void> pause() async => pauseCalls++;
+  @override
+  Future<void> seek(Duration d) async => seeks.add(d);
+  @override
+  Future<Duration> readDuration() async => Duration.zero;
+  @override
+  Future<void> setVolume(double v) async {}
+  @override
+  Future<void> setFade(double f) async {}
+  @override
+  Future<void> stop() async {}
+  @override
+  Future<void> dispose() async {}
+}
 
 /// Songs with no matching source: _sync fails right away when fetching the URL, without creating a playback engine.
 Track _t(String id) => Track.of(
@@ -313,4 +393,65 @@ void main() {
     app.toggleRepeat();
     expect(app.nextTrack, isNull);
   });
+
+  test(
+    'prev while paused starts playback on both seek-to-start and track switch',
+    () async {
+      final prevFactory = AppState.engineFactory;
+      final eng = _FakeEngine();
+      AppState.engineFactory = () => eng;
+      addTearDown(() => AppState.engineFactory = prevFactory);
+
+      Track localTrack(String id) => Track.of(
+        m.Track(id: id, name: 'Song $id', source: 'local', duration: 180000),
+      );
+      Future<void> tick() =>
+          Future<void>.delayed(const Duration(milliseconds: 30));
+
+      app.sources.add(_FakeLocal());
+      final t0 = localTrack('0');
+      final t1 = localTrack('1');
+      app.playList([t0, t1], start: 1);
+      await tick();
+      expect(eng.opens, [(key: t1.key, play: true)]);
+
+      // Pause, advance past 3s, and press prev: restarts current track and resumes playback
+      app.pause();
+      await tick();
+      expect(app.playing, isFalse);
+      app.position = 10;
+      app.prev();
+      await tick();
+      expect(app.index, 1);
+      expect(app.position, 0);
+      expect(app.playing, isTrue);
+      expect(eng.seeks, [Duration.zero]);
+      expect(eng.playCalls, 1);
+
+      // Pause within first 3s and press prev: switches to previous track and starts playing
+      app.pause();
+      await tick();
+      expect(app.playing, isFalse);
+      app.position = 1;
+      app.prev();
+      await tick();
+      expect(app.index, 0);
+      expect(app.position, 0);
+      expect(app.playing, isTrue);
+      expect(eng.opens.last, (key: t0.key, play: true));
+
+      // Pause on the first track (index == 0) and press prev: restarts from 0 and resumes playback
+      app.pause();
+      await tick();
+      expect(app.playing, isFalse);
+      app.position = 1;
+      app.prev();
+      await tick();
+      expect(app.index, 0);
+      expect(app.position, 0);
+      expect(app.playing, isTrue);
+      expect(eng.seeks.length, 2);
+      expect(eng.playCalls, 2);
+    },
+  );
 }

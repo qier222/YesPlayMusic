@@ -2754,6 +2754,7 @@ class AppState extends ChangeNotifier {
 
   void prev() {
     if (queue.isEmpty) return;
+    // Pressing prev while paused also starts playing right away
     if (position > 3 || index == 0) {
       seek(0);
     } else {
@@ -2761,6 +2762,7 @@ class AppState extends ChangeNotifier {
       position = 0;
       _cameBackTo = track.key;
     }
+    playing = true;
     notifyListeners();
     _sync();
   }
