@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart' show OverflowBoxFit;
 import 'package:flutter/widgets.dart';
 
 import '../data.dart';
@@ -75,14 +76,17 @@ class _Title extends StatelessWidget {
     height: 28,
     child: Row(
       children: [
-        tx(title, 18, w: w700, f: F.semi),
-        const Spacer(),
-        if (action != null)
+        Expanded(
+          child: tx(title, 18, w: w700, f: F.semi),
+        ),
+        if (action != null) ...[
+          const SizedBox(width: 12),
           Tap(
             onTap: onAction,
             builder: (_, h, _) =>
                 tx(action!, 13, w: w700, f: F.semi, c: h ? P.ink : P.muted),
           ),
+        ],
       ],
     ),
   );
@@ -111,9 +115,11 @@ class _Columns extends StatelessWidget {
     final per = (children.length + 1) ~/ 2;
     // The row's hover background extends 8 beyond the text on each side
     return LayoutBuilder(
+      // Unbounded height inside the scroll area: size to content, don't fill
       builder: (context, c) => Transform.translate(
         offset: const Offset(-8, 0),
         child: OverflowBox(
+          fit: OverflowBoxFit.deferToChild,
           alignment: Alignment.topLeft,
           minWidth: c.maxWidth + 16,
           maxWidth: c.maxWidth + 16,
@@ -124,6 +130,7 @@ class _Columns extends StatelessWidget {
                 if (col > 0) const SizedBox(width: 20),
                 Expanded(
                   child: Column(
+                    mainAxisSize: MainAxisSize.min,
                     children: children.skip(col * per).take(per).toList(),
                   ),
                 ),
