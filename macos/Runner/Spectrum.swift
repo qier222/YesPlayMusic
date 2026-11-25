@@ -1,10 +1,11 @@
-import Foundation
-
 // Capsule spectrum for the Dynamic Island: the same pipeline as
-// lib/music/spectrum.dart (a port of apple-like-waves, MIT License,
+// lib/music/spectrum.dart (a port of apple-like-waves,
+// https://github.com/kmgcc/apple-like-waves, MIT License,
 // Copyright (c) 2026 apple-like-waves contributors), kept in step with it.
 // The island renders while the Flutter window may be hidden (no Flutter
 // frames), so it reads the audio tap and runs the analysis itself.
+
+import Foundation
 
 /// Hann window + real FFT → 6 octave bands → gain^exponent → attack boost
 /// gated by a slow follower. Stateful: call `step` once per frame.

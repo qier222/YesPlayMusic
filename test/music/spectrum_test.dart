@@ -1,3 +1,7 @@
+// Golden vectors in test/music/fixtures/alwave_short_pulse_6bands.json are
+// from apple-like-waves (https://github.com/kmgcc/apple-like-waves),
+// MIT License, Copyright (c) 2026 apple-like-waves contributors.
+
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
