@@ -2,11 +2,14 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show ValueListenable;
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../cover_color.dart';
 import '../l10n/l10n.dart';
+import '../music/live_spectrum.dart';
+import '../music/spectrum.dart';
 import '../music/source.dart';
 import '../state.dart';
 import '../theme.dart';
@@ -402,9 +405,12 @@ class LineTabs extends StatelessWidget {
   }
 }
 
-/// Now-playing waveform (matches macOS Dynamic Island): 18×18, four pill bars
-/// stepping to new rhythmic heights every 160ms with easeInOut; stops the timer
-/// when paused and settles to resting dots (or a static silhouette via [rest]).
+/// Now-playing waveform: 18×18, six capsules like the iOS audio capsule.
+/// While playing, the heights follow the live spectrum of what mpv is playing
+/// (macOS; see music/live_spectrum.dart), or a procedural rhythm where there's
+/// no tap. They chase their targets with a damped spring, widening slightly as
+/// they grow. On pause they collapse to dots (or a static silhouette via [rest])
+/// and the ticker stops.
 class PlayingBars extends StatefulWidget {
   const PlayingBars({
     super.key,
@@ -424,15 +430,16 @@ class PlayingBars extends StatefulWidget {
 
 class _PlayingBarsState extends State<PlayingBars>
     with SingleTickerProviderStateMixin {
-  static const _bars = 4;
-  static const _step = Duration(milliseconds: 160);
-  static const _settle = Duration(milliseconds: 220);
+  static const _bars = spectrumBands;
 
-  late final _c = AnimationController(vsync: this, duration: _step);
-  Timer? _timer;
-  int _tick = 0;
-  late List<double> _from = _target(widget.playing, 0);
-  late List<double> _to = List<double>.of(_from);
+  /// Procedural fallback steps to new heights this often.
+  static const _beat = 0.16;
+
+  late final _ticker = createTicker(_tick);
+  final _repaint = _Repaint();
+  late final _springs = CapsuleSprings(_bars, initial: _rest());
+  Duration? _last;
+  double _clock = 0;
 
   static double _waveLevel(int i, int tick) {
     final a = math.sin(tick * 1.7 + i * 2.1);
@@ -440,103 +447,109 @@ class _PlayingBarsState extends State<PlayingBars>
     return 0.28 + 0.72 * (a * 0.6 + b * 0.4).abs();
   }
 
-  List<double> _target(bool playing, int tick) => List.generate(_bars, (i) {
-    if (playing) return _waveLevel(i, tick);
-    if (widget.rest > 0) return _waveLevel(i, 1) * widget.rest;
-    return 0;
-  });
+  List<double> _rest() => List.generate(
+    _bars,
+    (i) => widget.rest > 0 ? _waveLevel(i, 1) * widget.rest : 0,
+  );
 
-  List<double> _current() {
-    final t = Curves.easeInOut.transform(_c.value);
-    return List.generate(_bars, (i) => _from[i] + (_to[i] - _from[i]) * t);
+  List<double> _targets(Duration now) {
+    if (!widget.playing) return _rest();
+    final live = LiveSpectrum.instance.targets(now);
+    if (live != null) return live;
+    final tick = (_clock / _beat).floor() + 1;
+    return List.generate(_bars, (i) => _waveLevel(i, tick));
   }
 
-  void _advance() {
-    _tick++;
-    _from = _current();
-    _to = _target(true, _tick);
-    _c
-      ..duration = _step
-      ..forward(from: 0);
+  void _tick(Duration elapsed) {
+    final now = SchedulerBinding.instance.currentSystemFrameTimeStamp;
+    final dt = _last == null ? 1 / 60 : (elapsed - _last!).inMicroseconds / 1e6;
+    _last = elapsed;
+    _clock += dt;
+    final targets = _targets(now);
+    _springs.step(
+      targets,
+      dt,
+      spring: widget.playing ? CapsuleSprings.play : CapsuleSprings.pause,
+    );
+    if (!widget.playing && _springs.settled(targets)) _ticker.stop();
+    // Repaint only: no rebuild or relayout per frame
+    _repaint.notify();
   }
 
-  void _start() {
-    _timer?.cancel();
-    _advance();
-    _timer = Timer.periodic(_step, (_) => _advance());
-  }
-
-  void _stop() {
-    _timer?.cancel();
-    _timer = null;
-    _from = _current();
-    _to = _target(false, _tick);
-    _c
-      ..duration = _settle
-      ..forward(from: 0);
+  void _run() {
+    if (_ticker.isActive) return;
+    _last = null;
+    _ticker.start();
   }
 
   @override
   void initState() {
     super.initState();
-    if (widget.playing) {
-      _start();
-    } else {
-      _c.value = 1;
-    }
+    if (widget.playing) _run();
   }
 
   @override
   void didUpdateWidget(PlayingBars old) {
     super.didUpdateWidget(old);
-    if (widget.playing != old.playing) {
-      widget.playing ? _start() : _stop();
-    } else if (!widget.playing && widget.rest != old.rest) {
-      _stop();
-    }
+    if (widget.playing != old.playing || widget.rest != old.rest) _run();
   }
 
   @override
   void dispose() {
-    _timer?.cancel();
-    _c.dispose();
+    _ticker.dispose();
+    _repaint.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _c,
-      builder: (_, _) => CustomPaint(
+    return RepaintBoundary(
+      child: CustomPaint(
         size: const Size(18, 18),
-        painter: _BarsPainter(_current(), widget.color ?? accent),
+        painter: _BarsPainter(
+          _springs.positions,
+          widget.color ?? accent,
+          _repaint,
+        ),
       ),
     );
   }
 }
 
+class _Repaint extends ChangeNotifier {
+  void notify() => notifyListeners();
+}
+
 class _BarsPainter extends CustomPainter {
-  _BarsPainter(this.levels, this.color);
+  _BarsPainter(this.levels, this.color, Listenable repaint)
+    : super(repaint: repaint);
+
+  /// Live spring positions; [repaint] fires when they move.
   final List<double> levels;
   final Color color;
 
-  static const _barW = 2.5;
-  static const _gap = 2.0;
+  // Six 2px capsules with 1.2px gaps fill the 18px box; at full height a
+  // capsule widens by 14.5% (alwave's width expansion).
+  static const _barW = 2.0;
+  static const _gap = 1.2;
   static const _maxH = 16.0;
+  static const _widen = 0.145;
 
   @override
   void paint(Canvas canvas, Size size) {
     final p = Paint()..color = color;
+    final pitch = _barW + _gap;
     final totalW = levels.length * _barW + (levels.length - 1) * _gap;
     final startX = (size.width - totalW) / 2;
-    const radius = Radius.circular(_barW / 2);
     for (var i = 0; i < levels.length; i++) {
-      final h = math.max(_barW, _maxH * levels[i]);
-      final x = startX + i * (_barW + _gap);
+      final v = levels[i].clamp(0.0, 1.0);
+      final h = _barW + (_maxH - _barW) * v;
+      final w = _barW * (1 + _widen * v);
+      final cx = startX + i * pitch + _barW / 2;
       canvas.drawRRect(
         RRect.fromRectAndRadius(
-          Rect.fromLTWH(x, (size.height - h) / 2, _barW, h),
-          radius,
+          Rect.fromLTWH(cx - w / 2, (size.height - h) / 2, w, h),
+          Radius.circular(w / 2),
         ),
         p,
       );
@@ -544,13 +557,8 @@ class _BarsPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_BarsPainter o) {
-    if (o.color != color || o.levels.length != levels.length) return true;
-    for (var i = 0; i < levels.length; i++) {
-      if (o.levels[i] != levels[i]) return true;
-    }
-    return false;
-  }
+  bool shouldRepaint(_BarsPainter o) =>
+      o.color != color || !identical(o.levels, levels);
 }
 
 // ───────────── Common dialog (Sketch component comparison "通用弹窗 · 定稿") ─────────────
