@@ -202,14 +202,20 @@ class Shell extends StatelessWidget {
       child: Stack(
         children: [
           if (full) ...[
-            const Positioned.fill(child: PageHost()),
+            const Positioned.fill(child: RepaintBoundary(child: PageHost())),
             const Positioned(
               left: 0,
               right: 0,
               bottom: 0,
-              child: TipScope(child: MiniPlayer(onDark: true, collapse: true)),
+              child: TipScope(
+                child: RepaintBoundary(
+                  child: MiniPlayer(onDark: true, collapse: true),
+                ),
+              ),
             ),
           ] else ...[
+            // Page, sidebar and player bar each get a RepaintBoundary, so the
+            // player bar's progress updates don't re-record the whole page.
             // Don't clip the left side of the page: cover shadows etc. can extend under the sidebar instead of being cut at x72.
             // The sidebar is painted above the page, so icons are unaffected.
             const Positioned(
@@ -217,14 +223,17 @@ class Shell extends StatelessWidget {
               top: 0,
               right: 0,
               bottom: 0,
-              child: ClipRect(clipper: _BleedLeft(), child: PageHost()),
+              child: ClipRect(
+                clipper: _BleedLeft(),
+                child: RepaintBoundary(child: PageHost()),
+              ),
             ),
             const Positioned(
               left: 0,
               top: 0,
               bottom: 0,
               width: 72,
-              child: Rail(),
+              child: RepaintBoundary(child: Rail()),
             ),
             // The empty area of the top title bar supports dragging and double-click to zoom (avoiding the back button on the left and buttons on the right)
             const Positioned(
@@ -238,7 +247,7 @@ class Shell extends StatelessWidget {
               left: 72,
               right: 0,
               bottom: 0,
-              child: TipScope(child: MiniPlayer()),
+              child: TipScope(child: RepaintBoundary(child: MiniPlayer())),
             ),
           ],
           const Positioned.fill(child: NowPlayingHost()),
@@ -680,7 +689,8 @@ class _MiniPlayerState extends State<MiniPlayer> {
                     ],
                     _NowSeg(onDark: onDark),
                     const SizedBox(width: 6),
-                    _LyricSeg(onDark: onDark),
+                    // Progress repaints stay inside this section
+                    RepaintBoundary(child: _LyricSeg(onDark: onDark)),
                     const SizedBox(width: 6),
                     _IconSeg(
                       icon: 'shuffle',
@@ -1008,18 +1018,65 @@ class _LyricSeg extends StatefulWidget {
   State<_LyricSeg> createState() => _LyricSegState();
 }
 
+/// What the mini player's progress section shows for a position: the elapsed
+/// second (as [fmtTime] rounds it), the played width in physical pixels and
+/// the lyric line. It only needs a rebuild when one of these changes.
+@visibleForTesting
+(int, int, int) miniProgressKey({
+  required double position,
+  required double progress,
+  required int lyric,
+  required double width,
+  required double dpr,
+}) => (position.round(), (width * progress * dpr).round(), lyric);
+
 class _LyricSegState extends State<_LyricSeg> {
+  static const w = 300.0;
+
+  DistinctListenable<(int, int, int)>? _shown;
+  late AppState _app;
+  double _dpr = 2;
+
+  (int, int, int) _key() => miniProgressKey(
+    position: _app.position,
+    progress: _app.progress,
+    lyric: _app.hasLyrics ? _app.lyricIndex : -1,
+    width: w,
+    dpr: _dpr,
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _app = context.app;
+    _dpr = MediaQuery.maybeDevicePixelRatioOf(context) ?? 2;
+    final shown = _shown;
+    if (shown == null || !identical(shown.source, _app.pos)) {
+      shown?.dispose();
+      _shown = DistinctListenable(_app.pos, _key);
+    } else {
+      shown.select = _key;
+    }
+  }
+
+  @override
+  void dispose() {
+    _shown?.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final app = context.app;
     final pal = widget.onDark ? Palette.darkPalette : P;
-    const w = 300.0;
     return Container(
       width: w,
       height: 64,
       decoration: squircle(22, shadows: [_segShadow(pal.dark)]),
-      child: ValueListenableBuilder<double>(
-        valueListenable: app.pos,
+      // The position ticks 10× a second; rebuild only when the shown second,
+      // played pixel or lyric line changes
+      child: ValueListenableBuilder<(int, int, int)>(
+        valueListenable: _shown!,
         builder: (context, _, _) {
           final prog = app.progress;
           final duration = app.playbackDuration;

@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:yesplaymusic/music/live_spectrum.dart';
 import 'package:yesplaymusic/music/spectrum.dart';
 import 'package:yesplaymusic/pages/common.dart';
+import 'package:yesplaymusic/ui/frame_clock.dart';
 
 Float32List _sine(double hz, {double amp = 0.6, double rate = 48000}) =>
     Float32List.fromList([
@@ -123,4 +124,107 @@ void main() {
       );
     },
   );
+
+  late Duration t;
+  late FrameClock clock;
+
+  setUp(() {
+    t = Duration.zero;
+    clock = FrameClock(now: () => t, watchLifecycle: false);
+  });
+
+  Widget bars({bool playing = true, int count = 1}) => Directionality(
+    textDirection: TextDirection.ltr,
+    child: Row(
+      children: [
+        for (var i = 0; i < count; i++)
+          PlayingBars(
+            playing: playing,
+            color: const Color(0xFFFFFFFF),
+            clock: clock,
+          ),
+      ],
+    ),
+  );
+
+  /// Advances the clock by [d] and runs one tick; true if a frame was asked for.
+  bool step(WidgetTester tester, Duration d) {
+    t += d;
+    clock.tick();
+    return tester.binding.hasScheduledFrame;
+  }
+
+  const frame = Duration(microseconds: 16667);
+
+  testWidgets('instances share the clock instead of vsync tickers', (
+    tester,
+  ) async {
+    await tester.pumpWidget(bars(count: 3));
+    expect(clock.listeners, 3);
+    expect(clock.running, isTrue);
+    // No ticker: nothing schedules frames on its own
+    expect(tester.binding.hasScheduledFrame, isFalse);
+
+    await tester.pumpWidget(const SizedBox());
+    expect(clock.listeners, 0);
+    expect(clock.running, isFalse);
+  });
+
+  testWidgets('moving bars repaint; sub-pixel moves skip the frame', (
+    tester,
+  ) async {
+    await tester.pumpWidget(bars());
+    // Procedural rhythm (no live tap in tests): the bars rise
+    expect(step(tester, frame), isTrue);
+    await tester.pump();
+    expect(step(tester, frame), isTrue);
+    await tester.pump();
+
+    // A 1 µs step moves them far less than half a pixel: no frame
+    expect(step(tester, const Duration(microseconds: 1)), isFalse);
+  });
+
+  testWidgets('on pause the bars settle, then leave the clock', (tester) async {
+    await tester.pumpWidget(bars());
+    for (var i = 0; i < 20; i++) {
+      step(tester, frame);
+      await tester.pump();
+    }
+    await tester.pumpWidget(bars(playing: false));
+    expect(clock.listeners, 1);
+    var n = 0;
+    while (clock.listeners > 0 && n < 300) {
+      step(tester, frame);
+      await tester.pump();
+      n++;
+    }
+    expect(clock.listeners, 0);
+    expect(clock.running, isFalse);
+    // ~0.6 s critically damped collapse
+    expect(n, lessThan(120));
+
+    // Playing again rejoins it
+    await tester.pumpWidget(bars());
+    expect(clock.listeners, 1);
+  });
+
+  testWidgets('a hidden window stops the clock; visible again resumes it', (
+    tester,
+  ) async {
+    await tester.pumpWidget(bars());
+    expect(clock.running, isTrue);
+    clock.lifecycle(AppLifecycleState.hidden);
+    expect(clock.running, isFalse);
+    clock.lifecycle(AppLifecycleState.resumed);
+    expect(clock.running, isTrue);
+  });
+
+  testWidgets('TickerMode off (offstage) keeps the bars off the clock', (
+    tester,
+  ) async {
+    await tester.pumpWidget(TickerMode(enabled: false, child: bars()));
+    expect(clock.listeners, 0);
+    await tester.pumpWidget(TickerMode(enabled: true, child: bars()));
+    expect(clock.listeners, 1);
+  });
 }
