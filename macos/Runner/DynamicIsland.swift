@@ -340,7 +340,6 @@ struct IslandShape: Shape {
 struct IslandView: View {
   @ObservedObject var model: IslandModel
   let island: DynamicIsland
-  @State private var infoHover = false
 
   var body: some View {
     let expanded = model.expanded
@@ -397,7 +396,6 @@ struct IslandView: View {
               .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .onHover { infoHover = $0 }
             .scaleEffect(expanded ? 1 : 0.88, anchor: .leading)
             .blur(radius: expanded ? 0 : 4)
             .opacity(expanded ? 1 : 0)
@@ -445,7 +443,6 @@ struct IslandView: View {
               Cover(image: model.art, radius: coverRadius, bordered: expanded)
                 .frame(width: coverSize, height: coverSize)
                 .scaleEffect(expanded && !model.playing ? 0.93 : 1.0)
-                .brightness(expanded && infoHover ? 0.06 : 0)
                 .shadow(
                   color: .black.opacity(expanded ? 0.35 : 0),
                   radius: expanded ? 8 : 0,
@@ -453,7 +450,6 @@ struct IslandView: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(PressScaleStyle())
-            .onHover { infoHover = $0 }
             .scaleEffect(visible ? 1 : 0.65)
             .blur(radius: visible ? 0 : 3)
             .opacity(visible ? 1 : 0)
