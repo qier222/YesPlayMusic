@@ -4,7 +4,9 @@
 // Windows only has the equalizer filter, so the samples are taken from the
 // system audio path instead. Each platform writes mono samples into one ring
 // buffer; the Flutter bars (FFI) and the Dynamic Island (dlsym) read the
-// newest samples with ypm_tap_read() once per frame.
+// newest samples with ypm_tap_read(), or (the usual way) ask for the six
+// analyzed bands with ypm_tap_bands(): the analysis runs once per frame here
+// however many bars ask, so every bar shows the same wave.
 //
 // macOS: mpv's coreaudio output is an AudioUnit. We rebind the
 //   AudioOutputUnitStart import inside Mpv.framework (the same pointer rewrite
@@ -20,6 +22,8 @@
 
 #include <stdint.h>
 #include <string.h>
+
+#include "spectrum.h"
 
 #if defined(_WIN32)
 #define YPM_EXPORT __declspec(dllexport)
@@ -94,14 +98,6 @@ YPM_EXPORT void ypm_tap_set_gain(double gain) {
   atomic_store(&gain_bits, b);
 }
 
-/// Discards buffered samples from the previous track without mutating the ring
-/// (lock-free with the audio callback). Subsequent reads return silence until
-/// new samples are written.
-YPM_EXPORT void ypm_tap_clear(void) {
-  const uint64_t w = atomic_load_explicit(&written, memory_order_acquire);
-  atomic_store_explicit(&floor_written, w, memory_order_release);
-}
-
 /// Copies the newest [n] mono samples (oldest first) into [out]; returns the
 /// total frames written so far, so the caller can tell whether audio is flowing.
 YPM_EXPORT int64_t ypm_tap_read(float *out, int32_t n) {
@@ -126,6 +122,102 @@ YPM_EXPORT double ypm_tap_rate(void) {
   double r;
   memcpy(&r, &b, sizeof r);
   return r;
+}
+
+// ───── Shared band analysis ─────
+//
+// Every consumer (the island, the bars in the Flutter window, Dart on
+// Windows) calls ypm_tap_bands() once per frame. Calls within kSameFrame of
+// the last analysis reuse it, so the FFT runs once per frame and every bar
+// shows the same wave.
+
+#if defined(_WIN32)
+#ifndef COBJMACROS
+#define COBJMACROS // before windows.h: the WASAPI code below uses the C macros
+#endif
+#include <windows.h>
+static double now_seconds(void) {
+  static LARGE_INTEGER freq;
+  LARGE_INTEGER t;
+  if (!freq.QuadPart) QueryPerformanceFrequency(&freq);
+  QueryPerformanceCounter(&t);
+  return (double)t.QuadPart / (double)freq.QuadPart;
+}
+#else
+#include <time.h>
+static double now_seconds(void) {
+  return (double)clock_gettime_nsec_np(CLOCK_UPTIME_RAW) / 1e9;
+}
+#endif
+
+static const double kSameFrame = 0.004; // s; a 240 Hz frame is 4.2 ms
+static const double kStale = 0.15;      // s without new audio → let the bars fall
+
+static ypm_spectrum spec;
+static float pcm[YPM_WINDOW];
+static atomic_flag spec_lock = ATOMIC_FLAG_INIT;
+static double last_frame = -1;    // time of the last analysis
+static double last_audio = -1;    // when new samples last arrived
+static uint64_t last_written = 0; // `written` at the last analysis
+static _Atomic uint32_t reset_gen, seen_gen;
+static _Atomic int32_t held;
+
+/// Discards buffered samples from the previous track without mutating the ring
+/// (lock-free with the audio callback) and zeroes the band analysis.
+/// Subsequent reads return silence until new samples are written.
+YPM_EXPORT void ypm_tap_clear(void) {
+  const uint64_t w = atomic_load_explicit(&written, memory_order_acquire);
+  atomic_store_explicit(&floor_written, w, memory_order_release);
+  atomic_fetch_add(&reset_gen, 1);
+}
+
+/// While on, ypm_tap_bands() reports zeros (a track is stopping or opening:
+/// late buffers of the old track must not show). Turning it off clears again.
+YPM_EXPORT void ypm_tap_hold(int32_t on) {
+  ypm_tap_clear();
+  atomic_store(&held, on ? 1 : 0);
+}
+
+/// Writes the six bar targets (0–1) for this frame to [out]. Returns 0 when
+/// no audio has ever flowed (the caller falls back to its own motion), else 1.
+YPM_EXPORT int32_t ypm_tap_bands(double *out) {
+  const uint64_t w = atomic_load_explicit(&written, memory_order_acquire);
+  if (w == 0) {
+    memset(out, 0, sizeof(double) * YPM_BANDS);
+    return 0;
+  }
+  // One analysis at a time; a concurrent caller just reuses the last output.
+  if (atomic_flag_test_and_set_explicit(&spec_lock, memory_order_acquire)) {
+    memcpy(out, spec.output, sizeof spec.output);
+    return 1;
+  }
+  const double now = now_seconds();
+  const uint32_t gen = atomic_load(&reset_gen);
+  if (gen != atomic_load(&seen_gen)) {
+    atomic_store(&seen_gen, gen);
+    ypm_spectrum_reset(&spec);
+    last_frame = -1;
+    last_audio = -1;
+    last_written = w;
+  }
+  if (atomic_load(&held)) {
+    ypm_spectrum_reset(&spec);
+  } else if (last_frame < 0 || now - last_frame >= kSameFrame) {
+    double dt = last_frame < 0 ? 1.0 / 60 : now - last_frame;
+    if (dt > 0.2) dt = 0.2;
+    last_frame = now;
+    if (w != last_written) last_audio = now;
+    last_written = w;
+    if (last_audio < 0 || now - last_audio > kStale) {
+      ypm_spectrum_silence(&spec, dt);
+    } else {
+      ypm_tap_read(pcm, YPM_WINDOW);
+      ypm_spectrum_step(&spec, pcm, YPM_WINDOW, ypm_tap_rate(), dt);
+    }
+  }
+  memcpy(out, spec.output, sizeof spec.output);
+  atomic_flag_clear_explicit(&spec_lock, memory_order_release);
+  return 1;
 }
 #endif
 
@@ -398,6 +490,11 @@ YPM_EXPORT int32_t ypm_tap_install(void) { return 0; }
 YPM_EXPORT void ypm_tap_active(int32_t on) { (void)on; }
 YPM_EXPORT void ypm_tap_set_gain(double gain) { (void)gain; }
 YPM_EXPORT void ypm_tap_clear(void) {}
+YPM_EXPORT void ypm_tap_hold(int32_t on) { (void)on; }
+YPM_EXPORT int32_t ypm_tap_bands(double *out) {
+  for (int i = 0; i < YPM_BANDS; i++) out[i] = 0;
+  return 0;
+}
 YPM_EXPORT int64_t ypm_tap_read(float *out, int32_t n) {
   for (int32_t i = 0; i < n; i++) out[i] = 0;
   return 0;

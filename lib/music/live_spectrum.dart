@@ -1,11 +1,13 @@
 // Live spectrum of what mpv is playing, for the six capsule bars.
 //
-// macOS and Windows read samples from the native audio tap
-// (native/audio_tap.c: mpv's CoreAudio unit / WASAPI loopback) and run the
-// full analysis in [SpectrumAnalyzer]. On Linux the system ffmpeg is complete,
-// so mpv's own filters measure the six bands ([linuxFilter]) and the app polls
-// the result. Where neither works [LiveSpectrum.targets] returns null and the
-// bars fall back to their procedural motion.
+// macOS and Windows use the native audio tap (native/audio_tap.c: mpv's
+// CoreAudio unit / WASAPI loopback), which also runs the analysis
+// (native/spectrum.c, the C twin of [SpectrumAnalyzer]) once per frame for
+// every consumer: the Dynamic Island and these bars. On
+// Linux the system ffmpeg is complete, so mpv's own filters measure the six
+// bands ([linuxFilter]) and the app polls the result. Where neither works
+// [LiveSpectrum.targets] returns null and the bars fall back to their
+// procedural motion.
 
 import 'dart:ffi';
 import 'dart:io';
@@ -51,6 +53,11 @@ class LiveSpectrum {
       _readTapFn?.call(out) ?? _tapRead(out.address, out.length);
   double _sampleRate() => _readRateFn?.call() ?? _tapRate();
   void _clearRing() => _clearTapFn != null ? _clearTapFn() : _tapClear();
+
+  /// The native tap analyzes (production on macOS/Windows); tests inject the
+  /// raw samples instead and run [SpectrumAnalyzer] here.
+  bool get _nativeBands => _readTapFn == null && !_linux;
+  final _bands = Float64List(spectrumBands);
 
   bool _available;
 
@@ -108,6 +115,11 @@ class LiveSpectrum {
       if (_levels != null) _levels = Float64List(spectrumBands);
       return;
     }
+    if (_nativeBands) {
+      // Clears the ring and the shared analysis; the island sees it too
+      _tapHold(hold ? 1 : 0);
+      return;
+    }
     _clearRing();
     _written = _readPcm(_pcm);
   }
@@ -132,6 +144,11 @@ class LiveSpectrum {
         ? 1 / 60
         : (now - prev).inMicroseconds / 1e6;
     if (_linux) return _linuxTargets(now, dt);
+    if (_nativeBands) {
+      if (_tapBands(_bands.address) == 0) return null;
+      _analyzer.output.setAll(0, _bands);
+      return _analyzer.output;
+    }
 
     final written = _readPcm(_pcm);
     if (written == 0) return null;
@@ -312,6 +329,20 @@ external void _tapSetGain(double gain);
   isLeaf: true,
 )
 external void _tapClear();
+
+@Native<Void Function(Int32)>(
+  symbol: 'ypm_tap_hold',
+  assetId: 'package:yesplaymusic/qjs',
+  isLeaf: true,
+)
+external void _tapHold(int on);
+
+@Native<Int32 Function(Pointer<Double>)>(
+  symbol: 'ypm_tap_bands',
+  assetId: 'package:yesplaymusic/qjs',
+  isLeaf: true,
+)
+external int _tapBands(Pointer<Double> out);
 
 @Native<Int64 Function(Pointer<Float>, Int32)>(
   symbol: 'ypm_tap_read',

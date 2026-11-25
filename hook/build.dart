@@ -23,6 +23,7 @@ void main(List<String> args) async {
         'native/mpv_guard.c',
         // Spectrum visualizer: CoreAudio / WASAPI capture, see the file header.
         'native/audio_tap.c',
+        'native/spectrum.c',
       ],
       includes: ['native'],
       // MSVC 只认 c11/c17，没有 gnu11

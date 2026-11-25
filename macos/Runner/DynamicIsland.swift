@@ -460,10 +460,10 @@ struct IslandView: View {
             .offset(x: coverX, y: coverY)
             .allowsHitTesting(expanded)
 
-            Waveform(playing: model.playing && visible, tint: model.tint, bars: CapsuleSpectrum.bands, height: waveH)
+            // 不加 blur：音浪是 NSView，模糊会逼出离屏渲染；它隐藏时本来就收成圆点并淡出
+            Waveform(playing: model.playing && visible, tint: model.tint)
               .frame(width: waveW, height: waveH)
               .scaleEffect(visible ? 1 : 0.65)
-              .blur(radius: visible ? 0 : 3)
               .opacity(visible ? 1 : 0)
               .offset(x: waveX, y: waveY)
               .allowsHitTesting(false)
@@ -557,76 +557,21 @@ struct ControlButton: View {
   }
 }
 
-/// 胶囊频谱音浪：六根胶囊，和 Flutter 端 PlayingBars 同一套算法（Spectrum.swift）。
-/// 播放时读原生音频 tap 的实时频谱（取不到就退回程序化节奏），用阻尼弹簧追目标，
-/// 越高越宽一点；暂停时用临界阻尼弹簧收成圆点，收完停掉时间线，零 CPU 唤醒。
-struct Waveform: View {
+/// 胶囊频谱音浪：六根胶囊（CapsuleBarsView，见 Spectrum.swift），和 Flutter 端 PlayingBars
+/// 读同一份频谱（C 侧 ypm_tap_bands 每帧只算一次）。
+/// 动画由视图自己的 display link 驱动、只改 CALayer，SwiftUI 不会每帧重新布局整个灵动岛；
+/// 暂停时收成圆点，收完、隐藏或被遮挡时停掉 display link，零 CPU 唤醒。
+struct Waveform: NSViewRepresentable {
   let playing: Bool
   let tint: Color
-  let bars: Int
-  let height: CGFloat
 
-  @StateObject private var sim = WaveSim()
-  /// 暂停后还在收拢的这段时间里继续跑时间线
-  @State private var settling = false
-
-  var body: some View {
-    // 60 Hz is plenty for a 20pt meter; the spring is exact at any frame interval
-    TimelineView(.animation(minimumInterval: 1.0 / 60, paused: !playing && !settling)) { ctx in
-      Canvas { g, size in
-        let levels = sim.advance(to: ctx.date, playing: playing, bars: bars)
-        draw(levels, in: g, size: size)
-      }
-    }
-    .frame(height: height)
-    .onChange(of: playing) { now in
-      guard !now else { return }
-      settling = true
-      // 收拢弹簧（0.6s 临界阻尼）早已停稳
-      DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { settling = false }
-    }
+  func makeNSView(context: Context) -> CapsuleBarsView {
+    CapsuleBarsView(frame: .zero)
   }
 
-  private func draw(_ levels: [Double], in g: GraphicsContext, size: CGSize) {
-    let n = max(levels.count, 1)
-    let pitch = size.width / CGFloat(n)
-    let barW = pitch * 0.6
-    for (i, level) in levels.enumerated() {
-      let v = CGFloat(min(max(level, 0), 1))
-      let h = barW + (size.height - barW) * v
-      let w = barW * (1 + 0.145 * v)
-      let cx = pitch * (CGFloat(i) + 0.5)
-      let rect = CGRect(x: cx - w / 2, y: (size.height - h) / 2, width: w, height: h)
-      g.fill(Path(roundedRect: rect, cornerRadius: w / 2, style: .continuous), with: .color(tint))
-    }
-  }
-}
-
-/// Waveform 的模拟状态（跨帧保留）：弹簧位置、上一帧时间、程序化节奏的时钟。
-final class WaveSim: ObservableObject {
-  private var springs = CapsuleSprings(count: CapsuleSpectrum.bands)
-  private var last: Date?
-
-  func advance(to date: Date, playing: Bool, bars: Int) -> [Double] {
-    if springs.positions.count != bars { springs = CapsuleSprings(count: bars) }
-    let dt = last.map { date.timeIntervalSince($0) } ?? 1.0 / 60
-    last = date
-    let targets: [Double]
-    if !playing {
-      targets = [Double](repeating: 0, count: bars)
-    } else if let live = LiveSpectrumTap.shared.targets(at: date), live.count == bars {
-      targets = live
-    } else {
-      // 没有实时音频时的程序化节奏：每 0.16s 换一组高度
-      let tick = floor(date.timeIntervalSinceReferenceDate / 0.16)
-      targets = (0..<bars).map { i in
-        let a = sin(tick * 1.7 + Double(i) * 2.1)
-        let b = sin(tick * 0.9 + Double(i) * 1.3)
-        return 0.28 + 0.72 * abs(a * 0.6 + b * 0.4)
-      }
-    }
-    springs.step(targets, dt: dt, spring: playing ? CapsuleSprings.play : CapsuleSprings.pause)
-    return springs.positions
+  func updateNSView(_ v: CapsuleBarsView, context: Context) {
+    v.color = NSColor(tint).cgColor
+    v.playing = playing
   }
 }
 

@@ -1,168 +1,15 @@
-// Capsule spectrum for the Dynamic Island: the same pipeline as
-// lib/music/spectrum.dart (a port of apple-like-waves,
+// The Dynamic Island's capsule bars (the Flutter window paints its own, see
+// PlayingBars in lib/pages/common.dart).
+//
+// The analysis itself (a port of apple-like-waves,
 // https://github.com/kmgcc/apple-like-waves, MIT License,
-// Copyright (c) 2026 apple-like-waves contributors), kept in step with it.
-// The island renders while the Flutter window may be hidden (no Flutter
-// frames), so it reads the audio tap and runs the analysis itself.
+// Copyright (c) 2026 apple-like-waves contributors) runs in C next to the audio
+// tap (native/spectrum.c, ypm_tap_bands): once per frame for every consumer,
+// so all bars show the same wave. Here the view only runs its springs and
+// moves six CALayers from a display link: no SwiftUI frame per tick.
 
-import Foundation
-
-/// Hann window + real FFT → 6 octave bands → gain^exponent → attack boost
-/// gated by a slow follower. Stateful: call `step` once per frame.
-final class CapsuleSpectrum {
-  static let bands = 6
-  static let window = 2048
-
-  // Default tuning profile (apple-like-waves spec/default-tuning.json)
-  private static let edges: [Double] = [20, 81, 170, 527, 1500, 4500, 10000]
-  private static let gains: [Double] = [0.706, 0.706, 0.433, 0.433, 0.339, 0.300]
-  private static let exponents: [Double] = [1.15, 0.85, 0.75, 0.85, 0.70, 0.75]
-  private static let punch: [Double] = [3.45, 2.07, 3.45, 11.5, 1.38, 1.38]
-  private static let kernel: [Double] = [0.5, 0.3, 0.2]
-  private static let punchBase = 1.05
-  private static let gateLow = 0.35
-  private static let slowTau = 0.8
-  private static let deadbandLow = 0.01
-  private static let deadbandHigh = 0.06
-  private static let windowCalibration: [Double] = [1.828, 1.765, 1.324, 1.351, 1.369, 1.424]
-
-  private var hann = [Double](repeating: 0, count: window)
-  private var cosT = [Double](repeating: 0, count: window)
-  private var sinT = [Double](repeating: 0, count: window)
-  private var bitRev = [Int](repeating: 0, count: window)
-  private var re = [Double](repeating: 0, count: window)
-  private var im = [Double](repeating: 0, count: window)
-  private var mags = [Double](repeating: 0, count: window / 2)
-  private var history = [[Double]](repeating: [Double](repeating: 0, count: bands), count: 3)
-  private var slow = [Double](repeating: 0, count: bands)
-  private(set) var output = [Double](repeating: 0, count: bands)
-
-  init() {
-    let n = Self.window
-    var bits = 0
-    while (1 << bits) < n { bits += 1 }
-    for i in 0..<n {
-      hann[i] = 0.5 - 0.5 * cos(2 * .pi * Double(i) / Double(n))
-      let angle = -2 * Double.pi * Double(i) / Double(n)
-      cosT[i] = cos(angle)
-      sinT[i] = sin(angle)
-      var rev = 0
-      for b in 0..<bits { rev = (rev << 1) | ((i >> b) & 1) }
-      bitRev[i] = rev
-    }
-  }
-
-  /// Analyzes the newest `window` samples of `pcm` and advances by `dt` seconds.
-  func step(_ pcm: [Float], sampleRate: Double, dt: Double) -> [Double] {
-    magnitudes(pcm)
-    return chain(bandsOf(binWidth: sampleRate / Double(Self.window)), dt: dt)
-  }
-
-  /// Feeds silence (paused, buffering): the envelopes decay naturally.
-  func silence(dt: Double) -> [Double] {
-    chain([Double](repeating: 0, count: Self.bands), dt: dt)
-  }
-
-  private func magnitudes(_ pcm: [Float]) {
-    let n = Self.window
-    let off = pcm.count - n
-    // Raw buffers in the hot loops: class-property arrays cost an exclusivity
-    // and bounds check per access, about 8× slower.
-    re.withUnsafeMutableBufferPointer { re in
-      im.withUnsafeMutableBufferPointer { im in
-        hann.withUnsafeBufferPointer { hann in
-          bitRev.withUnsafeBufferPointer { bitRev in
-            pcm.withUnsafeBufferPointer { pcm in
-              for i in 0..<n {
-                let j = bitRev[i]
-                re[j] = (off + i >= 0 ? Double(pcm[off + i]) : 0) * hann[i]
-                im[j] = 0
-              }
-            }
-          }
-        }
-        cosT.withUnsafeBufferPointer { cosT in
-          sinT.withUnsafeBufferPointer { sinT in
-            var m = 2
-            while m <= n {
-              let m2 = m >> 1
-              let stride = n / m
-              for j in 0..<m2 {
-                let wr = cosT[j * stride], wi = sinT[j * stride]
-                var i = j
-                while i < n {
-                  let k = i + m2
-                  let tr = wr * re[k] - wi * im[k]
-                  let ti = wr * im[k] + wi * re[k]
-                  re[k] = re[i] - tr
-                  im[k] = im[i] - ti
-                  re[i] += tr
-                  im[i] += ti
-                  i += m
-                }
-              }
-              m <<= 1
-            }
-          }
-        }
-        mags.withUnsafeMutableBufferPointer { mags in
-          let half = n / 2
-          let scale = 1.0 / Double(half)
-          mags[0] = 2 * (re[0] * re[0] + re[half] * re[half]).squareRoot() * scale
-          for k in 1..<half {
-            mags[k] = 2 * (re[k] * re[k] + im[k] * im[k]).squareRoot() * scale
-          }
-        }
-      }
-    }
-  }
-
-  private func bandsOf(binWidth: Double) -> [Double] {
-    let k = 3.265986323710904 // 2·√(8/3)
-    let e = Self.edges
-    var row = [Double](repeating: 0, count: Self.bands)
-    var band = 0
-    mags.withUnsafeBufferPointer { mags in
-      for i in 0..<mags.count {
-        let f = Double(i) * binWidth
-        let lo = e[band], hi = e[band + 1]
-        if f < lo || f > hi {
-          while band + 1 < Self.bands && f >= e[band + 1] { band += 1 }
-          // Bins outside the band spill in, weighted down by the band's width.
-          row[band] += mags[i] / (hi - lo)
-        } else {
-          row[band] += mags[i]
-        }
-      }
-    }
-    for b in 0..<Self.bands { row[b] = row[b] * k / Self.windowCalibration[b] }
-    return row
-  }
-
-  private func chain(_ acc: [Double], dt: Double) -> [Double] {
-    let n = Self.bands
-    var value = [Double](repeating: 0, count: n)
-    for i in 0..<n {
-      let raw = max(0, acc[i] * Self.gains[i])
-      value[i] = min(1, max(0, pow(raw, Self.exponents[i])))
-    }
-    let stepDt = min(0.2, max(0.001, dt))
-    let alpha = 1 - exp(-stepDt / Self.slowTau)
-    for i in 0..<n { slow[i] += (value[i] - slow[i]) * alpha }
-    for i in 0..<n {
-      var ref = 0.0
-      for t in 0..<Self.kernel.count { ref += Self.kernel[t] * history[t][i] }
-      let rise = max(0, value[i] - ref)
-      let gate = min(1, max(0, 1 - slow[i] / Self.gateLow))
-      let amount = Self.punch[i] * gate + Self.punchBase
-      let shape = min(1, max(0, (rise - Self.deadbandLow) / (Self.deadbandHigh - Self.deadbandLow)))
-      output[i] = min(1, max(0, value[i] + amount * rise * shape))
-    }
-    history.removeLast()
-    history.insert(value, at: 0)
-    return output
-  }
-}
+import AppKit
+import QuartzCore
 
 /// One damped spring per bar, solved in closed form (stable at any frame rate).
 final class CapsuleSprings {
@@ -175,8 +22,8 @@ final class CapsuleSprings {
   private(set) var positions: [Double]
   private var velocities: [Double]
 
-  init(count: Int) {
-    positions = [Double](repeating: 0, count: count)
+  init(count: Int, initial: [Double]? = nil) {
+    positions = initial ?? [Double](repeating: 0, count: count)
     velocities = [Double](repeating: 0, count: count)
   }
 
@@ -233,47 +80,202 @@ final class CapsuleSprings {
   }
 }
 
-/// The audio tap in native/audio_tap.c. It lives in the Flutter native-asset
-/// library, loaded globally once the player starts, so it's found with dlsym.
-/// Until then (or if it's missing) `targets` returns nil.
+/// The shared band analysis in native/audio_tap.c. It lives in the Flutter
+/// native-asset library, loaded globally once the player starts, so it's found
+/// with dlsym. Until then (or if it's missing) `targets` returns nil.
 final class LiveSpectrumTap {
   static let shared = LiveSpectrumTap()
+  static let bands = 6
 
-  private typealias ReadFn = @convention(c) (UnsafeMutablePointer<Float>?, Int32) -> Int64
-  private typealias RateFn = @convention(c) () -> Double
-  private var read: ReadFn?
-  private var rate: RateFn?
-
-  private let analyzer = CapsuleSpectrum()
-  private var pcm = [Float](repeating: 0, count: CapsuleSpectrum.window)
-  private var frame: Date?
-  private var written: Int64 = -1
-  private var lastAudio = Date.distantPast
+  private typealias BandsFn = @convention(c) (UnsafeMutablePointer<Double>?) -> Int32
+  private var fn: BandsFn?
+  private var out = [Double](repeating: 0, count: bands)
 
   private func resolve() -> Bool {
-    if read != nil { return true }
+    if fn != nil { return true }
     let handle = UnsafeMutableRawPointer(bitPattern: -2) // RTLD_DEFAULT
-    guard let r = dlsym(handle, "ypm_tap_read"), let s = dlsym(handle, "ypm_tap_rate") else {
-      return false
-    }
-    read = unsafeBitCast(r, to: ReadFn.self)
-    rate = unsafeBitCast(s, to: RateFn.self)
+    guard let f = dlsym(handle, "ypm_tap_bands") else { return false }
+    fn = unsafeBitCast(f, to: BandsFn.self)
     return true
   }
 
-  /// Band targets (0–1) for the frame at `now`, computed once per frame.
-  /// nil when the tap isn't there or no audio has flowed yet.
-  func targets(at now: Date) -> [Double]? {
-    guard resolve(), let read, let rate else { return nil }
-    if now == frame { return analyzer.output }
-    let dt = frame.map { min(max(now.timeIntervalSince($0), 0), 0.2) } ?? 1.0 / 60
-    frame = now
-    let w = pcm.withUnsafeMutableBufferPointer { read($0.baseAddress, Int32(CapsuleSpectrum.window)) }
-    if w == 0 { return nil }
-    if w != written { lastAudio = now }
-    written = w
-    // No new audio for a while (stopped, buffering): let the bars fall.
-    if now.timeIntervalSince(lastAudio) > 0.15 { return analyzer.silence(dt: dt) }
-    return analyzer.step(pcm, sampleRate: rate(), dt: dt)
+  /// Band targets (0–1) for this frame; the C side analyzes once per frame
+  /// however many views ask. nil when the tap isn't there or no audio flowed.
+  func targets() -> [Double]? {
+    guard resolve(), let fn else { return nil }
+    let ok = out.withUnsafeMutableBufferPointer { fn($0.baseAddress) }
+    return ok == 0 ? nil : out
+  }
+}
+
+/// Six capsules on CALayers, driven by a display link only while something
+/// moves: playing, or collapsing after a pause. Stops when hidden, off-window
+/// or occluded. Heights follow the live spectrum (or a procedural rhythm
+/// without a tap) through damped springs; a bar widens slightly as it grows.
+final class CapsuleBarsView: NSView {
+  var playing = false { didSet { if playing != oldValue { sync() } } }
+  var color: CGColor = NSColor.white.cgColor {
+    didSet { for l in bars { l.backgroundColor = color } }
+  }
+
+  private let count = LiveSpectrumTap.bands
+  private var bars: [CALayer] = []
+  private lazy var springs = CapsuleSprings(count: count)
+  private var painted: [Double]
+  private var link: AnyObject? // CADisplayLink (macOS 14+) or Timer
+  private var lastTick: CFTimeInterval?
+  private var clock: Double = 0
+  private var occluded = false
+
+  /// Skip the layer update while every bar moved less than this (device px).
+  private static let minMovePx = 0.5
+  private static let beat = 0.16
+
+  override init(frame: NSRect) {
+    painted = [Double](repeating: -1, count: count)
+    super.init(frame: frame)
+    wantsLayer = true
+    layer?.masksToBounds = false
+    for _ in 0..<count {
+      let l = CALayer()
+      l.backgroundColor = color
+      l.cornerCurve = .continuous
+      l.actions = ["bounds": NSNull(), "position": NSNull(), "cornerRadius": NSNull(),
+                   "backgroundColor": NSNull()]
+      layer?.addSublayer(l)
+      bars.append(l)
+    }
+  }
+
+  required init?(coder: NSCoder) { fatalError() }
+
+  deinit { stopLink() }
+
+  // Decoration only: clicks and hovers go to whatever is underneath.
+  override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+  private static func waveLevel(_ i: Int, _ tick: Double) -> Double {
+    let a = sin(tick * 1.7 + Double(i) * 2.1)
+    let b = sin(tick * 0.9 + Double(i) * 1.3)
+    return 0.28 + 0.72 * abs(a * 0.6 + b * 0.4)
+  }
+
+  private var restTargets: [Double] { [Double](repeating: 0, count: count) }
+
+  // ───── Run state ─────
+
+  override func viewDidMoveToWindow() {
+    super.viewDidMoveToWindow()
+    NotificationCenter.default.removeObserver(self, name: NSWindow.didChangeOcclusionStateNotification, object: nil)
+    if let w = window {
+      NotificationCenter.default.addObserver(
+        self, selector: #selector(occlusionChanged), name: NSWindow.didChangeOcclusionStateNotification, object: w)
+      occluded = !w.occlusionState.contains(.visible)
+    }
+    sync()
+  }
+
+  override func viewDidHide() { super.viewDidHide(); sync() }
+  override func viewDidUnhide() { super.viewDidUnhide(); sync() }
+
+  @objc private func occlusionChanged(_ note: Notification) {
+    occluded = !(window?.occlusionState.contains(.visible) ?? false)
+    sync()
+  }
+
+  private var canRun: Bool { window != nil && !isHiddenOrHasHiddenAncestor && !occluded }
+
+  private func sync() {
+    let want = canRun && (playing || !springs.settled(restTargets))
+    if want { startLink() } else { stopLink() }
+  }
+
+  private func startLink() {
+    guard link == nil else { return }
+    lastTick = nil
+    if #available(macOS 14.0, *) {
+      let l = displayLink(target: self, selector: #selector(step(_:)))
+      // 60 Hz is plenty for an 18 pt meter; the springs are exact at any rate
+      l.preferredFrameRateRange = CAFrameRateRange(minimum: 30, maximum: 60, preferred: 60)
+      l.add(to: .main, forMode: .common)
+      link = l
+    } else {
+      let t = Timer(timeInterval: 1.0 / 60, repeats: true) { [weak self] _ in self?.step(nil) }
+      RunLoop.main.add(t, forMode: .common)
+      link = t
+    }
+  }
+
+  private func stopLink() {
+    if #available(macOS 14.0, *), let l = link as? CADisplayLink { l.invalidate() }
+    (link as? Timer)?.invalidate()
+    link = nil
+  }
+
+  @objc private func step(_ sender: AnyObject?) {
+    let now = CACurrentMediaTime()
+    let dt = lastTick.map { min(max(now - $0, 0), 0.2) } ?? 1.0 / 60
+    lastTick = now
+    clock += dt
+    let targets: [Double]
+    if !playing {
+      targets = restTargets
+    } else if let live = LiveSpectrumTap.shared.targets() {
+      targets = live
+    } else {
+      let tick = floor(clock / Self.beat) + 1
+      targets = (0..<count).map { Self.waveLevel($0, tick) }
+    }
+    springs.step(targets, dt: dt, spring: playing ? CapsuleSprings.play : CapsuleSprings.pause)
+    let settled = !playing && springs.settled(targets)
+    draw(force: settled)
+    if settled { stopLink() }
+  }
+
+  // ───── Drawing ─────
+
+  override func layout() {
+    super.layout()
+    draw(force: true)
+  }
+
+  override func viewDidChangeBackingProperties() {
+    super.viewDidChangeBackingProperties()
+    draw(force: true)
+  }
+
+  private func geometry() -> (barW: CGFloat, maxH: CGFloat, pitch: CGFloat, startX: CGFloat) {
+    // Bars spread over the width (60% of the pitch), full height
+    let pitch = bounds.width / CGFloat(count)
+    let barW = pitch * 0.6
+    return (barW, bounds.height, pitch, (pitch - barW) / 2)
+  }
+
+  private func draw(force: Bool) {
+    let p = springs.positions
+    let g = geometry()
+    let scale = window?.backingScaleFactor ?? 2
+    let travel = max(g.maxH - g.barW, 1)
+    if !force {
+      let minLevel = Self.minMovePx / (Double(travel) * Double(scale))
+      var moved = false
+      for i in 0..<count where abs(p[i] - painted[i]) >= minLevel { moved = true; break }
+      if !moved { return }
+    }
+    CATransaction.begin()
+    CATransaction.setDisableActions(true)
+    let midY = bounds.midY
+    for i in 0..<count {
+      let v = CGFloat(min(max(p[i], 0), 1))
+      let h = g.barW + (g.maxH - g.barW) * v
+      let w = g.barW * (1 + 0.145 * v)
+      let cx = g.startX + CGFloat(i) * g.pitch + g.barW / 2
+      let l = bars[i]
+      l.bounds = CGRect(x: 0, y: 0, width: w, height: h)
+      l.position = CGPoint(x: cx, y: midY)
+      l.cornerRadius = w / 2
+      painted[i] = p[i]
+    }
+    CATransaction.commit()
   }
 }
