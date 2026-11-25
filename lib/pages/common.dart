@@ -1,7 +1,8 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart' show ValueListenable;
+import 'package:flutter/foundation.dart'
+    show ValueListenable, visibleForTesting;
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -515,6 +516,11 @@ class _PlayingBarsState extends State<PlayingBars>
     );
   }
 }
+
+/// Current spring heights of a mounted [PlayingBars], for widget tests.
+@visibleForTesting
+List<double> playingBarsLevels(State state) =>
+    List<double>.of((state as _PlayingBarsState)._springs.positions);
 
 class _Repaint extends ChangeNotifier {
   void notify() => notifyListeners();

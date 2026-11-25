@@ -17,10 +17,42 @@ import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'spectrum.dart';
 
 class LiveSpectrum {
-  LiveSpectrum._();
-  static final instance = LiveSpectrum._();
+  LiveSpectrum._([
+    this._readTapFn,
+    this._readRateFn,
+    this._clearTapFn,
+    this._isLinuxOverride,
+    this._available = false,
+  ]);
 
-  bool _available = false;
+  @visibleForTesting
+  LiveSpectrum.forTest({
+    int Function(Float32List out)? readTap,
+    double Function()? readRate,
+    void Function()? clearTap,
+    bool isLinux = false,
+    bool available = true,
+  }) : this._(readTap, readRate, clearTap, isLinux, available);
+
+  static final _defaultInstance = LiveSpectrum._();
+
+  @visibleForTesting
+  static LiveSpectrum? debugInstance;
+
+  static LiveSpectrum get instance => debugInstance ?? _defaultInstance;
+
+  final int Function(Float32List out)? _readTapFn;
+  final double Function()? _readRateFn;
+  final void Function()? _clearTapFn;
+  final bool? _isLinuxOverride;
+  bool get _linux => _isLinuxOverride ?? Platform.isLinux;
+
+  int _readPcm(Float32List out) =>
+      _readTapFn?.call(out) ?? _tapRead(out.address, out.length);
+  double _sampleRate() => _readRateFn?.call() ?? _tapRate();
+  void _clearRing() => _clearTapFn != null ? _clearTapFn() : _tapClear();
+
+  bool _available;
 
   /// Live levels can be read (the tap is installed, or on Linux the filter is
   /// in mpv's chain).
@@ -42,7 +74,7 @@ class LiveSpectrum {
   /// Set by the audio engine. (The Linux filter sits before the volume.)
   set gain(double g) {
     _gain = g;
-    if (_available && !Platform.isLinux) _tapSetGain(g);
+    if (_available && !_linux) _tapSetGain(g);
   }
 
   double _gain = 1;
@@ -57,28 +89,59 @@ class LiveSpectrum {
   final _analyzer = SpectrumAnalyzer();
   Duration? _frame;
   int _written = -1;
-  Duration _lastAudio = Duration.zero;
+  Duration? _lastAudio;
+  bool _held = false;
+
+  /// Clears analyzer envelopes and buffered tap samples on a track switch so
+  /// the new track's bars don't inherit the previous track's waveform or its
+  /// collapse-to-zero tail. When [hold] is true, [targets] stays at zero until
+  /// [resume] is called, ignoring any late audio buffers while mpv stops.
+  void reset({bool hold = false}) {
+    _held = hold;
+    _analyzer.reset();
+    _frame = null;
+    _lastAudio = null;
+    _levelsAt = null;
+    _lastBlock = null;
+    if (!_available) return;
+    if (_linux) {
+      if (_levels != null) _levels = Float64List(spectrumBands);
+      return;
+    }
+    _clearRing();
+    _written = _readPcm(_pcm);
+  }
+
+  /// Releases a [reset](hold: true) gate once the new track is open and ready
+  /// to play, discarding any samples written while the old track was stopping.
+  /// No-op when not held (so normal pause/resume is untouched).
+  void resume() {
+    if (!_held) return;
+    reset(hold: false);
+  }
 
   /// Band targets (0–1) for the frame at [now] (a vsync timestamp); computed
   /// once per frame however many bars ask. null when no audio has flowed yet.
   Float64List? targets(Duration now) {
     if (!_available) return null;
+    if (_held) return _analyzer.output;
     if (now == _frame) return _analyzer.output;
     final prev = _frame;
     _frame = now;
     final dt = prev == null || now < prev
         ? 1 / 60
         : (now - prev).inMicroseconds / 1e6;
-    if (Platform.isLinux) return _linuxTargets(now, dt);
+    if (_linux) return _linuxTargets(now, dt);
 
-    final written = _tapRead(_pcm.address, spectrumWindow);
+    final written = _readPcm(_pcm);
     if (written == 0) return null;
     final fresh = written != _written;
     _written = written;
     if (fresh) _lastAudio = now;
     // No new audio for a while (stopped, buffering): let the bars fall.
-    if (now - _lastAudio > _stale) return _analyzer.silence(dt);
-    return _analyzer.step(_pcm, _tapRate(), dt);
+    final last = _lastAudio;
+    if (last == null || now - last > _stale) return _analyzer.silence(dt);
+    return _analyzer.step(_pcm, _sampleRate(), dt);
   }
 
   static const _stale = Duration(milliseconds: 150);
@@ -98,7 +161,7 @@ class LiveSpectrum {
   /// Linux: the engine put [linuxFilter] in mpv's chain; [read] reads an mpv
   /// property. [read] null = the filter isn't there (mpv refused it).
   void attachFilter(Future<String> Function(String property)? read) {
-    if (!Platform.isLinux) return;
+    if (!_linux) return;
     _read = read;
     _available = read != null;
   }
@@ -120,7 +183,8 @@ class LiveSpectrum {
           : (at - prev).inMicroseconds / 1e6;
       return _analyzer.stepBands(levels, blockDt);
     }
-    if (now - _lastAudio > _stale) return _analyzer.silence(dt);
+    final last = _lastAudio;
+    if (last == null || now - last > _stale) return _analyzer.silence(dt);
     return _analyzer.output;
   }
 
@@ -241,6 +305,13 @@ external void _tapActive(int on);
   isLeaf: true,
 )
 external void _tapSetGain(double gain);
+
+@Native<Void Function()>(
+  symbol: 'ypm_tap_clear',
+  assetId: 'package:yesplaymusic/qjs',
+  isLeaf: true,
+)
+external void _tapClear();
 
 @Native<Int64 Function(Pointer<Float>, Int32)>(
   symbol: 'ypm_tap_read',

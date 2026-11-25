@@ -35,8 +35,9 @@
 #define RING 8192 // power of two
 
 static float ring[RING];
-static _Atomic uint64_t written;   // total mono frames ever written
-static _Atomic uint64_t rate_bits; // sample rate (double bits)
+static _Atomic uint64_t written;       // total mono frames ever written
+static _Atomic uint64_t floor_written; // samples before this belong to an older track
+static _Atomic uint64_t rate_bits;     // sample rate (double bits)
 static _Atomic uint32_t gain_bits = 0x3f800000u; // read gain (float bits), 1.0
 
 static void set_rate(double r) {
@@ -93,18 +94,28 @@ YPM_EXPORT void ypm_tap_set_gain(double gain) {
   atomic_store(&gain_bits, b);
 }
 
+/// Discards buffered samples from the previous track without mutating the ring
+/// (lock-free with the audio callback). Subsequent reads return silence until
+/// new samples are written.
+YPM_EXPORT void ypm_tap_clear(void) {
+  const uint64_t w = atomic_load_explicit(&written, memory_order_acquire);
+  atomic_store_explicit(&floor_written, w, memory_order_release);
+}
+
 /// Copies the newest [n] mono samples (oldest first) into [out]; returns the
 /// total frames written so far, so the caller can tell whether audio is flowing.
 YPM_EXPORT int64_t ypm_tap_read(float *out, int32_t n) {
   if (n > RING) n = RING;
   const uint64_t w = atomic_load_explicit(&written, memory_order_acquire);
+  const uint64_t fl = atomic_load_explicit(&floor_written, memory_order_acquire);
+  const uint64_t avail = w > fl ? w - fl : 0;
   const uint32_t gb = atomic_load(&gain_bits);
   float g;
   memcpy(&g, &gb, sizeof g);
   for (int32_t i = 0; i < n; i++) {
     // Sample i is the (n - i)th newest; before that many were written it's silence.
     const uint64_t back = (uint64_t)(n - i);
-    out[i] = w >= back ? ring[(w - back) & (RING - 1)] * g : 0;
+    out[i] = avail >= back ? ring[(w - back) & (RING - 1)] * g : 0;
   }
   return (int64_t)w;
 }
@@ -386,6 +397,7 @@ YPM_EXPORT void ypm_tap_active(int32_t on) {
 YPM_EXPORT int32_t ypm_tap_install(void) { return 0; }
 YPM_EXPORT void ypm_tap_active(int32_t on) { (void)on; }
 YPM_EXPORT void ypm_tap_set_gain(double gain) { (void)gain; }
+YPM_EXPORT void ypm_tap_clear(void) {}
 YPM_EXPORT int64_t ypm_tap_read(float *out, int32_t n) {
   for (int32_t i = 0; i < n; i++) out[i] = 0;
   return 0;

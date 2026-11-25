@@ -153,6 +153,7 @@ class AudioEngine implements PlaybackEngine {
 
   /// Keys of the playing and queued tracks (as given to open / queueNext).
   String? _currentKey, _queuedKey;
+  int _openGen = 0;
   @override
   String? get queuedKey => _queuedKey;
   @override
@@ -182,12 +183,15 @@ class AudioEngine implements PlaybackEngine {
     String rg = 'no',
     double gainDb = 0,
   }) async {
+    final gen = ++_openGen;
     _currentKey = key;
     _queuedKey = null;
+    LiveSpectrum.instance.reset(hold: true);
     await _p.open(
       _media(s, key: key, start: start, rg: rg, gainDb: gainDb),
       play: play,
     );
+    if (gen == _openGen && play) LiveSpectrum.instance.resume();
   }
 
   /// Queues the next track in mpv to follow the current one without a gap. Replaces any track already queued.
@@ -342,7 +346,11 @@ class AudioEngine implements PlaybackEngine {
   double _volume = 0, _preampDb = 0, _fade = 1;
 
   @override
-  Future<void> play() => _p.play();
+  Future<void> play() {
+    LiveSpectrum.instance.resume();
+    return _p.play();
+  }
+
   @override
   Future<void> pause() => _p.pause();
   @override
@@ -393,8 +401,10 @@ class AudioEngine implements PlaybackEngine {
 
   @override
   Future<void> stop() {
+    _openGen++;
     _currentKey = null;
     _queuedKey = null;
+    LiveSpectrum.instance.reset(hold: true);
     return _p.stop();
   }
 
