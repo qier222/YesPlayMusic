@@ -463,4 +463,157 @@ void main() {
       expect(fnv1a(k), matches(RegExp(r'^[0-9a-f]{16}$')));
     }
   });
+
+  test(
+    'skips hidden subdirectories but scans root folders with dots',
+    () async {
+      final dotRoot = p.join(tmp.path, '.dot-music-root');
+      wav(p.join(dotRoot, 'visible.wav'), info: {'INAM': 'Visible'});
+      wav(p.join(dotRoot, '.git', 'hidden.wav'), info: {'INAM': 'HiddenGit'});
+      wav(
+        p.join(dotRoot, 'Album', '.Spotlight-V100', 'ignored.wav'),
+        info: {'INAM': 'HiddenNested'},
+      );
+
+      final s = LocalSource(
+        folders: [dotRoot],
+        cacheDir: p.join(tmp.path, 'c7'),
+      );
+      await s.scan();
+      expect(s.entries.map((e) => e.title), ['Visible']);
+    },
+  );
+
+  test(
+    'incremental scan reuses unchanged entries and detects add/modify/delete',
+    () async {
+      final dir = p.join(tmp.path, 'inc');
+      final a = wav(p.join(dir, 'a.wav'), info: {'INAM': 'A', 'IART': 'Art'});
+      final b = wav(p.join(dir, 'b.wav'), info: {'INAM': 'B', 'IART': 'Art'});
+      final cache = p.join(tmp.path, 'c8');
+
+      final first = LocalSource(folders: [dir], cacheDir: cache);
+      await first.scan();
+      expect(first.trackCount, 2);
+      expect(first.lastScanParsedCount, 2);
+
+      // Unchanged: zero files re-parsed.
+      final second = LocalSource(folders: [dir], cacheDir: cache);
+      await second.scan(cached: first.entries);
+      expect(second.trackCount, 2);
+      expect(second.lastScanParsedCount, 0);
+
+      // Force full rescan: all files re-parsed even when unchanged.
+      final forced = LocalSource(folders: [dir], cacheDir: cache);
+      await forced.scan(cached: second.entries, forceFull: true);
+      expect(forced.trackCount, 2);
+      expect(forced.lastScanParsedCount, 2);
+
+      // Modify b (different size/duration), add c, delete a.
+      a.deleteSync();
+      wav(b.path, ms: 2000, info: {'INAM': 'B2', 'IART': 'Art'});
+      wav(p.join(dir, 'c.wav'), info: {'INAM': 'C', 'IART': 'Art'});
+
+      final third = LocalSource(folders: [dir], cacheDir: cache);
+      await third.scan(cached: second.entries);
+      expect(third.entries.map((e) => e.title), ['B2', 'C']);
+      expect(third.lastScanParsedCount, 2);
+    },
+  );
+
+  test(
+    'incremental scan handles folder cover changes and missing cached covers',
+    () async {
+      final dir = p.join(tmp.path, 'inc_cover');
+      const embedded = [0xFF, 0xD8, 0xFF, 0xD9];
+      final track = wav(
+        p.join(dir, 'track.wav'),
+        info: {'INAM': 'T', 'IPRD': 'Alb'},
+        cover: embedded,
+      );
+      final cache = p.join(tmp.path, 'c9');
+
+      final s1 = LocalSource(folders: [dir], cacheDir: cache);
+      await s1.scan();
+      final extractedCover = s1.entries.single.cover;
+      expect(File(extractedCover).existsSync(), isTrue);
+
+      // Delete extracted cover from cacheDir → incremental scan detects missing cover and re-parses.
+      File(extractedCover).deleteSync();
+      final s2 = LocalSource(folders: [dir], cacheDir: cache);
+      await s2.scan(cached: s1.entries);
+      expect(s2.lastScanParsedCount, 1);
+      expect(File(s2.entries.single.cover).existsSync(), isTrue);
+
+      // Add folder cover.jpg while audio file is untouched → updates cover without re-parsing tags.
+      final folderCover = File(p.join(dir, 'cover.jpg'))
+        ..writeAsBytesSync([1, 2]);
+      final s3 = LocalSource(folders: [dir], cacheDir: cache);
+      await s3.scan(cached: s2.entries);
+      expect(s3.lastScanParsedCount, 0);
+      expect(s3.entries.single.cover, folderCover.path);
+
+      // Delete folder cover.jpg → re-parses to fall back to embedded art.
+      folderCover.deleteSync();
+      final s4 = LocalSource(folders: [dir], cacheDir: cache);
+      await s4.scan(cached: s3.entries);
+      expect(s4.lastScanParsedCount, 1);
+      expect(s4.entries.single.path, track.path);
+      expect(File(s4.entries.single.cover).readAsBytesSync(), embedded);
+    },
+  );
+
+  test('unreadable folder retains cached entries', () async {
+    final locked = Directory(p.join(tmp.path, 'locked_cached'))..createSync();
+    wav(p.join(locked.path, 'x.wav'), info: {'INAM': 'KeepMe', 'IART': 'A'});
+    final cache = p.join(tmp.path, 'c10');
+
+    final initial = LocalSource(folders: [music, locked.path], cacheDir: cache);
+    await initial.scan();
+    expect(initial.trackCount, 4);
+
+    Process.runSync('chmod', ['000', locked.path]);
+    addTearDown(() => Process.runSync('chmod', ['755', locked.path]));
+
+    final rescan = LocalSource(folders: [music, locked.path], cacheDir: cache);
+    await rescan.scan(cached: initial.entries);
+    expect(rescan.unreadable, [locked.path]);
+    expect(rescan.trackCount, 4);
+    expect(rescan.entries.any((e) => e.title == 'KeepMe'), isTrue);
+  }, skip: Platform.isWindows ? 'needs POSIX permissions' : null);
+
+  test('incremental scan recomputes derived albumArtist when compilation tracks change', () async {
+    final root = p.join(tmp.path, 'OST_inc');
+    wav(
+      p.join(root, '01.wav'),
+      info: {'INAM': 'a', 'IART': 'Queen', 'IPRD': 'OST'},
+    );
+    wav(
+      p.join(root, '02.wav'),
+      info: {'INAM': 'b', 'IART': 'Smile', 'IPRD': 'OST'},
+    );
+    wav(
+      p.join(root, '03.wav'),
+      info: {'INAM': 'c', 'IART': 'Queen', 'IPRD': 'OST'},
+    );
+    final cache = p.join(tmp.path, 'c11');
+    final s1 = LocalSource(folders: [root], cacheDir: cache);
+    await s1.scan();
+    expect(s1.entries.every((e) => e.albumArtist == 'Queen'), isTrue);
+    expect(s1.entries.every((e) => e.tagAlbumArtist.isEmpty), isTrue);
+
+    // Add two more Smile tracks: Smile now outnumbers Queen (3 vs 2).
+    wav(
+      p.join(root, '04.wav'),
+      info: {'INAM': 'd', 'IART': 'Smile', 'IPRD': 'OST'},
+    );
+    wav(
+      p.join(root, '05.wav'),
+      info: {'INAM': 'e', 'IART': 'Smile', 'IPRD': 'OST'},
+    );
+    final s2 = LocalSource(folders: [root], cacheDir: cache);
+    await s2.scan(cached: s1.entries);
+    expect(s2.lastScanParsedCount, 2);
+    expect(s2.entries.every((e) => e.albumArtist == 'Smile'), isTrue);
+  });
 }

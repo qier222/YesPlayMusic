@@ -91,7 +91,7 @@ class _YesPlayMusicState extends State<YesPlayMusic> {
         return AppExitResponse.exit;
       },
     );
-    state.loadLibrary();
+    state.initLocalLibrary();
     state.loadPlugins();
     state.startMcpIfEnabled();
     Updater.instance.start();

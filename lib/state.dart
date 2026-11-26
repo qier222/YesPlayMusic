@@ -12,6 +12,7 @@ import 'analytics.dart';
 import 'cover_color.dart';
 import 'data.dart';
 import 'l10n/l10n.dart';
+import 'music/local/local_index.dart';
 import 'music/local/local_source.dart';
 import 'music/lrc.dart' as lrc;
 import 'cache/audio_cache.dart';
@@ -338,6 +339,14 @@ class AppState extends ChangeNotifier {
   int _scanGen = 0;
   LocalSource? _scanSrc;
 
+  /// Whether a disk sync of [musicFolders] has completed in this session.
+  bool _localSynced = false;
+
+  /// Set when startup is in plugin mode and deferred the initial local scan until local mode is entered.
+  bool _localDeferred = false;
+
+  static String _localIndexPath() => p.join(supportDir(), 'local_index.json');
+
   /// Folders to scan for local music, stored in prefs; [defaultMusicFolders] when never set.
   late List<String> musicFolders = [
     for (final x
@@ -345,7 +354,40 @@ class AppState extends ChangeNotifier {
       '$x',
   ];
 
-  /// Adds a music folder and rescans. Not added if it's already in the list (or inside an existing folder).
+  /// Hydrates the local library from disk cache immediately, then runs an incremental scan
+  /// only when local mode is active at startup (plugin mode defers disk scanning until needed).
+  Future<void> initLocalLibrary() async {
+    hydrateLocalLibrary();
+    if (localMode) {
+      _localDeferred = false;
+      await loadLibrary();
+    } else {
+      _localDeferred = true;
+    }
+  }
+
+  /// Synchronously populates [local] and the shelf from `local_index.json` if present.
+  @visibleForTesting
+  void hydrateLocalLibrary() {
+    if (local != null || musicFolders.isEmpty) return;
+    final cached = loadLocalIndex(_localIndexPath());
+    if (cached.isEmpty) return;
+    final src = LocalSource(folders: musicFolders, cacheDir: _cacheDir())
+      ..hydrate(cached);
+    if (src.trackCount == 0) return;
+    local = src;
+    sources.add(src);
+    final out = _buildLocalShelf(src);
+    libraryAlbums = out;
+    _libraries.remove('local');
+    if (out.isNotEmpty && !out.any((a) => a.id == shelfId)) {
+      shelfId = out.first.id;
+    }
+    notifyListeners();
+    unawaited(CoverColors.instance.preload(out.map((a) => a.cover)));
+  }
+
+  /// Adds a music folder and runs an incremental scan. Not added if it's already in the list (or inside an existing folder).
   Future<void> addMusicFolder(String dir) async {
     dir = p.normalize(dir);
     if (musicFolders.any((f) => f == dir || p.isWithin(f, dir))) {
@@ -355,7 +397,7 @@ class AppState extends ChangeNotifier {
     // If the new folder contains existing ones, remove those
     musicFolders = [...musicFolders.where((f) => !p.isWithin(dir, f)), dir];
     _savePrefs({'musicFolders': musicFolders});
-    await rescanLibrary();
+    if (await loadLibrary() && !hasLibrary) showToast(L.sourceNoMusicFound);
   }
 
   Future<void> removeMusicFolder(String dir) async {
@@ -364,9 +406,11 @@ class AppState extends ChangeNotifier {
     await loadLibrary();
   }
 
-  /// "Rescan" in the empty state: shows a message if it's still empty after scanning.
+  /// Manual "Rescan": forces a full tag & cover re-read and shows a message if still empty.
   Future<void> rescanLibrary() async {
-    if (await loadLibrary() && !hasLibrary) showToast(L.sourceNoMusicFound);
+    if (await loadLibrary(forceFull: true) && !hasLibrary) {
+      showToast(L.sourceNoMusicFound);
+    }
   }
 
   /// Stops the running scan; the library keeps what it had before.
@@ -374,14 +418,17 @@ class AppState extends ChangeNotifier {
 
   /// Scans local music and builds the shelf; when there are songs, replaces the queue with the first album (without playing).
   /// A new call supersedes a running one. Returns false when the scan was cancelled or superseded.
-  Future<bool> loadLibrary({List<String>? folders}) async {
+  Future<bool> loadLibrary({
+    List<String>? folders,
+    bool forceFull = false,
+  }) async {
     final gen = ++_scanGen;
     _scanSrc?.cancelScan();
     scanning = true;
     scanProgress = 0;
     notifyListeners();
     try {
-      return await _scanLocal(folders, gen);
+      return await _scanLocal(folders, gen, forceFull: forceFull);
     } on ScanCancelled {
       return false;
     } finally {
@@ -393,14 +440,53 @@ class AppState extends ChangeNotifier {
     }
   }
 
-  Future<bool> _scanLocal(List<String>? folders, int gen) async {
-    final src = LocalSource(
-      folders: folders ?? musicFolders,
-      cacheDir: _cacheDir(),
-    );
+  List<Album> _buildLocalShelf(LocalSource src) {
+    final found = src.albums;
+    final out = <Album>[];
+    _albumTracks.clear();
+    for (final a in found) {
+      final tracks = src.tracksOfAlbum(a.id);
+      _albumTracks[a.id] = tracks.map(Track.of).toList();
+      out.add(
+        Album(
+          id: a.id,
+          title: a.name,
+          artist: a.artists.map((x) => x.name).join(', '),
+          cover: a.imageUrl,
+          year: a.year ?? 0,
+          added: DateTime.tryParse(a.added)?.toLocal(),
+          released: DateTime.tryParse(a.released),
+          copyright: a.copyright,
+          // Spine width varies with track count, within the design's 42–64 range
+          spine: 42 + tracks.length.clamp(0, 22).toDouble(),
+        ),
+      );
+    }
+    out.sort((a, b) {
+      final c = a.artist.toLowerCase().compareTo(b.artist.toLowerCase());
+      return c != 0 ? c : a.year.compareTo(b.year);
+    });
+    return out;
+  }
+
+  Future<bool> _scanLocal(
+    List<String>? folders,
+    int gen, {
+    bool forceFull = false,
+  }) async {
+    final customFolders = folders != null;
+    final targetFolders = folders ?? musicFolders;
+    final prevEntries = (local != null && local!.entries.isNotEmpty)
+        ? local!.entries
+        : (customFolders
+              ? const <LocalEntry>[]
+              : loadLocalIndex(_localIndexPath()));
+    final src = LocalSource(folders: targetFolders, cacheDir: _cacheDir());
     _scanSrc = src;
     final sinceNotify = Stopwatch()..start();
     await src.scan(
+      cached: prevEntries,
+      forceFull: forceFull,
       onProgress: (n) {
         scanProgress = n;
         // Rebuilding the app for every file is wasteful on big libraries
@@ -411,10 +497,32 @@ class AppState extends ChangeNotifier {
       },
     );
     if (gen != _scanGen) return false;
+    if (!customFolders) _localSynced = true;
+
+    final entriesUnchanged =
+        local != null && sameLocalEntries(local!.entries, src.entries);
+    if (!customFolders &&
+        (forceFull ||
+            !sameLocalEntries(prevEntries, src.entries) ||
+            !File(_localIndexPath()).existsSync())) {
+      try {
+        saveLocalIndex(_localIndexPath(), src.entries);
+      } catch (e) {
+        debugPrint('local_index: $e');
+      }
+    }
+
+    final unreadableUnchanged = listEquals(unreadableFolders, src.unreadable);
     unreadableFolders = src.unreadable;
     if (src.unreadable.isNotEmpty) {
       showToast(L.sourceFoldersUnreadable(src.unreadable.length));
     }
+
+    // Nothing changed on an incremental scan: keep the hydrated shelf without rebuilding UI.
+    if (!forceFull && entriesUnchanged && unreadableUnchanged) {
+      return true;
+    }
+
     if (local != null) await sources.remove(local!.id);
     local = src;
     sources.add(src);
@@ -430,32 +538,7 @@ class AppState extends ChangeNotifier {
       unawaited(_loadLyrics(current));
     }
 
-    final home = await src.home();
-    final found = home.sections.expand((s) => s.albums).toList();
-    final out = <Album>[];
-    _albumTracks.clear();
-    for (final a in found) {
-      final page = await src.album(a.id);
-      _albumTracks[a.id] = page.tracks.map(Track.of).toList();
-      out.add(
-        Album(
-          id: a.id,
-          title: a.name,
-          artist: a.artists.map((x) => x.name).join(', '),
-          cover: a.imageUrl,
-          year: a.year ?? 0,
-          added: DateTime.tryParse(a.added)?.toLocal(),
-          released: DateTime.tryParse(a.released),
-          copyright: a.copyright,
-          // Spine width varies with track count, within the design's 42–64 range
-          spine: 42 + page.tracks.length.clamp(0, 22).toDouble(),
-        ),
-      );
-    }
-    out.sort((a, b) {
-      final c = a.artist.toLowerCase().compareTo(b.artist.toLowerCase());
-      return c != 0 ? c : a.year.compareTo(b.year);
-    });
+    final out = _buildLocalShelf(src);
     if (gen != _scanGen) return false;
     libraryAlbums = out;
     _libraries.remove('local');
@@ -609,6 +692,10 @@ class AppState extends ChangeNotifier {
       pluginsLoaded = true;
       _pickStart();
       _schedulePluginUpdates();
+      if (localMode && _localDeferred && !_localSynced && !scanning) {
+        _localDeferred = false;
+        unawaited(loadLibrary());
+      }
     }
     _leaveMissingTabs();
     _direct.clear();
@@ -1101,6 +1188,10 @@ class AppState extends ChangeNotifier {
     clearQueue();
     _scheduleRefresh();
     _resetToStart();
+    if (id == 'local' && _localDeferred && !_localSynced && !scanning) {
+      _localDeferred = false;
+      unawaited(loadLibrary());
+    }
     notifyListeners();
   }
 
@@ -3701,6 +3792,8 @@ class AppState extends ChangeNotifier {
 
   @override
   void dispose() {
+    _scanGen++;
+    _scanSrc?.cancelScan();
     _pluginGen++; // plugins being auto-restarted aren't put back
     mcp.stop(notify: false);
     _trimTimer?.cancel();
