@@ -578,5 +578,19 @@
   "sleepCustomAction": "Starten",
   "toastSleepIn": "Wiedergabe stoppt in {n} Min.",
   "toastSleepAfterTrack": "Wiedergabe stoppt nach diesem Titel",
-  "toastSleepOff": "Schlaftimer aus"
+  "toastSleepOff": "Schlaftimer aus",
+  "shortcutEnableGlobal": "Globale Tastenkürzel aktivieren",
+  "shortcutResetDefaults": "Zurücksetzen",
+  "shortcutColumnAction": "Aktion",
+  "shortcutScopeApp": "In der App",
+  "shortcutScopeGlobal": "Global",
+  "shortcutUnset": "Nicht festgelegt",
+  "shortcutOpenSearch": "Suche öffnen",
+  "shortcutModifiers": "Sondertasten",
+  "shortcutMainKey": "Taste",
+  "shortcutMoreKeys": "Weitere Tasten",
+  "shortcutCommonKeys": "Häufige Tasten",
+  "shortcutClear": "Löschen",
+  "shortcutReplace": "Ersetzen",
+  "shortcutConflictUsedBy": "Belegt durch „{action}“"
 }

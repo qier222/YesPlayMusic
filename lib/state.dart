@@ -32,6 +32,7 @@ import 'plugin/installer.dart';
 import 'plugin/locale.dart';
 import 'plugin/manifest.dart';
 import 'plugin/plugin_source.dart';
+import 'shortcut_config.dart';
 import 'system.dart';
 import 'theme.dart';
 import 'ui.dart' show showToast;
@@ -2607,6 +2608,68 @@ class AppState extends ChangeNotifier {
       () => _savePrefs({'eq': eq.toJson()}),
     );
     notifyListeners();
+  }
+
+  // ───── Shortcuts ─────
+  ShortcutConfig shortcuts = ShortcutConfig.fromJson(_prefs()['shortcuts']);
+
+  /// True while the shortcut editor popover is open so in-app and global
+  /// shortcut handlers do not fire during editing.
+  bool editingShortcut = false;
+
+  void setGlobalShortcutsEnabled(bool enabled) {
+    if (shortcuts.globalEnabled == enabled) return;
+    shortcuts = shortcuts.withGlobalEnabled(enabled);
+    _savePrefs({'shortcuts': shortcuts.toJson()});
+    notifyListeners();
+  }
+
+  void setShortcutBinding(
+    ShortcutScope scope,
+    ShortcutAction action,
+    KeyBinding? binding, {
+    bool replaceConflict = false,
+  }) {
+    final next = shortcuts.withBinding(
+      scope,
+      action,
+      binding,
+      replaceConflict: replaceConflict,
+    );
+    if (next == shortcuts) return;
+    shortcuts = next;
+    _savePrefs({'shortcuts': shortcuts.toJson()});
+    notifyListeners();
+  }
+
+  void resetShortcuts() {
+    final def = ShortcutConfig.defaults();
+    if (def == shortcuts) return;
+    shortcuts = def;
+    _savePrefs({'shortcuts': shortcuts.toJson()});
+    notifyListeners();
+  }
+
+  void runShortcutAction(ShortcutAction action) {
+    switch (action) {
+      case ShortcutAction.playPause:
+        togglePlay();
+      case ShortcutAction.next:
+        next();
+      case ShortcutAction.prev:
+        prev();
+      case ShortcutAction.volumeUp:
+        volumeBy(0.1);
+      case ShortcutAction.volumeDown:
+        volumeBy(-0.1);
+      case ShortcutAction.mute:
+        toggleMute();
+      case ShortcutAction.likeCurrent:
+        toggleLike();
+      case ShortcutAction.search:
+        closeNowPlaying();
+        focusSearch();
+    }
   }
 
   // ───── Sleep timer ─────

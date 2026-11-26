@@ -578,5 +578,19 @@
   "sleepCustomAction": "Start",
   "toastSleepIn": "Playback will stop in {n} min",
   "toastSleepAfterTrack": "Playback will stop after this track",
-  "toastSleepOff": "Sleep timer off"
+  "toastSleepOff": "Sleep timer off",
+  "shortcutEnableGlobal": "Enable global shortcuts",
+  "shortcutResetDefaults": "Reset Defaults",
+  "shortcutColumnAction": "Action",
+  "shortcutScopeApp": "In-App",
+  "shortcutScopeGlobal": "Global",
+  "shortcutUnset": "Unset",
+  "shortcutOpenSearch": "Open Search",
+  "shortcutModifiers": "Modifiers",
+  "shortcutMainKey": "Key",
+  "shortcutMoreKeys": "More Keys",
+  "shortcutCommonKeys": "Common Keys",
+  "shortcutClear": "Clear",
+  "shortcutReplace": "Replace",
+  "shortcutConflictUsedBy": "Used by “{action}”"
 }

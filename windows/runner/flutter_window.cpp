@@ -36,6 +36,42 @@ const flutter::EncodableValue* Lookup(const flutter::EncodableMap& map,
   return it == map.end() ? nullptr : &it->second;
 }
 
+UINT VirtualKeyForId(const std::string& key) {
+  if (key.size() == 1) {
+    char c = key[0];
+    if ((c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9')) {
+      return static_cast<UINT>(c);
+    }
+  }
+  if (key == "Space") return VK_SPACE;
+  if (key == "ArrowUp") return VK_UP;
+  if (key == "ArrowDown") return VK_DOWN;
+  if (key == "ArrowLeft") return VK_LEFT;
+  if (key == "ArrowRight") return VK_RIGHT;
+  if (key == "F1") return VK_F1;
+  if (key == "F2") return VK_F2;
+  if (key == "F3") return VK_F3;
+  if (key == "F4") return VK_F4;
+  if (key == "F5") return VK_F5;
+  if (key == "F6") return VK_F6;
+  if (key == "F7") return VK_F7;
+  if (key == "F8") return VK_F8;
+  if (key == "F9") return VK_F9;
+  if (key == "F10") return VK_F10;
+  if (key == "F11") return VK_F11;
+  if (key == "F12") return VK_F12;
+  if (key == "Minus") return VK_OEM_MINUS;
+  if (key == "Equal") return VK_OEM_PLUS;
+  if (key == "BracketLeft") return VK_OEM_4;
+  if (key == "BracketRight") return VK_OEM_6;
+  if (key == "Semicolon") return VK_OEM_1;
+  if (key == "Quote") return VK_OEM_7;
+  if (key == "Comma") return VK_OEM_COMMA;
+  if (key == "Period") return VK_OEM_PERIOD;
+  if (key == "Slash") return VK_OEM_2;
+  return 0;
+}
+
 // Thickness of the resize frame, in physical pixels. With the title bar
 // removed the window keeps this frame on the left, right and bottom; along the
 // top it's emulated in WM_NCHITTEST.
@@ -139,6 +175,40 @@ bool FlutterWindow::OnCreate() {
           return;
         }
         result->Success();
+      });
+
+  hotkey_channel_ =
+      std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
+          flutter_controller_->engine()->messenger(), "yesplaymusic/hotkeys",
+          &flutter::StandardMethodCodec::GetInstance());
+  hotkey_channel_->SetMethodCallHandler(
+      [this](const flutter::MethodCall<flutter::EncodableValue>& call,
+             std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>>
+                 result) {
+        const std::string& method = call.method_name();
+        if (method == "register") {
+          bool enabled = false;
+          flutter::EncodableList bindings;
+          if (const auto* args =
+                  std::get_if<flutter::EncodableMap>(call.arguments())) {
+            if (const auto* e = Lookup(*args, "enabled")) {
+              if (const auto* b = std::get_if<bool>(e)) enabled = *b;
+            }
+            if (const auto* list = Lookup(*args, "bindings")) {
+              if (const auto* items =
+                      std::get_if<flutter::EncodableList>(list)) {
+                bindings = *items;
+              }
+            }
+          }
+          auto failed = RegisterGlobalHotkeys(enabled, bindings);
+          result->Success(flutter::EncodableValue(failed));
+        } else if (method == "unregisterAll") {
+          UnregisterAllHotkeys();
+          result->Success();
+        } else {
+          result->NotImplemented();
+        }
       });
 
   // Recalculate the frame now that WM_NCCALCSIZE drops the title bar.
@@ -246,7 +316,69 @@ void FlutterWindow::ShowTrayMenu(POINT at) {
   }
 }
 
+void FlutterWindow::UnregisterAllHotkeys() {
+  HWND hwnd = GetHandle();
+  if (hwnd) {
+    for (const auto& entry : hotkeys_) {
+      UnregisterHotKey(hwnd, entry.first);
+    }
+  }
+  hotkeys_.clear();
+}
+
+flutter::EncodableList FlutterWindow::RegisterGlobalHotkeys(
+    bool enabled, const flutter::EncodableList& bindings) {
+  UnregisterAllHotkeys();
+  flutter::EncodableList failed;
+  if (!enabled) return failed;
+  HWND hwnd = GetHandle();
+  if (!hwnd) return failed;
+
+  for (const auto& item : bindings) {
+    const auto* map = std::get_if<flutter::EncodableMap>(&item);
+    if (!map) continue;
+    const auto* id_val = Lookup(*map, "id");
+    const auto* key_val = Lookup(*map, "key");
+    const auto* action_id =
+        id_val ? std::get_if<std::string>(id_val) : nullptr;
+    const auto* key_name =
+        key_val ? std::get_if<std::string>(key_val) : nullptr;
+    if (!action_id || !key_name) continue;
+
+    const UINT vk = VirtualKeyForId(*key_name);
+    UINT mods = 0;
+    auto flag = [&](const char* k) {
+      const auto* v = Lookup(*map, k);
+      const auto* b = v ? std::get_if<bool>(v) : nullptr;
+      return b && *b;
+    };
+    if (flag("ctrl")) mods |= MOD_CONTROL;
+    if (flag("alt")) mods |= MOD_ALT;
+    if (flag("shift")) mods |= MOD_SHIFT;
+    if (flag("meta")) mods |= MOD_WIN;
+
+    if (vk == 0 || mods == 0) {
+      failed.emplace_back(*action_id);
+      continue;
+    }
+    if (*action_id != "volumeUp" && *action_id != "volumeDown") {
+      mods |= MOD_NOREPEAT;
+    }
+
+    const int id = next_hotkey_id_++;
+    if (next_hotkey_id_ > 0xBFFF) next_hotkey_id_ = 1;
+    if (RegisterHotKey(hwnd, id, mods, vk)) {
+      hotkeys_[id] = *action_id;
+    } else {
+      failed.emplace_back(*action_id);
+    }
+  }
+  return failed;
+}
+
 void FlutterWindow::OnDestroy() {
+  UnregisterAllHotkeys();
+  hotkey_channel_ = nullptr;
   window_channel_ = nullptr;
   if (flutter_controller_) {
     flutter_controller_ = nullptr;
@@ -294,7 +426,20 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
           break;
       }
       return 0;
+    case WM_HOTKEY: {
+      auto it = hotkeys_.find(static_cast<int>(wparam));
+      if (it != hotkeys_.end() && hotkey_channel_) {
+        if (it->second == "search") {
+          RestoreWindow();
+        }
+        hotkey_channel_->InvokeMethod(
+            "trigger", std::make_unique<flutter::EncodableValue>(it->second));
+        return 0;
+      }
+      break;
+    }
     case WM_DESTROY:
+      UnregisterAllHotkeys();
       RemoveTrayIcon();
       break;
     case WM_NCCALCSIZE: {

@@ -578,5 +578,19 @@
   "sleepCustomAction": "Démarrer",
   "toastSleepIn": "La lecture s’arrêtera dans {n} min",
   "toastSleepAfterTrack": "La lecture s’arrêtera après ce titre",
-  "toastSleepOff": "Minuteur de veille désactivé"
+  "toastSleepOff": "Minuteur de veille désactivé",
+  "shortcutEnableGlobal": "Activer les raccourcis globaux",
+  "shortcutResetDefaults": "Réinitialiser",
+  "shortcutColumnAction": "Action",
+  "shortcutScopeApp": "Dans l’app",
+  "shortcutScopeGlobal": "Global",
+  "shortcutUnset": "Non défini",
+  "shortcutOpenSearch": "Ouvrir la recherche",
+  "shortcutModifiers": "Modificateurs",
+  "shortcutMainKey": "Touche",
+  "shortcutMoreKeys": "Plus de touches",
+  "shortcutCommonKeys": "Touches courantes",
+  "shortcutClear": "Effacer",
+  "shortcutReplace": "Remplacer",
+  "shortcutConflictUsedBy": "Utilisé par « {action} »"
 }

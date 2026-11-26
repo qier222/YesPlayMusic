@@ -750,13 +750,13 @@ abstract class AppLocalizations {
   /// No description provided for @shortcutVolumeUp.
   ///
   /// In zh, this message translates to:
-  /// **'音量加'**
+  /// **'增大音量'**
   String get shortcutVolumeUp;
 
   /// No description provided for @shortcutVolumeDown.
   ///
   /// In zh, this message translates to:
-  /// **'音量减'**
+  /// **'减小音量'**
   String get shortcutVolumeDown;
 
   /// No description provided for @shortcutMute.
@@ -774,7 +774,7 @@ abstract class AppLocalizations {
   /// No description provided for @shortcutLikeCurrent.
   ///
   /// In zh, this message translates to:
-  /// **'喜欢当前歌曲'**
+  /// **'喜欢 / 取消喜欢'**
   String get shortcutLikeCurrent;
 
   /// No description provided for @shortcutDismissOverlay.
@@ -810,7 +810,7 @@ abstract class AppLocalizations {
   /// No description provided for @shortcutMediaKeysLabel.
   ///
   /// In zh, this message translates to:
-  /// **'键盘媒体键和耳机按键'**
+  /// **'键盘媒体键与耳机按键'**
   String get shortcutMediaKeysLabel;
 
   /// No description provided for @shortcutTypingHintMac.
@@ -3416,6 +3416,90 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'已关闭睡眠定时'**
   String get toastSleepOff;
+
+  /// Shortcuts settings toggle label for enabling system-wide hotkeys
+  ///
+  /// In zh, this message translates to:
+  /// **'启用全局快捷键'**
+  String get shortcutEnableGlobal;
+
+  /// Button to restore default shortcut bindings
+  ///
+  /// In zh, this message translates to:
+  /// **'恢复默认'**
+  String get shortcutResetDefaults;
+
+  /// Shortcuts table column header for action name
+  ///
+  /// In zh, this message translates to:
+  /// **'操作'**
+  String get shortcutColumnAction;
+
+  /// Shortcuts column header and popover scope label for in-app shortcuts
+  ///
+  /// In zh, this message translates to:
+  /// **'应用内'**
+  String get shortcutScopeApp;
+
+  /// Shortcuts column header and popover scope label for global shortcuts
+  ///
+  /// In zh, this message translates to:
+  /// **'全局'**
+  String get shortcutScopeGlobal;
+
+  /// Placeholder text for an unbound shortcut slot
+  ///
+  /// In zh, this message translates to:
+  /// **'未设置'**
+  String get shortcutUnset;
+
+  /// Shortcut action label for opening search
+  ///
+  /// In zh, this message translates to:
+  /// **'打开搜索'**
+  String get shortcutOpenSearch;
+
+  /// Shortcut editor popover section label for modifier keys
+  ///
+  /// In zh, this message translates to:
+  /// **'修饰键'**
+  String get shortcutModifiers;
+
+  /// Shortcut editor popover section label for main key
+  ///
+  /// In zh, this message translates to:
+  /// **'主键'**
+  String get shortcutMainKey;
+
+  /// Toggle in shortcut editor to view function and symbol keys
+  ///
+  /// In zh, this message translates to:
+  /// **'更多按键'**
+  String get shortcutMoreKeys;
+
+  /// Toggle in shortcut editor to return to common QWERTY keys
+  ///
+  /// In zh, this message translates to:
+  /// **'常用按键'**
+  String get shortcutCommonKeys;
+
+  /// Button in shortcut editor popover to unbind the shortcut
+  ///
+  /// In zh, this message translates to:
+  /// **'清除'**
+  String get shortcutClear;
+
+  /// Confirm button label when replacing a conflicting shortcut
+  ///
+  /// In zh, this message translates to:
+  /// **'替换'**
+  String get shortcutReplace;
+
+  /// Inline conflict notice in shortcut editor showing which action already uses the key
+  ///
+  /// In zh, this message translates to:
+  /// **'已用于「{action}」'**
+  String shortcutConflictUsedBy(String action);
 }
 
 class _AppLocalizationsDelegate

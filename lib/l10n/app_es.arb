@@ -578,5 +578,19 @@
   "sleepCustomAction": "Iniciar",
   "toastSleepIn": "La reproducción se detendrá en {n} min",
   "toastSleepAfterTrack": "La reproducción se detendrá tras esta canción",
-  "toastSleepOff": "Temporizador desactivado"
+  "toastSleepOff": "Temporizador desactivado",
+  "shortcutEnableGlobal": "Activar atajos globales",
+  "shortcutResetDefaults": "Restablecer",
+  "shortcutColumnAction": "Acción",
+  "shortcutScopeApp": "En la app",
+  "shortcutScopeGlobal": "Global",
+  "shortcutUnset": "Sin asignar",
+  "shortcutOpenSearch": "Abrir búsqueda",
+  "shortcutModifiers": "Modificadores",
+  "shortcutMainKey": "Tecla",
+  "shortcutMoreKeys": "Más teclas",
+  "shortcutCommonKeys": "Teclas comunes",
+  "shortcutClear": "Borrar",
+  "shortcutReplace": "Reemplazar",
+  "shortcutConflictUsedBy": "Usado por «{action}»"
 }

@@ -1926,4 +1926,48 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get toastSleepOff => '취침 타이머를 껐습니다';
+
+  @override
+  String get shortcutEnableGlobal => '전역 단축키 사용';
+
+  @override
+  String get shortcutResetDefaults => '기본값 복원';
+
+  @override
+  String get shortcutColumnAction => '동작';
+
+  @override
+  String get shortcutScopeApp => '앱 내';
+
+  @override
+  String get shortcutScopeGlobal => '전역';
+
+  @override
+  String get shortcutUnset => '미설정';
+
+  @override
+  String get shortcutOpenSearch => '검색 열기';
+
+  @override
+  String get shortcutModifiers => '보조 키';
+
+  @override
+  String get shortcutMainKey => '기본 키';
+
+  @override
+  String get shortcutMoreKeys => '더 많은 키';
+
+  @override
+  String get shortcutCommonKeys => '자주 쓰는 키';
+
+  @override
+  String get shortcutClear => '지우기';
+
+  @override
+  String get shortcutReplace => '교체';
+
+  @override
+  String shortcutConflictUsedBy(String action) {
+    return '「$action」에서 사용 중';
+  }
 }

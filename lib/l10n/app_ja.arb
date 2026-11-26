@@ -578,5 +578,19 @@
   "sleepCustomAction": "開始",
   "toastSleepIn": "{n} 分後に再生を停止します",
   "toastSleepAfterTrack": "この曲の終わりで再生を停止します",
-  "toastSleepOff": "スリープタイマーをオフにしました"
+  "toastSleepOff": "スリープタイマーをオフにしました",
+  "shortcutEnableGlobal": "グローバルショートカットを有効にする",
+  "shortcutResetDefaults": "デフォルトに戻す",
+  "shortcutColumnAction": "操作",
+  "shortcutScopeApp": "アプリ内",
+  "shortcutScopeGlobal": "グローバル",
+  "shortcutUnset": "未設定",
+  "shortcutOpenSearch": "検索を開く",
+  "shortcutModifiers": "修飾キー",
+  "shortcutMainKey": "メインキー",
+  "shortcutMoreKeys": "その他のキー",
+  "shortcutCommonKeys": "よく使うキー",
+  "shortcutClear": "クリア",
+  "shortcutReplace": "置き換える",
+  "shortcutConflictUsedBy": "「{action}」で使用中"
 }

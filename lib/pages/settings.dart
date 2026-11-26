@@ -18,7 +18,7 @@ import '../music/source.dart';
 import '../plugin/installer.dart';
 import '../plugin/manifest.dart';
 import '../plugin/plugin_source.dart';
-import '../shortcuts.dart';
+import 'shortcuts_tab.dart';
 import '../state.dart';
 import '../system.dart';
 import '../updater.dart';
@@ -164,7 +164,7 @@ class _SettingsPageState extends State<SettingsPage> {
               ),
               child: switch (currentNav) {
                 0 => const _GeneralTab(key: ValueKey('general')),
-                1 => _ShortcutsTab(
+                1 => ShortcutsTab(
                   key: const ValueKey('shortcuts'),
                   supportsMediaKeys:
                       widget._supportsMediaKeys ??
@@ -214,111 +214,6 @@ class _GeneralTab extends StatelessWidget {
             ],
           ),
         ),
-      ],
-    );
-  }
-}
-
-/// Shortcut reference (final v30a / 设置 · 快捷键（列表）): playback on the left, UI and media keys on the right.
-class _ShortcutsTab extends StatelessWidget {
-  const _ShortcutsTab({super.key, required this.supportsMediaKeys});
-
-  final bool supportsMediaKeys;
-
-  @override
-  Widget build(BuildContext context) {
-    final l = context.l10n;
-    Widget list(ShortcutGroup group) {
-      final items = appShortcuts.where((s) => s.group == group).toList();
-      return Column(
-        children: [
-          for (final (i, s) in items.indexed) ...[
-            if (i > 0) _rule(),
-            _row(48, s.label(l), _Keys(keysFor(s, l))),
-          ],
-        ],
-      );
-    }
-
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SizedBox(
-          width: 512,
-          child: _Section(
-            title: l.shortcutGroupPlayback,
-            child: list(ShortcutGroup.playback),
-          ),
-        ),
-        const SizedBox(width: 24),
-        SizedBox(
-          width: 512,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _Section(title: l.shortcutGroupUi, child: list(ShortcutGroup.ui)),
-              if (supportsMediaKeys) ...[
-                const SizedBox(height: 28),
-                _Section(
-                  title: l.shortcutGroupMediaKeys,
-                  child: _row(
-                    72,
-                    l.shortcutMediaKeysLabel,
-                    const _Keys(['previous', 'play', 'next'], icons: true),
-                  ),
-                ),
-              ],
-              const SizedBox(height: 16),
-              tx(
-                Platform.isMacOS
-                    ? l.shortcutTypingHintMac
-                    : l.shortcutTypingHintOther,
-                13,
-                w: w500,
-                c: P.faint,
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// A group of keycaps; `null` is the "to" in the middle. When [icons] is true each keycap draws an icon.
-class _Keys extends StatelessWidget {
-  const _Keys(this.keys, {this.icons = false});
-  final List<String?> keys;
-  final bool icons;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        for (final (i, k) in keys.indexed) ...[
-          if (i > 0) const SizedBox(width: 6),
-          if (k == null)
-            tx(context.l10n.shortcutKeyRangeTo, 13, w: w600, c: P.faint)
-          else
-            Container(
-              height: 26,
-              // Single characters and icons are square; "Space", "Esc" and the like widen to fit their text
-              width: icons || k.characters.length == 1 ? 26 : null,
-              padding: icons || k.characters.length == 1
-                  ? EdgeInsets.zero
-                  : const EdgeInsets.symmetric(horizontal: 8),
-              alignment: Alignment.center,
-              decoration: squircle(
-                7,
-                color: P.dark ? const Color(0xFF27272A) : P.raised,
-                side: BorderSide(color: P.dark ? wa(0.08) : ba(0.06)),
-              ),
-              child: icons
-                  ? Ico(k, size: 16, color: P.ink)
-                  : tx(k, 13, w: w700, c: P.ink),
-            ),
-        ],
       ],
     );
   }

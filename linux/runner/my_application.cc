@@ -9,6 +9,8 @@ struct _MyApplication {
   char** dart_entrypoint_arguments;
   // "yesplaymusic/window": settings the window needs from Dart.
   FlMethodChannel* window_channel;
+  // "yesplaymusic/hotkeys": global hotkey channel (graceful no-op on Linux).
+  FlMethodChannel* hotkey_channel;
   // Settings → "keep running after closing the window". Without a tray icon
   // to come back from, closing minimizes the window instead.
   gboolean keep_running;
@@ -36,6 +38,19 @@ static void window_method_cb(FlMethodChannel* channel, FlMethodCall* call,
                        fl_value_get_type(keep) == FL_VALUE_TYPE_BOOL &&
                        fl_value_get_bool(keep);
   fl_method_call_respond_success(call, nullptr, nullptr);
+}
+
+static void hotkey_method_cb(FlMethodChannel* channel, FlMethodCall* call,
+                             gpointer user_data) {
+  const gchar* method = fl_method_call_get_name(call);
+  if (g_strcmp0(method, "register") == 0) {
+    g_autoptr(FlValue) empty = fl_value_new_list();
+    fl_method_call_respond_success(call, empty, nullptr);
+  } else if (g_strcmp0(method, "unregisterAll") == 0) {
+    fl_method_call_respond_success(call, nullptr, nullptr);
+  } else {
+    fl_method_call_respond_not_implemented(call, nullptr);
+  }
 }
 
 static gboolean delete_event_cb(GtkWidget* window, GdkEvent* event,
@@ -110,6 +125,12 @@ static void my_application_activate(GApplication* application) {
       "yesplaymusic/window", FL_METHOD_CODEC(codec));
   fl_method_channel_set_method_call_handler(self->window_channel,
                                             window_method_cb, self, nullptr);
+  g_clear_object(&self->hotkey_channel);
+  self->hotkey_channel = fl_method_channel_new(
+      fl_engine_get_binary_messenger(fl_view_get_engine(view)),
+      "yesplaymusic/hotkeys", FL_METHOD_CODEC(codec));
+  fl_method_channel_set_method_call_handler(self->hotkey_channel,
+                                            hotkey_method_cb, self, nullptr);
   g_signal_connect(window, "delete-event", G_CALLBACK(delete_event_cb), self);
 
   gtk_widget_grab_focus(GTK_WIDGET(view));
@@ -159,6 +180,7 @@ static void my_application_dispose(GObject* object) {
   MyApplication* self = MY_APPLICATION(object);
   g_clear_pointer(&self->dart_entrypoint_arguments, g_strfreev);
   g_clear_object(&self->window_channel);
+  g_clear_object(&self->hotkey_channel);
   G_OBJECT_CLASS(my_application_parent_class)->dispose(object);
 }
 

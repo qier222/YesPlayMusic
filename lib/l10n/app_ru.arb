@@ -578,5 +578,19 @@
   "sleepCustomAction": "Запустить",
   "toastSleepIn": "Остановка через {n} мин",
   "toastSleepAfterTrack": "Остановка после этого трека",
-  "toastSleepOff": "Таймер сна выключен"
+  "toastSleepOff": "Таймер сна выключен",
+  "shortcutEnableGlobal": "Включить глобальные горячие клавиши",
+  "shortcutResetDefaults": "Сбросить",
+  "shortcutColumnAction": "Действие",
+  "shortcutScopeApp": "В приложении",
+  "shortcutScopeGlobal": "Глобальные",
+  "shortcutUnset": "Не задано",
+  "shortcutOpenSearch": "Открыть поиск",
+  "shortcutModifiers": "Модификаторы",
+  "shortcutMainKey": "Клавиша",
+  "shortcutMoreKeys": "Другие клавиши",
+  "shortcutCommonKeys": "Основные клавиши",
+  "shortcutClear": "Очистить",
+  "shortcutReplace": "Заменить",
+  "shortcutConflictUsedBy": "Занято: «{action}»"
 }

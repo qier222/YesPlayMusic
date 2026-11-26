@@ -1967,4 +1967,48 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get toastSleepOff => 'Таймер сна выключен';
+
+  @override
+  String get shortcutEnableGlobal => 'Включить глобальные горячие клавиши';
+
+  @override
+  String get shortcutResetDefaults => 'Сбросить';
+
+  @override
+  String get shortcutColumnAction => 'Действие';
+
+  @override
+  String get shortcutScopeApp => 'В приложении';
+
+  @override
+  String get shortcutScopeGlobal => 'Глобальные';
+
+  @override
+  String get shortcutUnset => 'Не задано';
+
+  @override
+  String get shortcutOpenSearch => 'Открыть поиск';
+
+  @override
+  String get shortcutModifiers => 'Модификаторы';
+
+  @override
+  String get shortcutMainKey => 'Клавиша';
+
+  @override
+  String get shortcutMoreKeys => 'Другие клавиши';
+
+  @override
+  String get shortcutCommonKeys => 'Основные клавиши';
+
+  @override
+  String get shortcutClear => 'Очистить';
+
+  @override
+  String get shortcutReplace => 'Заменить';
+
+  @override
+  String shortcutConflictUsedBy(String action) {
+    return 'Занято: «$action»';
+  }
 }

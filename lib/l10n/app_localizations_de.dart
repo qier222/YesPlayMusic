@@ -1976,4 +1976,48 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get toastSleepOff => 'Schlaftimer aus';
+
+  @override
+  String get shortcutEnableGlobal => 'Globale Tastenkürzel aktivieren';
+
+  @override
+  String get shortcutResetDefaults => 'Zurücksetzen';
+
+  @override
+  String get shortcutColumnAction => 'Aktion';
+
+  @override
+  String get shortcutScopeApp => 'In der App';
+
+  @override
+  String get shortcutScopeGlobal => 'Global';
+
+  @override
+  String get shortcutUnset => 'Nicht festgelegt';
+
+  @override
+  String get shortcutOpenSearch => 'Suche öffnen';
+
+  @override
+  String get shortcutModifiers => 'Sondertasten';
+
+  @override
+  String get shortcutMainKey => 'Taste';
+
+  @override
+  String get shortcutMoreKeys => 'Weitere Tasten';
+
+  @override
+  String get shortcutCommonKeys => 'Häufige Tasten';
+
+  @override
+  String get shortcutClear => 'Löschen';
+
+  @override
+  String get shortcutReplace => 'Ersetzen';
+
+  @override
+  String shortcutConflictUsedBy(String action) {
+    return 'Belegt durch „$action“';
+  }
 }

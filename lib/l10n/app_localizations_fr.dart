@@ -1978,4 +1978,48 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get toastSleepOff => 'Minuteur de veille désactivé';
+
+  @override
+  String get shortcutEnableGlobal => 'Activer les raccourcis globaux';
+
+  @override
+  String get shortcutResetDefaults => 'Réinitialiser';
+
+  @override
+  String get shortcutColumnAction => 'Action';
+
+  @override
+  String get shortcutScopeApp => 'Dans l’app';
+
+  @override
+  String get shortcutScopeGlobal => 'Global';
+
+  @override
+  String get shortcutUnset => 'Non défini';
+
+  @override
+  String get shortcutOpenSearch => 'Ouvrir la recherche';
+
+  @override
+  String get shortcutModifiers => 'Modificateurs';
+
+  @override
+  String get shortcutMainKey => 'Touche';
+
+  @override
+  String get shortcutMoreKeys => 'Plus de touches';
+
+  @override
+  String get shortcutCommonKeys => 'Touches courantes';
+
+  @override
+  String get shortcutClear => 'Effacer';
+
+  @override
+  String get shortcutReplace => 'Remplacer';
+
+  @override
+  String shortcutConflictUsedBy(String action) {
+    return 'Utilisé par « $action »';
+  }
 }

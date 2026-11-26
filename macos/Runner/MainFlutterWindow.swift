@@ -1,3 +1,4 @@
+import Carbon.HIToolbox
 import Cocoa
 import FlutterMacOS
 import MediaPlayer
@@ -74,6 +75,12 @@ class MainFlutterWindow: NSWindow {
       FlutterMethodChannel(
         name: "yesplaymusic/media", binaryMessenger: flutterViewController.engine.binaryMessenger))
     DynamicIsland.shared.mainWindow = self
+
+    // 全局快捷键：见 GlobalHotkeys。
+    GlobalHotkeys.shared.mainWindow = self
+    GlobalHotkeys.shared.attach(
+      FlutterMethodChannel(
+        name: "yesplaymusic/hotkeys", binaryMessenger: flutterViewController.engine.binaryMessenger))
 
     // 插件的网页登录（host.webSignIn）：见 WebSignIn。
     let signIn = FlutterMethodChannel(
@@ -257,5 +264,152 @@ final class MediaSession {
         MPNowPlayingInfoCenter.default().nowPlayingInfo = self.info
       }
     }
+  }
+}
+
+/// System-wide global hotkeys via Carbon RegisterEventHotKey (works in background
+/// without requiring Accessibility permissions).
+final class GlobalHotkeys {
+  static let shared = GlobalHotkeys()
+  private static let signature: OSType = 0x5950_4D48  // 'YPMH'
+
+  weak var mainWindow: NSWindow?
+  private var channel: FlutterMethodChannel?
+  private var handlerRef: EventHandlerRef?
+  private var hotKeyRefs: [EventHotKeyRef] = []
+  private var idToAction: [UInt32: String] = [:]
+  private var nextId: UInt32 = 1
+
+  func attach(_ channel: FlutterMethodChannel) {
+    self.channel = channel
+    installHandlerIfNeeded()
+    channel.setMethodCallHandler { [weak self] call, result in
+      guard let self = self else { return result(nil) }
+      switch call.method {
+      case "register":
+        let args = call.arguments as? [String: Any]
+        let enabled = args?["enabled"] as? Bool ?? false
+        let bindings = args?["bindings"] as? [[String: Any]] ?? []
+        let failed = self.register(enabled: enabled, bindings: bindings)
+        result(failed)
+      case "unregisterAll":
+        self.unregisterAll()
+        result(nil)
+      default:
+        result(FlutterMethodNotImplemented)
+      }
+    }
+  }
+
+  private func installHandlerIfNeeded() {
+    guard handlerRef == nil else { return }
+    var spec = EventTypeSpec(
+      eventClass: OSType(kEventClassKeyboard),
+      eventKind: UInt32(kEventHotKeyPressed))
+    InstallEventHandler(
+      GetApplicationEventTarget(),
+      { _, event, _ -> OSStatus in
+        guard let event = event else { return OSStatus(eventNotHandledErr) }
+        var hkId = EventHotKeyID()
+        let status = GetEventParameter(
+          event,
+          EventParamName(kEventParamDirectObject),
+          EventParamType(typeEventHotKeyID),
+          nil,
+          MemoryLayout<EventHotKeyID>.size,
+          nil,
+          &hkId)
+        guard status == noErr, hkId.signature == GlobalHotkeys.signature else {
+          return OSStatus(eventNotHandledErr)
+        }
+        GlobalHotkeys.shared.handlePressed(id: hkId.id)
+        return noErr
+      },
+      1,
+      &spec,
+      nil,
+      &handlerRef)
+  }
+
+  private func handlePressed(id: UInt32) {
+    guard let action = idToAction[id] else { return }
+    DispatchQueue.main.async { [weak self] in
+      if action == "search" {
+        NSApp.activate(ignoringOtherApps: true)
+        self?.mainWindow?.makeKeyAndOrderFront(nil)
+      }
+      self?.channel?.invokeMethod("trigger", arguments: action)
+    }
+  }
+
+  func unregisterAll() {
+    for ref in hotKeyRefs {
+      UnregisterEventHotKey(ref)
+    }
+    hotKeyRefs.removeAll()
+    idToAction.removeAll()
+  }
+
+  private func register(enabled: Bool, bindings: [[String: Any]]) -> [String] {
+    unregisterAll()
+    guard enabled else { return [] }
+    var failed: [String] = []
+    for item in bindings {
+      guard let actionId = item["id"] as? String,
+        let keyName = item["key"] as? String,
+        let vk = Self.virtualKeyCode(for: keyName)
+      else {
+        if let actionId = item["id"] as? String { failed.append(actionId) }
+        continue
+      }
+      var mods: UInt32 = 0
+      if item["ctrl"] as? Bool == true { mods |= UInt32(controlKey) }
+      if item["alt"] as? Bool == true { mods |= UInt32(optionKey) }
+      if item["shift"] as? Bool == true { mods |= UInt32(shiftKey) }
+      if item["meta"] as? Bool == true { mods |= UInt32(cmdKey) }
+      guard mods != 0 else {
+        failed.append(actionId)
+        continue
+      }
+      let numId = nextId
+      nextId = nextId == UInt32.max ? 1 : nextId + 1
+      let hkId = EventHotKeyID(signature: Self.signature, id: numId)
+      var ref: EventHotKeyRef?
+      let status = RegisterEventHotKey(vk, mods, hkId, GetApplicationEventTarget(), 0, &ref)
+      if status == noErr, let ref = ref {
+        hotKeyRefs.append(ref)
+        idToAction[numId] = actionId
+      } else {
+        failed.append(actionId)
+      }
+    }
+    return failed
+  }
+
+  private static func virtualKeyCode(for key: String) -> UInt32? {
+    let map: [String: Int] = [
+      "A": kVK_ANSI_A, "B": kVK_ANSI_B, "C": kVK_ANSI_C, "D": kVK_ANSI_D,
+      "E": kVK_ANSI_E, "F": kVK_ANSI_F, "G": kVK_ANSI_G, "H": kVK_ANSI_H,
+      "I": kVK_ANSI_I, "J": kVK_ANSI_J, "K": kVK_ANSI_K, "L": kVK_ANSI_L,
+      "M": kVK_ANSI_M, "N": kVK_ANSI_N, "O": kVK_ANSI_O, "P": kVK_ANSI_P,
+      "Q": kVK_ANSI_Q, "R": kVK_ANSI_R, "S": kVK_ANSI_S, "T": kVK_ANSI_T,
+      "U": kVK_ANSI_U, "V": kVK_ANSI_V, "W": kVK_ANSI_W, "X": kVK_ANSI_X,
+      "Y": kVK_ANSI_Y, "Z": kVK_ANSI_Z,
+      "0": kVK_ANSI_0, "1": kVK_ANSI_1, "2": kVK_ANSI_2, "3": kVK_ANSI_3,
+      "4": kVK_ANSI_4, "5": kVK_ANSI_5, "6": kVK_ANSI_6, "7": kVK_ANSI_7,
+      "8": kVK_ANSI_8, "9": kVK_ANSI_9,
+      "Space": kVK_Space,
+      "ArrowUp": kVK_UpArrow, "ArrowDown": kVK_DownArrow,
+      "ArrowLeft": kVK_LeftArrow, "ArrowRight": kVK_RightArrow,
+      "F1": kVK_F1, "F2": kVK_F2, "F3": kVK_F3, "F4": kVK_F4,
+      "F5": kVK_F5, "F6": kVK_F6, "F7": kVK_F7, "F8": kVK_F8,
+      "F9": kVK_F9, "F10": kVK_F10, "F11": kVK_F11, "F12": kVK_F12,
+      "Minus": kVK_ANSI_Minus, "Equal": kVK_ANSI_Equal,
+      "BracketLeft": kVK_ANSI_LeftBracket, "BracketRight": kVK_ANSI_RightBracket,
+      "Semicolon": kVK_ANSI_Semicolon, "Quote": kVK_ANSI_Quote,
+      "Comma": kVK_ANSI_Comma, "Period": kVK_ANSI_Period, "Slash": kVK_ANSI_Slash,
+    ]
+    guard let code = map[key] else { return nil }
+    return UInt32(code)
   }
 }

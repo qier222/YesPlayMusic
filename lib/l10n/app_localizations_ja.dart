@@ -1926,4 +1926,48 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get toastSleepOff => 'スリープタイマーをオフにしました';
+
+  @override
+  String get shortcutEnableGlobal => 'グローバルショートカットを有効にする';
+
+  @override
+  String get shortcutResetDefaults => 'デフォルトに戻す';
+
+  @override
+  String get shortcutColumnAction => '操作';
+
+  @override
+  String get shortcutScopeApp => 'アプリ内';
+
+  @override
+  String get shortcutScopeGlobal => 'グローバル';
+
+  @override
+  String get shortcutUnset => '未設定';
+
+  @override
+  String get shortcutOpenSearch => '検索を開く';
+
+  @override
+  String get shortcutModifiers => '修飾キー';
+
+  @override
+  String get shortcutMainKey => 'メインキー';
+
+  @override
+  String get shortcutMoreKeys => 'その他のキー';
+
+  @override
+  String get shortcutCommonKeys => 'よく使うキー';
+
+  @override
+  String get shortcutClear => 'クリア';
+
+  @override
+  String get shortcutReplace => '置き換える';
+
+  @override
+  String shortcutConflictUsedBy(String action) {
+    return '「$action」で使用中';
+  }
 }

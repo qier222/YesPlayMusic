@@ -10,6 +10,7 @@ import 'package:path/path.dart' as p;
 import 'analytics.dart';
 import 'binding.dart';
 import 'cover_color.dart';
+import 'global_shortcuts.dart';
 import 'l10n/l10n.dart';
 import 'log.dart';
 import 'music/player.dart';
@@ -74,6 +75,7 @@ class _YesPlayMusicState extends State<YesPlayMusic> {
   late int _swatch = state.swatch;
   late String _lang = state.lang;
   late final _keys = ShortcutHandler(state);
+  late final _globalKeys = GlobalShortcutService(state);
   late final _media = MediaSession(state);
   late final AppLifecycleListener _lifecycle;
 
@@ -82,11 +84,13 @@ class _YesPlayMusicState extends State<YesPlayMusic> {
     super.initState();
     state.addListener(_onState);
     _keys.attach();
+    _globalKeys.attach();
     _media.attach();
     // Refetch the library when the window comes back to the front (a song may have just been liked in the official client)
     _lifecycle = AppLifecycleListener(
       onResume: state.onAppResume,
       onExitRequested: () async {
+        await _globalKeys.detach();
         await Analytics.instance.flush(timeout: const Duration(seconds: 2));
         return AppExitResponse.exit;
       },
@@ -121,6 +125,7 @@ class _YesPlayMusicState extends State<YesPlayMusic> {
   void dispose() {
     state.removeListener(_onState);
     _keys.detach();
+    _globalKeys.detach();
     _media.detach();
     _lifecycle.dispose();
     state.dispose();

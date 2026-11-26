@@ -578,5 +578,19 @@
   "sleepCustomAction": "시작",
   "toastSleepIn": "{n}분 후 재생을 멈춥니다",
   "toastSleepAfterTrack": "이 곡이 끝나면 재생을 멈춥니다",
-  "toastSleepOff": "취침 타이머를 껐습니다"
+  "toastSleepOff": "취침 타이머를 껐습니다",
+  "shortcutEnableGlobal": "전역 단축키 사용",
+  "shortcutResetDefaults": "기본값 복원",
+  "shortcutColumnAction": "동작",
+  "shortcutScopeApp": "앱 내",
+  "shortcutScopeGlobal": "전역",
+  "shortcutUnset": "미설정",
+  "shortcutOpenSearch": "검색 열기",
+  "shortcutModifiers": "보조 키",
+  "shortcutMainKey": "기본 키",
+  "shortcutMoreKeys": "더 많은 키",
+  "shortcutCommonKeys": "자주 쓰는 키",
+  "shortcutClear": "지우기",
+  "shortcutReplace": "교체",
+  "shortcutConflictUsedBy": "「{action}」에서 사용 중"
 }

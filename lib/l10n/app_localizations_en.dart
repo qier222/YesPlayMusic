@@ -1960,4 +1960,48 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get toastSleepOff => 'Sleep timer off';
+
+  @override
+  String get shortcutEnableGlobal => 'Enable global shortcuts';
+
+  @override
+  String get shortcutResetDefaults => 'Reset Defaults';
+
+  @override
+  String get shortcutColumnAction => 'Action';
+
+  @override
+  String get shortcutScopeApp => 'In-App';
+
+  @override
+  String get shortcutScopeGlobal => 'Global';
+
+  @override
+  String get shortcutUnset => 'Unset';
+
+  @override
+  String get shortcutOpenSearch => 'Open Search';
+
+  @override
+  String get shortcutModifiers => 'Modifiers';
+
+  @override
+  String get shortcutMainKey => 'Key';
+
+  @override
+  String get shortcutMoreKeys => 'More Keys';
+
+  @override
+  String get shortcutCommonKeys => 'Common Keys';
+
+  @override
+  String get shortcutClear => 'Clear';
+
+  @override
+  String get shortcutReplace => 'Replace';
+
+  @override
+  String shortcutConflictUsedBy(String action) {
+    return 'Used by “$action”';
+  }
 }
