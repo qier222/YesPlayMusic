@@ -1168,12 +1168,14 @@ class _BottomBar extends StatelessWidget {
         const _WhiteControls(),
         const SizedBox(width: 8),
         _CoverSeg(
-          icon: 'repeat',
-          tip: app.repeat
-              ? context.l10n.miniRepeatOn
-              : context.l10n.miniRepeatOff,
-          color: app.repeat ? white : wa(0.5),
-          dot: app.repeat,
+          icon: app.repeatMode == LoopMode.one ? 'repeat-one' : 'repeat',
+          tip: switch (app.repeatMode) {
+            LoopMode.all => context.l10n.miniRepeatOn,
+            LoopMode.one => context.l10n.miniRepeatOne,
+            LoopMode.off => context.l10n.miniRepeatOff,
+          },
+          color: app.repeatMode != LoopMode.off ? white : wa(0.5),
+          dot: app.repeatMode != LoopMode.off,
           onTap: app.toggleRepeat,
         ),
         const SizedBox(width: 8),

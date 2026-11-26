@@ -728,12 +728,18 @@ class _MiniPlayerState extends State<MiniPlayer> {
                     _ControlsSeg(onDark: onDark),
                     const SizedBox(width: 6),
                     _IconSeg(
-                      icon: 'repeat',
-                      tip: app.repeat
-                          ? context.l10n.miniRepeatOn
-                          : context.l10n.miniRepeatOff,
-                      color: app.repeat ? accent : pal.muted,
-                      dot: app.repeat,
+                      icon: app.repeatMode == LoopMode.one
+                          ? 'repeat-one'
+                          : 'repeat',
+                      tip: switch (app.repeatMode) {
+                        LoopMode.all => context.l10n.miniRepeatOn,
+                        LoopMode.one => context.l10n.miniRepeatOne,
+                        LoopMode.off => context.l10n.miniRepeatOff,
+                      },
+                      color: app.repeatMode != LoopMode.off
+                          ? accent
+                          : pal.muted,
+                      dot: app.repeatMode != LoopMode.off,
                       onDark: onDark,
                       onTap: app.toggleRepeat,
                     ),

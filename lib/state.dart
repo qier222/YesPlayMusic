@@ -42,6 +42,8 @@ enum NpTab { lyrics, queue, similar, comments }
 
 enum LyricMode { original, both, trans }
 
+enum LoopMode { off, all, one }
+
 /// State for the whole UI: routing, music sources, player, settings.
 class AppState extends ChangeNotifier {
   AppState() {
@@ -1993,9 +1995,14 @@ class AppState extends ChangeNotifier {
   /// The current song; a blank song when the queue is empty (the UI hides the player).
   Track get track => queue.isEmpty ? Track.none : queue[index];
   @visibleForTesting
-  Track? get nextTrack => index + 1 < queue.length
-      ? queue[index + 1]
-      : (repeat && queue.isNotEmpty ? queue.first : null);
+  Track? get nextTrack => switch (repeatMode) {
+    LoopMode.one => queue.isNotEmpty ? track : null,
+    LoopMode.all =>
+      index + 1 < queue.length
+          ? queue[index + 1]
+          : (queue.isNotEmpty ? queue.first : null),
+    LoopMode.off => index + 1 < queue.length ? queue[index + 1] : null,
+  };
 
   /// Songs coming up next.
   List<Track> get upNext => hasQueue ? queue.sublist(index + 1) : const [];
@@ -2031,12 +2038,19 @@ class AppState extends ChangeNotifier {
       _queueName = j['name'] as String? ?? '';
       shuffle = j['shuffle'] == true;
       if (shuffle) _unshuffled = _restoreUnshuffled(j['unshuffled'], ts);
-      repeat = j['repeat'] != false;
+      repeatMode = _parseLoopMode(j['repeat']);
       playing = false;
     } catch (e) {
       debugPrint('player: $e');
     }
   }
+
+  static LoopMode _parseLoopMode(Object? raw) => switch (raw) {
+    false || 'off' => LoopMode.off,
+    'one' => LoopMode.one,
+    true || 'all' || null => LoopMode.all,
+    _ => LoopMode.all,
+  };
 
   List<Track>? _restoreUnshuffled(Object? raw, List<Track> tracks) {
     if (raw is! List) return null;
@@ -2073,7 +2087,7 @@ class AppState extends ChangeNotifier {
       'from': queueFrom,
       'name': _queueName,
       'shuffle': shuffle,
-      'repeat': repeat,
+      'repeat': repeatMode.name,
     });
     if (text == _playerSaved) return;
     _playerSaved = text;
@@ -2183,7 +2197,8 @@ class AppState extends ChangeNotifier {
   }
 
   bool shuffle = false;
-  bool repeat = true;
+  LoopMode repeatMode = LoopMode.all;
+  bool get repeat => repeatMode != LoopMode.off;
   final Set<String> liked = {};
 
   bool get isLiked => liked.contains(track.key);
@@ -2281,6 +2296,10 @@ class AppState extends ChangeNotifier {
         next(play: false);
         return;
       }
+      if (repeatMode == LoopMode.one) {
+        _replayCurrent();
+        return;
+      }
       next();
     };
     e.onAdvanced = _onAdvanced;
@@ -2310,8 +2329,9 @@ class AppState extends ChangeNotifier {
 
   Track? get _nextTrack {
     if (queue.isEmpty) return null;
+    if (repeatMode == LoopMode.one) return null;
     if (index + 1 < queue.length) return queue[index + 1];
-    if (repeat && queue.length > 1) return queue[0];
+    if (repeatMode == LoopMode.all && queue.length > 1) return queue[0];
     return null;
   }
 
@@ -2449,7 +2469,7 @@ class AppState extends ChangeNotifier {
 
   /// The track that should be queued in mpv now; null when none should.
   Track? get _gaplessNext {
-    if (sleepAfterTrack) return null;
+    if (sleepAfterTrack || repeatMode == LoopMode.one) return null;
     final n = _nextTrack;
     if (n == null || n.ref == null || n.key == track.key) return null;
     return n;
@@ -2828,11 +2848,22 @@ class AppState extends ChangeNotifier {
   /// Seeks forward / back [s] seconds.
   void seekBy(double s) => seekTo(position + s);
 
+  void _replayCurrent() {
+    if (queue.isEmpty) return;
+    position = 0;
+    playing = true;
+    _loadedKey = null;
+    notifyListeners();
+    _sync();
+  }
+
   /// Next track. With [play] false it only moves to it without playing (for the sleep timer).
   void next({bool play = true}) {
     if (queue.isEmpty) return;
     // A station reached its last song: wait for the next batch, then continue
-    if (index + 1 >= queue.length && station != null && !repeat) {
+    if (index + 1 >= queue.length &&
+        station != null &&
+        repeatMode == LoopMode.off) {
       _stationStalled = true;
       _topUpStation();
       return;
@@ -2842,9 +2873,10 @@ class AppState extends ChangeNotifier {
     if (index + 1 < queue.length) {
       index++;
       playing = play;
-    } else if (repeat) {
+    } else if (repeatMode != LoopMode.off) {
       index = 0;
       playing = play;
+      if (queue.length == 1) _loadedKey = null;
     } else {
       playing = false;
     }
@@ -3406,11 +3438,21 @@ class AppState extends ChangeNotifier {
     return null;
   }
 
-  void toggleRepeat() {
-    repeat = !repeat;
+  void setLoopMode(LoopMode mode) {
+    if (repeatMode == mode) return;
+    repeatMode = mode;
     notifyListeners();
-    if (playing) _schedulePreloadNext();
+    if (playing) {
+      _schedulePreloadNext();
+      _reconcileNext();
+    }
   }
+
+  void toggleRepeat() => setLoopMode(switch (repeatMode) {
+    LoopMode.off => LoopMode.all,
+    LoopMode.all => LoopMode.one,
+    LoopMode.one => LoopMode.off,
+  });
 
   /// Likes / unlikes a song. Songs from plugins sync to the source (e.g. the platform's "Liked Songs" playlist);
   /// the UI changes first and reverts if the source errors.

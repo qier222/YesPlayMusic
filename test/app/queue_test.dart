@@ -159,14 +159,14 @@ void main() {
   test('next / prev / repeat', () async {
     app.playList([for (final i in ids.take(3)) _t(i)]);
     await _settle();
-    if (!app.repeat) app.toggleRepeat();
+    app.setLoopMode(LoopMode.all);
     app.next();
     app.next();
     expect(app.index, 2);
     app.next(); // repeat wraps back to the first song
     expect(app.index, 0);
     await _settle();
-    app.toggleRepeat(); // turn repeat off
+    app.setLoopMode(LoopMode.off); // turn repeat off
     app.playQueueAt(2);
     await _settle();
     app.next();
@@ -180,6 +180,50 @@ void main() {
     app.prev();
     expect(app.index, 1);
     expect(app.position, 0);
+  });
+
+  test('repeat mode cycles off -> all -> one -> off', () {
+    app.setLoopMode(LoopMode.off);
+    expect(app.repeatMode, LoopMode.off);
+    expect(app.repeat, isFalse);
+
+    app.toggleRepeat();
+    expect(app.repeatMode, LoopMode.all);
+    expect(app.repeat, isTrue);
+
+    app.toggleRepeat();
+    expect(app.repeatMode, LoopMode.one);
+    expect(app.repeat, isTrue);
+
+    app.toggleRepeat();
+    expect(app.repeatMode, LoopMode.off);
+    expect(app.repeat, isFalse);
+  });
+
+  test('player.json restores legacy bool and string repeat values', () {
+    final saved = File('${AppState.supportDir()}/player.json');
+    saved.parent.createSync(recursive: true);
+    final cases = <(Object?, LoopMode)>[
+      (true, LoopMode.all),
+      (false, LoopMode.off),
+      ('all', LoopMode.all),
+      ('one', LoopMode.one),
+      ('off', LoopMode.off),
+      (null, LoopMode.all),
+      ('unexpected', LoopMode.all),
+    ];
+    for (final (raw, expected) in cases) {
+      app.dispose();
+      saved.writeAsStringSync(
+        jsonEncode({
+          'tracks': [_t('0').ref!.toJson()],
+          'index': 0,
+          'repeat': ?raw,
+        }),
+      );
+      app = AppState();
+      expect(app.repeatMode, expected, reason: 'raw=$raw');
+    }
   });
 
   test('removeQueueAt 维持当前歌曲', () {
@@ -388,9 +432,11 @@ void main() {
     app.playList([for (final i in ids.take(3)) _t(i)], start: 1);
     expect([for (final t in app.upNext) t.ref!.id], ['2']);
     app.playQueueAt(2);
-    if (!app.repeat) app.toggleRepeat();
+    app.setLoopMode(LoopMode.all);
     expect(app.nextTrack!.ref!.id, '0');
-    app.toggleRepeat();
+    app.setLoopMode(LoopMode.one);
+    expect(app.nextTrack!.ref!.id, '2');
+    app.setLoopMode(LoopMode.off);
     expect(app.nextTrack, isNull);
   });
 

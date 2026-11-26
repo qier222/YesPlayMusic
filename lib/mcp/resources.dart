@@ -84,7 +84,7 @@ Map<String, Object?> nowPlayingSnapshot(AppState app) {
     'volume': double.parse(app.volume.toStringAsFixed(3)),
     'muted': app.muted,
     'shuffle': app.shuffle,
-    'repeat': app.repeat,
+    'repeat': app.repeatMode.name,
     'liked': app.isLiked,
     'hasLyrics': app.hasLyrics,
     'queueIndex': app.index,
