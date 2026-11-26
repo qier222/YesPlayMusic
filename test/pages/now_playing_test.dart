@@ -1,4 +1,5 @@
 // Now Playing page: the cover on the right scales with window size, stays out of the lyrics area on the left, and is vertically centered on the right when space is tight.
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yesplaymusic/data.dart';
@@ -129,4 +130,48 @@ void main() {
     );
     await t.pump(const Duration(milliseconds: 400));
   });
+
+  testWidgets(
+    'long track artist credits stay within left column and ellipsize',
+    (t) async {
+      t.view.physicalSize = const Size(1280, 800);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+
+      final artists = [
+        for (var i = 1; i <= 25; i++)
+          m.Artist(id: 'a$i', name: 'Guest Artist $i'),
+      ];
+      final track = Track.of(
+        m.Track(
+          id: 't-many',
+          name: '测试多歌手歌曲',
+          source: 'nosrc',
+          artists: artists,
+          duration: 200000,
+        ),
+      );
+      app.playList([track]);
+
+      await t.pumpWidget(appFor(app));
+      // Queue tab shows the compact _TrackInfo header at the top of the 780px left column
+      app.openNowPlaying(NpTab.queue);
+      for (var i = 0; i < 10; i++) {
+        await t.pump(const Duration(milliseconds: 100));
+      }
+
+      expect(t.takeException(), isNull);
+      final artistText = find.descendant(
+        of: find.byType(NowPlayingPage),
+        matching: find.text(track.artist),
+      );
+      expect(artistText, findsOneWidget);
+      // Left column is positioned at left: 40, width: 780 -> right edge <= 820
+      expect(t.getTopRight(artistText).dx, lessThanOrEqualTo(820));
+      final paragraph = t.renderObject<RenderParagraph>(artistText);
+      expect(paragraph.maxLines, 1);
+      expect(paragraph.overflow, TextOverflow.ellipsis);
+      expect(paragraph.didExceedMaxLines, isTrue);
+    },
+  );
 }

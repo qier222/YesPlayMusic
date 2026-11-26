@@ -1,4 +1,5 @@
 // Plugin pages: render content when there's data; show the error without throwing when the source errors.
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yesplaymusic/music/models.dart' as m;
@@ -18,9 +19,9 @@ m.Track _track(int i) => m.Track(
 );
 
 class _Demo extends Source {
-  _Demo({this.fail = false, this.albumCount = 0});
+  _Demo({this.fail = false, this.albumCount = 0, this.albumArtistCount = 1});
   final bool fail;
-  final int albumCount;
+  final int albumCount, albumArtistCount;
 
   @override
   final info = const m.SourceInfo(id: 'demo', name: 'Demo');
@@ -61,10 +62,14 @@ class _Demo extends Source {
   Future<m.AlbumPage> album(String id) async => fail
       ? _boom()
       : m.AlbumPage(
-          album: const m.Album(
+          album: m.Album(
             id: 'al1',
             name: '测试专辑',
-            artists: [m.Artist(id: 'a1', name: '测试歌手')],
+            artists: [
+              const m.Artist(id: 'a1', name: '测试歌手'),
+              for (var i = 2; i <= albumArtistCount; i++)
+                m.Artist(id: 'a$i', name: 'Guest Artist $i'),
+            ],
             released: '2022-12-09',
             copyright: '℗ 2022 Demo Records',
           ),
@@ -115,13 +120,20 @@ void main() {
     WidgetTester t, {
     bool fail = false,
     int albumCount = 0,
+    int albumArtistCount = 1,
   }) async {
     t.view.physicalSize = const Size(1280, 800);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
     final app = AppState()..clearQueue();
     addTearDown(app.dispose);
-    app.sources.add(_Demo(fail: fail, albumCount: albumCount));
+    app.sources.add(
+      _Demo(
+        fail: fail,
+        albumCount: albumCount,
+        albumArtistCount: albumArtistCount,
+      ),
+    );
     app.setSource('demo');
     await t.pumpWidget(appFor(app));
     await _frames(t);
@@ -188,6 +200,26 @@ void main() {
       find.text('发行于 2022 年 12 月 9 日\n℗ 2022 Demo Records'),
       findsOneWidget,
     );
+  });
+
+  testWidgets('long album artist credits stay within the cover column', (
+    t,
+  ) async {
+    final app = await boot(t, albumArtistCount: 25);
+    app.open('/album/@demo/al1');
+    await _frames(t);
+
+    expect(t.takeException(), isNull);
+    final artist = find.text(app.albumOf('@demo/al1')!.artist);
+    final cover = find.byWidgetPredicate((w) => w is Cover && w.w == 400);
+    expect(
+      t.getTopRight(artist).dx,
+      lessThanOrEqualTo(t.getTopRight(cover).dx),
+    );
+    final paragraph = t.renderObject<RenderParagraph>(artist);
+    expect(paragraph.maxLines, 2);
+    expect(paragraph.overflow, TextOverflow.ellipsis);
+    expect(paragraph.didExceedMaxLines, isTrue);
   });
 
   testWidgets('歌手页按需构建专辑卡片，翻页后显示下一屏', (t) async {

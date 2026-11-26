@@ -519,6 +519,7 @@ class _TrackInfo extends StatelessWidget {
     final app = context.app;
     return Positioned(
       left: 0,
+      right: 0,
       top: 108,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

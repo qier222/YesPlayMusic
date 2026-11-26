@@ -121,15 +121,21 @@ class AlbumPage extends StatelessWidget {
                           children: [
                             Cover(al.cover, w: 28, h: 28, r: 14),
                             const SizedBox(width: 10),
-                            AnimatedDefaultTextStyle(
-                              duration: fast,
-                              style: ts(
-                                15,
-                                w: w700,
-                                f: F.semi,
-                                c: h ? accent : P.ink,
+                            Flexible(
+                              child: AnimatedDefaultTextStyle(
+                                duration: fast,
+                                style: ts(
+                                  15,
+                                  w: w700,
+                                  f: F.semi,
+                                  c: h ? accent : P.ink,
+                                ),
+                                child: CjkText(
+                                  al.artist,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
                               ),
-                              child: CjkText(al.artist),
                             ),
                           ],
                         ),

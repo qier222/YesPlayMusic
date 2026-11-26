@@ -631,7 +631,18 @@ class _CoverflowPageState extends State<CoverflowPage>
                               ),
                             ),
                             const SizedBox(height: 10),
-                            tx(cur.sub, 15, w: w600, c: wa(0.6)),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 80,
+                              ),
+                              child: tx(
+                                cur.sub,
+                                15,
+                                w: w600,
+                                c: wa(0.6),
+                                align: TextAlign.center,
+                              ),
+                            ),
                           ],
                         ),
                       ),
