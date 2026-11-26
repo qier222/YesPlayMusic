@@ -659,7 +659,8 @@ class _CoverflowPageState extends State<CoverflowPage>
         ],
       );
     }
-    if (lib?.loading.contains(_parts[_tab]) ?? false) {
+    if (app.pendingPluginSource ||
+        (lib?.loading.contains(_parts[_tab]) ?? false)) {
       return tx(l.stateLoading, 15, w: w600, c: wa(0.6));
     }
     return EmptyMessage(title: _empty(l)[_tab], onDark: true);

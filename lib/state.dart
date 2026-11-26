@@ -477,10 +477,19 @@ class AppState extends ChangeNotifier {
   /// The source chosen in settings, available even before plugins finish loading.
   String get chosenSource => _sourceId;
 
+  /// Whether the chosen plugin source is still waiting for the initial plugin load to finish.
+  bool get pendingPluginSource =>
+      !pluginsLoaded &&
+      chosenSource != 'local' &&
+      sources[chosenSource] == null;
+
+  /// The source id represented by the UI: [chosenSource] while waiting for the
+  /// initial plugin load to finish, otherwise [sourceId] (which falls back to `'local'`).
+  String get effectiveSourceId => pendingPluginSource ? chosenSource : sourceId;
+
   /// Local mode: the current source is local music (while plugins are loading, based on the choice in settings).
   /// No home or Discover.
-  bool get localMode =>
-      (remote || pluginsLoaded ? sourceId : chosenSource) == 'local';
+  bool get localMode => effectiveSourceId == 'local';
 
   /// The first plugin load has finished (plugin pages show skeletons before then).
   bool pluginsLoaded = false;
@@ -1083,7 +1092,7 @@ class AppState extends ChangeNotifier {
   bool get remote => sourceId != 'local';
 
   void setSource(String id) {
-    if (id == sourceId) return;
+    if (id == sourceId && id == _sourceId) return;
     _sourceId = id;
     _savePrefs({'source': id});
     Analytics.instance.event('source_change', {'music_source': id});
@@ -1313,8 +1322,9 @@ class AppState extends ChangeNotifier {
 
   final Map<String, SourceLibrary> _libraries = {};
 
-  /// The current source's library. null when no local music was found; the UI shows the empty state.
+  /// The current source's library. null while waiting for the chosen plugin to load or when no local music was found.
   SourceLibrary? get library {
+    if (pendingPluginSource) return null;
     final id = sourceId;
     if (id == 'local' && !hasLibrary) return null;
     final s = sources[id];

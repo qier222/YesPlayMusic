@@ -280,11 +280,37 @@ class _Avatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final app = context.app;
+    final pending = app.pendingPluginSource;
     final id = app.sourceId;
     final plugin = app.plugins.where((x) => x.id == id).firstOrNull;
     final l = context.l10n;
-    final img = plugin == null ? '' : app.accounts[id]?.imageUrl ?? '';
+    final img = pending || plugin == null
+        ? ''
+        : app.accounts[id]?.imageUrl ?? '';
     final name = plugin == null ? l.sourceLocal : plugin.tr(plugin.info.name);
+    final content = pending
+        ? SizedBox.square(
+            key: const ValueKey('pending'),
+            dimension: 40,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: P.raised,
+              ),
+            ),
+          )
+        : img.isNotEmpty
+        ? KeyedSubtree(
+            key: ValueKey('avatar:$id:$img'),
+            child: Cover(img, w: 40, h: 40, r: 20),
+          )
+        : SourceIcon(
+            key: ValueKey('icon:$id'),
+            id: id,
+            name: name,
+            size: 40,
+            round: true,
+          );
     return Tap(
       tip: l.sourceMusicSource,
       onTap: () => showSourceSwitcher(context),
@@ -298,9 +324,7 @@ class _Avatar extends StatelessWidget {
             clipBehavior: Clip.none,
             children: [
               Positioned.fill(
-                child: img.isNotEmpty
-                    ? Cover(img, w: 40, h: 40, r: 20)
-                    : SourceIcon(id: id, name: name, size: 40, round: true),
+                child: AnimatedSwitcher(duration: fast, child: content),
               ),
               // Slightly brighter on hover
               Positioned.fill(
@@ -368,9 +392,7 @@ class PageHost extends StatelessWidget {
       case 'home' || 'discover':
         // Home and Discover both come from the current music source; while the plugin is still loading,
         // show a skeleton for the source chosen in settings. While local music has found no songs yet, show the library's empty state.
-        final src = app.remote || app.pluginsLoaded
-            ? app.sourceId
-            : app.chosenSource;
+        final src = app.effectiveSourceId;
         if (src == 'local' && app.local == null) {
           return const LibraryPage(tab: 'albums');
         }
@@ -408,7 +430,7 @@ class PageHost extends StatelessWidget {
     final bySource = RegExp(
       r'^/(library|coverflow|home|discover|search|profile)(/|$)',
     ).hasMatch(path);
-    final key = bySource ? '$base#${app.sourceId}' : base;
+    final key = bySource ? '$base#${app.effectiveSourceId}' : base;
     final back = app.navBack;
     return ScrollConfiguration(
       behavior: const NoBars(),

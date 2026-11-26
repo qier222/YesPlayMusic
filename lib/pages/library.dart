@@ -29,7 +29,9 @@ class LibraryPage extends StatelessWidget {
     final app = context.app;
     Widget body;
     Widget? right;
-    if (app.library == null) {
+    if (app.pendingPluginSource) {
+      body = Notice(context.l10n.stateLoading);
+    } else if (app.library == null) {
       // No local music found and no plugin chosen: the whole library is empty (final · empty state v30)
       body = const _LibraryEmpty();
     } else {
@@ -86,34 +88,23 @@ class _LibraryHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final app = context.app;
+    final pending = app.pendingPluginSource;
     final lib = app.library;
     // Still loading with nothing arrived yet: show an ellipsis
     String n(String part, int count) =>
-        count == 0 && (lib?.loading.contains(part) ?? false)
+        pending || (count == 0 && (lib?.loading.contains(part) ?? false))
         ? '…'
         : _count(count);
     final l = context.l10n;
     final tabs = [
-      (l.tabSongs, lib == null ? '0' : n('tracks', lib.tracks.length), 'songs'),
-      (
-        l.tabAlbums,
-        lib == null ? '0' : n('albums', lib.albums.length),
-        'albums',
-      ),
-      (
-        l.tabPlaylists,
-        lib == null ? '0' : n('playlists', lib.playlists.length),
-        'playlists',
-      ),
-      (
-        l.tabArtists,
-        lib == null ? '0' : n('artists', lib.artists.length),
-        'artists',
-      ),
+      (l.tabSongs, n('tracks', lib?.tracks.length ?? 0), 'songs'),
+      (l.tabAlbums, n('albums', lib?.albums.length ?? 0), 'albums'),
+      (l.tabPlaylists, n('playlists', lib?.playlists.length ?? 0), 'playlists'),
+      (l.tabArtists, n('artists', lib?.artists.length ?? 0), 'artists'),
     ];
     final selected = math.max(0, tabs.indexWhere((t) => t.$3 == active));
     // The whole library is empty (no music source added, no local songs): show only the empty state, no tabs or Coverflow
-    if (lib == null) return const SizedBox(height: _headerH);
+    if (!pending && lib == null) return const SizedBox(height: _headerH);
     return SizedBox(
       height: _headerH,
       child: Stack(
