@@ -1785,111 +1785,116 @@ class _PlaylistCardView extends StatelessWidget {
   Widget build(BuildContext context) {
     final app = context.appRead;
     final p = card;
-    // Card background and text color are both extracted from the cover
-    final pal = CoverColors.instance.peek(p.cover) ?? CoverPalette.fallback;
-    final fg = pal.onCard;
-    return Tap(
-      onTap: () => app.go(route),
-      onMenu: (pos) => showMenu(
-        context,
-        pos,
-        playlistMenu(
-          context,
-          title: p.title,
-          meta: p.meta,
-          cover: p.cover,
-          onPlay: onPlay,
-        ),
-      ),
-      builder: (_, h, _) => AnimatedSlide(
-        duration: const Duration(milliseconds: 240),
-        curve: Curves.easeOutCubic,
-        offset: Offset(0, h ? -6 / 314 : 0),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 240),
-          width: width,
-          height: 314,
-          padding: const EdgeInsets.all(8),
-          decoration: squircle(
-            24,
-            color: pal.card,
-            shadows: [
-              BoxShadow(
-                color: ba(h ? 0.6 : 0),
-                blurRadius: 40,
-                offset: const Offset(0, 18),
-                spreadRadius: -10,
-              ),
-            ],
+    return ListenableBuilder(
+      listenable: CoverColors.instance,
+      builder: (context, _) {
+        // Card background and text color are both extracted from the cover
+        final pal = CoverColors.instance.peek(p.cover) ?? CoverPalette.fallback;
+        final fg = pal.onCard;
+        return Tap(
+          onTap: () => app.go(route),
+          onMenu: (pos) => showMenu(
+            context,
+            pos,
+            playlistMenu(
+              context,
+              title: p.title,
+              meta: p.meta,
+              cover: p.cover,
+              onPlay: onPlay,
+            ),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              ClipRSuperellipse(
-                borderRadius: BorderRadius.circular(18),
-                child: SizedBox(
-                  height: 206,
-                  width: double.infinity,
-                  child: AnimatedScale(
-                    scale: h ? 1.04 : 1,
-                    duration: const Duration(milliseconds: 400),
-                    curve: Curves.easeOutCubic,
-                    child: _art(p.cover, 48),
+          builder: (_, h, _) => AnimatedSlide(
+            duration: const Duration(milliseconds: 240),
+            curve: Curves.easeOutCubic,
+            offset: Offset(0, h ? -6 / 314 : 0),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 240),
+              width: width,
+              height: 314,
+              padding: const EdgeInsets.all(8),
+              decoration: squircle(
+                24,
+                color: pal.card,
+                shadows: [
+                  BoxShadow(
+                    color: ba(h ? 0.6 : 0),
+                    blurRadius: 40,
+                    offset: const Offset(0, 18),
+                    spreadRadius: -10,
                   ),
-                ),
+                ],
               ),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 0),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            tx(p.title, 20, w: w800, f: F.semi, c: fg),
-                            const SizedBox(height: 6),
-                            tx(
-                              p.meta,
-                              12,
-                              w: w600,
-                              c: fg.withValues(alpha: 0.7),
-                            ),
-                          ],
-                        ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  ClipRSuperellipse(
+                    borderRadius: BorderRadius.circular(18),
+                    child: SizedBox(
+                      height: 206,
+                      width: double.infinity,
+                      child: AnimatedScale(
+                        scale: h ? 1.04 : 1,
+                        duration: const Duration(milliseconds: 400),
+                        curve: Curves.easeOutCubic,
+                        child: _art(p.cover, 48),
                       ),
-                      Tap(
-                        tip: context.l10n.actionPlay,
-                        onTap: onPlay,
-                        builder: (_, hh, pp) => PressScale(
-                          pressed: pp,
-                          hover: hh,
-                          up: 1.1,
-                          child: Container(
-                            width: 44,
-                            height: 44,
-                            decoration: BoxDecoration(
-                              color: pal.darkText ? darkInk : white,
-                              shape: BoxShape.circle,
-                            ),
-                            alignment: Alignment.center,
-                            child: Ico(
-                              'play',
-                              size: 20,
-                              color: pal.darkText ? white : darkInk,
+                    ),
+                  ),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 0, 12, 0),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                tx(p.title, 20, w: w800, f: F.semi, c: fg),
+                                const SizedBox(height: 6),
+                                tx(
+                                  p.meta,
+                                  12,
+                                  w: w600,
+                                  c: fg.withValues(alpha: 0.7),
+                                ),
+                              ],
                             ),
                           ),
-                        ),
+                          Tap(
+                            tip: context.l10n.actionPlay,
+                            onTap: onPlay,
+                            builder: (_, hh, pp) => PressScale(
+                              pressed: pp,
+                              hover: hh,
+                              up: 1.1,
+                              child: Container(
+                                width: 44,
+                                height: 44,
+                                decoration: BoxDecoration(
+                                  color: pal.darkText ? darkInk : white,
+                                  shape: BoxShape.circle,
+                                ),
+                                alignment: Alignment.center,
+                                child: Ico(
+                                  'play',
+                                  size: 20,
+                                  color: pal.darkText ? white : darkInk,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
+                    ),
                   ),
-                ),
+                ],
               ),
-            ],
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }

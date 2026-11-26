@@ -38,6 +38,10 @@ Future<void> main() async {
   AudioEngine.init();
   // The home page date line is formatted with DateFormat for the UI language, so load date data for all locales first
   await initializeDateFormatting();
+  // Hydrate previously extracted cover colors from disk so cached covers hit synchronously on launch.
+  CoverColors.instance.initDiskCache(
+    p.join(AppState.supportDir(), 'cache', 'cover_colors.json'),
+  );
   // Precompute the dominant color of every cover (48×48 thumbnails, tens of ms) so pages get colors synchronously without flicker
   final manifest = await AssetManifest.loadFromAssetBundle(rootBundle);
   await CoverColors.instance.preload(

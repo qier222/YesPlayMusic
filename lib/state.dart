@@ -3821,6 +3821,7 @@ class AppState extends ChangeNotifier {
     _preloadedStream = null;
     await cache.clear();
     await ImageDiskCache.instance.clear();
+    await CoverColors.instance.clear();
     await audioCache.clear();
     _direct.clear();
     _scheduleRefresh();
