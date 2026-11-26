@@ -18,6 +18,8 @@ class AppDelegate: FlutterAppDelegate {
   }
 
   override func applicationWillTerminate(_ notification: Notification) {
+    // Before super: the app exits there, before notification observers run.
+    (mainFlutterWindow as? MainFlutterWindow)?.persistFrame()
     GlobalHotkeys.shared.unregisterAll()
     super.applicationWillTerminate(notification)
   }

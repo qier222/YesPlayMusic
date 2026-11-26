@@ -24,6 +24,9 @@ void main(List<String> args) async {
         // Spectrum visualizer: CoreAudio / WASAPI capture, see the file header.
         'native/audio_tap.c',
         'native/spectrum.c',
+        // Main window geometry; the runners include the header, this only
+        // exports test entry points (test/app/window_placement_test.dart).
+        'native/window_placement.c',
       ],
       includes: ['native'],
       // MSVC 只认 c11/c17，没有 gnu11

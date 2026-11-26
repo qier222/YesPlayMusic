@@ -1,8 +1,14 @@
 #include "my_application.h"
 
 #include <flutter_linux/flutter_linux.h>
+#ifdef GDK_WINDOWING_X11
+#include <gdk/gdkx.h>
+#endif
+
+#include <vector>
 
 #include "flutter/generated_plugin_registrant.h"
+#include "window_placement.h"
 
 struct _MyApplication {
   GtkApplication parent_instance;
@@ -14,9 +20,153 @@ struct _MyApplication {
   // Settings → "keep running after closing the window". Without a tray icon
   // to come back from, closing minimizes the window instead.
   gboolean keep_running;
+  // The main window, and the pending debounced write of its frame.
+  GtkWindow* window;
+  guint save_frame_source;
 };
 
 G_DEFINE_TYPE(MyApplication, my_application, GTK_TYPE_APPLICATION)
+
+// ── Window frame across launches (issue #2526) ──
+// window.json in the app's data folder (AppState.supportDir on the Dart
+// side); the rules for fitting it to the monitors are shared with macOS and
+// Windows: native/window_placement.h. Coordinates are GDK's logical pixels.
+
+// Moving or resizing sends a stream of configure events; the frame is written
+// once they've stopped for this long (and when the window goes away).
+constexpr guint kSaveFrameDelayMs = 500;
+
+static gchar* window_frame_path() {
+  return g_build_filename(g_get_user_data_dir(), "YesPlayMusic", "window.json",
+                          nullptr);
+}
+
+// Only X11 lets an application place its own window; under Wayland the
+// compositor does, and the position GTK reports is meaningless.
+static gboolean can_position_windows(GdkDisplay* display) {
+#ifdef GDK_WINDOWING_X11
+  return GDK_IS_X11_DISPLAY(display);
+#else
+  return FALSE;
+#endif
+}
+
+// Sizes (and on X11 positions) |window| as it was last time, fitted to the
+// monitors there are now. Called before the window is first shown.
+static void restore_window_frame(GtkWindow* window) {
+  GdkDisplay* display = gtk_widget_get_display(GTK_WIDGET(window));
+  GdkMonitor* primary = gdk_display_get_primary_monitor(display);
+  std::vector<ypm_screen> screens;
+  int primary_index = 0;
+  const int count = gdk_display_get_n_monitors(display);
+  for (int i = 0; i < count; i++) {
+    GdkMonitor* monitor = gdk_display_get_monitor(display, i);
+    if (monitor == nullptr) continue;
+    GdkRectangle work;  // without panels and docks
+    gdk_monitor_get_workarea(monitor, &work);
+    if (monitor == primary) primary_index = static_cast<int>(screens.size());
+    ypm_screen screen = {};
+    screen.work = ypm_wp_rect(work.x, work.y, work.width, work.height);
+    screen.scale = 1;
+    screens.push_back(screen);
+  }
+
+  ypm_rect saved = ypm_wp_rect(0, 0, 0, 0);
+  int flags = 0;
+  g_autofree gchar* path = window_frame_path();
+  g_autofree gchar* text = nullptr;
+  gsize length = 0;
+  if (g_file_get_contents(path, &text, &length, nullptr) && length < 4096) {
+    flags = ypm_window_parse(text, &saved);
+  }
+  const gboolean positioned = can_position_windows(display);
+  if (!positioned) flags &= ~YPM_WINDOW_HAS_POSITION;
+
+  const ypm_window_limits limits = ypm_window_default_limits();
+  ypm_rect out = ypm_wp_rect(0, 0, 0, 0);
+  const int placed =
+      ypm_window_place(&saved, flags, screens.data(),
+                       static_cast<int>(screens.size()), primary_index,
+                       &limits, &out);
+  if (placed == YPM_PLACE_NONE) return;
+  gtk_window_set_default_size(window, static_cast<gint>(lround(out.width)),
+                              static_cast<gint>(lround(out.height)));
+  // Nothing saved: leave the first position to the window manager, as before.
+  if (positioned && placed != YPM_PLACE_DEFAULT) {
+    gtk_window_move(window, static_cast<gint>(lround(out.x)),
+                    static_cast<gint>(lround(out.y)));
+  }
+}
+
+// Writes the window's frame, unless it's maximized, full screen, minimized or
+// tiled: then the last normal frame stays on disk.
+static void save_window_frame(MyApplication* self) {
+  if (self->save_frame_source != 0) {
+    g_source_remove(self->save_frame_source);
+    self->save_frame_source = 0;
+  }
+  GtkWindow* window = self->window;
+  if (window == nullptr) return;
+  GdkWindow* gdk_window = gtk_widget_get_window(GTK_WIDGET(window));
+  if (gdk_window == nullptr) return;
+  const GdkWindowState gdk_state = gdk_window_get_state(gdk_window);
+  int state = 0;
+  if (gdk_state & GDK_WINDOW_STATE_ICONIFIED) state |= YPM_WINDOW_MINIMIZED;
+  if (gdk_state & GDK_WINDOW_STATE_MAXIMIZED) state |= YPM_WINDOW_MAXIMIZED;
+  if (gdk_state & GDK_WINDOW_STATE_FULLSCREEN) state |= YPM_WINDOW_FULLSCREEN;
+  if (gdk_state & GDK_WINDOW_STATE_TILED) state |= YPM_WINDOW_TILED;
+  gint x = 0, y = 0, width = 0, height = 0;
+  gtk_window_get_position(window, &x, &y);
+  gtk_window_get_size(window, &width, &height);
+  const gboolean positioned =
+      can_position_windows(gtk_widget_get_display(GTK_WIDGET(window)));
+  char json[256];
+  const int n = ypm_window_save_json(ypm_wp_rect(x, y, width, height), 1,
+                                     state, positioned, json, sizeof(json));
+  if (n <= 0) return;
+  g_autofree gchar* path = window_frame_path();
+  g_autofree gchar* dir = g_path_get_dirname(path);
+  g_mkdir_with_parents(dir, 0700);
+  // Atomic: written to a temporary file, then renamed over the old one.
+  g_file_set_contents(path, json, n, nullptr);
+}
+
+static gboolean save_window_frame_cb(gpointer user_data) {
+  MyApplication* self = MY_APPLICATION(user_data);
+  self->save_frame_source = 0;
+  save_window_frame(self);
+  return G_SOURCE_REMOVE;
+}
+
+static gboolean configure_event_cb(GtkWidget* widget, GdkEventConfigure* event,
+                                   MyApplication* self) {
+  if (self->save_frame_source != 0) g_source_remove(self->save_frame_source);
+  self->save_frame_source =
+      g_timeout_add(kSaveFrameDelayMs, save_window_frame_cb, self);
+  return FALSE;
+}
+
+static gboolean window_state_event_cb(GtkWidget* widget,
+                                      GdkEventWindowState* event,
+                                      MyApplication* self) {
+  // Maximizing etc. also sends configure events with the new frame; drop the
+  // pending write so it can't catch the window mid-change.
+  const GdkWindowState special =
+      static_cast<GdkWindowState>(GDK_WINDOW_STATE_ICONIFIED |
+                                  GDK_WINDOW_STATE_MAXIMIZED |
+                                  GDK_WINDOW_STATE_FULLSCREEN |
+                                  GDK_WINDOW_STATE_TILED);
+  if ((event->new_window_state & special) && self->save_frame_source != 0) {
+    g_source_remove(self->save_frame_source);
+    self->save_frame_source = 0;
+  }
+  return FALSE;
+}
+
+static void window_destroy_cb(GtkWidget* widget, MyApplication* self) {
+  save_window_frame(self);
+  self->window = nullptr;
+}
 
 // Called when first Flutter frame received.
 static void first_frame_cb(MyApplication* self, FlView* view) {
@@ -55,6 +205,8 @@ static void hotkey_method_cb(FlMethodChannel* channel, FlMethodCall* call,
 
 static gboolean delete_event_cb(GtkWidget* window, GdkEvent* event,
                                 MyApplication* self) {
+  // The frame it has now, before it's minimized or destroyed.
+  save_window_frame(self);
   if (!self->keep_running) return FALSE;
   gtk_window_iconify(GTK_WINDOW(window));
   return TRUE;
@@ -72,11 +224,20 @@ static void my_application_activate(GApplication* application) {
   GtkWindow* window =
       GTK_WINDOW(gtk_application_window_new(GTK_APPLICATION(application)));
   // 界面按 1440 × 900 设计，至少要 1280 × 800
-  gtk_window_set_default_size(window, 1440, 900);
+  gtk_window_set_default_size(window, YPM_WINDOW_DEFAULT_WIDTH,
+                              YPM_WINDOW_DEFAULT_HEIGHT);
   GdkGeometry hints = {};
-  hints.min_width = 1280;
-  hints.min_height = 800;
+  hints.min_width = YPM_WINDOW_MIN_WIDTH;
+  hints.min_height = YPM_WINDOW_MIN_HEIGHT;
   gtk_window_set_geometry_hints(window, nullptr, &hints, GDK_HINT_MIN_SIZE);
+  // Where it was last time; the window is shown on Flutter's first frame.
+  restore_window_frame(window);
+  self->window = window;
+  g_signal_connect(window, "configure-event", G_CALLBACK(configure_event_cb),
+                   self);
+  g_signal_connect(window, "window-state-event",
+                   G_CALLBACK(window_state_event_cb), self);
+  g_signal_connect(window, "destroy", G_CALLBACK(window_destroy_cb), self);
 
   // If you want to use a header bar, uncomment the following lines.
   // Header bars are commonly used in GNOME based desktop environments and
@@ -181,6 +342,10 @@ static void my_application_dispose(GObject* object) {
   g_clear_pointer(&self->dart_entrypoint_arguments, g_strfreev);
   g_clear_object(&self->window_channel);
   g_clear_object(&self->hotkey_channel);
+  if (self->save_frame_source != 0) {
+    g_source_remove(self->save_frame_source);
+    self->save_frame_source = 0;
+  }
   G_OBJECT_CLASS(my_application_parent_class)->dispose(object);
 }
 

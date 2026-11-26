@@ -36,6 +36,11 @@ class Win32Window {
   // |Show| is called. Returns true if the window was created successfully.
   bool Create(const std::wstring& title, const Point& origin, const Size& size);
 
+  // Creates the window at |frame|, in physical pixels in virtual-screen
+  // coordinates (which can be negative on a monitor left of or above the
+  // primary one). Invisible until |Show| is called, like the above.
+  bool Create(const std::wstring& title, const RECT& frame);
+
   // Show the current window. Returns true if the window was successfully shown.
   bool Show();
 

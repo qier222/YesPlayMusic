@@ -25,6 +25,24 @@ class MainFlutterWindow: NSWindow {
     orderOut(nil)
   }
 
+  private let frameStore = WindowFrameStore()
+  private var pendingSave: DispatchWorkItem?
+
+  /// Moving or resizing sends a stream of these; write once it settles.
+  @objc private func frameDidChange(_ note: Notification) {
+    pendingSave?.cancel()
+    let work = DispatchWorkItem { [weak self] in self?.persistFrame() }
+    pendingSave = work
+    DispatchQueue.main.asyncAfter(deadline: .now() + 0.5, execute: work)
+  }
+
+  /// Writes the frame now; also called by AppDelegate on quit.
+  func persistFrame() {
+    pendingSave?.cancel()
+    pendingSave = nil
+    frameStore.save(self)
+  }
+
   override func awakeFromNib() {
     let flutterViewController = FlutterViewController()
     flutterViewController.backgroundColor = NSColor(red: 0x0B / 255.0, green: 0x0B / 255.0, blue: 0x0D / 255.0, alpha: 1)
@@ -35,12 +53,20 @@ class MainFlutterWindow: NSWindow {
     self.titlebarAppearsTransparent = true
     self.styleMask.insert(.fullSizeContentView)
     self.isMovableByWindowBackground = false
-    self.minSize = NSSize(width: 1280, height: 800)
-    let screen = self.screen?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
-    let size = NSSize(width: min(1440, screen.width), height: min(900, screen.height))
-    self.setFrame(
-      NSRect(x: screen.midX - size.width / 2, y: screen.midY - size.height / 2, width: size.width, height: size.height),
-      display: true)
+    self.minSize = NSSize(width: CGFloat(YPM_WINDOW_MIN_WIDTH), height: CGFloat(YPM_WINDOW_MIN_HEIGHT))
+    // Where it was last time, fitted to the screens there are now; set before
+    // the window is first shown so it doesn't jump. AppKit's own state
+    // restoration would put back its frame afterwards, unchecked: off.
+    self.isRestorable = false
+    if let frame = frameStore.initialFrame() {
+      self.setFrame(frame, display: true)
+    } else {
+      self.center()
+    }
+    for name in [NSWindow.didMoveNotification, NSWindow.didResizeNotification] {
+      NotificationCenter.default.addObserver(
+        self, selector: #selector(frameDidChange(_:)), name: name, object: self)
+    }
 
     RegisterGeneratedPlugins(registry: flutterViewController)
 
@@ -101,6 +127,62 @@ class MainFlutterWindow: NSWindow {
     }
 
     super.awakeFromNib()
+  }
+}
+
+/// Remembers the main window's frame across launches (issue #2526) in
+/// window.json in the app's support folder (AppState.supportDir on the Dart
+/// side). The rules for fitting it to the screens are shared with the Windows
+/// and Linux runners: native/window_placement.h.
+final class WindowFrameStore {
+  private let url = URL(
+    fileURLWithPath: ProcessInfo.processInfo.environment["HOME"] ?? NSHomeDirectory()
+  ).appendingPathComponent("Library/Application Support/YesPlayMusic/window.json")
+
+  /// Cocoa's y axis points up from the bottom of the primary screen; the
+  /// shared code works top-down. This is the line both are measured from.
+  private var top: CGFloat? { NSScreen.screens.first?.frame.maxY }
+
+  /// The saved frame fitted to today's screens, or the design size centered on
+  /// the primary screen. Nil without any screen.
+  func initialFrame() -> NSRect? {
+    guard let top = top else { return nil }
+    let screens = NSScreen.screens.map { s -> ypm_screen in
+      let v = s.visibleFrame  // without the menu bar and the Dock
+      return ypm_screen(
+        work: ypm_rect(x: v.minX, y: top - v.maxY, width: v.width, height: v.height), scale: 1)
+    }
+    var saved = ypm_rect()
+    var flags: Int32 = 0
+    if let text = try? String(contentsOf: url, encoding: .utf8) {
+      flags = text.withCString { ypm_window_parse($0, &saved) }
+    }
+    var limits = ypm_window_default_limits()
+    var out = ypm_rect()
+    let placed = ypm_window_place(
+      &saved, flags, screens, Int32(screens.count), 0, &limits, &out)
+    guard placed >= 0 else { return nil }
+    return NSRect(x: out.x, y: top - out.y - out.height, width: out.width, height: out.height)
+  }
+
+  /// Writes the window's frame, unless it's full screen, zoomed or minimized:
+  /// then the last normal frame stays on disk.
+  func save(_ window: NSWindow) {
+    guard let top = top else { return }
+    var state: Int32 = 0
+    if window.styleMask.contains(.fullScreen) { state |= YPM_WINDOW_FULLSCREEN }
+    if window.isZoomed { state |= YPM_WINDOW_MAXIMIZED }
+    if window.isMiniaturized { state |= YPM_WINDOW_MINIMIZED }
+    let f = window.frame
+    var buf = [CChar](repeating: 0, count: 256)
+    let n = ypm_window_save_json(
+      ypm_rect(x: f.minX, y: top - f.maxY, width: f.width, height: f.height), 1, state, 1,
+      &buf, buf.count)
+    guard n > 0 else { return }
+    let data = buf.withUnsafeBytes { Data($0.prefix(Int(n))) }
+    try? FileManager.default.createDirectory(
+      at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+    try? data.write(to: url, options: .atomic)
   }
 }
 

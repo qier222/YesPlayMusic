@@ -10,12 +10,18 @@
 
 #include "flutter/generated_plugin_registrant.h"
 #include "resource.h"
+#include "window_frame.h"
 
 namespace {
 
 // Callback message and id of the tray icon.
 constexpr UINT kTrayMessage = WM_APP + 1;
 constexpr UINT kTrayId = 1;
+
+// Moving or resizing sends a stream of messages; the frame is written to disk
+// once they've stopped for this long (and when the window is destroyed).
+constexpr UINT_PTR kSaveFrameTimer = 1;
+constexpr UINT kSaveFrameDelayMs = 500;
 
 // Sent to top-level windows when Explorer restarts; tray icons must be re-added.
 const UINT kTaskbarCreated = RegisterWindowMessage(L"TaskbarCreated");
@@ -439,8 +445,24 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
       break;
     }
     case WM_DESTROY:
+      // Quitting, from the tray or with the window closed: still the frame it
+      // had when visible, unless it was minimized or maximized.
+      KillTimer(hwnd, kSaveFrameTimer);
+      SaveWindowFrame(hwnd);
       UnregisterAllHotkeys();
       RemoveTrayIcon();
+      break;
+    case WM_MOVE:
+    case WM_EXITSIZEMOVE:
+      // Restarts the timer; SaveWindowFrame skips minimized and maximized.
+      SetTimer(hwnd, kSaveFrameTimer, kSaveFrameDelayMs, nullptr);
+      break;
+    case WM_TIMER:
+      if (wparam == kSaveFrameTimer) {
+        KillTimer(hwnd, kSaveFrameTimer);
+        SaveWindowFrame(hwnd);
+        return 0;
+      }
       break;
     case WM_NCCALCSIZE: {
       // Drop the title bar but keep the frame on the other three sides, so the
@@ -469,6 +491,7 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
     }
     case WM_SIZE:
       SendWindowState(active_);
+      SetTimer(hwnd, kSaveFrameTimer, kSaveFrameDelayMs, nullptr);
       break;
     case WM_ACTIVATE:
       SendWindowState(LOWORD(wparam) != WA_INACTIVE);
