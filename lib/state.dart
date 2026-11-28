@@ -33,6 +33,7 @@ import 'plugin/locale.dart';
 import 'plugin/manifest.dart';
 import 'plugin/plugin_source.dart';
 import 'shortcut_config.dart';
+import 'sort_order.dart';
 import 'system.dart';
 import 'theme.dart';
 import 'ui.dart' show showToast;
@@ -469,10 +470,11 @@ class AppState extends ChangeNotifier {
         ),
       );
     }
-    out.sort((a, b) {
-      final c = a.artist.toLowerCase().compareTo(b.artist.toLowerCase());
-      return c != 0 ? c : a.year.compareTo(b.year);
-    });
+    sortByPinyin(
+      out,
+      (a) => a.artist,
+      tieBreaker: (a, b) => a.year.compareTo(b.year),
+    );
     return out;
   }
 

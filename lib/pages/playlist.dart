@@ -6,6 +6,7 @@ import '../cover_color.dart';
 import '../data.dart';
 import '../l10n/l10n.dart';
 import '../menus.dart';
+import '../sort_order.dart';
 import '../state.dart';
 import '../theme.dart';
 import '../ui.dart';
@@ -85,9 +86,8 @@ class _PlaylistPageState extends State<PlaylistPage> {
       return q.isEmpty ||
           '${t.title} ${t.artist} ${t.album}'.toLowerCase().contains(q);
     }).toList();
-    int by(String a, String b) => a.toLowerCase().compareTo(b.toLowerCase());
-    if (_sort == 1) rows.sort((a, b) => by(a.track.title, b.track.title));
-    if (_sort == 2) rows.sort((a, b) => by(a.track.album, b.track.album));
+    if (_sort == 1) sortByPinyin(rows, (r) => r.track.title);
+    if (_sort == 2) sortByPinyin(rows, (r) => r.track.album);
     return rows;
   }
 

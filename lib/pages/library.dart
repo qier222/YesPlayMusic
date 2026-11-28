@@ -10,6 +10,7 @@ import '../cover_color.dart';
 import '../data.dart';
 import '../l10n/l10n.dart';
 import '../menus.dart';
+import '../sort_order.dart';
 import '../state.dart';
 import '../theme.dart';
 import '../ui.dart';
@@ -339,9 +340,7 @@ class _AlbumsBodyState extends State<_AlbumsBody>
   List<Album> _order(int sort) {
     final list = List.of(_shelf(context.appRead));
     if (sort == 0) {
-      list.sort(
-        (a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()),
-      );
+      sortByPinyin(list, (a) => a.title);
     } else {
       // Release time: newest on the far left, unknown last, keeping their original order
       final at = {for (final (i, a) in list.indexed) a: i};
@@ -571,12 +570,7 @@ class _AlbumsBodyState extends State<_AlbumsBody>
   Widget _timeline(List<Album> list, int sel) {
     void pick(int i) => _goTo(list, i);
     if (context.appRead.shelfSort == 0) {
-      String initial(Album a) {
-        final t = a.title.trim();
-        if (t.isEmpty) return '#';
-        final c = t[0].toUpperCase();
-        return RegExp('[A-Z]').hasMatch(c) ? c : '#';
-      }
+      String initial(Album a) => sortInitial(a.title);
 
       final cur = initial(list[sel]);
       final seen = <String>{};

@@ -16,6 +16,7 @@ import 'package:crypto/crypto.dart';
 import 'package:path/path.dart' as p;
 
 import '../../l10n/l10n.dart';
+import '../../sort_order.dart';
 import '../lrc.dart';
 import '../models.dart';
 import '../source.dart';
@@ -152,8 +153,7 @@ class LocalSource extends Source {
   }
 
   /// Synchronous album list sorted by name, for fast shelf hydration.
-  List<Album> get albums =>
-      _albums(_entries)..sort((a, b) => fold(a.name).compareTo(fold(b.name)));
+  List<Album> get albums => sortedByPinyin(_albums(_entries), (a) => a.name);
 
   /// Synchronous track list for an album id.
   List<Track> tracksOfAlbum(String id) => [
@@ -317,7 +317,7 @@ class LocalSource extends Source {
     final list = [
       for (final m in names.entries) Artist(id: m.key, name: m.value),
     ];
-    list.sort((a, b) => fold(a.name).compareTo(fold(b.name)));
+    sortByPinyin(list, (a) => a.name);
     return list;
   }
 
@@ -325,8 +325,8 @@ class LocalSource extends Source {
   Future<Browse> home() async {
     final recent = List.of(_entries)
       ..sort((a, b) => b.modified.compareTo(a.modified));
-    final albums = _albums(_entries)
-      ..sort((a, b) => fold(a.name).compareTo(fold(b.name)));
+    final albums = _albums(_entries);
+    sortByPinyin(albums, (a) => a.name);
     return Browse(
       title: L.sourceLocal,
       subtitle: L.countSongs(trackCount),

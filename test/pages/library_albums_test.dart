@@ -130,4 +130,87 @@ void main() {
     expect(artist.overflow, TextOverflow.ellipsis);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('Title A–Z sorts Chinese albums by Pinyin and labels initials', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1440, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    const albums = [
+      Album(
+        id: '1',
+        title: '七里香',
+        artist: '周杰伦',
+        cover: '',
+        year: 2004,
+        spine: 48,
+      ),
+      Album(
+        id: '2',
+        title: '八度空间',
+        artist: '周杰伦',
+        cover: '',
+        year: 2002,
+        spine: 48,
+      ),
+      Album(
+        id: '3',
+        title: '范特西',
+        artist: '周杰伦',
+        cover: '',
+        year: 2001,
+        spine: 48,
+      ),
+      Album(
+        id: '4',
+        title: 'Bravo',
+        artist: 'Artist',
+        cover: '',
+        year: 2020,
+        spine: 48,
+      ),
+      Album(
+        id: '5',
+        title: '爱的初体验',
+        artist: '张震岳',
+        cover: '',
+        year: 1997,
+        spine: 48,
+      ),
+    ];
+    final app = _LibraryApp();
+    addTearDown(app.dispose);
+    app.library.albums = albums;
+    app.shelfSort = 0; // Title A–Z
+    app.shelfId = '3'; // Center on 范特西 so all 5 records are on screen
+
+    await tester.pumpWidget(
+      appFor(app, child: const LibraryPage(tab: 'albums')),
+    );
+    await tester.pumpAndSettle();
+
+    double leftOf(String title) => tester.getTopLeft(find.text(title).first).dx;
+
+    // Expected Pinyin A–Z order from left to right:
+    // 爱的初体验 (ai) < 八度空间 (ba) < Bravo (bravo) < 范特西 (fan) < 七里香 (qi)
+    final expected = ['爱的初体验', '八度空间', 'Bravo', '范特西', '七里香'];
+    for (var i = 0; i < expected.length - 1; i++) {
+      expect(
+        leftOf(expected[i]),
+        lessThan(leftOf(expected[i + 1])),
+        reason: '${expected[i]} should be left of ${expected[i + 1]}',
+      );
+    }
+
+    // Verify timeline marks use Pinyin initials (A, B, F, Q) instead of '#'.
+    final paint = tester
+        .widgetList<CustomPaint>(find.byType(CustomPaint))
+        .map((w) => w.painter)
+        .whereType<TicksPainter>()
+        .single;
+    expect(paint.marks?.map((m) => m.text).toList(), ['A', 'B', 'F', 'Q']);
+    expect(tester.takeException(), isNull);
+  });
 }

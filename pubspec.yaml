@@ -27,6 +27,7 @@ dependencies:
   media_kit_libs_audio: ^1.0.7
   native_toolchain_c: 0.19.5
   path: ^1.9.1
+  pinyin: ^3.3.0
   pointycastle: ^4.0.0
   qr_flutter: ^4.1.0
 

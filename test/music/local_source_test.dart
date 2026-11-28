@@ -1025,4 +1025,68 @@ void main() {
       'Solo LP',
     ]);
   });
+
+  test('sorts local artists and home albums by Chinese Pinyin A–Z', () async {
+    void flacUtf8(String path, Map<String, String> tags) {
+      final comments = BytesBuilder();
+      void u32(int value) => comments.add(
+        (ByteData(4)..setUint32(0, value, Endian.little)).buffer.asUint8List(),
+      );
+      u32(0);
+      u32(tags.length);
+      for (final MapEntry(:key, :value) in tags.entries) {
+        final comment = utf8.encode('$key=$value');
+        u32(comment.length);
+        comments.add(comment);
+      }
+      final header = ByteData(4)..setUint32(0, 0x84000000 | comments.length);
+      File(path)
+        ..parent.createSync(recursive: true)
+        ..writeAsBytesSync([
+          ...'fLaC'.codeUnits,
+          ...header.buffer.asUint8List(),
+          ...comments.takeBytes(),
+        ]);
+    }
+
+    final root = p.join(tmp.path, 'PinyinSort');
+    flacUtf8(p.join(root, '1.flac'), {
+      'TITLE': '晴天',
+      'ARTIST': '周杰伦',
+      'ALBUM': '叶惠美',
+      'DATE': '2003',
+    });
+    flacUtf8(p.join(root, '2.flac'), {
+      'TITLE': '十年',
+      'ARTIST': '陈奕迅',
+      'ALBUM': '黑白灰',
+      'DATE': '2003',
+    });
+    flacUtf8(p.join(root, '3.flac'), {
+      'TITLE': '温柔',
+      'ARTIST': '阿信',
+      'ALBUM': '爱情万岁',
+      'DATE': '2000',
+    });
+    flacUtf8(p.join(root, '4.flac'), {
+      'TITLE': 'Hello',
+      'ARTIST': 'Bruno',
+      'ALBUM': 'Bravo',
+      'DATE': '2020',
+    });
+
+    final s = LocalSource(folders: [root], cacheDir: p.join(tmp.path, 'c9'));
+    await s.scan();
+
+    final artists = (await s.library(SearchKind.artists)).artists;
+    // 阿信 (a xin) < Bruno (bruno) < 陈奕迅 (chen yi xun) < 周杰伦 (zhou jie lun)
+    expect(artists.map((a) => a.name).toList(), ['阿信', 'Bruno', '陈奕迅', '周杰伦']);
+
+    final home = await s.home();
+    final albums = home.sections
+        .firstWhere((sec) => sec.albums.isNotEmpty)
+        .albums;
+    // 爱情万岁 (ai...) < Bravo (bravo) < 黑白灰 (hei...) < 叶惠美 (ye...)
+    expect(albums.map((a) => a.name).toList(), ['爱情万岁', 'Bravo', '黑白灰', '叶惠美']);
+  });
 }
