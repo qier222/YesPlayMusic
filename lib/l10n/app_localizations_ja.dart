@@ -428,6 +428,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settingsLanguage => '言語';
 
   @override
+  String get settingsLibraryDefaultPage => 'ライブラリのデフォルトページ';
+
+  @override
   String get langSystem => 'システムに従う';
 
   @override

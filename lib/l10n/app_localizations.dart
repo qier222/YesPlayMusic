@@ -939,6 +939,12 @@ abstract class AppLocalizations {
   /// **'语言'**
   String get settingsLanguage;
 
+  /// Settings label: default tab opened when entering the Library page
+  ///
+  /// In zh, this message translates to:
+  /// **'音乐库默认页面'**
+  String get settingsLibraryDefaultPage;
+
   /// No description provided for @langSystem.
   ///
   /// In zh, this message translates to:

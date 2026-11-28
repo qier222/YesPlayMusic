@@ -428,6 +428,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsLanguage => '语言';
 
   @override
+  String get settingsLibraryDefaultPage => '音乐库默认页面';
+
+  @override
   String get langSystem => '跟随系统';
 
   @override
@@ -2382,6 +2385,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get settingsLanguage => '語言';
+
+  @override
+  String get settingsLibraryDefaultPage => '音樂庫預設頁面';
 
   @override
   String get langSystem => '跟隨系統';

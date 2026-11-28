@@ -146,6 +146,7 @@
   "settingsStorage": "Speicher",
   "settingsAccentColor": "Akzentfarbe",
   "settingsLanguage": "Sprache",
+  "settingsLibraryDefaultPage": "Standard-Mediathekseite",
   "langSystem": "Systemsprache",
   "settingsMiniLyric": "Songtext im Mini-Player immer anzeigen",
   "settingsKeepRunning": "Nach dem Schließen im Hintergrund weiterlaufen",

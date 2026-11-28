@@ -430,6 +430,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get settingsLanguage => 'Sprache';
 
   @override
+  String get settingsLibraryDefaultPage => 'Standard-Mediathekseite';
+
+  @override
   String get langSystem => 'Systemsprache';
 
   @override

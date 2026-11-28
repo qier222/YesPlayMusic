@@ -146,6 +146,7 @@
   "settingsStorage": "Stockage",
   "settingsAccentColor": "Couleur d'accentuation",
   "settingsLanguage": "Langue",
+  "settingsLibraryDefaultPage": "Page par défaut de la bibliothèque",
   "langSystem": "Suivre le système",
   "settingsMiniLyric": "Toujours afficher les paroles dans le mini-lecteur",
   "settingsKeepRunning": "Continuer en arrière-plan après la fermeture",

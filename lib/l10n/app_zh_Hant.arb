@@ -146,6 +146,7 @@
   "settingsStorage": "儲存空間",
   "settingsAccentColor": "主題色",
   "settingsLanguage": "語言",
+  "settingsLibraryDefaultPage": "音樂庫預設頁面",
   "langSystem": "跟隨系統",
   "settingsMiniLyric": "迷你播放器一律顯示歌詞",
   "settingsKeepRunning": "關閉視窗後繼續在背景執行",

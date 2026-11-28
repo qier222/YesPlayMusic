@@ -146,6 +146,7 @@
   "settingsStorage": "Almacenamiento",
   "settingsAccentColor": "Color de acento",
   "settingsLanguage": "Idioma",
+  "settingsLibraryDefaultPage": "Página inicial de biblioteca",
   "langSystem": "Seguir al sistema",
   "settingsMiniLyric": "Mostrar siempre la letra en el minirreproductor",
   "settingsKeepRunning": "Seguir en segundo plano al cerrar la ventana",

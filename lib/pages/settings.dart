@@ -446,10 +446,34 @@ class _Appearance extends StatelessWidget {
             ),
           ),
         ),
+        _rule(),
+        _row(
+          64,
+          l.settingsLibraryDefaultPage,
+          _Pick(
+            label: _libraryDefaultTabName(l, app.libraryDefaultTab),
+            items: [
+              for (final tab in LibraryDefaultTab.values)
+                MenuItem(
+                  '',
+                  _libraryDefaultTabName(l, tab),
+                  checked: app.libraryDefaultTab == tab,
+                  onTap: () => app.setLibraryDefaultTab(tab),
+                ),
+            ],
+          ),
+        ),
       ],
     );
   }
 }
+
+String _libraryDefaultTabName(AppLocalizations l, LibraryDefaultTab tab) =>
+    switch (tab) {
+      LibraryDefaultTab.songs => l.tabSongs,
+      LibraryDefaultTab.albums => l.tabAlbums,
+      LibraryDefaultTab.playlists => l.tabPlaylists,
+    };
 
 class _LyricsCard extends StatelessWidget {
   const _LyricsCard();

@@ -146,6 +146,7 @@
   "settingsStorage": "Storage",
   "settingsAccentColor": "Accent Color",
   "settingsLanguage": "Language",
+  "settingsLibraryDefaultPage": "Default Library Page",
   "langSystem": "Follow System",
   "settingsMiniLyric": "Always show lyrics in mini player",
   "settingsKeepRunning": "Keep running after closing window",

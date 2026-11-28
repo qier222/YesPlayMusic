@@ -431,6 +431,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get settingsLanguage => 'Langue';
 
   @override
+  String get settingsLibraryDefaultPage => 'Page par défaut de la bibliothèque';
+
+  @override
   String get langSystem => 'Suivre le système';
 
   @override

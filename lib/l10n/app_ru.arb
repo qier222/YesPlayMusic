@@ -146,6 +146,7 @@
   "settingsStorage": "Хранилище",
   "settingsAccentColor": "Акцентный цвет",
   "settingsLanguage": "Язык",
+  "settingsLibraryDefaultPage": "Страница медиатеки по умолчанию",
   "langSystem": "Как в системе",
   "settingsMiniLyric": "Всегда показывать текст в мини-плеере",
   "settingsKeepRunning": "Работать в фоне после закрытия окна",

@@ -45,6 +45,9 @@ enum LyricMode { original, both, trans }
 
 enum LoopMode { off, all, one }
 
+/// Default tab opened when entering the Library page.
+enum LibraryDefaultTab { songs, albums, playlists }
+
 /// State for the whole UI: routing, music sources, player, settings.
 class AppState extends ChangeNotifier {
   AppState() {
@@ -136,7 +139,7 @@ class AppState extends ChangeNotifier {
   // Start page: home if there is one, otherwise Discover, otherwise the library. Only known after plugins load,
   // so use the last computed one first and change it after loading (if the user hasn't navigated elsewhere yet).
   final List<String> _stack = [
-    _prefs()['start'] as String? ?? '/library/albums',
+    _initialStartPath(),
     if (const String.fromEnvironment('ROUTE').isNotEmpty)
       const String.fromEnvironment('ROUTE'),
   ];
@@ -190,11 +193,11 @@ class AppState extends ChangeNotifier {
   /// The [i]th sidebar page (0 home, 1 Discover, 2 library, 3 search), going to the same place as the sidebar button.
   /// Goes to the library when the current source has no home or Discover (local mode has neither).
   void goTab(int i) => go(switch (i) {
-    0 when !hasHome => '/library/albums',
-    1 when !hasDiscover => '/library/albums',
+    0 when !hasHome => defaultLibraryPath,
+    1 when !hasDiscover => defaultLibraryPath,
     0 => '/home',
     1 => '/discover',
-    2 => '/library/albums',
+    2 => defaultLibraryPath,
     _ => '/search',
   });
 
@@ -231,7 +234,7 @@ class AppState extends ChangeNotifier {
   void _leaveMissingTabs() {
     if ((path == '/home' && !hasHome) ||
         (path == '/discover' && !hasDiscover)) {
-      replace('/library/albums');
+      replace(defaultLibraryPath);
     }
   }
 
@@ -588,7 +591,7 @@ class AppState extends ChangeNotifier {
         ? '/home'
         : s != null && s.can(Op.browse)
         ? '/discover'
-        : '/library/albums';
+        : defaultLibraryPath;
   }
 
   void _pickStart() {
@@ -3779,6 +3782,37 @@ class AppState extends ChangeNotifier {
   // ───── Settings ─────
   int _swatch = _swatchIndexOf(_prefs()['swatch']);
   String lang = _prefs()['lang'] as String? ?? 'system';
+  LibraryDefaultTab _libraryDefaultTab = _libraryDefaultTabOf(
+    _prefs()['libraryDefaultTab'],
+  );
+
+  LibraryDefaultTab get libraryDefaultTab => _libraryDefaultTab;
+  String get defaultLibraryPath => '/library/${_libraryDefaultTab.name}';
+
+  static LibraryDefaultTab _libraryDefaultTabOf(Object? v) => LibraryDefaultTab
+      .values
+      .firstWhere((t) => t.name == v, orElse: () => LibraryDefaultTab.albums);
+
+  static String _initialStartPath() {
+    final prefs = _prefs();
+    final saved = prefs['start'] as String?;
+    if (saved == null || saved.startsWith('/library')) {
+      return '/library/${_libraryDefaultTabOf(prefs['libraryDefaultTab']).name}';
+    }
+    return saved;
+  }
+
+  void setLibraryDefaultTab(LibraryDefaultTab tab) {
+    if (_libraryDefaultTab == tab) return;
+    _libraryDefaultTab = tab;
+    final savedStart = _prefs()['start'] as String?;
+    _savePrefs({
+      'libraryDefaultTab': tab.name,
+      if (savedStart != null && savedStart.startsWith('/library'))
+        'start': defaultLibraryPath,
+    });
+    notifyListeners();
+  }
 
   /// On: the mini player always shows the current lyric. Off: only while hovering its progress bar.
   bool _miniLyric = _prefs()['miniLyric'] == true;

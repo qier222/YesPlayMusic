@@ -430,6 +430,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get settingsLanguage => 'Idioma';
 
   @override
+  String get settingsLibraryDefaultPage => 'Página inicial de biblioteca';
+
+  @override
   String get langSystem => 'Seguir al sistema';
 
   @override

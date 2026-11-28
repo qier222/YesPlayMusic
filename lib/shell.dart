@@ -396,15 +396,15 @@ class PageHost extends StatelessWidget {
     switch (kind) {
       // The current source has no home or Discover (local mode, or the plugin doesn't provide them; when going back to these pages)
       case 'home' when !app.hasHome:
-        return const LibraryPage(tab: 'albums');
+        return LibraryPage(tab: app.libraryDefaultTab.name);
       case 'discover' when !app.hasDiscover:
-        return const LibraryPage(tab: 'albums');
+        return LibraryPage(tab: app.libraryDefaultTab.name);
       case 'home' || 'discover':
         // Home and Discover both come from the current music source; while the plugin is still loading,
         // show a skeleton for the source chosen in settings. While local music has found no songs yet, show the library's empty state.
         final src = app.effectiveSourceId;
         if (src == 'local' && app.local == null) {
-          return const LibraryPage(tab: 'albums');
+          return LibraryPage(tab: app.libraryDefaultTab.name);
         }
         return kind == 'home'
             ? RemoteHomePage(source: src, greeting: true)
@@ -414,9 +414,13 @@ class PageHost extends StatelessWidget {
                 discover: true,
               );
       case 'library':
-        return LibraryPage(tab: seg.length > 2 ? seg[2] : 'albums');
+        return LibraryPage(
+          tab: seg.length > 2 ? seg[2] : app.libraryDefaultTab.name,
+        );
       case 'coverflow':
-        return CoverflowPage(tab: seg.length > 2 ? seg[2] : 'albums');
+        return CoverflowPage(
+          tab: seg.length > 2 ? seg[2] : app.libraryDefaultTab.name,
+        );
       case 'album' when seg.length > 2:
         return AlbumPage(id: Uri.decodeComponent(seg[2]));
       case 'settings':
@@ -426,7 +430,7 @@ class PageHost extends StatelessWidget {
       case 'search':
         return RemoteSearchPage(source: app.sourceId);
     }
-    return const LibraryPage(tab: 'albums');
+    return LibraryPage(tab: app.libraryDefaultTab.name);
   }
 
   @override

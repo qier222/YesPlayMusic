@@ -168,6 +168,10 @@
   "settingsStorage": "存储",
   "settingsAccentColor": "主题色",
   "settingsLanguage": "语言",
+  "settingsLibraryDefaultPage": "音乐库默认页面",
+  "@settingsLibraryDefaultPage": {
+    "description": "Settings label: default tab opened when entering the Library page"
+  },
   "langSystem": "跟随系统",
   "settingsMiniLyric": "迷你播放器始终显示歌词",
   "@settingsMiniLyric": {

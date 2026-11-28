@@ -146,6 +146,7 @@
   "settingsStorage": "ストレージ",
   "settingsAccentColor": "アクセントカラー",
   "settingsLanguage": "言語",
+  "settingsLibraryDefaultPage": "ライブラリのデフォルトページ",
   "langSystem": "システムに従う",
   "settingsMiniLyric": "ミニプレイヤーに常に歌詞を表示",
   "settingsKeepRunning": "ウィンドウを閉じてもバックグラウンドで実行",

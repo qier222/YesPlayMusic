@@ -428,6 +428,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get settingsLanguage => '언어';
 
   @override
+  String get settingsLibraryDefaultPage => '보관함 기본 페이지';
+
+  @override
   String get langSystem => '시스템 설정 따르기';
 
   @override

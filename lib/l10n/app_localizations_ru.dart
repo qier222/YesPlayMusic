@@ -430,6 +430,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get settingsLanguage => 'Язык';
 
   @override
+  String get settingsLibraryDefaultPage => 'Страница медиатеки по умолчанию';
+
+  @override
   String get langSystem => 'Как в системе';
 
   @override
