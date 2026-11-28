@@ -552,6 +552,33 @@ class AppLocalizationsEs extends AppLocalizations {
   String get storageClearCache => 'Borrar caché';
 
   @override
+  String get storageCacheLimit => 'Límite de caché';
+
+  @override
+  String get storageUnlimited => 'Sin límite';
+
+  @override
+  String get storageCategoryImages => 'Caché de imágenes';
+
+  @override
+  String get storageCategoryAudio => 'Caché de audio';
+
+  @override
+  String get storageCategoryApi => 'Caché de API';
+
+  @override
+  String get storageCategoryCoverColors => 'Caché de colores de portada';
+
+  @override
+  String get storageCacheFolder => 'Carpeta de caché';
+
+  @override
+  String get storageChangeFolder => 'Cambiar';
+
+  @override
+  String get storageFolderChanged => 'Carpeta de caché actualizada';
+
+  @override
   String get sourceMusicSource => 'Fuente de música';
 
   @override

@@ -174,6 +174,7 @@ class CoverColors extends ChangeNotifier {
   final _diskEntries = <String, int>{};
 
   String? _diskPath;
+  String? get diskPath => _diskPath;
   int _maxEntries = defaultMaxEntries;
   Duration _saveDebounce = defaultSaveDebounce;
   Timer? _saveTimer;
@@ -265,6 +266,19 @@ class CoverColors extends ChangeNotifier {
       _enqueueWrite();
     }
     await _writing;
+  }
+
+  /// Bytes used by the on-disk cover color cache file.
+  Future<int> size() async {
+    final path = _diskPath;
+    if (path == null) return 0;
+    try {
+      final f = File(path);
+      if (!await f.exists()) return 0;
+      return await f.length();
+    } on FileSystemException {
+      return 0;
+    }
   }
 
   /// Clears both memory and disk cover color caches.

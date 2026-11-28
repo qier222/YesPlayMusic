@@ -65,8 +65,15 @@ class SwrStore {
     DateTime Function()? now,
   }) : _now = now ?? DateTime.now;
 
-  final String dir;
-  final int maxBytes;
+  String dir;
+  int maxBytes;
+
+  /// Changes the cache directory and resets the cached size tally.
+  void setDir(String newDir) {
+    if (dir == newDir) return;
+    dir = newDir;
+    _bytes = null;
+  }
 
   /// Cache format version: bump when the on-disk format changes; old files become invalid.
   final int version;
@@ -379,8 +386,18 @@ class SwrStore {
     var n = 0;
     final d = Directory(dir);
     if (!await d.exists()) return 0;
-    await for (final f in d.list(recursive: true)) {
-      if (f is File) n += await f.length();
+    try {
+      await for (final f in d.list(recursive: true)) {
+        if (f is File) {
+          try {
+            n += await f.length();
+          } on FileSystemException {
+            // Just deleted
+          }
+        }
+      }
+    } on FileSystemException {
+      // Directory removed while scanning
     }
     return _bytes = n;
   }
@@ -393,7 +410,7 @@ class SwrStore {
 
   /// Over the cap, deletes the least recently used down to 90% of the cap.
   Future<void> trim() async {
-    if (_trimming) return;
+    if (_trimming || maxBytes <= 0) return;
     _trimming = true;
     try {
       final total = _bytes ?? await size();
@@ -427,6 +444,34 @@ class SwrStore {
     } finally {
       _trimming = false;
     }
+  }
+
+  /// Lists cached disk files for cross-cache LRU eviction.
+  Future<List<({DateTime modified, int bytes, Future<void> Function() delete})>>
+  evictableEntries() async {
+    final root = Directory(dir);
+    if (!await root.exists()) return const [];
+    final items =
+        <({DateTime modified, int bytes, Future<void> Function() delete})>[];
+    await for (final f in root.list(recursive: true)) {
+      if (f is! File || f.path.endsWith('.tmp')) continue;
+      try {
+        final st = await f.stat();
+        items.add((
+          modified: st.modified,
+          bytes: st.size,
+          delete: () async {
+            try {
+              if (await f.exists()) await f.delete();
+            } on FileSystemException {
+              // Being written, try next time
+            }
+            _bytes = null;
+          },
+        ));
+      } catch (_) {}
+    }
+    return items;
   }
 
   /// For tests: waits for all disk writes to finish.

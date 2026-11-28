@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/gestures.dart';
@@ -7,7 +8,6 @@ import 'package:file_selector/file_selector.dart';
 import 'package:path/path.dart' as p;
 
 import '../analytics.dart';
-import '../cache/image_cache.dart';
 import '../l10n/l10n.dart';
 import '../log.dart';
 import '../mcp/config.dart';
@@ -46,13 +46,21 @@ void openSettings(AppState app, [SettingsTab tab = SettingsTab.general]) {
 void openPluginSettings(AppState app) => openSettings(app, SettingsTab.plugins);
 
 class SettingsPage extends StatefulWidget {
-  const SettingsPage({super.key}) : _supportsMediaKeys = null;
+  const SettingsPage({
+    super.key,
+    @visibleForTesting this.isWindows,
+    @visibleForTesting this.pickCacheDirectory,
+  }) : _supportsMediaKeys = null;
 
   @visibleForTesting
   const SettingsPage.withMediaKeysSupport({super.key, required bool supported})
-    : _supportsMediaKeys = supported;
+    : _supportsMediaKeys = supported,
+      isWindows = null,
+      pickCacheDirectory = null;
 
   final bool? _supportsMediaKeys;
+  final bool? isWindows;
+  final Future<String?> Function()? pickCacheDirectory;
 
   @override
   State<SettingsPage> createState() => _SettingsPageState();
@@ -181,8 +189,10 @@ class _SettingsPageState extends State<SettingsPage> {
                   children: [...prev, ?cur],
                 ),
                 child: switch (currentNav) {
-                  SettingsTab.general => const _GeneralTab(
-                    key: ValueKey('general'),
+                  SettingsTab.general => _GeneralTab(
+                    key: const ValueKey('general'),
+                    isWindows: widget.isWindows,
+                    pickCacheDirectory: widget.pickCacheDirectory,
                   ),
                   SettingsTab.shortcuts => ShortcutsTab(
                     key: const ValueKey('shortcuts'),
@@ -206,7 +216,10 @@ class _SettingsPageState extends State<SettingsPage> {
 }
 
 class _GeneralTab extends StatelessWidget {
-  const _GeneralTab({super.key});
+  const _GeneralTab({super.key, this.isWindows, this.pickCacheDirectory});
+
+  final bool? isWindows;
+  final Future<String?> Function()? pickCacheDirectory;
 
   @override
   Widget build(BuildContext context) {
@@ -226,7 +239,13 @@ class _GeneralTab extends StatelessWidget {
                 const SizedBox(height: 28),
                 _Section(title: l.settingsLyrics, child: const _LyricsCard()),
                 const SizedBox(height: 28),
-                _Section(title: l.settingsStorage, child: const _Storage()),
+                _Section(
+                  title: l.settingsStorage,
+                  child: _Storage(
+                    isWindows: isWindows,
+                    pickCacheDirectory: pickCacheDirectory,
+                  ),
+                ),
               ],
             ),
           ),
@@ -1096,21 +1115,34 @@ class _About extends StatelessWidget {
 
 String _mb(int bytes) => formatBytes(bytes, currentLocale);
 
+String _formatCacheLimit(AppLocalizations l, int bytes) {
+  if (bytes <= 0) return l.storageUnlimited;
+  const gb = 1 << 30;
+  if (bytes % gb == 0) return '${bytes ~/ gb} GB';
+  return _mb(bytes);
+}
+
 // Three colors in the cache bar: API, audio, images
 const _cacheApi = Color(0xFF2F7DE1);
 const _cacheImg = Color(0xFF6E56CF);
 const _cacheAudio = Color(0xFFE0892B);
 
 class _Storage extends StatefulWidget {
-  const _Storage();
+  const _Storage({this.isWindows, this.pickCacheDirectory});
+
+  final bool? isWindows;
+  final Future<String?> Function()? pickCacheDirectory;
 
   @override
   State<_Storage> createState() => _StorageState();
 }
 
 class _StorageState extends State<_Storage> {
-  int? _api, _img, _audio;
+  CacheSizes? _sizes;
   bool _clearing = false;
+  bool _switchingDir = false;
+
+  bool get _showCacheFolder => widget.isWindows ?? Platform.isWindows;
 
   @override
   void initState() {
@@ -1119,116 +1151,208 @@ class _StorageState extends State<_Storage> {
   }
 
   Future<void> _measure() async {
-    final (a, i, m) = await context.appRead.cacheSizes();
+    final sizes = await context.appRead.cacheSizes();
     if (!mounted) return;
-    setState(() {
-      _api = a;
-      _img = i;
-      _audio = m;
-    });
+    setState(() => _sizes = sizes);
   }
 
   Future<void> _clear() async {
-    final l = context.l10n;
-    final total = (_api ?? 0) + (_img ?? 0) + (_audio ?? 0);
-    final ok = await confirmAction(
-      context,
-      icon: 'close',
-      title: l.storageClearTitle(_mb(total)),
-      message: l.storageClearMessage,
-      action: l.actionClear,
-      danger: true,
-    );
-    if (!ok || !mounted) return;
-    setState(() => _clearing = true);
-    await context.appRead.clearCache();
+    final sizes = _sizes ?? await context.appRead.cacheSizes();
     if (!mounted) return;
-    showToast(L.storageCleared(_mb(total)));
+    final selected = await _showClearCacheDialog(context, sizes);
+    if (selected == null || selected.isEmpty || !mounted) return;
+    final clearedBytes = sizes.sumOf(selected);
+    setState(() => _clearing = true);
+    await context.appRead.clearCache(categories: selected);
+    if (!mounted) return;
+    showToast(L.storageCleared(_mb(clearedBytes)));
     setState(() => _clearing = false);
+    await _measure();
+  }
+
+  Future<void> _setLimit(int bytes) async {
+    await context.appRead.setCacheLimitBytes(bytes);
+    if (!mounted) return;
+    await _measure();
+  }
+
+  Future<void> _changeFolder() async {
+    final picker =
+        widget.pickCacheDirectory ??
+        () => getDirectoryPath(confirmButtonText: L.actionSelect);
+    final picked = await picker();
+    if (picked == null || picked.trim().isEmpty || !mounted) return;
+    setState(() => _switchingDir = true);
+    try {
+      final changed = await context.appRead.setCacheDir(
+        picked,
+        caseInsensitive: widget.isWindows,
+      );
+      if (changed && mounted) showToast(L.storageFolderChanged);
+    } finally {
+      if (mounted) setState(() => _switchingDir = false);
+    }
+    await _measure();
+  }
+
+  Future<void> _resetFolder() async {
+    setState(() => _switchingDir = true);
+    try {
+      final changed = await context.appRead.resetCacheDir(
+        caseInsensitive: widget.isWindows,
+      );
+      if (changed && mounted) showToast(L.storageFolderChanged);
+    } finally {
+      if (mounted) setState(() => _switchingDir = false);
+    }
     await _measure();
   }
 
   @override
   Widget build(BuildContext context) {
-    final app = context.appRead;
+    final app = context.app;
     final l = context.l10n;
-    final totalCap =
-        app.cache.maxBytes +
-        ImageDiskCache.instance.maxBytes +
-        app.audioCache.maxBytes;
-    final a = _api ?? 0, i = _img ?? 0, m = _audio ?? 0;
-    final total = a + i + m;
+    final limit = app.cacheLimitBytes;
+    final sizes = _sizes;
+    final a = sizes?.api ?? 0;
+    final i = sizes?.images ?? 0;
+    final m = sizes?.audio ?? 0;
+    final total = sizes?.total ?? 0;
+    final barCap = limit > 0
+        ? limit
+        : (total > AppState.defaultCacheLimitBytes
+              ? total
+              : AppState.defaultCacheLimitBytes);
     final segs = <(double, Color)>[
-      if (a / totalCap > 0.002) (a / totalCap, _cacheApi),
-      if (m / totalCap > 0.002) (m / totalCap, _cacheAudio),
-      if (i / totalCap > 0.002) (i / totalCap, _cacheImg),
+      if (barCap > 0 && a / barCap > 0.002) (a / barCap, _cacheApi),
+      if (barCap > 0 && m / barCap > 0.002) (m / barCap, _cacheAudio),
+      if (barCap > 0 && i / barCap > 0.002) (i / barCap, _cacheImg),
     ];
-    return Padding(
-      padding: const EdgeInsets.only(top: 24, bottom: 20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
+    final limitLabel = limit > 0
+        ? l.storageLimit(_formatCacheLimit(l, limit))
+        : '/ ${l.storageUnlimited}';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 24, bottom: 20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              tx(
-                _api == null ? '—' : _mb(total),
-                32,
-                w: w900,
-                f: F.wide,
-                tnum: true,
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                children: [
+                  tx(
+                    sizes == null ? '—' : _mb(total),
+                    32,
+                    w: w900,
+                    f: F.wide,
+                    tnum: true,
+                  ),
+                  const SizedBox(width: 10),
+                  tx(limitLabel, 13, w: w600, c: P.faint),
+                ],
               ),
-              const SizedBox(width: 10),
-              tx(l.storageLimit(_mb(totalCap)), 13, w: w600, c: P.faint),
+              const SizedBox(height: 20),
+              // A plain progress bar: segments butt end to end, only the two ends of the whole bar are rounded
+              ClipRSuperellipse(
+                borderRadius: BorderRadius.circular(5),
+                child: Container(
+                  height: 10,
+                  color: P.raised,
+                  child: LayoutBuilder(
+                    builder: (context, c) {
+                      final sum = segs.fold<double>(0, (s, e) => s + e.$1);
+                      final scale = sum > 1.0 ? 1.0 / sum : 1.0;
+                      return Row(
+                        children: [
+                          for (final seg in segs)
+                            AnimatedContainer(
+                              duration: const Duration(milliseconds: 600),
+                              curve: smooth,
+                              width:
+                                  c.maxWidth * (seg.$1 * scale).clamp(0.0, 1.0),
+                              color: seg.$2,
+                            ),
+                        ],
+                      );
+                    },
+                  ),
+                ),
+              ),
+              const SizedBox(height: 15),
+              Wrap(
+                spacing: 16,
+                runSpacing: 8,
+                children: [
+                  _legend(_cacheApi, l.storageApi(_mb(a))),
+                  _legend(_cacheAudio, l.storageAudio(_mb(m))),
+                  _legend(_cacheImg, l.storageImage(_mb(i))),
+                ],
+              ),
+              const SizedBox(height: 16),
+              Btn(
+                label: _clearing ? l.storageClearing : l.storageClearCache,
+                size: BtnSize.m,
+                kind: BtnKind.secondary,
+                enabled: !_clearing && !_switchingDir && total > 0,
+                onTap: _clear,
+              ),
             ],
           ),
-          const SizedBox(height: 20),
-          // A plain progress bar: segments butt end to end, only the two ends of the whole bar are rounded
-          ClipRSuperellipse(
-            borderRadius: BorderRadius.circular(5),
-            child: Container(
-              height: 10,
-              color: P.raised,
-              child: LayoutBuilder(
-                builder: (context, c) {
-                  final sum = segs.fold<double>(0, (s, e) => s + e.$1);
-                  final scale = sum > 1.0 ? 1.0 / sum : 1.0;
-                  return Row(
-                    children: [
-                      for (final seg in segs)
-                        AnimatedContainer(
-                          duration: const Duration(milliseconds: 600),
-                          curve: smooth,
-                          width: c.maxWidth * (seg.$1 * scale).clamp(0.0, 1.0),
-                          color: seg.$2,
-                        ),
-                    ],
-                  );
-                },
+        ),
+        _rule(),
+        _row(
+          64,
+          l.storageCacheLimit,
+          _Pick(
+            label: _formatCacheLimit(l, limit),
+            items: [
+              for (final preset in AppState.cacheLimitPresets)
+                MenuItem(
+                  '',
+                  _formatCacheLimit(l, preset),
+                  checked: limit == preset,
+                  onTap: () => _setLimit(preset),
+                ),
+            ],
+          ),
+        ),
+        if (_showCacheFolder) ...[
+          _rule(),
+          _row(
+            72,
+            l.storageCacheFolder,
+            Padding(
+              padding: const EdgeInsets.only(left: 12),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (app.hasCustomCacheDir) ...[
+                    Btn(
+                      label: l.actionReset,
+                      size: BtnSize.s,
+                      kind: BtnKind.secondary,
+                      enabled: !_switchingDir && !_clearing,
+                      onTap: _resetFolder,
+                    ),
+                    const SizedBox(width: 8),
+                  ],
+                  Btn(
+                    label: l.storageChangeFolder,
+                    size: BtnSize.s,
+                    kind: BtnKind.secondary,
+                    enabled: !_switchingDir && !_clearing,
+                    onTap: _changeFolder,
+                  ),
+                ],
               ),
             ),
-          ),
-          const SizedBox(height: 15),
-          Wrap(
-            spacing: 16,
-            runSpacing: 8,
-            children: [
-              _legend(_cacheApi, l.storageApi(_mb(a))),
-              _legend(_cacheAudio, l.storageAudio(_mb(m))),
-              _legend(_cacheImg, l.storageImage(_mb(i))),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Btn(
-            label: _clearing ? l.storageClearing : l.storageClearCache,
-            size: BtnSize.m,
-            kind: BtnKind.secondary,
-            enabled: !_clearing && total > 0,
-            onTap: _clear,
+            hint: app.cacheRoot,
           ),
         ],
-      ),
+      ],
     );
   }
 
@@ -1244,6 +1368,153 @@ class _StorageState extends State<_Storage> {
       tx(label, 12, w: w600, c: P.muted),
     ],
   );
+}
+
+Future<Set<CacheCategory>?> _showClearCacheDialog(
+  BuildContext context,
+  CacheSizes sizes,
+) {
+  final done = Completer<Set<CacheCategory>?>();
+  showDialogCard(
+    context,
+    width: 420,
+    title: context.l10n.storageClearCache,
+    onClose: () {
+      if (!done.isCompleted) done.complete(null);
+    },
+    body: (close) => _ClearCacheDialogBody(
+      sizes: sizes,
+      onCancel: close,
+      onConfirm: (selected) {
+        if (!done.isCompleted) done.complete(selected);
+        close();
+      },
+    ),
+  );
+  return done.future;
+}
+
+class _ClearCacheDialogBody extends StatefulWidget {
+  const _ClearCacheDialogBody({
+    required this.sizes,
+    required this.onCancel,
+    required this.onConfirm,
+  });
+
+  final CacheSizes sizes;
+  final VoidCallback onCancel;
+  final ValueChanged<Set<CacheCategory>> onConfirm;
+
+  @override
+  State<_ClearCacheDialogBody> createState() => _ClearCacheDialogBodyState();
+}
+
+class _ClearCacheDialogBodyState extends State<_ClearCacheDialogBody> {
+  final Set<CacheCategory> _selected = {
+    CacheCategory.images,
+    CacheCategory.audio,
+  };
+
+  void _toggle(CacheCategory category) {
+    setState(() {
+      if (!_selected.remove(category)) _selected.add(category);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final items = [
+      (CacheCategory.images, l.storageCategoryImages),
+      (CacheCategory.audio, l.storageCategoryAudio),
+      (CacheCategory.api, l.storageCategoryApi),
+      (CacheCategory.coverColors, l.storageCategoryCoverColors),
+    ];
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (final (i, (cat, label)) in items.indexed) ...[
+          if (i > 0) const SizedBox(height: 6),
+          Tap(
+            key: ValueKey('cache-category-${cat.name}'),
+            onTap: () => _toggle(cat),
+            builder: (_, hover, _) {
+              final checked = _selected.contains(cat);
+              return AnimatedContainer(
+                duration: fast,
+                height: 44,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                decoration: squircle(
+                  12,
+                  color: hover
+                      ? (P.dark ? wa(0.08) : ba(0.06))
+                      : (P.dark ? wa(0.04) : ba(0.03)),
+                ),
+                child: Row(
+                  children: [
+                    AnimatedContainer(
+                      duration: fast,
+                      width: 18,
+                      height: 18,
+                      alignment: Alignment.center,
+                      decoration: squircle(
+                        5,
+                        color: checked ? accent : const Color(0x00000000),
+                        side: checked
+                            ? null
+                            : BorderSide(
+                                color: P.dark ? wa(0.24) : ba(0.24),
+                                width: 1.5,
+                              ),
+                      ),
+                      child: checked
+                          ? Ico('check', size: 12, color: white)
+                          : null,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(child: tx(label, 14, w: w600)),
+                    const SizedBox(width: 12),
+                    tx(
+                      _mb(widget.sizes[cat]),
+                      13,
+                      w: w600,
+                      c: P.muted,
+                      tnum: true,
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+        ],
+        const SizedBox(height: 20),
+        Row(
+          children: [
+            Expanded(
+              child: Btn(
+                label: l.actionCancel,
+                size: BtnSize.m,
+                kind: BtnKind.secondary,
+                expand: true,
+                onTap: widget.onCancel,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Btn(
+                label: l.actionClear,
+                size: BtnSize.m,
+                kind: BtnKind.danger,
+                expand: true,
+                enabled: _selected.isNotEmpty,
+                onTap: () => widget.onConfirm({..._selected}),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
 }
 
 // ───────────── Plugin settings page (Sketch final "v31 / 设置 · 插件（卡片）") ─────────────

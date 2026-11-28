@@ -549,6 +549,33 @@ class AppLocalizationsRu extends AppLocalizations {
   String get storageClearCache => 'Очистить кэш';
 
   @override
+  String get storageCacheLimit => 'Лимит кэша';
+
+  @override
+  String get storageUnlimited => 'Без ограничений';
+
+  @override
+  String get storageCategoryImages => 'Кэш изображений';
+
+  @override
+  String get storageCategoryAudio => 'Аудиокэш';
+
+  @override
+  String get storageCategoryApi => 'Кэш API';
+
+  @override
+  String get storageCategoryCoverColors => 'Кэш цветов обложек';
+
+  @override
+  String get storageCacheFolder => 'Папка кэша';
+
+  @override
+  String get storageChangeFolder => 'Изменить';
+
+  @override
+  String get storageFolderChanged => 'Папка кэша изменена';
+
+  @override
   String get sourceMusicSource => 'Источник музыки';
 
   @override

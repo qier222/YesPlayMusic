@@ -269,6 +269,42 @@
   },
   "storageClearing": "正在清除…",
   "storageClearCache": "清除缓存",
+  "storageCacheLimit": "缓存上限",
+  "@storageCacheLimit": {
+    "description": "Settings label: maximum total disk cache size"
+  },
+  "storageUnlimited": "不限",
+  "@storageUnlimited": {
+    "description": "Option label for unlimited disk cache size"
+  },
+  "storageCategoryImages": "图片缓存",
+  "@storageCategoryImages": {
+    "description": "Cache category label in the clear-cache dialog: image disk cache"
+  },
+  "storageCategoryAudio": "音频缓存",
+  "@storageCategoryAudio": {
+    "description": "Cache category label in the clear-cache dialog: audio disk cache"
+  },
+  "storageCategoryApi": "API 缓存",
+  "@storageCategoryApi": {
+    "description": "Cache category label in the clear-cache dialog: API data cache"
+  },
+  "storageCategoryCoverColors": "封面取色缓存",
+  "@storageCategoryCoverColors": {
+    "description": "Cache category label in the clear-cache dialog: extracted cover color cache"
+  },
+  "storageCacheFolder": "缓存文件夹",
+  "@storageCacheFolder": {
+    "description": "Settings label (Windows): custom cache directory"
+  },
+  "storageChangeFolder": "更改",
+  "@storageChangeFolder": {
+    "description": "Button label to change the cache folder"
+  },
+  "storageFolderChanged": "已更改缓存文件夹",
+  "@storageFolderChanged": {
+    "description": "Toast shown after switching the cache folder"
+  },
 
   "sourceMusicSource": "音乐来源",
   "sourceLocal": "本地音乐",

@@ -546,6 +546,33 @@ class AppLocalizationsJa extends AppLocalizations {
   String get storageClearCache => 'キャッシュを消去';
 
   @override
+  String get storageCacheLimit => 'キャッシュ上限';
+
+  @override
+  String get storageUnlimited => '無制限';
+
+  @override
+  String get storageCategoryImages => '画像キャッシュ';
+
+  @override
+  String get storageCategoryAudio => '音声キャッシュ';
+
+  @override
+  String get storageCategoryApi => 'API キャッシュ';
+
+  @override
+  String get storageCategoryCoverColors => 'カバー色キャッシュ';
+
+  @override
+  String get storageCacheFolder => 'キャッシュフォルダ';
+
+  @override
+  String get storageChangeFolder => '変更';
+
+  @override
+  String get storageFolderChanged => 'キャッシュフォルダを変更しました';
+
+  @override
   String get sourceMusicSource => '音楽ソース';
 
   @override

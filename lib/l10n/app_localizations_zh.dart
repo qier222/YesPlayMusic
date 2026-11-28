@@ -545,6 +545,33 @@ class AppLocalizationsZh extends AppLocalizations {
   String get storageClearCache => '清除缓存';
 
   @override
+  String get storageCacheLimit => '缓存上限';
+
+  @override
+  String get storageUnlimited => '不限';
+
+  @override
+  String get storageCategoryImages => '图片缓存';
+
+  @override
+  String get storageCategoryAudio => '音频缓存';
+
+  @override
+  String get storageCategoryApi => 'API 缓存';
+
+  @override
+  String get storageCategoryCoverColors => '封面取色缓存';
+
+  @override
+  String get storageCacheFolder => '缓存文件夹';
+
+  @override
+  String get storageChangeFolder => '更改';
+
+  @override
+  String get storageFolderChanged => '已更改缓存文件夹';
+
+  @override
   String get sourceMusicSource => '音乐来源';
 
   @override
@@ -2522,6 +2549,33 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get storageClearCache => '清除快取';
+
+  @override
+  String get storageCacheLimit => '快取上限';
+
+  @override
+  String get storageUnlimited => '不限';
+
+  @override
+  String get storageCategoryImages => '圖片快取';
+
+  @override
+  String get storageCategoryAudio => '音訊快取';
+
+  @override
+  String get storageCategoryApi => 'API 快取';
+
+  @override
+  String get storageCategoryCoverColors => '封面取色快取';
+
+  @override
+  String get storageCacheFolder => '快取資料夾';
+
+  @override
+  String get storageChangeFolder => '變更';
+
+  @override
+  String get storageFolderChanged => '已變更快取資料夾';
 
   @override
   String get sourceMusicSource => '音樂來源';

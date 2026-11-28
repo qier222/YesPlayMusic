@@ -547,6 +547,33 @@ class AppLocalizationsKo extends AppLocalizations {
   String get storageClearCache => '캐시 지우기';
 
   @override
+  String get storageCacheLimit => '캐시 한도';
+
+  @override
+  String get storageUnlimited => '제한 없음';
+
+  @override
+  String get storageCategoryImages => '이미지 캐시';
+
+  @override
+  String get storageCategoryAudio => '오디오 캐시';
+
+  @override
+  String get storageCategoryApi => 'API 캐시';
+
+  @override
+  String get storageCategoryCoverColors => '커버 색상 캐시';
+
+  @override
+  String get storageCacheFolder => '캐시 폴더';
+
+  @override
+  String get storageChangeFolder => '변경';
+
+  @override
+  String get storageFolderChanged => '캐시 폴더가 변경되었습니다';
+
+  @override
   String get sourceMusicSource => '음악 소스';
 
   @override

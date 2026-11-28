@@ -49,15 +49,49 @@ enum LoopMode { off, all, one }
 /// Default tab opened when entering the Library page.
 enum LibraryDefaultTab { songs, albums, playlists }
 
+/// Cache categories that can be cleared individually.
+enum CacheCategory { images, audio, api, coverColors }
+
+/// Current disk usage of each managed cache category, in bytes.
+class CacheSizes {
+  const CacheSizes({
+    required this.api,
+    required this.images,
+    required this.audio,
+    required this.coverColors,
+  });
+
+  final int api;
+  final int images;
+  final int audio;
+  final int coverColors;
+
+  int get total => api + images + audio + coverColors;
+
+  int operator [](CacheCategory c) => switch (c) {
+    CacheCategory.images => images,
+    CacheCategory.audio => audio,
+    CacheCategory.api => api,
+    CacheCategory.coverColors => coverColors,
+  };
+
+  int sumOf(Iterable<CacheCategory> categories) =>
+      categories.fold(0, (sum, c) => sum + this[c]);
+}
+
 /// State for the whole UI: routing, music sources, player, settings.
 class AppState extends ChangeNotifier {
   AppState() {
-    ImageDiskCache.instance.dir = p.join(supportDir(), 'cache', 'images');
-    // Shortly after launch, check whether the three disk caches are over their caps or expired
+    ImageDiskCache.instance.setDir(p.join(_cacheRoot, 'images'));
+    ImageDiskCache.instance.maxBytes = _cacheLimitBytes;
+    final coverColorsPath = p.join(_cacheRoot, 'cover_colors.json');
+    if (CoverColors.instance.diskPath != null &&
+        CoverColors.instance.diskPath != coverColorsPath) {
+      CoverColors.instance.initDiskCache(coverColorsPath);
+    }
+    // Shortly after launch, check whether the disk caches are over their caps or expired
     _trimTimer = Timer(const Duration(seconds: 20), () {
-      cache.trim().ignore();
-      ImageDiskCache.instance.trim().ignore();
-      audioCache.trim().ignore();
+      trimCaches().ignore();
     });
     // Older versions only stored page-cache for home and Discover, now replaced by cache/api
     Directory(p.join(supportDir(), 'page-cache'))
@@ -1234,9 +1268,79 @@ class AppState extends ChangeNotifier {
   // raw JSON is stored on disk, so there's content right after a restart. Keys are "source@account/path": switching accounts switches to another
   // set of caches, and the old account's stay, so switching back needs no reload.
 
-  final SwrStore cache = SwrStore(dir: p.join(supportDir(), 'cache', 'api'));
-  final AudioDiskCache audioCache = AudioDiskCache(
-    dir: p.join(supportDir(), 'cache', 'audio'),
+  /// Default total disk cache limit: 5 GB.
+  static const int defaultCacheLimitBytes = 5 << 30;
+
+  /// Preset total cache limit options (0 = unlimited).
+  static const List<int> cacheLimitPresets = [
+    1 << 30,
+    2 << 30,
+    5 << 30,
+    10 << 30,
+    20 << 30,
+    0,
+  ];
+
+  /// Default root directory for managed caches (`api`, `images`, `audio`, `cover_colors.json`).
+  static String defaultCacheRoot() => p.join(supportDir(), 'cache');
+
+  static String _normalizeCachePath(String raw) {
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) return '';
+    return p.normalize(trimmed);
+  }
+
+  /// Compares two directory paths after normalization (and case-insensitively on Windows).
+  static bool sameCacheDirPath(String a, String b, {bool? caseInsensitive}) {
+    final ci = caseInsensitive ?? Platform.isWindows;
+    String norm(String s) {
+      var v = s.trim();
+      if (ci) v = v.replaceAll('/', '\\');
+      v = p.normalize(v);
+      while (v.length > 1 &&
+          (v.endsWith('/') || v.endsWith('\\')) &&
+          !(ci && v.length == 3 && v[1] == ':')) {
+        v = v.substring(0, v.length - 1);
+      }
+      return ci ? v.toLowerCase() : v;
+    }
+
+    return norm(a) == norm(b);
+  }
+
+  /// Active cache root directory (reads persisted custom path if configured).
+  static String resolvedCacheRoot() {
+    final raw = (_prefs()['cacheDir'] as String?)?.trim() ?? '';
+    return raw.isEmpty ? defaultCacheRoot() : _normalizeCachePath(raw);
+  }
+
+  static int _parseCacheLimit(Object? raw) {
+    if (raw is int && raw >= 0) return raw;
+    if (raw is num && raw >= 0) return raw.toInt();
+    return defaultCacheLimitBytes;
+  }
+
+  String _cacheRoot = resolvedCacheRoot();
+
+  /// Current root directory where managed caches are stored.
+  String get cacheRoot => _cacheRoot;
+
+  /// Whether a custom cache folder different from [defaultCacheRoot] is configured.
+  bool get hasCustomCacheDir =>
+      !sameCacheDirPath(_cacheRoot, defaultCacheRoot());
+
+  int _cacheLimitBytes = _parseCacheLimit(_prefs()['cacheLimitBytes']);
+
+  /// Total disk cache cap in bytes; `0` means unlimited.
+  int get cacheLimitBytes => _cacheLimitBytes;
+
+  late final SwrStore cache = SwrStore(
+    dir: p.join(_cacheRoot, 'api'),
+    maxBytes: _cacheLimitBytes,
+  );
+  late final AudioDiskCache audioCache = AudioDiskCache(
+    dir: p.join(_cacheRoot, 'audio'),
+    maxBytes: _cacheLimitBytes,
   );
   StreamSubscription<String>? _cacheSub;
 
@@ -3888,25 +3992,145 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Bytes each of the three disk caches uses now: (data, images, audio).
-  Future<(int, int, int)> cacheSizes() async => (
-    await cache.size(),
-    await ImageDiskCache.instance.size(),
-    await audioCache.size(),
+  /// Bytes each managed disk cache uses now.
+  Future<CacheSizes> cacheSizes() async => CacheSizes(
+    api: await cache.size(),
+    images: await ImageDiskCache.instance.size(),
+    audio: await audioCache.size(),
+    coverColors: await CoverColors.instance.size(),
   );
 
-  /// Clears the data, image and audio caches; pages on screen refetch on their own once their cache is gone.
-  Future<void> clearCache() async {
+  /// Updates the total cache limit (in bytes, `0` = unlimited), persists it to prefs.json,
+  /// and immediately trims disk caches to honor the new limit.
+  Future<void> setCacheLimitBytes(int bytes) async {
+    if (bytes < 0) return;
+    if (_cacheLimitBytes == bytes) return;
+    _cacheLimitBytes = bytes;
+    _savePrefs({'cacheLimitBytes': bytes});
+    cache.maxBytes = bytes;
+    ImageDiskCache.instance.maxBytes = bytes;
+    audioCache.maxBytes = bytes;
+    notifyListeners();
+    await trimCaches(force: true);
+  }
+
+  /// Trims expired entries and evicts least-recently-used files across disk caches
+  /// when combined usage exceeds [cacheLimitBytes].
+  Future<void> trimCaches({bool force = false}) async {
+    await audioCache.trim(force: force);
+    if (_cacheLimitBytes <= 0) return;
+    await ImageDiskCache.instance.trim();
+    await cache.trim();
+
+    var total =
+        await cache.size() +
+        await ImageDiskCache.instance.size() +
+        await audioCache.size();
+    if (total <= _cacheLimitBytes) return;
+
+    final entries = [
+      ...await cache.evictableEntries(),
+      ...await ImageDiskCache.instance.evictableEntries(),
+      ...await audioCache.evictableEntries(force: force),
+    ]..sort((a, b) => a.modified.compareTo(b.modified));
+
+    final target = (_cacheLimitBytes * 0.9).floor();
+    for (final e in entries) {
+      if (total <= target) break;
+      await e.delete();
+      total -= e.bytes;
+    }
+  }
+
+  /// Clears selected cache categories (all categories when [categories] is omitted).
+  Future<void> clearCache({Set<CacheCategory>? categories}) async {
+    final targets = categories ?? CacheCategory.values.toSet();
+    if (targets.isEmpty) return;
+
+    if (targets.contains(CacheCategory.audio)) {
+      _cancelPreload();
+      _preloadedStream = null;
+      await audioCache.clear();
+    }
+    if (targets.contains(CacheCategory.images)) {
+      await ImageDiskCache.instance.clear();
+      PaintingBinding.instance.imageCache.clear();
+      PaintingBinding.instance.imageCache.clearLiveImages();
+    }
+    if (targets.contains(CacheCategory.api)) {
+      await cache.clear();
+      _direct.clear();
+      _scheduleRefresh();
+    }
+    if (targets.contains(CacheCategory.coverColors)) {
+      await CoverColors.instance.clear();
+    }
+    notifyListeners();
+  }
+
+  /// Deletes only YesPlayMusic-managed cache subdirectories/files inside [root],
+  /// never touching unrelated user files.
+  static Future<void> clearManagedCacheDir(String root) async {
+    for (final sub in const ['api', 'images', 'audio']) {
+      try {
+        final d = Directory(p.join(root, sub));
+        if (await d.exists()) await d.delete(recursive: true);
+      } on FileSystemException catch (e) {
+        debugPrint('cache dir clear ($sub): $e');
+      }
+    }
+    for (final name in const ['cover_colors.json', 'cover_colors.json.tmp']) {
+      try {
+        final f = File(p.join(root, name));
+        if (await f.exists()) await f.delete();
+      } on FileSystemException catch (e) {
+        debugPrint('cache dir clear ($name): $e');
+      }
+    }
+  }
+
+  /// Switches the cache root directory, clearing only managed cache contents in the previous
+  /// directory. Returns `false` if [newDir] is empty or resolves to the same path.
+  Future<bool> setCacheDir(String newDir, {bool? caseInsensitive}) async {
+    final normalized = _normalizeCachePath(newDir);
+    if (normalized.isEmpty) return false;
+    final oldRoot = _cacheRoot;
+    if (sameCacheDirPath(
+      oldRoot,
+      normalized,
+      caseInsensitive: caseInsensitive,
+    )) {
+      return false;
+    }
+
+    await Directory(normalized).create(recursive: true);
+
     _cancelPreload();
     _preloadedStream = null;
     await cache.clear();
     await ImageDiskCache.instance.clear();
-    await CoverColors.instance.clear();
+    PaintingBinding.instance.imageCache.clear();
+    PaintingBinding.instance.imageCache.clearLiveImages();
     await audioCache.clear();
+    await CoverColors.instance.clear();
+    await clearManagedCacheDir(oldRoot);
+
+    _cacheRoot = normalized;
+    cache.setDir(p.join(_cacheRoot, 'api'));
+    ImageDiskCache.instance.setDir(p.join(_cacheRoot, 'images'));
+    audioCache.setDir(p.join(_cacheRoot, 'audio'));
+    CoverColors.instance.initDiskCache(p.join(_cacheRoot, 'cover_colors.json'));
+
+    _savePrefs({'cacheDir': hasCustomCacheDir ? _cacheRoot : null});
     _direct.clear();
     _scheduleRefresh();
     notifyListeners();
+    return true;
   }
+
+  /// Restores the cache directory to [defaultCacheRoot], clearing the previous custom cache.
+  Future<bool> resetCacheDir({bool? caseInsensitive}) =>
+      setCacheDir(defaultCacheRoot(), caseInsensitive: caseInsensitive);
 
   /// Only the dark theme is offered (Settings no longer has a light/dark switch).
   bool get isDark => true;

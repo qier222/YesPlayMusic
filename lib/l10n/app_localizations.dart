@@ -1137,6 +1137,60 @@ abstract class AppLocalizations {
   /// **'清除缓存'**
   String get storageClearCache;
 
+  /// Settings label: maximum total disk cache size
+  ///
+  /// In zh, this message translates to:
+  /// **'缓存上限'**
+  String get storageCacheLimit;
+
+  /// Option label for unlimited disk cache size
+  ///
+  /// In zh, this message translates to:
+  /// **'不限'**
+  String get storageUnlimited;
+
+  /// Cache category label in the clear-cache dialog: image disk cache
+  ///
+  /// In zh, this message translates to:
+  /// **'图片缓存'**
+  String get storageCategoryImages;
+
+  /// Cache category label in the clear-cache dialog: audio disk cache
+  ///
+  /// In zh, this message translates to:
+  /// **'音频缓存'**
+  String get storageCategoryAudio;
+
+  /// Cache category label in the clear-cache dialog: API data cache
+  ///
+  /// In zh, this message translates to:
+  /// **'API 缓存'**
+  String get storageCategoryApi;
+
+  /// Cache category label in the clear-cache dialog: extracted cover color cache
+  ///
+  /// In zh, this message translates to:
+  /// **'封面取色缓存'**
+  String get storageCategoryCoverColors;
+
+  /// Settings label (Windows): custom cache directory
+  ///
+  /// In zh, this message translates to:
+  /// **'缓存文件夹'**
+  String get storageCacheFolder;
+
+  /// Button label to change the cache folder
+  ///
+  /// In zh, this message translates to:
+  /// **'更改'**
+  String get storageChangeFolder;
+
+  /// Toast shown after switching the cache folder
+  ///
+  /// In zh, this message translates to:
+  /// **'已更改缓存文件夹'**
+  String get storageFolderChanged;
+
   /// No description provided for @sourceMusicSource.
   ///
   /// In zh, this message translates to:
