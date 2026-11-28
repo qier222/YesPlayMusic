@@ -17,6 +17,7 @@
   "actionLike": "Like",
   "actionUnlike": "Unlike",
   "actionSaveAlbum": "Save Album",
+  "actionSavePlaylist": "Save Playlist",
   "actionUnsave": "Remove from Library",
   "actionFollow": "Follow",
   "actionFollowing": "Following",
@@ -497,6 +498,10 @@
   "toastUnsaveAlbumFailed": "Could not remove this album",
   "toastAlbumSaved": "Saved \"{title}\"",
   "toastAlbumUnsaved": "Removed from library",
+  "toastSavePlaylistFailed": "Could not save this playlist",
+  "toastUnsavePlaylistFailed": "Could not remove this playlist",
+  "toastPlaylistSaved": "Saved \"{title}\"",
+  "toastPlaylistUnsaved": "Removed from library",
 
   "pluginErrIdTaken": "id {id} is already in use",
   "pluginErrMinAppVersion": "Requires YesPlayMusic {required} or later (current: {current})",

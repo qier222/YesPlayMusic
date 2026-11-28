@@ -1248,7 +1248,7 @@ class RemotePlaylistPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final app = context.appRead;
+    final app = context.app;
     final s = _src(context, source);
     if (s == null) {
       return _Scroll(
@@ -1258,27 +1258,39 @@ class RemotePlaylistPage extends StatelessWidget {
         ],
       );
     }
+    final key = AppState.playlistKey(source, id);
     // The same page as local playlists (final · playlist page)
     return Loaded<m.Playlist>(
       req: DataReq.playlist(source, id),
-      onData: (p) => app.checkLiked(_tracks(p.tracks, source)),
+      onData: (p) {
+        app.syncPlaylistSaved(source, id, p.saved);
+        app.checkLiked(_tracks(p.tracks, source));
+      },
       placeholder: const PlaylistSkeleton(),
-      builder: (_, p) => PlaylistPage(
-        key: ValueKey('$source/playlist/$id'),
-        data: PlaylistData(
-          name: p.name,
-          owner: p.owner,
-          description: p.description,
-          cover: p.imageUrl,
-          count: p.trackCount,
-          from: 'playlist:$source/$id',
-          editable: p.mine && !p.fixed ? id : '',
-          rows: [
-            for (final t in _tracks(p.tracks, source))
-              (track: t, added: addedText(t.added)),
-          ],
-        ),
-      ),
+      builder: (_, p) {
+        final canSave = s.can(Op.savePlaylist) && !p.mine && !p.fixed;
+        final saved = app.savedPlaylists.contains(key);
+        return PlaylistPage(
+          key: ValueKey('$source/playlist/$id'),
+          data: PlaylistData(
+            name: p.name,
+            owner: p.owner,
+            description: p.description,
+            cover: p.imageUrl,
+            count: p.trackCount,
+            from: 'playlist:$source/$id',
+            editable: p.mine && !p.fixed ? id : '',
+            saved: saved,
+            onToggleSave: canSave
+                ? () => app.toggleSavePlaylist(source, p)
+                : null,
+            rows: [
+              for (final t in _tracks(p.tracks, source))
+                (track: t, added: addedText(t.added)),
+            ],
+          ),
+        );
+      },
     );
   }
 }

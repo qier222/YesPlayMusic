@@ -207,6 +207,12 @@ abstract class AppLocalizations {
   /// **'收藏专辑'**
   String get actionSaveAlbum;
 
+  /// Button and menu item to save a playlist to library
+  ///
+  /// In zh, this message translates to:
+  /// **'收藏歌单'**
+  String get actionSavePlaylist;
+
   /// No description provided for @actionUnsave.
   ///
   /// In zh, this message translates to:
@@ -2930,6 +2936,30 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'已取消收藏'**
   String get toastAlbumUnsaved;
+
+  /// Toast when saving a playlist fails
+  ///
+  /// In zh, this message translates to:
+  /// **'没能收藏这个歌单'**
+  String get toastSavePlaylistFailed;
+
+  /// Toast when unsaving a playlist fails
+  ///
+  /// In zh, this message translates to:
+  /// **'没能取消收藏'**
+  String get toastUnsavePlaylistFailed;
+
+  /// Toast when a playlist is saved
+  ///
+  /// In zh, this message translates to:
+  /// **'已收藏「{title}」'**
+  String toastPlaylistSaved(String title);
+
+  /// Toast when a playlist is unsaved
+  ///
+  /// In zh, this message translates to:
+  /// **'已取消收藏'**
+  String get toastPlaylistUnsaved;
 
   /// No description provided for @pluginErrIdTaken.
   ///

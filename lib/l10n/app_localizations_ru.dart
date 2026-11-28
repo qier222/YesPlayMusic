@@ -58,6 +58,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get actionSaveAlbum => 'Сохранить альбом';
 
   @override
+  String get actionSavePlaylist => 'Сохранить плейлист';
+
+  @override
   String get actionUnsave => 'Удалить из медиатеки';
 
   @override
@@ -1648,6 +1651,20 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get toastAlbumUnsaved => 'Удалено из медиатеки';
+
+  @override
+  String get toastSavePlaylistFailed => 'Не удалось сохранить плейлист';
+
+  @override
+  String get toastUnsavePlaylistFailed => 'Не удалось удалить плейлист';
+
+  @override
+  String toastPlaylistSaved(String title) {
+    return '«$title» сохранён';
+  }
+
+  @override
+  String get toastPlaylistUnsaved => 'Удалено из медиатеки';
 
   @override
   String pluginErrIdTaken(String id) {

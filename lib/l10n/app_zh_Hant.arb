@@ -17,6 +17,7 @@
   "actionLike": "喜歡",
   "actionUnlike": "取消喜歡",
   "actionSaveAlbum": "收藏專輯",
+  "actionSavePlaylist": "收藏歌單",
   "actionUnsave": "取消收藏",
   "actionFollow": "追蹤",
   "actionFollowing": "已追蹤",
@@ -497,6 +498,10 @@
   "toastUnsaveAlbumFailed": "無法取消收藏",
   "toastAlbumSaved": "已收藏「{title}」",
   "toastAlbumUnsaved": "已取消收藏",
+  "toastSavePlaylistFailed": "無法收藏此歌單",
+  "toastUnsavePlaylistFailed": "無法取消收藏",
+  "toastPlaylistSaved": "已收藏「{title}」",
+  "toastPlaylistUnsaved": "已取消收藏",
 
   "pluginErrIdTaken": "id {id} 已被佔用",
   "pluginErrMinAppVersion": "需要 YesPlayMusic {required} 或更新的版本，目前為 {current}",

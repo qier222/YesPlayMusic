@@ -58,6 +58,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get actionSaveAlbum => 'Save Album';
 
   @override
+  String get actionSavePlaylist => 'Save Playlist';
+
+  @override
   String get actionUnsave => 'Remove from Library';
 
   @override
@@ -1642,6 +1645,20 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get toastAlbumUnsaved => 'Removed from library';
+
+  @override
+  String get toastSavePlaylistFailed => 'Could not save this playlist';
+
+  @override
+  String get toastUnsavePlaylistFailed => 'Could not remove this playlist';
+
+  @override
+  String toastPlaylistSaved(String title) {
+    return 'Saved \"$title\"';
+  }
+
+  @override
+  String get toastPlaylistUnsaved => 'Removed from library';
 
   @override
   String pluginErrIdTaken(String id) {

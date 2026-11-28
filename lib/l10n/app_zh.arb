@@ -17,6 +17,10 @@
   "actionLike": "喜欢",
   "actionUnlike": "取消喜欢",
   "actionSaveAlbum": "收藏专辑",
+  "actionSavePlaylist": "收藏歌单",
+  "@actionSavePlaylist": {
+    "description": "Button and menu item to save a playlist to library"
+  },
   "actionUnsave": "取消收藏",
   "actionFollow": "关注",
   "actionFollowing": "已关注",
@@ -994,6 +998,25 @@
     }
   },
   "toastAlbumUnsaved": "已取消收藏",
+  "toastSavePlaylistFailed": "没能收藏这个歌单",
+  "@toastSavePlaylistFailed": {
+    "description": "Toast when saving a playlist fails"
+  },
+  "toastUnsavePlaylistFailed": "没能取消收藏",
+  "@toastUnsavePlaylistFailed": {
+    "description": "Toast when unsaving a playlist fails"
+  },
+  "toastPlaylistSaved": "已收藏「{title}」",
+  "@toastPlaylistSaved": {
+    "description": "Toast when a playlist is saved",
+    "placeholders": {
+      "title": { "type": "String" }
+    }
+  },
+  "toastPlaylistUnsaved": "已取消收藏",
+  "@toastPlaylistUnsaved": {
+    "description": "Toast when a playlist is unsaved"
+  },
 
   "pluginErrIdTaken": "id {id} 已被占用",
   "@pluginErrIdTaken": {

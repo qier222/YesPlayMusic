@@ -17,6 +17,7 @@
   "actionLike": "J'aime",
   "actionUnlike": "Ne plus aimer",
   "actionSaveAlbum": "Enregistrer l'album",
+  "actionSavePlaylist": "Enregistrer la playlist",
   "actionUnsave": "Retirer de la bibliothèque",
   "actionFollow": "Suivre",
   "actionFollowing": "Suivi",
@@ -497,6 +498,10 @@
   "toastUnsaveAlbumFailed": "Impossible de retirer cet album",
   "toastAlbumSaved": "« {title} » enregistré",
   "toastAlbumUnsaved": "Retiré de la bibliothèque",
+  "toastSavePlaylistFailed": "Impossible d'enregistrer cette playlist",
+  "toastUnsavePlaylistFailed": "Impossible de retirer cette playlist",
+  "toastPlaylistSaved": "« {title} » enregistrée",
+  "toastPlaylistUnsaved": "Retirée de la bibliothèque",
 
   "pluginErrIdTaken": "L'id {id} est déjà utilisé",
   "pluginErrMinAppVersion": "Nécessite YesPlayMusic {required} ou ultérieur (actuel : {current})",

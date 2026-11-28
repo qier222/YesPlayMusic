@@ -17,6 +17,7 @@
   "actionLike": "Нравится",
   "actionUnlike": "Убрать из любимых",
   "actionSaveAlbum": "Сохранить альбом",
+  "actionSavePlaylist": "Сохранить плейлист",
   "actionUnsave": "Удалить из медиатеки",
   "actionFollow": "Подписаться",
   "actionFollowing": "Вы подписаны",
@@ -497,6 +498,10 @@
   "toastUnsaveAlbumFailed": "Не удалось удалить альбом",
   "toastAlbumSaved": "«{title}» сохранён",
   "toastAlbumUnsaved": "Удалено из медиатеки",
+  "toastSavePlaylistFailed": "Не удалось сохранить плейлист",
+  "toastUnsavePlaylistFailed": "Не удалось удалить плейлист",
+  "toastPlaylistSaved": "«{title}» сохранён",
+  "toastPlaylistUnsaved": "Удалено из медиатеки",
 
   "pluginErrIdTaken": "id {id} уже занят",
   "pluginErrMinAppVersion": "Требуется YesPlayMusic {required} или новее (текущая: {current})",

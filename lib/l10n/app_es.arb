@@ -17,6 +17,7 @@
   "actionLike": "Me gusta",
   "actionUnlike": "Quitar me gusta",
   "actionSaveAlbum": "Guardar álbum",
+  "actionSavePlaylist": "Guardar playlist",
   "actionUnsave": "Quitar de la biblioteca",
   "actionFollow": "Seguir",
   "actionFollowing": "Siguiendo",
@@ -497,6 +498,10 @@
   "toastUnsaveAlbumFailed": "No se pudo quitar este álbum",
   "toastAlbumSaved": "«{title}» guardado",
   "toastAlbumUnsaved": "Quitado de la biblioteca",
+  "toastSavePlaylistFailed": "No se pudo guardar esta playlist",
+  "toastUnsavePlaylistFailed": "No se pudo quitar esta playlist",
+  "toastPlaylistSaved": "«{title}» guardada",
+  "toastPlaylistUnsaved": "Quitada de la biblioteca",
 
   "pluginErrIdTaken": "El id {id} ya está en uso",
   "pluginErrMinAppVersion": "Requiere YesPlayMusic {required} o superior (actual: {current})",

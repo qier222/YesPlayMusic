@@ -58,6 +58,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get actionSaveAlbum => 'Album speichern';
 
   @override
+  String get actionSavePlaylist => 'Playlist speichern';
+
+  @override
   String get actionUnsave => 'Aus Mediathek entfernen';
 
   @override
@@ -1656,6 +1659,22 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get toastAlbumUnsaved => 'Aus Mediathek entfernt';
+
+  @override
+  String get toastSavePlaylistFailed =>
+      'Playlist konnte nicht gespeichert werden';
+
+  @override
+  String get toastUnsavePlaylistFailed =>
+      'Playlist konnte nicht entfernt werden';
+
+  @override
+  String toastPlaylistSaved(String title) {
+    return '„$title“ gespeichert';
+  }
+
+  @override
+  String get toastPlaylistUnsaved => 'Aus Mediathek entfernt';
 
   @override
   String pluginErrIdTaken(String id) {

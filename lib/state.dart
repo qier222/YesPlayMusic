@@ -1543,7 +1543,10 @@ class AppState extends ChangeNotifier {
         if (!stale()) await _fillReleased(s, lib, stale);
       }),
       part('playlists', () async {
-        if (s.can(Op.playlists)) lib.playlists = await s.playlists();
+        if (s.can(Op.playlists)) {
+          lib.playlists = await s.playlists();
+          _syncLibraryPlaylists(s.id, lib.playlists);
+        }
       }),
       if (whole)
         part('artists', () async {
@@ -1664,7 +1667,10 @@ class AppState extends ChangeNotifier {
           'playlists',
           Op.playlists,
           paged: false,
-          show: (r) => lib.playlists = each(r, m.Playlist.fromJson),
+          show: (r) {
+            lib.playlists = each(r, m.Playlist.fromJson);
+            _syncLibraryPlaylists(s.id, lib.playlists);
+          },
         ),
       if (whole)
         snap(
@@ -3909,6 +3915,81 @@ class AppState extends ChangeNotifier {
 
   /// Saved albums (ids as used by [albumOf]).
   final Set<String> savedAlbums = {};
+
+  /// Saved playlists (keys from [playlistKey]).
+  final Set<String> savedPlaylists = {};
+  final Set<String> _savingPlaylists = {};
+
+  static String playlistKey(String source, String id) => '$source/$id';
+
+  void _syncLibraryPlaylists(String source, List<m.Playlist> list) {
+    final prefix = '$source/';
+    savedPlaylists.removeWhere((k) => k.startsWith(prefix));
+    for (final p in list) {
+      if (!p.mine && p.saved) savedPlaylists.add(playlistKey(source, p.id));
+    }
+  }
+
+  /// Syncs a playlist's saved status from its detail response (safe during build).
+  void syncPlaylistSaved(String source, String id, bool saved) {
+    final k = playlistKey(source, id);
+    if (_savingPlaylists.contains(k)) return;
+    saved ? savedPlaylists.add(k) : savedPlaylists.remove(k);
+  }
+
+  void _libraryPlaylist(Source s, m.Playlist pl, bool on) {
+    final lib = _libraries[s.id];
+    if (lib == null) return;
+    final rest = lib.playlists.where((x) => x.id != pl.id);
+    lib.playlists = List.unmodifiable([
+      if (on)
+        m.Playlist(
+          id: pl.id,
+          name: pl.name,
+          imageUrl: pl.imageUrl,
+          description: pl.description,
+          owner: pl.owner,
+          subtitle: pl.subtitle,
+          trackCount: pl.trackCount,
+          mine: pl.mine,
+          saved: true,
+          fixed: pl.fixed,
+          plays: pl.plays,
+        ),
+      ...rest,
+    ]);
+    notifyListeners();
+  }
+
+  /// Saves / unsaves a playlist on its source; reverts on error.
+  Future<void> toggleSavePlaylist(String source, m.Playlist pl) async {
+    final s = sources[source];
+    if (s == null || !s.can(Op.savePlaylist)) return;
+    final k = playlistKey(source, pl.id);
+    if (!_savingPlaylists.add(k)) return;
+    final on = !savedPlaylists.contains(k);
+    void set(bool v) => v ? savedPlaylists.add(k) : savedPlaylists.remove(k);
+    set(on);
+    notifyListeners();
+    try {
+      await s.savePlaylist(pl.id, on);
+      _libraryPlaylist(s, pl, on);
+      cache.invalidate('${cacheSpace(source)}/playlist/${pl.id}');
+      cache.invalidate('${cacheSpace(source)}/library/playlists');
+    } catch (e) {
+      set(!on);
+      notifyListeners();
+      showToast(
+        e is SourceError && e.reason.isNotEmpty
+            ? e.reason
+            : (on ? L.toastSavePlaylistFailed : L.toastUnsavePlaylistFailed),
+      );
+      return;
+    } finally {
+      _savingPlaylists.remove(k);
+    }
+    showToast(on ? L.toastPlaylistSaved(pl.name) : L.toastPlaylistUnsaved);
+  }
 
   /// Saves / unsaves an album; plugin albums sync to the source and revert if the source errors.
   Future<void> toggleSaveAlbum(Album al) async {
