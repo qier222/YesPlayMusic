@@ -21,6 +21,7 @@
   "actionUnsave": "저장 취소",
   "actionFollow": "팔로우",
   "actionFollowing": "팔로잉",
+  "actionUnfollow": "팔로우 취소",
   "actionMore": "더 보기",
   "actionBack": "뒤로",
   "actionClose": "닫기",

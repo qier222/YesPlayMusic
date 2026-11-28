@@ -24,6 +24,10 @@
   "actionUnsave": "取消收藏",
   "actionFollow": "关注",
   "actionFollowing": "已关注",
+  "actionUnfollow": "取消关注",
+  "@actionUnfollow": {
+    "description": "Menu item to unfollow an artist"
+  },
   "actionMore": "更多",
   "actionBack": "返回",
   "actionClose": "关闭",

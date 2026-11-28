@@ -33,7 +33,12 @@ class ArtistDisc {
 }
 
 /// Similar artists.
-typedef ArtistLink = ({String name, String cover, String route});
+typedef ArtistLink = ({
+  String name,
+  String cover,
+  String route,
+  MenuSpec Function(BuildContext context)? menu,
+});
 
 /// Data for the artist page.
 class ArtistData {
@@ -269,6 +274,9 @@ class _ArtistPageState extends State<ArtistPage> {
                             onTap: s.route.isEmpty
                                 ? null
                                 : () => app.go(s.route),
+                            onMenu: s.menu == null
+                                ? null
+                                : (p) => showMenu(context, p, s.menu!(context)),
                             builder: (_, h, p) => SizedBox(
                               width: 128,
                               child: Column(

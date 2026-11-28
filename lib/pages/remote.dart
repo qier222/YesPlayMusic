@@ -378,10 +378,12 @@ class _Card extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.onTap,
+    this.onMenu,
     this.round = false,
   });
   final String image, title, subtitle;
   final VoidCallback onTap;
+  final void Function(Offset)? onMenu;
   final bool round;
 
   static const width = 168.0;
@@ -389,6 +391,7 @@ class _Card extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Tap(
     onTap: onTap,
+    onMenu: onMenu,
     builder: (_, h, _) => SizedBox(
       width: width,
       child: Column(
@@ -440,6 +443,7 @@ List<Widget> _albumCards(
         );
         context.appRead.go(AppState.remoteRoute('album', src, a.id));
       },
+      onMenu: (pos) => showMenu(context, pos, remoteAlbumMenu(context, src, a)),
     ),
 ];
 
@@ -467,6 +471,17 @@ List<Widget> _artistCards(
         );
         context.appRead.go(AppState.remoteRoute('artist', src, a.id));
       },
+      onMenu: (pos) => showMenu(
+        context,
+        pos,
+        remoteArtistMenu(
+          context,
+          src,
+          id: a.id,
+          name: a.name,
+          cover: a.imageUrl,
+        ),
+      ),
     ),
 ];
 
@@ -496,6 +511,8 @@ List<Widget> _playlistCards(
         );
         context.appRead.go(AppState.remoteRoute('playlist', src, p.id));
       },
+      onMenu: (pos) =>
+          showMenu(context, pos, remotePlaylistMenu(context, src, p)),
     ),
 ];
 
@@ -1211,6 +1228,7 @@ ArtistData _artistData(AppLocalizations l, Source s, m.ArtistPage page) {
     kind: _discKind(l, al.kind),
     date: _localDate(l, al.released),
     meta: al.trackCount > 0 ? l.countTracks(al.trackCount) : '',
+    menu: (ctx) => remoteAlbumMenu(ctx, src, al, artistFallback: a.name),
     play: (app) => playAlbum(app, al),
   );
 
@@ -1239,6 +1257,13 @@ ArtistData _artistData(AppLocalizations l, Source s, m.ArtistPage page) {
           name: r.name,
           cover: r.imageUrl,
           route: AppState.remoteRoute('artist', src, r.id),
+          menu: (ctx) => remoteArtistMenu(
+            ctx,
+            src,
+            id: r.id,
+            name: r.name,
+            cover: r.imageUrl,
+          ),
         ),
     ],
   );

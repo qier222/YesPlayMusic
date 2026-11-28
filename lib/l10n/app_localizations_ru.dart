@@ -70,6 +70,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get actionFollowing => 'Вы подписаны';
 
   @override
+  String get actionUnfollow => 'Отписаться';
+
+  @override
   String get actionMore => 'Ещё';
 
   @override

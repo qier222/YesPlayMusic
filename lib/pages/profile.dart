@@ -241,6 +241,18 @@ class _Stats extends StatelessWidget {
               bg: const Color(0xFFB8CEDD),
               dark: true,
               onTap: topRoute == null ? null : () => app.go(topRoute),
+              onMenu: (pos) => showMenu(
+                context,
+                pos,
+                remoteArtistMenu(
+                  context,
+                  source,
+                  id: top.artist.id,
+                  name: top.artist.name,
+                  cover: top.artist.imageUrl,
+                  route: topRoute ?? '',
+                ),
+              ),
               builder: (fg) => Stack(
                 children: [
                   tx(
@@ -310,17 +322,20 @@ class _StatCard extends StatelessWidget {
     required this.dark,
     required this.builder,
     this.onTap,
+    this.onMenu,
   });
   final double width;
   final Color bg;
   final bool dark;
   final Widget Function(Color fg) builder;
   final VoidCallback? onTap;
+  final void Function(Offset)? onMenu;
 
   @override
   Widget build(BuildContext context) {
     return Tap(
       onTap: onTap,
+      onMenu: onMenu,
       builder: (_, h, _) => AnimatedSlide(
         duration: const Duration(milliseconds: 200),
         curve: Curves.easeOutCubic,
@@ -490,14 +505,13 @@ class _Playlists extends StatelessWidget {
                   onMenu: (pos) => showMenu(
                     context,
                     pos,
-                    playlistMenu(
+                    remotePlaylistMenu(
                       context,
-                      title: p.name,
+                      source,
+                      p,
                       meta: p.trackCount > 0
                           ? context.l10n.countTracks(p.trackCount)
                           : '',
-                      cover: p.imageUrl,
-                      onPlay: () => app.playPlaylist(source, p.id),
                     ),
                   ),
                   builder: (_, h, _) => Column(

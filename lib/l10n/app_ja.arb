@@ -21,6 +21,7 @@
   "actionUnsave": "保存を解除",
   "actionFollow": "フォロー",
   "actionFollowing": "フォロー中",
+  "actionUnfollow": "フォロー解除",
   "actionMore": "その他",
   "actionBack": "戻る",
   "actionClose": "閉じる",

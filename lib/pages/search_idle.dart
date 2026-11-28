@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 
 import '../data.dart';
 import '../l10n/l10n.dart';
+import '../menus.dart';
 import '../music/models.dart' as m;
 import '../state.dart';
 import '../theme.dart';
@@ -174,12 +175,46 @@ class _HitRow extends StatelessWidget {
     app.go(AppState.remoteRoute(h.kind, h.source, h.id));
   }
 
+  MenuSpec? _menu(BuildContext context) => switch (h.kind) {
+    'track' when h.track != null => trackMenu(context, Track.of(h.track!)),
+    'album' => remoteAlbumMenu(
+      context,
+      h.source,
+      m.Album(id: h.id, name: h.title, imageUrl: h.cover),
+      artistFallback: h.sub,
+    ),
+    'artist' => remoteArtistMenu(
+      context,
+      h.source,
+      id: h.id,
+      name: h.title,
+      cover: h.cover,
+    ),
+    'playlist' => remotePlaylistMenu(
+      context,
+      h.source,
+      m.Playlist(id: h.id, name: h.title, imageUrl: h.cover, owner: h.sub),
+    ),
+    _ => null,
+  };
+
   @override
   Widget build(BuildContext context) {
     final app = context.appRead;
     final round = h.kind == 'artist';
+    final hasMenu =
+        (h.kind == 'track' && h.track != null) ||
+        h.kind == 'album' ||
+        h.kind == 'artist' ||
+        h.kind == 'playlist';
     return Tap(
       onTap: () => _open(app),
+      onMenu: hasMenu
+          ? (pos) {
+              final spec = _menu(context);
+              if (spec != null) showMenu(context, pos, spec);
+            }
+          : null,
       builder: (_, hover, _) => AnimatedContainer(
         duration: fast,
         height: 60,

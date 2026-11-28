@@ -70,6 +70,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get actionFollowing => 'フォロー中';
 
   @override
+  String get actionUnfollow => 'フォロー解除';
+
+  @override
   String get actionMore => 'その他';
 
   @override

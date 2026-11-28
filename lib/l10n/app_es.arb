@@ -21,6 +21,7 @@
   "actionUnsave": "Quitar de la biblioteca",
   "actionFollow": "Seguir",
   "actionFollowing": "Siguiendo",
+  "actionUnfollow": "Dejar de seguir",
   "actionMore": "Más",
   "actionBack": "Atrás",
   "actionClose": "Cerrar",

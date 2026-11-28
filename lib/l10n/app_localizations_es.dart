@@ -70,6 +70,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get actionFollowing => 'Siguiendo';
 
   @override
+  String get actionUnfollow => 'Dejar de seguir';
+
+  @override
   String get actionMore => 'Más';
 
   @override

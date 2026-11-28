@@ -234,6 +234,22 @@ class _CoversHero extends StatelessWidget {
         : () => app.go(AppState.remoteRoute('playlist', src, mode.playlist));
     return Tap(
       onTap: open,
+      onMenu: mode.playlist.isEmpty
+          ? null
+          : (pos) => showMenu(
+              context,
+              pos,
+              playlistMenu(
+                context,
+                title: mode.title,
+                meta: mode.subtitle,
+                cover: covers.firstOrNull ?? mode.imageUrl,
+                onPlay: () =>
+                    app.playPlaylist(src, mode.playlist, shuffled: false),
+                onShuffle: () =>
+                    app.playPlaylist(src, mode.playlist, shuffled: true),
+              ),
+            ),
       cursor: open == null ? MouseCursor.defer : SystemMouseCursors.click,
       builder: (_, h, _) => AnimatedContainer(
         duration: fast,
@@ -497,6 +513,22 @@ class _ModeRow extends StatelessWidget {
 
     return Tap(
       onTap: open,
+      onMenu: mode.playlist.isEmpty
+          ? null
+          : (pos) => showMenu(
+              context,
+              pos,
+              playlistMenu(
+                context,
+                title: mode.title,
+                meta: mode.subtitle,
+                cover: image,
+                onPlay: () =>
+                    app.playPlaylist(src, mode.playlist, shuffled: false),
+                onShuffle: () =>
+                    app.playPlaylist(src, mode.playlist, shuffled: true),
+              ),
+            ),
       builder: (_, h, _) => AnimatedContainer(
         duration: fast,
         padding: const EdgeInsets.fromLTRB(8, 8, 16, 8),
@@ -630,6 +662,8 @@ class _ShelfState extends State<Shelf> {
                     : p.owner),
           plays: p.plays,
           onTap: () => app.go(AppState.remoteRoute('playlist', src, p.id)),
+          onMenu: (pos) =>
+              showMenu(context, pos, remotePlaylistMenu(context, src, p)),
         ),
       for (final a in s.albums)
         _ShelfCard(
@@ -638,6 +672,8 @@ class _ShelfState extends State<Shelf> {
           title: a.name,
           sub: a.artists.map((x) => x.name).join('、'),
           onTap: () => app.go(AppState.remoteRoute('album', src, a.id)),
+          onMenu: (pos) =>
+              showMenu(context, pos, remoteAlbumMenu(context, src, a)),
         ),
       for (var i = 0; i < ts.length; i++)
         _ShelfCard(
@@ -656,6 +692,17 @@ class _ShelfState extends State<Shelf> {
           title: a.name,
           sub: '',
           onTap: () => app.go(AppState.remoteRoute('artist', src, a.id)),
+          onMenu: (pos) => showMenu(
+            context,
+            pos,
+            remoteArtistMenu(
+              context,
+              src,
+              id: a.id,
+              name: a.name,
+              cover: a.imageUrl,
+            ),
+          ),
         ),
     ];
   }
@@ -1178,6 +1225,11 @@ class CardGrid extends StatelessWidget {
                   plays: p.plays,
                   onTap: () =>
                       app.go(AppState.remoteRoute('playlist', src, p.id)),
+                  onMenu: (pos) => showMenu(
+                    context,
+                    pos,
+                    remotePlaylistMenu(context, src, p),
+                  ),
                 ),
               for (final a in s.albums)
                 _ShelfCard(
@@ -1186,6 +1238,8 @@ class CardGrid extends StatelessWidget {
                   title: a.name,
                   sub: a.artists.map((x) => x.name).join('、'),
                   onTap: () => app.go(AppState.remoteRoute('album', src, a.id)),
+                  onMenu: (pos) =>
+                      showMenu(context, pos, remoteAlbumMenu(context, src, a)),
                 ),
               for (final a in s.artists)
                 _ShelfCard(
@@ -1196,6 +1250,17 @@ class CardGrid extends StatelessWidget {
                   sub: '',
                   onTap: () =>
                       app.go(AppState.remoteRoute('artist', src, a.id)),
+                  onMenu: (pos) => showMenu(
+                    context,
+                    pos,
+                    remoteArtistMenu(
+                      context,
+                      src,
+                      id: a.id,
+                      name: a.name,
+                      cover: a.imageUrl,
+                    ),
+                  ),
                 ),
             ];
             // Covers grow 3% on hover; leave room above and below
@@ -1464,6 +1529,16 @@ class _ChartCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Tap(
     onTap: onTap,
+    onMenu: (pos) => showMenu(
+      context,
+      pos,
+      remotePlaylistMenu(
+        context,
+        src,
+        p,
+        meta: p.description.isNotEmpty ? p.description : p.subtitle,
+      ),
+    ),
     builder: (_, h, _) => AnimatedContainer(
       duration: fast,
       padding: const EdgeInsets.all(16),

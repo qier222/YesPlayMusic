@@ -70,6 +70,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get actionFollowing => '팔로잉';
 
   @override
+  String get actionUnfollow => '팔로우 취소';
+
+  @override
   String get actionMore => '더 보기';
 
   @override

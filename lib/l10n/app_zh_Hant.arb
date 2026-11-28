@@ -21,6 +21,7 @@
   "actionUnsave": "取消收藏",
   "actionFollow": "追蹤",
   "actionFollowing": "已追蹤",
+  "actionUnfollow": "取消追蹤",
   "actionMore": "更多",
   "actionBack": "返回",
   "actionClose": "關閉",

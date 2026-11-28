@@ -9,6 +9,7 @@ import '../cache/requests.dart';
 import '../cover_color.dart';
 import '../data.dart';
 import '../l10n/l10n.dart';
+import '../menus.dart';
 import '../music/source.dart';
 import '../shell.dart';
 import '../state.dart';
@@ -116,6 +117,7 @@ class _Item {
     this.round = false,
     this.artistId = '',
     this.hasAvatar = false,
+    this.menu,
   });
   final String title, sub, cover;
 
@@ -139,6 +141,8 @@ class _Item {
 
   /// [cover] is already the artist avatar.
   final bool hasAvatar;
+
+  final MenuSpec Function(BuildContext context)? menu;
 
   bool playingIn(AppState app) =>
       (trackKey != null && app.track.key == trackKey) ||
@@ -238,6 +242,7 @@ class _CoverflowPageState extends State<CoverflowPage>
             cover: t.cover,
             trackKey: t.key,
             play: () => app.playList(lib.tracks, start: i, from: 'library'),
+            menu: (ctx) => trackMenu(ctx, t),
           ),
       ],
       1 => [
@@ -249,6 +254,7 @@ class _CoverflowPageState extends State<CoverflowPage>
             route: AppState.albumRoute(a.id),
             play: () => app.playAlbumById(a.id),
             from: 'album:${a.id}',
+            menu: (ctx) => albumMenu(ctx, a),
           ),
       ],
       2 => [
@@ -262,6 +268,7 @@ class _CoverflowPageState extends State<CoverflowPage>
             route: AppState.remoteRoute('playlist', source, p.id),
             play: () => app.playPlaylist(source, p.id),
             from: 'playlist:$source/${p.id}',
+            menu: (ctx) => remotePlaylistMenu(ctx, source, p),
           ),
       ],
       _ => [
@@ -281,6 +288,19 @@ class _CoverflowPageState extends State<CoverflowPage>
             round: true,
             artistId: a.id,
             hasAvatar: a.hasAvatar,
+            menu: (ctx) => remoteArtistMenu(
+              ctx,
+              source,
+              id: a.id,
+              name: a.name,
+              cover: a.cover,
+              subtitle: a.weight <= 0
+                  ? ''
+                  : lib.tracks.isEmpty
+                  ? l.countAlbums(a.weight)
+                  : l.countSongs(a.weight),
+              route: a.route,
+            ),
           ),
       ],
     };
@@ -842,6 +862,9 @@ class _CoverflowPageState extends State<CoverflowPage>
         child: GestureDetector(
           onTap: isFront ? null : () => _goTo(i),
           onDoubleTap: isFront ? action : null,
+          onSecondaryTapUp: isFront && it.menu != null
+              ? (d) => showMenu(context, d.globalPosition, it.menu!(context))
+              : null,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [

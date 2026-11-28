@@ -231,6 +231,12 @@ abstract class AppLocalizations {
   /// **'已关注'**
   String get actionFollowing;
 
+  /// Menu item to unfollow an artist
+  ///
+  /// In zh, this message translates to:
+  /// **'取消关注'**
+  String get actionUnfollow;
+
   /// No description provided for @actionMore.
   ///
   /// In zh, this message translates to:
