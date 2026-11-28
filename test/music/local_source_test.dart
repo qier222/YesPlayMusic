@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -98,6 +99,46 @@ File wav(
   return f;
 }
 
+/// Writes just the FLAC metadata blocks needed to scan Vorbis comments.
+void flacWithTags(String path, Map<String, String> tags) {
+  final comments = BytesBuilder();
+  void u32(int value) => comments.add(
+    (ByteData(4)..setUint32(0, value, Endian.little)).buffer.asUint8List(),
+  );
+  u32(0); // Empty vendor string.
+  u32(tags.length);
+  for (final MapEntry(:key, :value) in tags.entries) {
+    final comment = '$key=$value'.codeUnits;
+    u32(comment.length);
+    comments.add(comment);
+  }
+  final header = ByteData(4)..setUint32(0, 0x84000000 | comments.length);
+  File(path)
+    ..parent.createSync(recursive: true)
+    ..writeAsBytesSync([
+      ...'fLaC'.codeUnits,
+      ...header.buffer.asUint8List(),
+      ...comments.takeBytes(),
+    ]);
+}
+
+void _taggedMp3(String path, Map<String, String> frames) {
+  final tag = BytesBuilder();
+  for (final MapEntry(:key, :value) in frames.entries) {
+    tag.add(key.codeUnits);
+    tag.add((ByteData(4)..setUint32(0, value.length + 1)).buffer.asUint8List());
+    tag.add([0, 0, 0, ...value.codeUnits]);
+  }
+  final size = tag.length;
+  File(path).writeAsBytesSync([
+    ...'ID3'.codeUnits, 3, 0, 0,
+    for (final shift in [21, 14, 7, 0]) (size >> shift) & 0x7f,
+    ...tag.takeBytes(),
+    // MPEG-1 Layer III frame headers with 128 kbps at 44.1 kHz.
+    for (var i = 0; i < 3; i++) ...[0xff, 0xfb, 0x90, 0x64, ...Uint8List(413)],
+  ]);
+}
+
 void main() {
   late Directory tmp;
   late LocalSource src;
@@ -168,6 +209,78 @@ void main() {
     expect(page.tracks.every((t) => t.source == 'local'), isTrue);
   });
 
+  test(
+    'album artist tags also group untagged tracks in the same album',
+    () async {
+      final root = p.join(tmp.path, 'Compilation');
+      flacWithTags(p.join(root, '01.flac'), {
+        'ALBUM': 'Compilation',
+        'ARTIST': 'Queen',
+        'TITLE': 'Opening',
+      });
+      flacWithTags(p.join(root, '02.flac'), {
+        'ALBUM': 'Compilation',
+        'ALBUMARTIST': 'Various Artists',
+        'ARTIST': 'Queen',
+        'TITLE': 'Finale',
+      });
+      final source = LocalSource(
+        folders: [root],
+        cacheDir: p.join(tmp.path, 'c2'),
+      );
+      await source.scan();
+
+      final albums = (await source.home()).sections
+          .firstWhere((s) => s.title == '专辑')
+          .albums;
+      expect(albums.map((a) => a.artists.single.name), ['Various Artists']);
+      final page = await source.album(albums.single.id);
+      expect(page.tracks.map((t) => t.name), ['Opening', 'Finale']);
+      expect(page.tracks.map((t) => t.artistNames), ['Queen', 'Queen']);
+    },
+  );
+
+  test(
+    'same-title albums with different album artists stay separate',
+    () async {
+      final root = p.join(tmp.path, 'Shared folder');
+      for (final artist in ['Queen', 'Smile']) {
+        flacWithTags(p.join(root, '$artist.flac'), {
+          'ALBUM': 'Greatest Hits',
+          'ALBUMARTIST': artist,
+          'ARTIST': artist,
+          'TITLE': artist,
+        });
+      }
+      flacWithTags(p.join(root, 'Encore.flac'), {
+        'ALBUM': 'Greatest Hits',
+        'ARTIST': 'Queen',
+        'TITLE': 'Encore',
+      });
+      final source = LocalSource(
+        folders: [root],
+        cacheDir: p.join(tmp.path, 'c2'),
+      );
+      await source.scan();
+
+      final albums = (await source.home()).sections
+          .firstWhere((s) => s.title == '专辑')
+          .albums;
+      expect(
+        albums.map((a) => a.artists.single.name),
+        unorderedEquals(['Queen', 'Smile']),
+      );
+      for (final album in albums) {
+        final artist = album.artists.single.name;
+        final page = await source.album(album.id);
+        expect(
+          page.tracks.map((t) => t.name),
+          unorderedEquals([artist, if (artist == 'Queen') 'Encore']),
+        );
+      }
+    },
+  );
+
   test('disc tracks use their own cover or the album folder cover', () async {
     final albumFolder = p.join(music, 'Multi-disc');
     for (final folder in ['CD1', 'CD2', 'Disc 3', 'dIsK 4']) {
@@ -216,6 +329,35 @@ void main() {
     },
   );
 
+  test('albums use embedded art from a later track', () async {
+    final albumFolder = p.join(music, 'Embedded');
+    const embedded = [0xFF, 0xD8, 0xFF, 0xD9];
+    wav(
+      p.join(albumFolder, '01.wav'),
+      info: {'INAM': 'Opening', 'IPRD': 'Embedded', 'ITRK': '1'},
+    );
+    wav(
+      p.join(albumFolder, '02.wav'),
+      info: {'INAM': 'Finale', 'IPRD': 'Embedded', 'ITRK': '2'},
+      cover: embedded,
+    );
+    await src.scan();
+
+    final albums = await src.search('Embedded', SearchKind.albums);
+    final album = albums.albums.single;
+    final page = await src.album(album.id);
+    expect(page.tracks.map((t) => t.name), ['Opening', 'Finale']);
+    expect(page.tracks.first.album.imageUrl, isEmpty);
+    final image = page.tracks.last.album.imageUrl;
+    expect(image, isNotEmpty);
+    expect(File.fromUri(Uri.parse(image)).readAsBytesSync(), embedded);
+    expect(
+      [album.imageUrl, page.album.imageUrl],
+      [image, image],
+      reason: 'The album summary and detail should use the later track’s art',
+    );
+  });
+
   test('folder covers take precedence over embedded art', () async {
     final albumFolder = p.join(music, 'Embedded');
     const embedded = [0xFF, 0xD8, 0xFF, 0xD9];
@@ -239,6 +381,43 @@ void main() {
     expect(await cover(), discCover.path);
   });
 
+  for (final restart in [true, false]) {
+    test(
+      'refreshes same-size embedded art on ${restart ? 'restart' : 'rescan'}',
+      () async {
+        final path = p.join(music, 'Embedded', 'track.wav');
+        const before = [0xFF, 0xD8, 1, 0xFF, 0xD9];
+        const after = [0xFF, 0xD8, 2, 0xFF, 0xD9];
+        File writeTrack(List<int> cover) =>
+            wav(path, info: {'IPRD': 'Embedded'}, cover: cover);
+
+        Future<String> scanCover(LocalSource source) async {
+          await source.scan();
+          return (await source.search(
+            'Embedded',
+            SearchKind.albums,
+          )).albums.single.imageUrl;
+        }
+
+        final track = writeTrack(before);
+        final size = track.lengthSync();
+        final modified = track.lastModifiedSync();
+        final oldCover = await scanCover(src);
+        expect(File.fromUri(Uri.parse(oldCover)).readAsBytesSync(), before);
+
+        writeTrack(after).setLastModifiedSync(modified);
+        expect(track.lengthSync(), size);
+        final source = restart
+            ? LocalSource(folders: src.folders, cacheDir: src.cacheDir)
+            : src;
+        final newCover = await scanCover(source);
+        expect(File.fromUri(Uri.parse(newCover)).readAsBytesSync(), after);
+        expect(newCover, isNot(oldCover));
+        expect(await scanCover(source), newCover);
+      },
+    );
+  }
+
   // Files without tags: strip the track number prefix, split "Artist - Title", and don't assign to any album.
   test('untagged file falls back to filename', () async {
     final r = await src.search('晚風', SearchKind.tracks);
@@ -258,6 +437,42 @@ void main() {
     );
   });
 
+  for (final (label, tpe1, tpe2, trackArtists, albumArtist) in [
+    (
+      'different TPE1 and TPE2',
+      'Track Artist / Guest',
+      'Album Artist',
+      ['Track Artist', 'Guest'],
+      'Album Artist',
+    ),
+    ('TPE1 only', 'Track Artist', null, ['Track Artist'], 'Track Artist'),
+    ('TPE2 only', null, 'Album Artist', <String>[], 'Album Artist'),
+  ]) {
+    test('MP3 credits with $label', () async {
+      _taggedMp3(p.join(music, 'Credit Sample.MP3'), {
+        'TIT2': 'Credit Sample',
+        'TALB': 'Credit Compilation',
+        'TPE1': ?tpe1,
+        'TPE2': ?tpe2,
+      });
+      await src.scan();
+
+      final libraryTrack = (await src.home()).sections.first.tracks.firstWhere(
+        (track) => track.name == 'Credit Sample',
+      );
+      expect(libraryTrack.artists.map((a) => a.name), trackArtists);
+      expect(libraryTrack.album.artists.single.name, albumArtist);
+
+      final found = await src.search('Credit Sample', SearchKind.tracks);
+      expect(found.tracks.single.artists.map((a) => a.name), trackArtists);
+      expect(
+        (await src.search('Track Artist', SearchKind.tracks)).total,
+        tpe1 == null ? 0 : 1,
+      );
+      expect((await src.search('Album Artist', SearchKind.tracks)).total, 0);
+    });
+  }
+
   // A .lrc with the same name is used as lyrics; a second line with the same timestamp is the translation.
   test('sidecar lrc lyrics', () async {
     final t = (await src.search('晚風', SearchKind.tracks)).tracks.single;
@@ -269,6 +484,72 @@ void main() {
       )).isEmpty,
       isTrue,
     );
+  });
+
+  for (final (label, encoding) in [
+    ('UTF-8 BOM', null),
+    ('UTF-16 LE BOM', Endian.little),
+    ('UTF-16 BE BOM', Endian.big),
+  ]) {
+    test('reads sidecar lyrics and translation with a $label', () async {
+      final track = (await src.search(
+        'Snooze',
+        SearchKind.tracks,
+      )).tracks.single;
+      final base = p.withoutExtension(track.id);
+      List<int> encode(String text) {
+        if (encoding == null) return utf8.encode('\uFEFF$text');
+        final units = '\uFEFF$text'.codeUnits;
+        final bytes = ByteData(2 * units.length);
+        for (var i = 0; i < units.length; i++) {
+          bytes.setUint16(2 * i, units[i], encoding);
+        }
+        return bytes.buffer.asUint8List();
+      }
+
+      const lrc = '[00:00.50]晚风 🎵';
+      const translation = '[00:00.50]Evening wind';
+      File('$base.lrc').writeAsBytesSync(encode(lrc));
+      File('$base.trans.lrc').writeAsBytesSync(encode(translation));
+
+      final lyrics = await src.lyrics(track.id);
+      expect((lyrics.lrc, lyrics.translation), (lrc, translation));
+    });
+  }
+
+  test(
+    'replaces malformed BOM-marked sidecar bytes without dropping valid text',
+    () async {
+      final track = (await src.search(
+        'Snooze',
+        SearchKind.tracks,
+      )).tracks.single;
+      final base = p.withoutExtension(track.id);
+      File('$base.lrc')
+          .writeAsBytesSync([...utf8.encode('\uFEFF[00:00.50]Hi'), 0xff]);
+      File('$base.trans.lrc').writeAsBytesSync([
+        0xff, 0xfe, // UTF-16 LE BOM
+        0x00, 0xd8, // Unpaired high surrogate
+        0x41, 0x00, // A
+        0x00, 0xdc, // Unpaired low surrogate
+        0x42, // Incomplete code unit
+      ]);
+
+      final lyrics = await src.lyrics(track.id);
+      expect(lyrics.lrc, '[00:00.50]Hi\uFFFD');
+      expect(lyrics.translation, '\uFFFDA\uFFFD\uFFFD');
+    },
+  );
+
+  test('ignores an unmarked non-UTF-8 sidecar', () async {
+    final t = (await src.search('Snooze', SearchKind.tracks)).tracks.single;
+    final base = p.withoutExtension(t.id);
+    File('$base.lrc').writeAsBytesSync([
+      ...utf8.encode('[00:00.50]'),
+      0xcd, 0xed, 0xb7, 0xe7, // 晚风 in GBK
+    ]);
+
+    expect((await src.lyrics(t.id)).isEmpty, isTrue);
   });
 
   test('enhanced sidecar lyrics and translation keep their prefixes', () async {
@@ -299,6 +580,30 @@ void main() {
       ]);
     final line = lyricLines(await src.lyrics(file.path)).single;
     expect((line.text, line.words.first.start), ('Open the door', 2000));
+  });
+
+  test('reads sidecar lyrics with an uppercase extension', () async {
+    final t = (await src.search('Snooze', SearchKind.tracks)).tracks.single;
+    final base = p.withoutExtension(t.id);
+    const lrc = '[00:00.50]Uppercase sidecar';
+    File('$base.LRC').writeAsStringSync(lrc);
+
+    expect((await src.lyrics(t.id)).lrc, lrc);
+
+    const lowercase = '[00:00.50]Lowercase sidecar';
+    File('$base.lrc').writeAsStringSync(lowercase);
+
+    expect((await src.lyrics(t.id)).lrc, lowercase);
+  });
+
+  test('reads sidecar translation with a mixed-case extension', () async {
+    final t = (await src.search('Snooze', SearchKind.tracks)).tracks.single;
+    final base = p.withoutExtension(t.id);
+    const translation = '[00:00.50]Mixed-case translation';
+    File('$base.lrc').writeAsStringSync('[00:00.50]Original');
+    File('$base.TrAnS.LRC').writeAsStringSync(translation);
+
+    expect((await src.lyrics(t.id)).translation, translation);
   });
 
   // Sources routes by the song's source to the local source and gets a file:// URL; after the file is deleted it reports unavailable.
@@ -377,6 +682,39 @@ void main() {
       ]);
     },
   );
+
+  test('sorts album tracks by disc folder unless a disc is tagged', () async {
+    const albumName = 'Two Disc Set';
+    for (final (folder, title, track, disc) in [
+      ('CD1', 'D1T1', 1, null),
+      ('CD1', 'D1T2', 2, null),
+      ('CD2', 'D2T1', 1, null),
+      ('CD2', 'D2T2', 2, null),
+      ('CD1', 'Tagged disc 3', 1, 3),
+      ('dIsK 10', 'D10T1', 1, null),
+    ]) {
+      flacWithTags(p.join(music, albumName, folder, '$title.flac'), {
+        'TITLE': title,
+        'ARTIST': 'Artist',
+        'ALBUM': albumName,
+        'TRACKNUMBER': '$track',
+        if (disc != null) 'DISCNUMBER': '$disc',
+      });
+    }
+    await src.scan();
+    final album = (await src.home()).sections
+        .firstWhere((s) => s.title == '专辑')
+        .albums
+        .singleWhere((a) => a.name == albumName);
+    expect((await src.album(album.id)).tracks.map((t) => t.name), [
+      'D1T1',
+      'D1T2',
+      'D2T1',
+      'D2T2',
+      'Tagged disc 3',
+      'D10T1',
+    ]);
+  });
 
   // Progress counts every file read; a missing folder is just empty, not unreadable.
   test('reports progress and treats missing folders as empty', () async {
@@ -615,5 +953,76 @@ void main() {
     await s2.scan(cached: s1.entries);
     expect(s2.lastScanParsedCount, 2);
     expect(s2.entries.every((e) => e.albumArtist == 'Smile'), isTrue);
+  });
+
+  // Regression: clicking a local album's credited artist who has no tracks of their own used to throw Artist not found.
+  test(
+    'album-credit-only artist resolves with credited albums and no tracks',
+    () async {
+      final root = p.join(tmp.path, 'AlbumCredit');
+      flacWithTags(p.join(root, '04-tribute.flac'), {
+        'TITLE': 'Scout Guest Feature',
+        'ARTIST': 'Scout Guest',
+        'ALBUM': 'Scout Tribute',
+        'ALBUMARTIST': 'Scout Director',
+        'DATE': '2024',
+        'TRACKNUMBER': '1',
+      });
+      final s = LocalSource(folders: [root], cacheDir: p.join(tmp.path, 'c12'));
+      await s.scan();
+
+      final album = (await s.library(SearchKind.albums)).albums.single;
+      expect(album.artists.single.name, 'Scout Director');
+
+      final director = await s.artist(album.artists.single.id);
+      expect(director.artist.name, 'Scout Director');
+      expect(director.tracks, isEmpty);
+      expect(director.albums.map((a) => a.name), ['Scout Tribute']);
+
+      final guest = await s.artist(LocalSource.artistId('Scout Guest'));
+      expect(guest.artist.name, 'Scout Guest');
+      expect(guest.tracks.map((t) => t.name), ['Scout Guest Feature']);
+      expect(guest.albums.map((a) => a.name), ['Scout Tribute']);
+
+      await expectLater(
+        s.artist(LocalSource.artistId('Nobody')),
+        throwsA(
+          isA<SourceError>().having(
+            (e) => e.kind,
+            'kind',
+            SourceErrorKind.failed,
+          ),
+        ),
+      );
+    },
+  );
+
+  // An artist with both performed tracks and album-only credits keeps only their own tracks and lists all albums once, newest first.
+  test('artist with performed tracks and album-only credits merges albums without attributing guest tracks', () async {
+    final root = p.join(tmp.path, 'MixedCredit');
+    flacWithTags(p.join(root, 'solo.flac'), {
+      'TITLE': 'Solo Track',
+      'ARTIST': 'Curator',
+      'ALBUM': 'Solo LP',
+      'ALBUMARTIST': 'Curator',
+      'DATE': '2021',
+    });
+    flacWithTags(p.join(root, 'tribute.flac'), {
+      'TITLE': 'Guest Song',
+      'ARTIST': 'Guest Singer',
+      'ALBUM': 'Tribute Compilation',
+      'ALBUMARTIST': 'Curator',
+      'DATE': '2024',
+    });
+    final s = LocalSource(folders: [root], cacheDir: p.join(tmp.path, 'c13'));
+    await s.scan();
+
+    final curator = await s.artist(LocalSource.artistId('Curator'));
+    expect(curator.artist.name, 'Curator');
+    expect(curator.tracks.map((t) => t.name), ['Solo Track']);
+    expect(curator.albums.map((a) => a.name), [
+      'Tribute Compilation',
+      'Solo LP',
+    ]);
   });
 }

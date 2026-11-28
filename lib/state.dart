@@ -455,6 +455,7 @@ class AppState extends ChangeNotifier {
           id: a.id,
           title: a.name,
           artist: a.artists.map((x) => x.name).join(', '),
+          artistImage: a.artists.firstOrNull?.imageUrl ?? '',
           cover: a.imageUrl,
           year: a.year ?? 0,
           added: DateTime.tryParse(a.added)?.toLocal(),
@@ -1388,6 +1389,7 @@ class AppState extends ChangeNotifier {
         id: id,
         title: a.name,
         artist: a.artists.map((x) => x.name).join(', '),
+        artistImage: first?.imageUrl ?? '',
         cover: a.imageUrl,
         year: a.year ?? 0,
         released: DateTime.tryParse(a.released),
@@ -1743,6 +1745,7 @@ class AppState extends ChangeNotifier {
         id: id,
         title: a.name,
         artist: a.artists.map((x) => x.name).join(', '),
+        artistImage: first?.imageUrl ?? '',
         cover: a.imageUrl,
         year: a.year ?? 0,
         added: DateTime.tryParse(a.added)?.toLocal(),
@@ -2294,14 +2297,14 @@ class AppState extends ChangeNotifier {
       // Sleep timer "after this track": stop at the start of the next one
       if (sleepAfterTrack) {
         _clearSleep();
-        next(play: false);
+        _next(play: false, completed: true);
         return;
       }
       if (repeatMode == LoopMode.one) {
         _replayCurrent();
         return;
       }
-      next();
+      _next(play: true, completed: true);
     };
     e.onAdvanced = _onAdvanced;
     e.onError = (msg) => showToast(L.toastPlaybackError(msg));
@@ -2901,11 +2904,13 @@ class AppState extends ChangeNotifier {
     position = seconds.clamp(0.0, total);
     _playbackSoon(force: true);
     if (_engineOnTrack) {
-      _seeking++;
-      _eng
-          .seek(Duration(milliseconds: (position * 1000).round()))
-          .whenComplete(() => _seeking--);
+      _seekEngine(Duration(milliseconds: (position * 1000).round()));
     }
+  }
+
+  void _seekEngine(Duration to) {
+    _seeking++;
+    _eng.seek(to).whenComplete(() => _seeking--);
   }
 
   /// Seeks forward / back [s] seconds.
@@ -2921,7 +2926,9 @@ class AppState extends ChangeNotifier {
   }
 
   /// Next track. With [play] false it only moves to it without playing (for the sleep timer).
-  void next({bool play = true}) {
+  void next({bool play = true}) => _next(play: play);
+
+  void _next({required bool play, bool completed = false}) {
     if (queue.isEmpty) return;
     // A station reached its last song: wait for the next batch, then continue
     if (index + 1 >= queue.length &&
@@ -2942,6 +2949,12 @@ class AppState extends ChangeNotifier {
       if (queue.length == 1) _loadedKey = null;
     } else {
       playing = false;
+      // After EOF the engine already restarts at zero on play.
+      if (!completed && _engineOnTrack) {
+        _scrubbing = false;
+        _seekEngine(Duration.zero);
+        _playbackSoon(force: true);
+      }
     }
     position = 0;
     notifyListeners();
@@ -3035,17 +3048,28 @@ class AppState extends ChangeNotifier {
     }
     position = 0;
     playing = true;
+    _restartLoadedTrack();
     notifyListeners();
     _sync();
   }
 
   void playQueueAt(int i) {
     if (queue.isEmpty) return;
+    final previous = index;
     index = i.clamp(0, queue.length - 1);
     position = 0;
     playing = true;
+    if (index != previous) _restartLoadedTrack();
     notifyListeners();
     _sync();
+  }
+
+  void _restartLoadedTrack() {
+    if (!_engineOnTrack) return;
+    _scrubbing = false;
+    _scrobbler.reset();
+    _seekEngine(Duration.zero);
+    _playbackSoon(force: true);
   }
 
   void addNext(Track t) {
@@ -3596,6 +3620,7 @@ class AppState extends ChangeNotifier {
           year: al.year,
           kind: al.kind,
           artistRoute: al.artistRoute,
+          artistImage: al.artistImage,
           added: DateTime.now(),
           spine: 42 + (al.id.hashCode % 23).abs().toDouble(),
         ),
@@ -3694,12 +3719,13 @@ class AppState extends ChangeNotifier {
     return true;
   }
 
-  /// The line being sung. Reads [position], so use it inside a [pos] listener.
+  /// The line being sung, or -1 before the first line starts (or when there are no lyrics).
+  /// Reads [position], so use it inside a [pos] listener.
   int get lyricIndex {
     final ls = lyricLines;
-    if (ls.isEmpty) return 0;
+    if (ls.isEmpty) return -1;
     final ms = (position * 1000).round();
-    var lo = 0, hi = ls.length - 1, ans = 0;
+    var lo = 0, hi = ls.length - 1, ans = -1;
     while (lo <= hi) {
       final mid = (lo + hi) >> 1;
       if (ls[mid].start <= ms) {
