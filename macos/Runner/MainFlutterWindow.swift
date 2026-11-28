@@ -2,6 +2,7 @@ import Carbon.HIToolbox
 import Cocoa
 import FlutterMacOS
 import MediaPlayer
+import UserNotifications
 import WebKit
 
 class MainFlutterWindow: NSWindow {
@@ -107,6 +108,13 @@ class MainFlutterWindow: NSWindow {
     GlobalHotkeys.shared.attach(
       FlutterMethodChannel(
         name: "yesplaymusic/hotkeys", binaryMessenger: flutterViewController.engine.binaryMessenger))
+
+    // Track change system notifications: see TrackNotifications.
+    TrackNotifications.shared.mainWindow = self
+    TrackNotifications.shared.attach(
+      FlutterMethodChannel(
+        name: "yesplaymusic/notifications",
+        binaryMessenger: flutterViewController.engine.binaryMessenger))
 
     // 插件的网页登录（host.webSignIn）：见 WebSignIn。
     let signIn = FlutterMethodChannel(
@@ -493,5 +501,128 @@ final class GlobalHotkeys {
     ]
     guard let code = map[key] else { return nil }
     return UInt32(code)
+  }
+}
+
+/// System notifications for track changes via UserNotifications.
+/// Silent banners using a fixed identifier so consecutive track changes
+/// replace the previous notification instead of stacking.
+final class TrackNotifications: NSObject, UNUserNotificationCenterDelegate {
+  static let shared = TrackNotifications()
+
+  weak var mainWindow: NSWindow?
+  private var channel: FlutterMethodChannel?
+  private var pending: [String: Any]?
+
+  private var available: Bool {
+    Bundle.main.bundleURL.pathExtension == "app" && Bundle.main.bundleIdentifier != nil
+  }
+
+  func attach(_ channel: FlutterMethodChannel) {
+    self.channel = channel
+    if available {
+      UNUserNotificationCenter.current().delegate = self
+    }
+    channel.setMethodCallHandler { [weak self] call, result in
+      guard let self = self else { return result(nil) }
+      switch call.method {
+      case "show":
+        if let args = call.arguments as? [String: Any] {
+          self.show(args)
+        }
+        result(nil)
+      default:
+        result(FlutterMethodNotImplemented)
+      }
+    }
+  }
+
+  private func show(_ args: [String: Any]) {
+    guard available else { return }
+    let title = (args["title"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !title.isEmpty else { return }
+
+    let center = UNUserNotificationCenter.current()
+    center.getNotificationSettings { [weak self] settings in
+      guard let self = self else { return }
+      switch settings.authorizationStatus {
+      case .authorized, .provisional:
+        self.deliver(args, center: center)
+      case .notDetermined:
+        DispatchQueue.main.async {
+          self.pending = args
+        }
+        center.requestAuthorization(options: [.alert]) { [weak self] granted, _ in
+          guard let self = self, granted else { return }
+          DispatchQueue.main.async {
+            guard let next = self.pending else { return }
+            self.pending = nil
+            self.deliver(next, center: center)
+          }
+        }
+      default:
+        break
+      }
+    }
+  }
+
+  private func deliver(_ args: [String: Any], center: UNUserNotificationCenter) {
+    let id = (args["id"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? "yesplaymusic.track_change"
+    let title = (args["title"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !title.isEmpty else { return }
+    let body = (args["body"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+
+    let content = UNMutableNotificationContent()
+    content.title = title
+    if !body.isEmpty {
+      content.body = body
+    }
+    content.sound = nil
+
+    if let artworkPath = args["artworkPath"] as? String, !artworkPath.isEmpty {
+      if let attachment = Self.makeAttachment(from: artworkPath) {
+        content.attachments = [attachment]
+      }
+    }
+
+    let request = UNNotificationRequest(identifier: id, content: content, trigger: nil)
+    center.add(request, withCompletionHandler: nil)
+  }
+
+  /// UNNotificationAttachment moves the given file into the system store, so
+  /// always copy the cover into a unique temp file first.
+  private static func makeAttachment(from path: String) -> UNNotificationAttachment? {
+    let source = URL(fileURLWithPath: path)
+    let fm = FileManager.default
+    guard fm.fileExists(atPath: source.path) else { return nil }
+    let ext = source.pathExtension.isEmpty ? "jpg" : source.pathExtension
+    let temp = fm.temporaryDirectory.appendingPathComponent("ypm-notif-\(UUID().uuidString).\(ext)")
+    do {
+      try fm.copyItem(at: source, to: temp)
+      return try UNNotificationAttachment(identifier: "cover", url: temp, options: nil)
+    } catch {
+      try? fm.removeItem(at: temp)
+      return nil
+    }
+  }
+
+  func userNotificationCenter(
+    _ center: UNUserNotificationCenter,
+    willPresent notification: UNNotification,
+    withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
+  ) {
+    completionHandler([.banner, .list])
+  }
+
+  func userNotificationCenter(
+    _ center: UNUserNotificationCenter,
+    didReceive response: UNNotificationResponse,
+    withCompletionHandler completionHandler: @escaping () -> Void
+  ) {
+    DispatchQueue.main.async { [weak self] in
+      NSApp.activate(ignoringOtherApps: true)
+      self?.mainWindow?.makeKeyAndOrderFront(nil)
+      completionHandler()
+    }
   }
 }

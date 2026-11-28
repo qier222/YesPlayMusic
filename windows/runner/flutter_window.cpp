@@ -178,6 +178,8 @@ bool FlutterWindow::OnCreate() {
   media_session_ = std::make_unique<WindowsMediaSession>(
       GetHandle(), flutter_controller_->engine()->messenger(),
       [this](const MediaPlaybackState& state) { OnPlaybackStateChanged(state); });
+  notifications_ = std::make_unique<WindowsNotifications>(
+      flutter_controller_->engine()->messenger());
 
   window_channel_ =
       std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
@@ -518,6 +520,7 @@ void FlutterWindow::OnDestroy() {
   UnregisterAllHotkeys();
   hotkey_channel_ = nullptr;
   taskbar_controls_.reset();
+  notifications_.reset();
   media_session_.reset();
   window_channel_ = nullptr;
   if (flutter_controller_) {

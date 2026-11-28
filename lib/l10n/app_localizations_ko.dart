@@ -443,6 +443,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get settingsKeepRunning => '창을 닫아도 백그라운드에서 계속 실행';
 
   @override
+  String get settingsTrackChangeNotification => '곡 변경 시 시스템 알림 표시';
+
+  @override
   String get trayShowWindow => '창 표시';
 
   @override

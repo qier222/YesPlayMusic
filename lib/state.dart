@@ -3839,6 +3839,18 @@ class AppState extends ChangeNotifier {
     _savePrefs({'keepRunning': v});
   }
 
+  /// Show a system notification when playback switches to another track.
+  bool _trackChangeNotification =
+      _prefs()['trackChangeNotification'] as bool? ?? true;
+  bool get trackChangeNotification => _trackChangeNotification;
+
+  void setTrackChangeNotification(bool v) {
+    if (_trackChangeNotification == v) return;
+    _trackChangeNotification = v;
+    _savePrefs({'trackChangeNotification': v});
+    notifyListeners();
+  }
+
   /// 灵动岛（只有 macOS）：屏幕顶部刘海处的迷你播放器，默认开。
   bool island = _prefs()['dynamicIsland'] as bool? ?? true;
 

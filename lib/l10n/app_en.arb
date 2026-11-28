@@ -151,6 +151,7 @@
   "langSystem": "Follow System",
   "settingsMiniLyric": "Always show lyrics in mini player",
   "settingsKeepRunning": "Keep running after closing window",
+  "settingsTrackChangeNotification": "Notify on track change",
   "trayShowWindow": "Show window",
   "trayQuit": "Quit",
   "settingsDynamicIsland": "Dynamic Island",

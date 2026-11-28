@@ -19,6 +19,10 @@ struct _MyApplication {
   FlMethodChannel* window_channel;
   // "yesplaymusic/hotkeys": global hotkey channel (graceful no-op on Linux).
   FlMethodChannel* hotkey_channel;
+  // "yesplaymusic/notifications": freedesktop D-Bus desktop notifications.
+  FlMethodChannel* notification_channel;
+  GDBusConnection* session_bus;
+  guint32 notification_id;
   // Settings → "keep running after closing the window". Without a tray icon
   // to come back from, closing minimizes the window instead.
   gboolean keep_running;
@@ -205,6 +209,72 @@ static void hotkey_method_cb(FlMethodChannel* channel, FlMethodCall* call,
   }
 }
 
+static const gchar* lookup_string(FlValue* map, const gchar* key) {
+  if (map == nullptr || fl_value_get_type(map) != FL_VALUE_TYPE_MAP) {
+    return "";
+  }
+  FlValue* v = fl_value_lookup_string(map, key);
+  if (v == nullptr || fl_value_get_type(v) != FL_VALUE_TYPE_STRING) {
+    return "";
+  }
+  return fl_value_get_string(v);
+}
+
+static void notification_notify_cb(GObject* source, GAsyncResult* res,
+                                   gpointer user_data) {
+  MyApplication* self = MY_APPLICATION(user_data);
+  g_autoptr(GVariant) reply = g_dbus_connection_call_finish(
+      G_DBUS_CONNECTION(source), res, nullptr);
+  if (reply != nullptr && g_variant_is_of_type(reply, G_VARIANT_TYPE("(u)"))) {
+    guint32 id = 0;
+    g_variant_get(reply, "(u)", &id);
+    if (id != 0) self->notification_id = id;
+  }
+  g_object_unref(self);
+}
+
+static void notification_method_cb(FlMethodChannel* channel, FlMethodCall* call,
+                                   gpointer user_data) {
+  MyApplication* self = MY_APPLICATION(user_data);
+  if (g_strcmp0(fl_method_call_get_name(call), "show") != 0) {
+    fl_method_call_respond_not_implemented(call, nullptr);
+    return;
+  }
+  FlValue* args = fl_method_call_get_args(call);
+  const gchar* title = lookup_string(args, "title");
+  if (title[0] != '\0') {
+    const gchar* body = lookup_string(args, "body");
+    const gchar* artwork = lookup_string(args, "artworkPath");
+    const gchar* icon = artwork[0] != '\0' ? artwork : "yesplaymusic";
+    if (self->session_bus == nullptr) {
+      self->session_bus = g_bus_get_sync(G_BUS_TYPE_SESSION, nullptr, nullptr);
+    }
+    if (self->session_bus != nullptr) {
+      GVariantBuilder actions;
+      g_variant_builder_init(&actions, G_VARIANT_TYPE("as"));
+      GVariantBuilder hints;
+      g_variant_builder_init(&hints, G_VARIANT_TYPE("a{sv}"));
+      g_variant_builder_add(&hints, "{sv}", "suppress-sound",
+                            g_variant_new_boolean(TRUE));
+      g_variant_builder_add(&hints, "{sv}", "transient",
+                            g_variant_new_boolean(TRUE));
+      g_variant_builder_add(&hints, "{sv}", "category",
+                            g_variant_new_string("x-gnome.music"));
+      g_dbus_connection_call(
+          self->session_bus, "org.freedesktop.Notifications",
+          "/org/freedesktop/Notifications", "org.freedesktop.Notifications",
+          "Notify",
+          g_variant_new("(susss@as@a{sv}i)", "YesPlayMusic",
+                        self->notification_id, icon, title, body,
+                        g_variant_builder_end(&actions),
+                        g_variant_builder_end(&hints), -1),
+          G_VARIANT_TYPE("(u)"), G_DBUS_CALL_FLAGS_NONE, 3000, nullptr,
+          notification_notify_cb, g_object_ref(self));
+    }
+  }
+  fl_method_call_respond_success(call, nullptr, nullptr);
+}
+
 static gboolean delete_event_cb(GtkWidget* window, GdkEvent* event,
                                 MyApplication* self) {
   // The frame it has now, before it's minimized or destroyed.
@@ -309,6 +379,12 @@ static void my_application_activate(GApplication* application) {
       "yesplaymusic/hotkeys", FL_METHOD_CODEC(codec));
   fl_method_channel_set_method_call_handler(self->hotkey_channel,
                                             hotkey_method_cb, self, nullptr);
+  g_clear_object(&self->notification_channel);
+  self->notification_channel = fl_method_channel_new(
+      fl_engine_get_binary_messenger(fl_view_get_engine(view)),
+      "yesplaymusic/notifications", FL_METHOD_CODEC(codec));
+  fl_method_channel_set_method_call_handler(
+      self->notification_channel, notification_method_cb, self, nullptr);
   g_signal_connect(window, "delete-event", G_CALLBACK(delete_event_cb), self);
 
   gtk_widget_grab_focus(GTK_WIDGET(view));
@@ -359,6 +435,8 @@ static void my_application_dispose(GObject* object) {
   g_clear_pointer(&self->dart_entrypoint_arguments, g_strfreev);
   g_clear_object(&self->window_channel);
   g_clear_object(&self->hotkey_channel);
+  g_clear_object(&self->notification_channel);
+  g_clear_object(&self->session_bus);
   if (self->save_frame_source != 0) {
     g_source_remove(self->save_frame_source);
     self->save_frame_source = 0;

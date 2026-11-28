@@ -151,6 +151,7 @@
   "langSystem": "Systemsprache",
   "settingsMiniLyric": "Songtext im Mini-Player immer anzeigen",
   "settingsKeepRunning": "Nach dem Schließen im Hintergrund weiterlaufen",
+  "settingsTrackChangeNotification": "Bei Titelwechsel benachrichtigen",
   "trayShowWindow": "Fenster anzeigen",
   "trayQuit": "Beenden",
   "settingsDynamicIsland": "Dynamic Island",

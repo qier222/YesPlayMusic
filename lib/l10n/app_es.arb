@@ -151,6 +151,7 @@
   "langSystem": "Seguir al sistema",
   "settingsMiniLyric": "Mostrar siempre la letra en el minirreproductor",
   "settingsKeepRunning": "Seguir en segundo plano al cerrar la ventana",
+  "settingsTrackChangeNotification": "Notificar al cambiar de canción",
   "trayShowWindow": "Mostrar ventana",
   "trayQuit": "Salir",
   "settingsDynamicIsland": "Isla dinámica",

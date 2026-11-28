@@ -19,6 +19,7 @@ import 'net/proxy.dart';
 import 'shell.dart';
 import 'shortcuts.dart';
 import 'state.dart';
+import 'track_notification.dart';
 import 'updater.dart';
 import 'version.dart';
 import 'theme.dart';
@@ -81,6 +82,7 @@ class _YesPlayMusicState extends State<YesPlayMusic> {
   late final _keys = ShortcutHandler(state);
   late final _globalKeys = GlobalShortcutService(state);
   late final _media = MediaSession(state);
+  late final _notifications = TrackNotificationService(state);
   late final AppLifecycleListener _lifecycle;
 
   @override
@@ -90,6 +92,7 @@ class _YesPlayMusicState extends State<YesPlayMusic> {
     _keys.attach();
     _globalKeys.attach();
     _media.attach();
+    _notifications.attach();
     // Refetch the library when the window comes back to the front (a song may have just been liked in the official client)
     _lifecycle = AppLifecycleListener(
       onResume: state.onAppResume,
@@ -131,6 +134,7 @@ class _YesPlayMusicState extends State<YesPlayMusic> {
     _keys.detach();
     _globalKeys.detach();
     _media.detach();
+    _notifications.detach();
     _lifecycle.dispose();
     state.dispose();
     super.dispose();

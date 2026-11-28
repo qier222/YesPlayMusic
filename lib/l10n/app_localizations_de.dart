@@ -446,6 +446,10 @@ class AppLocalizationsDe extends AppLocalizations {
       'Nach dem Schließen im Hintergrund weiterlaufen';
 
   @override
+  String get settingsTrackChangeNotification =>
+      'Bei Titelwechsel benachrichtigen';
+
+  @override
   String get trayShowWindow => 'Fenster anzeigen';
 
   @override

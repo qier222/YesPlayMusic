@@ -185,6 +185,10 @@
   "@settingsKeepRunning": {
     "description": "Settings toggle: closing the window hides it and the app keeps running (macOS: reopen from the Dock; Windows: from the tray icon; Linux: the window is minimized)"
   },
+  "settingsTrackChangeNotification": "切歌时发送系统通知",
+  "@settingsTrackChangeNotification": {
+    "description": "Settings toggle: show a system notification when playback switches to a new track"
+  },
   "trayShowWindow": "显示窗口",
   "@trayShowWindow": {
     "description": "Windows tray icon menu item that brings the hidden window back"

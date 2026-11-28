@@ -969,6 +969,12 @@ abstract class AppLocalizations {
   /// **'关闭窗口后继续在后台运行'**
   String get settingsKeepRunning;
 
+  /// Settings toggle: show a system notification when playback switches to a new track
+  ///
+  /// In zh, this message translates to:
+  /// **'切歌时发送系统通知'**
+  String get settingsTrackChangeNotification;
+
   /// Windows tray icon menu item that brings the hidden window back
   ///
   /// In zh, this message translates to:

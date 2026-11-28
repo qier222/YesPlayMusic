@@ -448,6 +448,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'Continuer en arrière-plan après la fermeture';
 
   @override
+  String get settingsTrackChangeNotification =>
+      'Notifier au changement de titre';
+
+  @override
   String get trayShowWindow => 'Afficher la fenêtre';
 
   @override

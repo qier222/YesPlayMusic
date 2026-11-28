@@ -151,6 +151,7 @@
   "langSystem": "Как в системе",
   "settingsMiniLyric": "Всегда показывать текст в мини-плеере",
   "settingsKeepRunning": "Работать в фоне после закрытия окна",
+  "settingsTrackChangeNotification": "Уведомлять о смене трека",
   "trayShowWindow": "Показать окно",
   "trayQuit": "Выйти",
   "settingsDynamicIsland": "Динамический остров",

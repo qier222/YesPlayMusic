@@ -446,6 +446,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsKeepRunning => 'Keep running after closing window';
 
   @override
+  String get settingsTrackChangeNotification => 'Notify on track change';
+
+  @override
   String get trayShowWindow => 'Show window';
 
   @override

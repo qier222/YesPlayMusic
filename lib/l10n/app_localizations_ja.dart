@@ -443,6 +443,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settingsKeepRunning => 'ウィンドウを閉じてもバックグラウンドで実行';
 
   @override
+  String get settingsTrackChangeNotification => '曲の切り替え時にシステム通知を表示';
+
+  @override
   String get trayShowWindow => 'ウィンドウを表示';
 
   @override

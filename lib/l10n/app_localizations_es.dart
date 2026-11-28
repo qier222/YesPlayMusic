@@ -447,6 +447,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'Seguir en segundo plano al cerrar la ventana';
 
   @override
+  String get settingsTrackChangeNotification =>
+      'Notificar al cambiar de canción';
+
+  @override
   String get trayShowWindow => 'Mostrar ventana';
 
   @override

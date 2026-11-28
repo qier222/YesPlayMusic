@@ -445,6 +445,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get settingsKeepRunning => 'Работать в фоне после закрытия окна';
 
   @override
+  String get settingsTrackChangeNotification => 'Уведомлять о смене трека';
+
+  @override
   String get trayShowWindow => 'Показать окно';
 
   @override

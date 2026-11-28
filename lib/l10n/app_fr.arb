@@ -151,6 +151,7 @@
   "langSystem": "Suivre le système",
   "settingsMiniLyric": "Toujours afficher les paroles dans le mini-lecteur",
   "settingsKeepRunning": "Continuer en arrière-plan après la fermeture",
+  "settingsTrackChangeNotification": "Notifier au changement de titre",
   "trayShowWindow": "Afficher la fenêtre",
   "trayQuit": "Quitter",
   "settingsDynamicIsland": "Île dynamique",
