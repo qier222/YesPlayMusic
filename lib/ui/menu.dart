@@ -167,6 +167,93 @@ class _MenuPos extends SingleChildLayoutDelegate {
       old.at != at || old.size != size || old.above != above;
 }
 
+/// Fallback delay before switching submenu when the pointer pauses inside the safe triangle.
+@visibleForTesting
+const kSubmenuSafeTriangleTimeout = Duration(milliseconds: 280);
+
+/// Vertical padding (in logical pixels) added to the submenu's main-menu-facing edge
+/// when building the safe triangle, reducing sensitivity to edge jitter.
+@visibleForTesting
+const kSubmenuSafeTriangleEdgePadding = 8.0;
+
+/// Horizontal retreat threshold (in logical pixels) away from the submenu that
+/// cancels safe-triangle protection immediately.
+@visibleForTesting
+const kSubmenuRetreatThreshold = 6.0;
+
+/// Vertical drift threshold (in logical pixels) without horizontal progress
+/// toward the submenu that cancels safe-triangle protection immediately.
+@visibleForTesting
+const kSubmenuVerticalDriftThreshold = 18.0;
+
+/// Returns whether [point] lies inside (or on the boundary of) triangle ([a], [b], [c])
+/// using the cross-product same-side test.
+@visibleForTesting
+bool pointInTriangle(Offset point, Offset a, Offset b, Offset c) {
+  double sign(Offset p1, Offset p2, Offset p3) =>
+      (p1.dx - p3.dx) * (p2.dy - p3.dy) - (p2.dx - p3.dx) * (p1.dy - p3.dy);
+
+  if (sign(a, b, c) == 0) return false;
+
+  final d1 = sign(point, a, b);
+  final d2 = sign(point, b, c);
+  final d3 = sign(point, c, a);
+
+  final hasNeg = d1 < 0 || d2 < 0 || d3 < 0;
+  final hasPos = d1 > 0 || d2 > 0 || d3 > 0;
+  return !(hasNeg && hasPos);
+}
+
+/// Returns whether [point] lies within the safe triangle formed by [anchor] and
+/// the main-menu-facing vertical edge of [subRect] (padded vertically by [edgePadding]).
+@visibleForTesting
+bool isInSubmenuSafeTriangle({
+  required Offset anchor,
+  required Offset point,
+  required Rect subRect,
+  required bool opensLeft,
+  double edgePadding = kSubmenuSafeTriangleEdgePadding,
+}) {
+  if (subRect.isEmpty) return false;
+  final edgeX = opensLeft ? subRect.right : subRect.left;
+  if (opensLeft) {
+    if (anchor.dx <= edgeX || point.dx >= anchor.dx) return false;
+  } else {
+    if (anchor.dx >= edgeX || point.dx <= anchor.dx) return false;
+  }
+  final topCorner = Offset(edgeX, subRect.top - edgePadding);
+  final bottomCorner = Offset(edgeX, subRect.bottom + edgePadding);
+  return pointInTriangle(point, anchor, topCorner, bottomCorner);
+}
+
+/// Returns whether a pointer at [point] is still making acceptable progress
+/// toward the submenu, given the furthest horizontal coordinate [furthestX]
+/// reached toward the submenu and the last position [lastProgressPos] where
+/// horizontal progress was made.
+@visibleForTesting
+bool isProgressingTowardSubmenu({
+  required Offset point,
+  required double furthestX,
+  required Offset lastProgressPos,
+  required bool opensLeft,
+  double retreatThreshold = kSubmenuRetreatThreshold,
+  double verticalDriftThreshold = kSubmenuVerticalDriftThreshold,
+}) {
+  final retreated = opensLeft
+      ? point.dx - furthestX > retreatThreshold
+      : furthestX - point.dx > retreatThreshold;
+  if (retreated) return false;
+
+  final madeHorizontalProgress = opensLeft
+      ? point.dx < furthestX
+      : point.dx > furthestX;
+  if (!madeHorizontalProgress &&
+      (point.dy - lastProgressPos.dy).abs() > verticalDriftThreshold) {
+    return false;
+  }
+  return true;
+}
+
 class _MenuPanel extends StatefulWidget {
   const _MenuPanel({
     required this.spec,
@@ -186,8 +273,18 @@ class _MenuPanel extends StatefulWidget {
 class _MenuPanelState extends State<_MenuPanel> {
   int? _subOpen;
   final _links = <int, LayerLink>{};
+  final _subKeys = <int, GlobalKey<_SubMenuHostState>>{};
   List<List<MenuItem>> _more = const [];
   Set<String> _hide = const {};
+
+  // Safe triangle tracking for diagonal pointer movement toward an open submenu.
+  Offset? _anchor;
+  Offset? _lastPos;
+  bool _hasPending = false;
+  int? _pendingSub;
+  double? _furthestX;
+  Offset? _lastProgressPos;
+  Timer? _switchTimer;
 
   @override
   void initState() {
@@ -199,6 +296,142 @@ class _MenuPanelState extends State<_MenuPanel> {
         _hide = m.hide;
       });
     }, onError: (Object _) {});
+  }
+
+  @override
+  void dispose() {
+    _cancelPending();
+    super.dispose();
+  }
+
+  void _cancelPending() {
+    _switchTimer?.cancel();
+    _switchTimer = null;
+    _hasPending = false;
+    _pendingSub = null;
+    _furthestX = null;
+    _lastProgressPos = null;
+  }
+
+  void _restartSwitchTimer() {
+    _switchTimer?.cancel();
+    _switchTimer = Timer(kSubmenuSafeTriangleTimeout, _commitPending);
+  }
+
+  void _switchSubOpen(int? next, {Offset? anchor}) {
+    _cancelPending();
+    _anchor = anchor;
+    if (_subOpen != next) {
+      setState(() => _subOpen = next);
+    }
+  }
+
+  void _commitPending() {
+    if (!mounted || !_hasPending) return;
+    final next = _pendingSub;
+    _switchSubOpen(next, anchor: next != null ? _lastPos : null);
+  }
+
+  void _handleSubEnter() {
+    _cancelPending();
+    _anchor = null;
+  }
+
+  void _handleRowEnter(int i, bool hasSub, Offset pos) {
+    _lastPos = pos;
+    if (_subOpen == i) {
+      _cancelPending();
+      _anchor = pos;
+      return;
+    }
+    final targetSub = hasSub ? i : null;
+    if (_subOpen == null) {
+      _switchSubOpen(targetSub, anchor: hasSub ? pos : null);
+      return;
+    }
+    final geo = _subKeys[_subOpen]?.currentState?.submenuGeometry;
+    if (geo != null &&
+        _anchor != null &&
+        isInSubmenuSafeTriangle(
+          anchor: _anchor!,
+          point: pos,
+          subRect: geo.rect,
+          opensLeft: geo.opensLeft,
+        )) {
+      if (_hasPending) {
+        if (!isProgressingTowardSubmenu(
+          point: pos,
+          furthestX: _furthestX!,
+          lastProgressPos: _lastProgressPos!,
+          opensLeft: geo.opensLeft,
+        )) {
+          _switchSubOpen(targetSub, anchor: hasSub ? pos : null);
+          return;
+        }
+        _pendingSub = targetSub;
+        final madeProgress = geo.opensLeft
+            ? pos.dx < _furthestX!
+            : pos.dx > _furthestX!;
+        if (madeProgress) {
+          _furthestX = pos.dx;
+          _lastProgressPos = pos;
+          _restartSwitchTimer();
+        }
+      } else {
+        _hasPending = true;
+        _pendingSub = targetSub;
+        _furthestX = pos.dx;
+        _lastProgressPos = pos;
+        _restartSwitchTimer();
+      }
+      return;
+    }
+    _switchSubOpen(targetSub, anchor: hasSub ? pos : null);
+  }
+
+  void _handleRowHover(int i, Offset pos) {
+    _lastPos = pos;
+    if (_subOpen == i) {
+      _cancelPending();
+      _anchor = pos;
+      return;
+    }
+    if (_hasPending) {
+      _handlePendingMove(pos);
+    }
+  }
+
+  void _handlePendingMove(Offset pos) {
+    _lastPos = pos;
+    if (!_hasPending || _subOpen == null) return;
+    final geo = _subKeys[_subOpen]?.currentState?.submenuGeometry;
+    if (geo == null || _anchor == null) {
+      _commitPending();
+      return;
+    }
+    if (!isInSubmenuSafeTriangle(
+          anchor: _anchor!,
+          point: pos,
+          subRect: geo.rect,
+          opensLeft: geo.opensLeft,
+        ) ||
+        !isProgressingTowardSubmenu(
+          point: pos,
+          furthestX: _furthestX!,
+          lastProgressPos: _lastProgressPos!,
+          opensLeft: geo.opensLeft,
+        )) {
+      _commitPending();
+      return;
+    }
+    final madeProgress = geo.opensLeft
+        ? pos.dx < _furthestX!
+        : pos.dx > _furthestX!;
+    if (madeProgress) {
+      _furthestX = pos.dx;
+      _lastProgressPos = pos;
+      _restartSwitchTimer();
+    }
   }
 
   @override
@@ -249,14 +482,18 @@ class _MenuPanelState extends State<_MenuPanel> {
       for (final item in groups[g]) {
         final i = idx++;
         final link = _links.putIfAbsent(i, LayerLink.new);
+        final subKey = item.hasSub
+            ? _subKeys.putIfAbsent(i, GlobalKey<_SubMenuHostState>.new)
+            : null;
         children.add(
           _MenuRow(
             item: item,
             link: link,
+            subKey: subKey,
             subOpen: _subOpen == i,
-            onHover: (v) {
-              if (v) setState(() => _subOpen = item.hasSub ? i : null);
-            },
+            onPointerEnter: (pos) => _handleRowEnter(i, item.hasSub, pos),
+            onPointerHover: (pos) => _handleRowHover(i, pos),
+            onSubEnter: item.hasSub ? _handleSubEnter : null,
           ),
         );
       }
@@ -273,33 +510,39 @@ class _MenuPanelState extends State<_MenuPanel> {
           child: child,
         ),
       ),
-      child: Container(
-        width: 248,
-        constraints: BoxConstraints(
-          maxHeight:
-              (widget.maxHeight ?? MediaQuery.sizeOf(context).height - 16)
-                  .clamp(0.0, double.infinity),
-        ),
-        padding: const EdgeInsets.symmetric(vertical: 6),
-        decoration: squircle(
-          14,
-          color: P.dark ? const Color(0xFF17171A) : white,
-          side: BorderSide(color: P.dark ? wa(0.08) : ba(0.08)),
-          shadows: [
-            BoxShadow(
-              color: ba(P.dark ? 0.5 : 0.18),
-              blurRadius: 32,
-              offset: const Offset(0, 12),
-            ),
-          ],
-        ),
-        child: ScrollEdgeFade(
-          fadeSize: 16,
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: children,
+      child: MouseRegion(
+        opaque: false,
+        onHover: (e) {
+          if (_hasPending) _handlePendingMove(e.position);
+        },
+        child: Container(
+          width: 248,
+          constraints: BoxConstraints(
+            maxHeight:
+                (widget.maxHeight ?? MediaQuery.sizeOf(context).height - 16)
+                    .clamp(0.0, double.infinity),
+          ),
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          decoration: squircle(
+            14,
+            color: P.dark ? const Color(0xFF17171A) : white,
+            side: BorderSide(color: P.dark ? wa(0.08) : ba(0.08)),
+            shadows: [
+              BoxShadow(
+                color: ba(P.dark ? 0.5 : 0.18),
+                blurRadius: 32,
+                offset: const Offset(0, 12),
+              ),
+            ],
+          ),
+          child: ScrollEdgeFade(
+            fadeSize: 16,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: children,
+              ),
             ),
           ),
         ),
@@ -313,12 +556,18 @@ class _MenuRow extends StatelessWidget {
     required this.item,
     required this.link,
     required this.subOpen,
-    required this.onHover,
+    required this.onPointerEnter,
+    required this.onPointerHover,
+    this.subKey,
+    this.onSubEnter,
   });
   final MenuItem item;
   final LayerLink link;
+  final GlobalKey<_SubMenuHostState>? subKey;
   final bool subOpen;
-  final ValueChanged<bool> onHover;
+  final ValueChanged<Offset> onPointerEnter;
+  final ValueChanged<Offset> onPointerHover;
+  final VoidCallback? onSubEnter;
 
   @override
   Widget build(BuildContext context) {
@@ -326,7 +575,6 @@ class _MenuRow extends StatelessWidget {
     final col = !enabled ? P.faint : (item.danger ? heart : P.ink);
     final icol = !enabled ? P.faint : (item.danger ? heart : P.muted);
     Widget row = Tap(
-      onHover: enabled ? onHover : null,
       onTap: !enabled || item.hasSub
           ? null
           : () {
@@ -360,16 +608,26 @@ class _MenuRow extends StatelessWidget {
         ),
       ),
     );
+    if (enabled) {
+      row = MouseRegion(
+        opaque: false,
+        onEnter: (e) => onPointerEnter(e.position),
+        onHover: (e) => onPointerHover(e.position),
+        child: row,
+      );
+    }
     if (!item.hasSub) return row;
     return CompositedTransformTarget(
       link: link,
       child: _SubMenuHost(
+        key: subKey,
         link: link,
         open: subOpen,
         items: item.sub ?? const [],
         groups: item.subGroups,
         load: item.subLoad,
         split: item.subSplit,
+        onSubEnter: onSubEnter,
         child: row,
       ),
     );
@@ -378,6 +636,7 @@ class _MenuRow extends StatelessWidget {
 
 class _SubMenuHost extends StatefulWidget {
   const _SubMenuHost({
+    super.key,
     required this.link,
     required this.open,
     required this.items,
@@ -385,12 +644,14 @@ class _SubMenuHost extends StatefulWidget {
     this.split = true,
     this.groups,
     this.load,
+    this.onSubEnter,
   });
   final LayerLink link;
   final bool open, split;
   final List<MenuItem> items;
   final List<List<MenuItem>>? groups;
   final Future<List<MenuItem>> Function()? load;
+  final VoidCallback? onSubEnter;
   final Widget child;
 
   @override
@@ -399,9 +660,21 @@ class _SubMenuHost extends StatefulWidget {
 
 class _SubMenuHostState extends State<_SubMenuHost> {
   final _ctrl = OverlayPortalController();
+  final _panelKey = GlobalKey();
   Future<List<MenuItem>>? _loading;
   bool _left = false, _up = false;
   double? _maxH;
+
+  ({Rect rect, bool opensLeft})? get submenuGeometry {
+    if (!_ctrl.isShowing) return null;
+    final box = _panelKey.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null || !box.hasSize) return null;
+    final rect = MatrixUtils.transformRect(
+      box.getTransformTo(null),
+      Offset.zero & box.size,
+    );
+    return (rect: rect, opensLeft: _left);
+  }
 
   @override
   void didUpdateWidget(covariant _SubMenuHost oldWidget) {
@@ -458,23 +731,27 @@ class _SubMenuHostState extends State<_SubMenuHost> {
           targetAnchor: Alignment(_left ? -1 : 1, _up ? 1 : -1),
           followerAnchor: Alignment(_left ? 1 : -1, _up ? 1 : -1),
           offset: Offset(_left ? -10 : 10, _up ? 6 : -6),
-          child: widget.load == null
-              ? _panel(widget.items)
-              : FutureBuilder<List<MenuItem>>(
-                  future: _loading ??= widget.load!(),
-                  builder: (_, snap) => _panel(
-                    snap.hasData
-                        ? snap.data!
-                        : [
-                            MenuItem(
-                              '',
-                              snap.hasError
-                                  ? context.l10n.stateCouldNotLoad
-                                  : context.l10n.stateLoading,
-                            ),
-                          ],
+          child: MouseRegion(
+            key: _panelKey,
+            onEnter: (_) => widget.onSubEnter?.call(),
+            child: widget.load == null
+                ? _panel(widget.items)
+                : FutureBuilder<List<MenuItem>>(
+                    future: _loading ??= widget.load!(),
+                    builder: (_, snap) => _panel(
+                      snap.hasData
+                          ? snap.data!
+                          : [
+                              MenuItem(
+                                '',
+                                snap.hasError
+                                    ? context.l10n.stateCouldNotLoad
+                                    : context.l10n.stateLoading,
+                              ),
+                            ],
+                    ),
                   ),
-                ),
+          ),
         ),
       ),
       child: widget.child,
