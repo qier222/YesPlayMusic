@@ -8,6 +8,7 @@ import 'package:flutter/widgets.dart';
 import '../l10n/l10n.dart';
 import '../theme.dart';
 import 'icons.dart';
+import 'scroll_edge_fade.dart';
 import 'tap.dart';
 
 // ───────────── Context menu ─────────────
@@ -292,11 +293,14 @@ class _MenuPanelState extends State<_MenuPanel> {
             ),
           ],
         ),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: children,
+        child: ScrollEdgeFade(
+          fadeSize: 16,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: children,
+            ),
           ),
         ),
       ),

@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 import '../l10n/l10n.dart';
 import '../theme.dart';
 import 'buttons.dart';
+import 'scroll_edge_fade.dart';
 
 // ───────────── Text dialog ─────────────
 
@@ -118,10 +119,12 @@ void showTextDialog(BuildContext context, String title, String text) {
   showDialogCard(
     context,
     title: title,
-    body: (_) => SingleChildScrollView(
-      child: CjkText(
-        text,
-        style: ts(14, w: w500, c: P.muted, h: 24 / 14),
+    body: (_) => ScrollEdgeFade(
+      child: SingleChildScrollView(
+        child: CjkText(
+          text,
+          style: ts(14, w: w500, c: P.muted, h: 24 / 14),
+        ),
       ),
     ),
   );

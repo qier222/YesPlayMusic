@@ -1298,52 +1298,54 @@ class _SongsBodyState extends State<_SongsBody> {
               }
               return Stack(
                 children: [
-                  ListView.builder(
-                    controller: _scroll,
-                    padding: const EdgeInsets.fromLTRB(
-                      32,
-                      _songsTopPad,
-                      122,
-                      _songsBottomPad,
-                    ),
-                    itemCount: rows.length,
-                    itemExtentBuilder: (i, _) {
-                      final (_, r, gap) = rows[i];
-                      if (r != null) return _songRowH;
-                      return gap == 0 ? _firstMonthH : _monthH;
-                    },
-                    itemBuilder: (_, i) {
-                      final (m, r, gap) = rows[i];
-                      if (r == null) {
-                        return Padding(
-                          padding: EdgeInsets.fromLTRB(
-                            8,
-                            gap == 0 ? 0 : 22,
-                            8,
-                            17,
-                          ),
-                          child: Row(
-                            children: [
-                              tx(m.month.label, 12, w: w500, c: P.faint),
-                              const Spacer(),
-                              tx(m.month.count, 12, w: w500, c: P.faint),
-                            ],
+                  ScrollEdgeFade(
+                    child: ListView.builder(
+                      controller: _scroll,
+                      padding: const EdgeInsets.fromLTRB(
+                        32,
+                        _songsTopPad,
+                        122,
+                        _songsBottomPad,
+                      ),
+                      itemCount: rows.length,
+                      itemExtentBuilder: (i, _) {
+                        final (_, r, gap) = rows[i];
+                        if (r != null) return _songRowH;
+                        return gap == 0 ? _firstMonthH : _monthH;
+                      },
+                      itemBuilder: (_, i) {
+                        final (m, r, gap) = rows[i];
+                        if (r == null) {
+                          return Padding(
+                            padding: EdgeInsets.fromLTRB(
+                              8,
+                              gap == 0 ? 0 : 22,
+                              8,
+                              17,
+                            ),
+                            child: Row(
+                              children: [
+                                tx(m.month.label, 12, w: w500, c: P.faint),
+                                const Spacer(),
+                                tx(m.month.count, 12, w: w500, c: P.faint),
+                              ],
+                            ),
+                          );
+                        }
+                        return FadeIn(
+                          delay: math.min(i, 12) * 25,
+                          child: _SongRowView(
+                            row: r,
+                            track: tracks[r.n - 1],
+                            onPlay: () => app.playList(
+                              tracks,
+                              start: r.n - 1,
+                              from: 'library',
+                            ),
                           ),
                         );
-                      }
-                      return FadeIn(
-                        delay: math.min(i, 12) * 25,
-                        child: _SongRowView(
-                          row: r,
-                          track: tracks[r.n - 1],
-                          onPlay: () => app.playList(
-                            tracks,
-                            start: r.n - 1,
-                            from: 'library',
-                          ),
-                        ),
-                      );
-                    },
+                      },
+                    ),
                   ),
                   Positioned(
                     right: 24,
@@ -1891,25 +1893,27 @@ class _PlaylistsBody extends StatelessWidget {
         return AnimatedSwitcher(
           transitionBuilder: fadeOnly,
           duration: const Duration(milliseconds: 260),
-          child: SingleChildScrollView(
+          child: ScrollEdgeFade(
             key: ValueKey(_playlistTab),
-            padding: const EdgeInsets.fromLTRB(40, 8, 40, 120),
-            child: Wrap(
-              spacing: 16,
-              runSpacing: 16,
-              children: [
-                for (final (i, p) in list.indexed)
-                  FadeIn(
-                    delay: i * 40,
-                    dy: 16,
-                    child: _PlaylistCardView(
-                      card: p,
-                      width: cw,
-                      route: AppState.remoteRoute('playlist', source, p.id),
-                      onPlay: () => app.playPlaylist(source, p.id),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(40, 8, 40, 120),
+              child: Wrap(
+                spacing: 16,
+                runSpacing: 16,
+                children: [
+                  for (final (i, p) in list.indexed)
+                    FadeIn(
+                      delay: i * 40,
+                      dy: 16,
+                      child: _PlaylistCardView(
+                        card: p,
+                        width: cw,
+                        route: AppState.remoteRoute('playlist', source, p.id),
+                        onPlay: () => app.playPlaylist(source, p.id),
+                      ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
         );
@@ -2081,30 +2085,32 @@ class _ArtistCloud extends StatelessWidget {
       builder: (context, box) {
         final width = box.maxWidth - 80;
         final (placed, height) = _cloud(artists, width);
-        return SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(40, 16, 40, 120),
-          child: SizedBox(
-            width: width,
-            height: height,
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                for (final (i, (a, c, d)) in placed.indexed)
-                  Positioned(
-                    left: c.dx - d / 2 - 40,
-                    top: c.dy - d / 2,
-                    width: d + 80,
-                    child: FadeIn(
-                      delay: math.min(i, 30) * 35,
-                      dy: 0,
-                      child: _BubbleView(
-                        bubble: Bubble(a.name, a.cover, d),
-                        route: a.route,
-                        selected: a.name == app.track.artist,
+        return ScrollEdgeFade(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(40, 16, 40, 120),
+            child: SizedBox(
+              width: width,
+              height: height,
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  for (final (i, (a, c, d)) in placed.indexed)
+                    Positioned(
+                      left: c.dx - d / 2 - 40,
+                      top: c.dy - d / 2,
+                      width: d + 80,
+                      child: FadeIn(
+                        delay: math.min(i, 30) * 35,
+                        dy: 0,
+                        child: _BubbleView(
+                          bubble: Bubble(a.name, a.cover, d),
+                          route: a.route,
+                          selected: a.name == app.track.artist,
+                        ),
                       ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
         );

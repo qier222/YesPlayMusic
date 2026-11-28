@@ -263,84 +263,87 @@ class _PluginSettingsState extends State<_PluginSettings> {
           ),
         ),
         Flexible(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(32, 28, 32, 28),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (r != null && r.can(Op.signIn)) ...[
-                  sectionLabel(l.pluginSectionAccount),
-                  const SizedBox(height: 10),
-                  _account(app, r),
-                  const SizedBox(height: 28),
-                ],
-                if (_items.isNotEmpty) ...[
-                  sectionLabel(l.pluginSettingsTitle),
-                  for (final s in _items) ...[
-                    const SizedBox(height: 16),
-                    _item(s),
+          child: ScrollEdgeFade(
+            fadeEnd: false,
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(32, 28, 32, 28),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (r != null && r.can(Op.signIn)) ...[
+                    sectionLabel(l.pluginSectionAccount),
+                    const SizedBox(height: 10),
+                    _account(app, r),
+                    const SizedBox(height: 28),
                   ],
-                  if (r != null && r.can(Op.testConnection)) ...[
-                    const SizedBox(height: 16),
-                    _testRow(),
-                  ],
-                  const SizedBox(height: 28),
-                ],
-                if (caps.isNotEmpty ||
-                    navTitles(_mf, dir: widget.dir).isNotEmpty) ...[
-                  sectionLabel(l.pluginSectionCapabilities),
-                  const SizedBox(height: 12),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      for (final c in caps) InfoChip(c),
-                      for (final n in navTitles(_mf, dir: widget.dir))
-                        InfoChip(n, icon: 'sidebar'),
+                  if (_items.isNotEmpty) ...[
+                    sectionLabel(l.pluginSettingsTitle),
+                    for (final s in _items) ...[
+                      const SizedBox(height: 16),
+                      _item(s),
                     ],
-                  ),
-                  const SizedBox(height: 28),
-                ],
-                sectionLabel(l.pluginSectionPermissions),
-                const SizedBox(height: 12),
-                PermRow(
-                  icon: 'globe',
-                  title: l.pluginPermNetwork,
-                  detail: hostsText(_mf, l10n: l),
-                ),
-                if (_mf.process.isNotEmpty) ...[
-                  const SizedBox(height: 16),
+                    if (r != null && r.can(Op.testConnection)) ...[
+                      const SizedBox(height: 16),
+                      _testRow(),
+                    ],
+                    const SizedBox(height: 28),
+                  ],
+                  if (caps.isNotEmpty ||
+                      navTitles(_mf, dir: widget.dir).isNotEmpty) ...[
+                    sectionLabel(l.pluginSectionCapabilities),
+                    const SizedBox(height: 12),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final c in caps) InfoChip(c),
+                        for (final n in navTitles(_mf, dir: widget.dir))
+                          InfoChip(n, icon: 'sidebar'),
+                      ],
+                    ),
+                    const SizedBox(height: 28),
+                  ],
+                  sectionLabel(l.pluginSectionPermissions),
+                  const SizedBox(height: 12),
                   PermRow(
-                    icon: 'terminal',
-                    title: l.pluginPermProcess,
-                    detail: programsText(_mf.process, l),
+                    icon: 'globe',
+                    title: l.pluginPermNetwork,
+                    detail: hostsText(_mf, l10n: l),
+                  ),
+                  if (_mf.process.isNotEmpty) ...[
+                    const SizedBox(height: 16),
+                    PermRow(
+                      icon: 'terminal',
+                      title: l.pluginPermProcess,
+                      detail: programsText(_mf.process, l),
+                      trailing: Toggle(
+                        value: _programs,
+                        onChanged: (v) => setState(() => _programs = v),
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 28),
+                  sectionLabel(l.pluginSectionUpdates),
+                  const SizedBox(height: 12),
+                  PermRow(
+                    icon: 'download',
+                    title: l.pluginAutoUpdate,
+                    detail: _updatable
+                        ? l.pluginAutoUpdateDetail
+                        : l.pluginAutoUpdateUnsupported,
                     trailing: Toggle(
-                      value: _programs,
-                      onChanged: (v) => setState(() => _programs = v),
+                      value: _updatable && _autoUpdate,
+                      onChanged: _updatable
+                          ? (v) => setState(() => _autoUpdate = v)
+                          : null,
                     ),
                   ),
+                  if (r == null) ...[
+                    const SizedBox(height: 20),
+                    tx(l.pluginDisabledHint, 12, w: w500, c: P.faint),
+                  ],
                 ],
-                const SizedBox(height: 28),
-                sectionLabel(l.pluginSectionUpdates),
-                const SizedBox(height: 12),
-                PermRow(
-                  icon: 'download',
-                  title: l.pluginAutoUpdate,
-                  detail: _updatable
-                      ? l.pluginAutoUpdateDetail
-                      : l.pluginAutoUpdateUnsupported,
-                  trailing: Toggle(
-                    value: _updatable && _autoUpdate,
-                    onChanged: _updatable
-                        ? (v) => setState(() => _autoUpdate = v)
-                        : null,
-                  ),
-                ),
-                if (r == null) ...[
-                  const SizedBox(height: 20),
-                  tx(l.pluginDisabledHint, 12, w: w500, c: P.faint),
-                ],
-              ],
+              ),
             ),
           ),
         ),

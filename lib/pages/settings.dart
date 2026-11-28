@@ -152,28 +152,30 @@ class _SettingsPageState extends State<SettingsPage> {
           right: 0,
           top: 140,
           bottom: 0,
-          child: SingleChildScrollView(
-            controller: _scroll,
-            padding: const EdgeInsets.fromLTRB(0, 8, 40, 140),
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 200),
-              transitionBuilder: fadeOnly,
-              layoutBuilder: (cur, prev) => Stack(
-                alignment: Alignment.topLeft,
-                children: [...prev, ?cur],
-              ),
-              child: switch (currentNav) {
-                0 => const _GeneralTab(key: ValueKey('general')),
-                1 => ShortcutsTab(
-                  key: const ValueKey('shortcuts'),
-                  supportsMediaKeys:
-                      widget._supportsMediaKeys ??
-                      MediaSession.supportsMediaKeys,
+          child: ScrollEdgeFade(
+            child: SingleChildScrollView(
+              controller: _scroll,
+              padding: const EdgeInsets.fromLTRB(0, 8, 40, 140),
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 200),
+                transitionBuilder: fadeOnly,
+                layoutBuilder: (cur, prev) => Stack(
+                  alignment: Alignment.topLeft,
+                  children: [...prev, ?cur],
                 ),
-                2 => const _PluginsTab(key: ValueKey('plugins')),
-                3 => const _McpTab(key: ValueKey('mcp')),
-                _ => const _AboutTab(key: ValueKey('about')),
-              },
+                child: switch (currentNav) {
+                  0 => const _GeneralTab(key: ValueKey('general')),
+                  1 => ShortcutsTab(
+                    key: const ValueKey('shortcuts'),
+                    supportsMediaKeys:
+                        widget._supportsMediaKeys ??
+                        MediaSession.supportsMediaKeys,
+                  ),
+                  2 => const _PluginsTab(key: ValueKey('plugins')),
+                  3 => const _McpTab(key: ValueKey('mcp')),
+                  _ => const _AboutTab(key: ValueKey('about')),
+                },
+              ),
             ),
           ),
         ),
@@ -313,26 +315,28 @@ void _showGainInfo(BuildContext context) {
   showDialogCard(
     context,
     title: l.settingsReplayGain,
-    body: (_) => SingleChildScrollView(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          tx(l.settingsReplayGainHint, 14, w: w500, c: P.muted),
-          for (final (m, info) in rows) ...[
-            const SizedBox(height: 18),
-            tx(_gainModeName(l, m), 14, w: w700),
-            const SizedBox(height: 4),
+    body: (_) => ScrollEdgeFade(
+      child: SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            tx(l.settingsReplayGainHint, 14, w: w500, c: P.muted),
+            for (final (m, info) in rows) ...[
+              const SizedBox(height: 18),
+              tx(_gainModeName(l, m), 14, w: w700),
+              const SizedBox(height: 4),
+              Text(
+                info,
+                style: ts(14, w: w500, c: P.muted, h: 22 / 14),
+              ),
+            ],
+            const SizedBox(height: 20),
             Text(
-              info,
-              style: ts(14, w: w500, c: P.muted, h: 22 / 14),
+              l.gainModeNote,
+              style: ts(12, w: w500, c: P.faint, h: 18 / 12),
             ),
           ],
-          const SizedBox(height: 20),
-          Text(
-            l.gainModeNote,
-            style: ts(12, w: w500, c: P.faint, h: 18 / 12),
-          ),
-        ],
+        ),
       ),
     ),
   );
@@ -1913,47 +1917,53 @@ void _showLocalSettings(BuildContext context) {
                 child: tx(l.sourceNoFoldersAdded, 13, w: w500, c: P.muted),
               ),
             Flexible(
-              child: SingleChildScrollView(
-                child: Column(
-                  children: [
-                    for (final f in app.musicFolders)
-                      SizedBox(
-                        height: 44,
-                        child: Row(
-                          children: [
-                            Ico('folder', size: 16, color: P.faint),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Tap(
-                                tip: l.sourceOpenInFileManager,
-                                onTap: () => openExternal(f),
-                                builder: (_, h, _) =>
-                                    tx(f, 13, w: w500, c: h ? P.ink : P.muted),
-                              ),
-                            ),
-                            if (!app.scanning &&
-                                app.unreadableFolders.contains(f)) ...[
-                              const SizedBox(width: 12),
-                              Flexible(
-                                child: tx(
-                                  l.sourceFolderUnreadable,
-                                  12,
-                                  w: w500,
-                                  c: warnColor,
+              child: ScrollEdgeFade(
+                child: SingleChildScrollView(
+                  child: Column(
+                    children: [
+                      for (final f in app.musicFolders)
+                        SizedBox(
+                          height: 44,
+                          child: Row(
+                            children: [
+                              Ico('folder', size: 16, color: P.faint),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Tap(
+                                  tip: l.sourceOpenInFileManager,
+                                  onTap: () => openExternal(f),
+                                  builder: (_, h, _) => tx(
+                                    f,
+                                    13,
+                                    w: w500,
+                                    c: h ? P.ink : P.muted,
+                                  ),
                                 ),
                               ),
+                              if (!app.scanning &&
+                                  app.unreadableFolders.contains(f)) ...[
+                                const SizedBox(width: 12),
+                                Flexible(
+                                  child: tx(
+                                    l.sourceFolderUnreadable,
+                                    12,
+                                    w: w500,
+                                    c: warnColor,
+                                  ),
+                                ),
+                              ],
+                              const SizedBox(width: 12),
+                              IconBtn(
+                                'close',
+                                size: BtnSize.s,
+                                tip: l.sourceStopScanningFolder,
+                                onTap: () => app.removeMusicFolder(f),
+                              ),
                             ],
-                            const SizedBox(width: 12),
-                            IconBtn(
-                              'close',
-                              size: BtnSize.s,
-                              tip: l.sourceStopScanningFolder,
-                              onTap: () => app.removeMusicFolder(f),
-                            ),
-                          ],
+                          ),
                         ),
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),

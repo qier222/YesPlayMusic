@@ -210,11 +210,13 @@ class _Scroll extends StatelessWidget {
   final List<Widget> children;
 
   @override
-  Widget build(BuildContext context) => SingleChildScrollView(
-    padding: const EdgeInsets.fromLTRB(40, 20, 40, 140),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: children,
+  Widget build(BuildContext context) => ScrollEdgeFade(
+    child: SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(40, 20, 40, 140),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: children,
+      ),
     ),
   );
 }

@@ -22,14 +22,16 @@ class ProfilePage extends StatelessWidget {
     final app = context.app;
     final l = context.l10n;
     final s = app.remote ? app.sources[app.sourceId] : null;
-    Widget page(List<Widget> children) => SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(40, 20, 40, 140),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          BackBtn(onTap: app.back),
-          ...children,
-        ],
+    Widget page(List<Widget> children) => ScrollEdgeFade(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(40, 20, 40, 140),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            BackBtn(onTap: app.back),
+            ...children,
+          ],
+        ),
       ),
     );
     if (s == null || !s.can(Op.profile)) {

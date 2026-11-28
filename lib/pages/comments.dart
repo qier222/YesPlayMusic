@@ -109,14 +109,7 @@ class _CommentsPanelState extends State<CommentsPanel> {
         child: tx(s, 15, w: w600, c: wa(0.5)),
       );
     }
-    return ShaderMask(
-      blendMode: BlendMode.dstIn,
-      shaderCallback: (r) => LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: [black, black, ba(0)],
-        stops: const [0, 0.85, 1],
-      ).createShader(r),
+    return ScrollEdgeFade(
       child: ScrollConfiguration(
         behavior: const NoBars(),
         child: NotificationListener<ScrollNotification>(

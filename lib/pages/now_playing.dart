@@ -995,14 +995,7 @@ class _NpList extends StatelessWidget {
               // the list itself moves, so the clip boundary moves with it and the background isn't cut off
               : Transform.translate(
                   offset: const Offset(-10, 0),
-                  child: ShaderMask(
-                    blendMode: BlendMode.dstIn,
-                    shaderCallback: (r) => LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [black, black, ba(0)],
-                      stops: const [0, 0.85, 1],
-                    ).createShader(r),
+                  child: ScrollEdgeFade(
                     // No scrollbar on the Now Playing page
                     child: ScrollConfiguration(
                       behavior: const NoBars(),

@@ -218,7 +218,6 @@ class _PlaylistPageState extends State<PlaylistPage> {
               ),
               const SizedBox(height: 7),
               Container(height: 1, color: P.line),
-              const SizedBox(height: 11),
               Expanded(
                 child: LayoutBuilder(
                   builder: (context, box) => OverflowBox(
@@ -227,7 +226,7 @@ class _PlaylistPageState extends State<PlaylistPage> {
                     minWidth: box.maxWidth + 16,
                     child: rows.isEmpty
                         ? Padding(
-                            padding: const EdgeInsets.fromLTRB(28, 40, 0, 0),
+                            padding: const EdgeInsets.fromLTRB(28, 51, 0, 0),
                             child: tx(
                               _filter.text.isEmpty
                                   ? l.playlistEmpty
@@ -237,22 +236,28 @@ class _PlaylistPageState extends State<PlaylistPage> {
                               c: P.faint,
                             ),
                           )
-                        : ListView.builder(
-                            padding: const EdgeInsets.only(bottom: 200),
-                            itemCount: rows.length,
-                            itemBuilder: (_, i) => Padding(
-                              key: ValueKey('${rows[i].track.key}-$i-$_sort'),
-                              padding: const EdgeInsets.only(bottom: 4),
-                              child: FadeIn(
-                                delay: math.min(i, 20) * 20,
-                                child: _PlRowView(
-                                  i: i,
-                                  track: rows[i].track,
-                                  added: rows[i].added,
-                                  onPlay: () => _play(rows[i].track),
-                                  playlist: _data.editable,
-                                  onRemoved: () => setState(
-                                    () => _removed.add(rows[i].track.key),
+                        : ScrollEdgeFade(
+                            fadeStart: false,
+                            child: ListView.builder(
+                              padding: const EdgeInsets.only(
+                                top: 11,
+                                bottom: 200,
+                              ),
+                              itemCount: rows.length,
+                              itemBuilder: (_, i) => Padding(
+                                key: ValueKey('${rows[i].track.key}-$i-$_sort'),
+                                padding: const EdgeInsets.only(bottom: 4),
+                                child: FadeIn(
+                                  delay: math.min(i, 20) * 20,
+                                  child: _PlRowView(
+                                    i: i,
+                                    track: rows[i].track,
+                                    added: rows[i].added,
+                                    onPlay: () => _play(rows[i].track),
+                                    playlist: _data.editable,
+                                    onRemoved: () => setState(
+                                      () => _removed.add(rows[i].track.key),
+                                    ),
                                   ),
                                 ),
                               ),

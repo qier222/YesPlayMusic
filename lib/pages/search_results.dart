@@ -281,10 +281,13 @@ class _SearchResultsState extends State<SearchResults> {
         );
       }
     }
-    return SingleChildScrollView(
+    return ScrollEdgeFade(
       key: ValueKey(active),
-      padding: const EdgeInsets.fromLTRB(0, 24, 0, 200),
-      child: _body(active),
+      fadeStart: false,
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(0, 24, 0, 200),
+        child: _body(active),
+      ),
     );
   }
 

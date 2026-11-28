@@ -28,36 +28,38 @@ class SearchIdle extends StatelessWidget {
       future: app.hotSearches(source),
       builder: (context, snap) {
         final hot = snap.data ?? const <m.HotSearch>[];
-        return SingleChildScrollView(
-          padding: const EdgeInsets.only(top: 40, bottom: 200),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (words.isNotEmpty) ...[
-                _Title(
-                  context.l10n.searchRecent,
-                  action: context.l10n.actionClearShort,
-                  onAction: app.clearSearchQueries,
-                ),
-                const SizedBox(height: 14),
-                _Tags([for (final w in words) w], onWord),
-                const SizedBox(height: 36),
+        return ScrollEdgeFade(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.only(top: 40, bottom: 200),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (words.isNotEmpty) ...[
+                  _Title(
+                    context.l10n.searchRecent,
+                    action: context.l10n.actionClearShort,
+                    onAction: app.clearSearchQueries,
+                  ),
+                  const SizedBox(height: 14),
+                  _Tags([for (final w in words) w], onWord),
+                  const SizedBox(height: 36),
+                ],
+                if (hits.isNotEmpty) ...[
+                  _Title(context.l10n.searchRecentResults),
+                  const SizedBox(height: 10),
+                  _Hits(hits),
+                  const SizedBox(height: 32),
+                ],
+                if (hot.isNotEmpty) ...[
+                  _Title(context.l10n.searchHot),
+                  const SizedBox(height: 14),
+                  if (history)
+                    _Tags([for (final h in hot.take(10)) h.word], onWord)
+                  else
+                    _HotList(hot.take(10).toList(), onWord),
+                ],
               ],
-              if (hits.isNotEmpty) ...[
-                _Title(context.l10n.searchRecentResults),
-                const SizedBox(height: 10),
-                _Hits(hits),
-                const SizedBox(height: 32),
-              ],
-              if (hot.isNotEmpty) ...[
-                _Title(context.l10n.searchHot),
-                const SizedBox(height: 14),
-                if (history)
-                  _Tags([for (final h in hot.take(10)) h.word], onWord)
-                else
-                  _HotList(hot.take(10).toList(), onWord),
-              ],
-            ],
+            ),
           ),
         );
       },
