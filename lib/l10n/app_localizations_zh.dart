@@ -2009,6 +2009,46 @@ class AppLocalizationsZh extends AppLocalizations {
   String shortcutConflictUsedBy(String action) {
     return '已用于「$action」';
   }
+
+  @override
+  String get pluginInstallFromZip => '从 .zip 文件安装…';
+
+  @override
+  String get pluginLocalZip => '本地 .zip';
+
+  @override
+  String get pluginSyncLocal => '从本地同步';
+
+  @override
+  String get actionSync => '同步';
+
+  @override
+  String get pluginSyncing => '同步中…';
+
+  @override
+  String pluginSyncedToast(String name) {
+    return '已同步「$name」';
+  }
+
+  @override
+  String get pluginLocalSourceMissingTitle => '找不到本地源目录';
+
+  @override
+  String get pluginLocalSourceMissingMessage => '原目录已移除或无法访问，请重新选择';
+
+  @override
+  String get pluginChooseFolder => '重新选择';
+
+  @override
+  String get pluginErrSyncSymlink => '符号链接插件无需覆盖同步，直接重新加载即可';
+
+  @override
+  String get pluginErrSyncOverlap => '源目录与已安装插件目录重叠，无法同步';
+
+  @override
+  String pluginErrSyncIdMismatch(String expected, String actual) {
+    return '目录中的插件 id 为 $actual，与当前插件 $expected 不一致';
+  }
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -4014,5 +4054,45 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String shortcutConflictUsedBy(String action) {
     return '已用於「$action」';
+  }
+
+  @override
+  String get pluginInstallFromZip => '從 .zip 檔案安裝…';
+
+  @override
+  String get pluginLocalZip => '本機 .zip';
+
+  @override
+  String get pluginSyncLocal => '從本機同步';
+
+  @override
+  String get actionSync => '同步';
+
+  @override
+  String get pluginSyncing => '同步中…';
+
+  @override
+  String pluginSyncedToast(String name) {
+    return '已同步「$name」';
+  }
+
+  @override
+  String get pluginLocalSourceMissingTitle => '找不到本機來源目錄';
+
+  @override
+  String get pluginLocalSourceMissingMessage => '原目錄已移除或無法存取，請重新選擇';
+
+  @override
+  String get pluginChooseFolder => '重新選擇';
+
+  @override
+  String get pluginErrSyncSymlink => '符號連結外掛無需覆蓋同步，直接重新載入即可';
+
+  @override
+  String get pluginErrSyncOverlap => '來源目錄與已安裝外掛目錄重疊，無法同步';
+
+  @override
+  String pluginErrSyncIdMismatch(String expected, String actual) {
+    return '目錄中的外掛 id 為 $actual，與目前外掛 $expected 不一致';
   }
 }

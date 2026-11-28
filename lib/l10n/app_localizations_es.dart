@@ -2068,4 +2068,47 @@ class AppLocalizationsEs extends AppLocalizations {
   String shortcutConflictUsedBy(String action) {
     return 'Usado por «$action»';
   }
+
+  @override
+  String get pluginInstallFromZip => 'Instalar desde .zip…';
+
+  @override
+  String get pluginLocalZip => '.zip local';
+
+  @override
+  String get pluginSyncLocal => 'Sincronizar desde local';
+
+  @override
+  String get actionSync => 'Sincronizar';
+
+  @override
+  String get pluginSyncing => 'Sincronizando…';
+
+  @override
+  String pluginSyncedToast(String name) {
+    return '“$name” sincronizado';
+  }
+
+  @override
+  String get pluginLocalSourceMissingTitle => 'No se encontró la carpeta local';
+
+  @override
+  String get pluginLocalSourceMissingMessage =>
+      'La carpeta original se movió o no se puede leer. Elige una nueva carpeta.';
+
+  @override
+  String get pluginChooseFolder => 'Elegir carpeta';
+
+  @override
+  String get pluginErrSyncSymlink =>
+      'Los plugins con enlace simbólico no se pueden sobrescribir; recárgalos en su lugar';
+
+  @override
+  String get pluginErrSyncOverlap =>
+      'La carpeta de origen se superpone con el directorio del plugin instalado';
+
+  @override
+  String pluginErrSyncIdMismatch(String expected, String actual) {
+    return 'La carpeta contiene el plugin “$actual”, se esperaba “$expected”';
+  }
 }

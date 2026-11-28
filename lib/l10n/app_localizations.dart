@@ -3596,6 +3596,78 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'已用于「{action}」'**
   String shortcutConflictUsedBy(String action);
+
+  /// Link button in install plugin dialog to pick a local .zip archive
+  ///
+  /// In zh, this message translates to:
+  /// **'从 .zip 文件安装…'**
+  String get pluginInstallFromZip;
+
+  /// Source type label shown in install review step for a local .zip file
+  ///
+  /// In zh, this message translates to:
+  /// **'本地 .zip'**
+  String get pluginLocalZip;
+
+  /// Menu item and settings label to re-sync a locally installed plugin from its source folder
+  ///
+  /// In zh, this message translates to:
+  /// **'从本地同步'**
+  String get pluginSyncLocal;
+
+  /// Short button label to sync a local plugin from its source folder
+  ///
+  /// In zh, this message translates to:
+  /// **'同步'**
+  String get actionSync;
+
+  /// Button label while syncing a local plugin
+  ///
+  /// In zh, this message translates to:
+  /// **'同步中…'**
+  String get pluginSyncing;
+
+  /// Toast shown after syncing a local plugin from its source folder
+  ///
+  /// In zh, this message translates to:
+  /// **'已同步「{name}」'**
+  String pluginSyncedToast(String name);
+
+  /// Dialog title when a local plugin's remembered source folder is missing or unreadable
+  ///
+  /// In zh, this message translates to:
+  /// **'找不到本地源目录'**
+  String get pluginLocalSourceMissingTitle;
+
+  /// Dialog message asking the user to pick a new source folder for a local plugin
+  ///
+  /// In zh, this message translates to:
+  /// **'原目录已移除或无法访问，请重新选择'**
+  String get pluginLocalSourceMissingMessage;
+
+  /// Confirm button label to choose a replacement local folder
+  ///
+  /// In zh, this message translates to:
+  /// **'重新选择'**
+  String get pluginChooseFolder;
+
+  /// Error when attempting to overwrite-sync a symlinked plugin directory
+  ///
+  /// In zh, this message translates to:
+  /// **'符号链接插件无需覆盖同步，直接重新加载即可'**
+  String get pluginErrSyncSymlink;
+
+  /// Error when a local plugin's source directory overlaps with its installed directory
+  ///
+  /// In zh, this message translates to:
+  /// **'源目录与已安装插件目录重叠，无法同步'**
+  String get pluginErrSyncOverlap;
+
+  /// Error when the selected local folder contains a plugin with a different id
+  ///
+  /// In zh, this message translates to:
+  /// **'目录中的插件 id 为 {actual}，与当前插件 {expected} 不一致'**
+  String pluginErrSyncIdMismatch(String expected, String actual);
 }
 
 class _AppLocalizationsDelegate

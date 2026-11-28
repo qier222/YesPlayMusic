@@ -608,5 +608,17 @@
   "shortcutCommonKeys": "자주 쓰는 키",
   "shortcutClear": "지우기",
   "shortcutReplace": "교체",
-  "shortcutConflictUsedBy": "「{action}」에서 사용 중"
+  "shortcutConflictUsedBy": "「{action}」에서 사용 중",
+  "pluginInstallFromZip": ".zip 파일에서 설치…",
+  "pluginLocalZip": "로컬 .zip",
+  "pluginSyncLocal": "로컬에서 동기화",
+  "actionSync": "동기화",
+  "pluginSyncing": "동기화 중…",
+  "pluginSyncedToast": "“{name}” 동기화됨",
+  "pluginLocalSourceMissingTitle": "로컬 폴더를 찾을 수 없음",
+  "pluginLocalSourceMissingMessage": "원본 폴더가 이동되었거나 읽을 수 없습니다. 새 폴더를 선택하세요.",
+  "pluginChooseFolder": "폴더 선택",
+  "pluginErrSyncSymlink": "심볼릭 링크 플러그인은 덮어쓰기 동기화를 지원하지 않습니다. 다시 불러오세요",
+  "pluginErrSyncOverlap": "원본 폴더가 설치된 플러그인 디렉터리와 겹칩니다",
+  "pluginErrSyncIdMismatch": "폴더의 플러그인 id가 {actual}입니다({expected} 필요)"
 }

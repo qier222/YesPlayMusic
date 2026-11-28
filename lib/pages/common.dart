@@ -804,7 +804,10 @@ void _openActionDialog(
       ),
     ),
   );
-  Overlay.of(context, rootOverlay: true).insert(self);
+  final overlay = context is StatefulElement && context.state is OverlayState
+      ? context.state as OverlayState
+      : Overlay.of(context, rootOverlay: true);
+  overlay.insert(self);
 }
 
 /// Confirmation dialog: confirm returns true, cancel (button, Esc, clicking outside) returns false.

@@ -608,5 +608,17 @@
   "shortcutCommonKeys": "Touches courantes",
   "shortcutClear": "Effacer",
   "shortcutReplace": "Remplacer",
-  "shortcutConflictUsedBy": "Utilisé par « {action} »"
+  "shortcutConflictUsedBy": "Utilisé par « {action} »",
+  "pluginInstallFromZip": "Installer depuis un .zip…",
+  "pluginLocalZip": ".zip local",
+  "pluginSyncLocal": "Synchroniser en local",
+  "actionSync": "Synchroniser",
+  "pluginSyncing": "Synchronisation…",
+  "pluginSyncedToast": "« {name} » synchronisé",
+  "pluginLocalSourceMissingTitle": "Dossier local introuvable",
+  "pluginLocalSourceMissingMessage": "Le dossier d’origine a été déplacé ou est illisible. Choisissez un autre dossier.",
+  "pluginChooseFolder": "Choisir un dossier",
+  "pluginErrSyncSymlink": "Les plugins en lien symbolique ne peuvent pas être synchronisés ; rechargez-les à la place",
+  "pluginErrSyncOverlap": "Le dossier source chevauche le dossier du plugin installé",
+  "pluginErrSyncIdMismatch": "Le dossier contient le plugin « {actual} » au lieu de « {expected} »"
 }

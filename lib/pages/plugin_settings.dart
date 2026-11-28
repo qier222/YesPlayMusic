@@ -22,6 +22,7 @@ import '../system.dart';
 import '../theme.dart';
 import '../ui.dart';
 import 'common.dart';
+import 'plugin_install.dart';
 import 'plugin_ui.dart';
 
 /// Opens plugin settings. [running] is the running plugin; pass null for disabled plugins.
@@ -87,6 +88,7 @@ class _PluginSettingsState extends State<_PluginSettings> {
   late final bool _updatable = context.appRead.canCheckPluginUpdate(_mf.id);
   late bool _autoUpdate = context.appRead.autoUpdatePlugins.contains(_mf.id);
   var _saving = false;
+  var _syncing = false;
 
   // Test Connection: in progress, and the result (the success / failure message).
   var _testing = false;
@@ -221,6 +223,23 @@ class _PluginSettingsState extends State<_PluginSettings> {
     );
   }
 
+  Future<void> _syncLocal() async {
+    if (_syncing) return;
+    setState(() => _syncing = true);
+    final name = pluginTr(widget.dir, _mf.info.name);
+    final synced = await syncLocalPluginFlow(
+      context,
+      _mf.id,
+      name,
+      onBeforeDialog: widget.onClose,
+    );
+    if (synced) {
+      widget.onClose();
+    } else if (mounted) {
+      setState(() => _syncing = false);
+    }
+  }
+
   Future<void> _uninstall() async {
     final app = context.appRead;
     final l = context.l10n;
@@ -247,6 +266,9 @@ class _PluginSettingsState extends State<_PluginSettings> {
     final l = context.l10n;
     final r = widget.running;
     final isCurrent = app.sourceId == _mf.id;
+    final localSource = app.isSymlinkPlugin(_mf.id)
+        ? null
+        : app.pluginLocalSources[_mf.id];
     final hasForm = _items.isNotEmpty || _mf.process.isNotEmpty || _updatable;
     final caps = capabilityLabels(_ops, l);
     return Column(
@@ -338,6 +360,20 @@ class _PluginSettingsState extends State<_PluginSettings> {
                           : null,
                     ),
                   ),
+                  if (localSource != null) ...[
+                    const SizedBox(height: 16),
+                    PermRow(
+                      icon: 'folder',
+                      title: l.pluginSyncLocal,
+                      detail: localSource,
+                      trailing: Btn(
+                        label: _syncing ? l.pluginSyncing : l.actionSync,
+                        size: BtnSize.s,
+                        enabled: !_syncing,
+                        onTap: _syncLocal,
+                      ),
+                    ),
+                  ],
                   if (r == null) ...[
                     const SizedBox(height: 20),
                     tx(l.pluginDisabledHint, 12, w: w500, c: P.faint),

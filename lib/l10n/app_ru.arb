@@ -608,5 +608,17 @@
   "shortcutCommonKeys": "Основные клавиши",
   "shortcutClear": "Очистить",
   "shortcutReplace": "Заменить",
-  "shortcutConflictUsedBy": "Занято: «{action}»"
+  "shortcutConflictUsedBy": "Занято: «{action}»",
+  "pluginInstallFromZip": "Установить из .zip…",
+  "pluginLocalZip": "Локальный .zip",
+  "pluginSyncLocal": "Синхронизировать локально",
+  "actionSync": "Синхронизировать",
+  "pluginSyncing": "Синхронизация…",
+  "pluginSyncedToast": "«{name}» синхронизирован",
+  "pluginLocalSourceMissingTitle": "Локальная папка не найдена",
+  "pluginLocalSourceMissingMessage": "Исходная папка перемещена или недоступна. Выберите другую папку.",
+  "pluginChooseFolder": "Выбрать папку",
+  "pluginErrSyncSymlink": "Плагины по символической ссылке нельзя перезаписать; просто перезагрузите их",
+  "pluginErrSyncOverlap": "Исходная папка пересекается с каталогом установленного плагина",
+  "pluginErrSyncIdMismatch": "В папке плагин «{actual}», ожидался «{expected}»"
 }

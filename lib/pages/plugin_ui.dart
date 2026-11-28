@@ -391,7 +391,7 @@ VoidCallback showPluginDialog(
   VoidCallback? onDismiss,
   required Widget Function(VoidCallback close) builder,
 }) {
-  _dialog?.remove();
+  if (_dialog?.mounted ?? false) _dialog!.remove();
   _dialog = null;
   late final OverlayEntry self;
   var closed = false;
@@ -473,7 +473,10 @@ VoidCallback showPluginDialog(
       ),
     ),
   );
-  Overlay.of(context, rootOverlay: true).insert(self);
+  final overlay = context is StatefulElement && context.state is OverlayState
+      ? context.state as OverlayState
+      : Overlay.of(context, rootOverlay: true);
+  overlay.insert(self);
   return close;
 }
 

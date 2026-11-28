@@ -79,6 +79,23 @@ class CacheSizes {
       categories.fold(0, (sum, c) => sum + this[c]);
 }
 
+/// Outcome of [AppState.syncLocalPlugin].
+enum LocalSyncStatus { synced, needsReview, missingSource }
+
+/// Result returned by [AppState.syncLocalPlugin].
+class LocalSyncResult {
+  const LocalSyncResult._(this.status, {this.package, this.version = ''});
+  const LocalSyncResult.synced(String version)
+    : this._(LocalSyncStatus.synced, version: version);
+  const LocalSyncResult.needsReview(PluginPackage package)
+    : this._(LocalSyncStatus.needsReview, package: package);
+  const LocalSyncResult.missingSource() : this._(LocalSyncStatus.missingSource);
+
+  final LocalSyncStatus status;
+  final PluginPackage? package;
+  final String version;
+}
+
 /// State for the whole UI: routing, music sources, player, settings.
 class AppState extends ChangeNotifier {
   AppState() {
@@ -685,6 +702,9 @@ class AppState extends ChangeNotifier {
       await sources.remove(s.id);
     }
     Directory(pluginsDir()).createSync(recursive: true);
+    if (!pluginsLoaded) {
+      await cleanupPluginTempDirs(pluginsDir());
+    }
     PluginSource.onAsk ??= (plugin, op, args) => switch (op) {
       'webSignIn' => webSignIn(args),
       'signInPrompt' => _signInPrompted(plugin, args),
@@ -867,6 +887,19 @@ class AppState extends ChangeNotifier {
       '${e.key}': '${e.value}',
   };
 
+  /// The local source folder each locally-installed plugin was copied from: id → normalized path.
+  Map<String, String> get pluginLocalSources => {
+    for (final e
+        in ((_prefs()['pluginLocalSources'] as Map?) ?? const {}).entries)
+      if ('${e.value}'.isNotEmpty) '${e.key}': p.normalize('${e.value}'),
+  };
+
+  /// Whether the installed plugin with [id] is a symlinked directory.
+  bool isSymlinkPlugin(String id) {
+    final dir = _installedDir(id);
+    return dir != null && isSymlinkPluginDir(dir);
+  }
+
   /// Plugins with a new version: id → version.
   final Map<String, String> pluginUpdates = {};
   var _pluginUpdatesChecked = false;
@@ -1008,6 +1041,9 @@ class AppState extends ChangeNotifier {
   Future<PluginPackage> fetchPluginFolder(String folder) =>
       fetchPluginFromFolder(folder, pluginsRoot: pluginsDir());
 
+  Future<PluginPackage> fetchPluginZip(String zipPath) =>
+      fetchPluginFromZip(zipPath, pluginsRoot: pluginsDir());
+
   /// Directory of the installed plugin with [id] (enabled or disabled); null when not installed.
   String? _installedDir(String id) => [
     for (final s in plugins)
@@ -1018,10 +1054,11 @@ class AppState extends ChangeNotifier {
 
   /// When a plugin with the same id but from a different origin is installed, where that one came from
   /// (the link as shown to the user; empty when unknown, e.g. a local folder or placed manually).
-  /// Null when nothing with this id is installed, or it's the same plugin (an update).
+  /// Null when nothing with this id is installed, it's a local import, or it's the same plugin (an update).
   String? pluginIdConflict(PluginPackage pkg) {
     final id = pkg.manifest.id;
     if (_installedDir(id) == null) return null;
+    if (pkg.origin.isEmpty) return null;
     final old = pluginUpdateOrigin(id) ?? '';
     return sameOrigin(old, pkg.origin) ? null : originLabel(old);
   }
@@ -1032,9 +1069,9 @@ class AppState extends ChangeNotifier {
     final id = pkg.manifest.id;
     final old = _installedDir(id);
     final replace = pluginIdConflict(pkg) != null;
+    // Stop the old plugin first so its isolate and child processes release any file handles before swapping files.
+    await sources.remove(id);
     if (replace) {
-      // Stop the old plugin first so it can't write into its data directory after it's deleted
-      await sources.remove(id);
       try {
         await Directory(p.join(supportDir(), 'plugin-data', id))
             .delete(recursive: true);
@@ -1048,7 +1085,14 @@ class AppState extends ChangeNotifier {
       });
       _dropCache(id);
     }
-    await installPlugin(pkg, pluginsRoot: pluginsDir(), replace: old);
+    try {
+      await installPlugin(pkg, pluginsRoot: pluginsDir(), replace: old);
+    } catch (_) {
+      if (old != null && !replace) {
+        await loadPlugins();
+      }
+      rethrow;
+    }
     Analytics.instance.event('plugin_install', {
       'plugin_id': id,
       'plugin_version': pkg.manifest.info.version,
@@ -1057,9 +1101,68 @@ class AppState extends ChangeNotifier {
     });
     final origins = pluginOrigins;
     pkg.origin.isEmpty ? origins.remove(id) : origins[id] = pkg.origin;
-    _savePrefs({'pluginOrigins': origins});
+    final localSources = pluginLocalSources;
+    if (pkg.localSource != null && pkg.localSource!.isNotEmpty) {
+      localSources[id] = p.normalize(pkg.localSource!);
+    } else if (pkg.origin.isNotEmpty) {
+      localSources.remove(id);
+    }
+    _savePrefs({'pluginOrigins': origins, 'pluginLocalSources': localSources});
     pluginUpdates.remove(id);
     await loadPlugins();
+  }
+
+  /// Re-syncs a locally installed plugin from its remembered source directory (or [sourceDir]).
+  /// Returns [LocalSyncResult.missingSource] when the source folder is missing or unreadable,
+  /// [LocalSyncResult.needsReview] when permissions grew or `minAppVersion` blocks installation,
+  /// or [LocalSyncResult.synced] after upgrading and reloading.
+  Future<LocalSyncResult> syncLocalPlugin(
+    String id, {
+    String? sourceDir,
+  }) async {
+    final installedDir = _installedDir(id);
+    final current = _manifestOf(id);
+    if (installedDir == null || current == null) {
+      throw InstallError(L.sourceNotFound);
+    }
+    if (isSymlinkPluginDir(installedDir)) {
+      throw InstallError(L.pluginErrSyncSymlink);
+    }
+    final rawDir = sourceDir ?? pluginLocalSources[id];
+    if (rawDir == null || rawDir.isEmpty) {
+      return const LocalSyncResult.missingSource();
+    }
+    final srcDir = p.normalize(rawDir);
+    final dir = Directory(srcDir);
+    if (!await dir.exists()) {
+      return const LocalSyncResult.missingSource();
+    }
+    try {
+      dir.listSync(followLinks: false);
+    } on FileSystemException {
+      return const LocalSyncResult.missingSource();
+    }
+    final targetDir = p.join(pluginsDir(), id);
+    if (pluginPathsOverlap(srcDir, installedDir) ||
+        pluginPathsOverlap(srcDir, targetDir)) {
+      throw InstallError(L.pluginErrSyncOverlap);
+    }
+    final pkg = await fetchPluginFolder(srcDir);
+    if (pkg.manifest.id != id) {
+      await pkg.discard();
+      throw InstallError(L.pluginErrSyncIdMismatch(id, pkg.manifest.id));
+    }
+    if (pkg.blocked != null || permissionsGrow(current, pkg.manifest)) {
+      return LocalSyncResult.needsReview(pkg);
+    }
+    final version = pkg.manifest.info.version;
+    try {
+      await installPluginPackage(pkg);
+    } catch (_) {
+      await pkg.discard();
+      rethrow;
+    }
+    return LocalSyncResult.synced(version);
   }
 
   /// Uninstalls a plugin: deletes the plugin directory and its data (settings, sign-in state, cache).
@@ -1084,6 +1187,7 @@ class AppState extends ChangeNotifier {
       'allowPrograms': (allowPrograms..remove(id)).toList()..sort(),
       'autoUpdatePlugins': (autoUpdatePlugins..remove(id)).toList()..sort(),
       'pluginOrigins': pluginOrigins..remove(id),
+      'pluginLocalSources': pluginLocalSources..remove(id),
     });
     pluginUpdates.remove(id);
     _dropCache(id);

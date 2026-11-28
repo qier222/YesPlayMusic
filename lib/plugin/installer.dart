@@ -35,6 +35,8 @@ class PluginPackage {
     required this.ops,
     required this.origin,
     required this.source,
+    this.localSource,
+    this.isLocalZip = false,
     this.release = '',
     this.published,
   });
@@ -49,11 +51,17 @@ class PluginPackage {
   /// Features (Ops) exported in the source that the app recognises.
   final Set<String> ops;
 
-  /// The (normalised) link remembered for update checks; empty when installed from a local folder.
+  /// The (normalised) link remembered for update checks; empty when installed from a local folder or .zip.
   final String origin;
 
-  /// The origin shown to the user: github.com/owner/repo, or the link's host and path.
+  /// The origin shown to the user: github.com/owner/repo, link host/path, local folder path, or .zip file name.
   final String source;
+
+  /// Normalized local folder path remembered for one-click sync; null for remote or .zip installs.
+  final String? localSource;
+
+  /// Whether this package was extracted from a local .zip file.
+  final bool isLocalZip;
 
   /// The Release tag; empty when a branch or another link was installed.
   final String release;
@@ -224,13 +232,20 @@ Future<PluginPackage> fetchPluginFromFolder(
   String folder, {
   required String pluginsRoot,
 }) async {
+  final normalized = p.normalize(folder);
   final stage = p.join(
     pluginsRoot,
     '.staging-${DateTime.now().microsecondsSinceEpoch}',
   );
   try {
-    await _copyDir(folder, p.join(stage, 'plugin'));
-    return await _package(stage, stage, origin: '', source: folder);
+    await _copyDir(normalized, p.join(stage, 'plugin'));
+    return await _package(
+      stage,
+      stage,
+      origin: '',
+      source: normalized,
+      localSource: normalized,
+    );
   } catch (e) {
     try {
       await Directory(stage).delete(recursive: true);
@@ -240,22 +255,159 @@ Future<PluginPackage> fetchPluginFromFolder(
   }
 }
 
-/// Installs [pkg] into `plugins/<id>/`. [replace] is the current directory of the same plugin (when updating),
-/// which is deleted first. Returns the installed directory.
+/// Installs from a local .zip archive: safely extracts to the staging directory and goes through the same confirmation.
+Future<PluginPackage> fetchPluginFromZip(
+  String zipPath, {
+  required String pluginsRoot,
+}) async {
+  final normalized = p.normalize(zipPath);
+  final file = File(normalized);
+  if (!await file.exists()) {
+    throw InstallError(L.pluginErrNotFoundUrl(normalized));
+  }
+  final length = await file.length();
+  if (length > _maxBytes) {
+    throw InstallError(L.pluginErrTooLarge);
+  }
+  final stage = p.join(
+    pluginsRoot,
+    '.staging-${DateTime.now().microsecondsSinceEpoch}',
+  );
+  await Directory(stage).create(recursive: true);
+  try {
+    final bytes = await file.readAsBytes();
+    await _unzip(bytes, stage);
+    return await _package(
+      stage,
+      stage,
+      origin: '',
+      source: p.basename(normalized),
+      isLocalZip: true,
+    );
+  } catch (e) {
+    try {
+      await Directory(stage).delete(recursive: true);
+    } catch (_) {}
+    if (e is InstallError) rethrow;
+    throw InstallError('$e');
+  }
+}
+
+/// Whether [dir] is a symbolic link (e.g. a developer symlinked a repo into `plugins/`).
+bool isSymlinkPluginDir(String dir) {
+  try {
+    return FileSystemEntity.isLinkSync(dir);
+  } catch (_) {
+    return false;
+  }
+}
+
+/// Whether two directory paths refer to the same location or one contains the other (after resolving symlinks).
+bool pluginPathsOverlap(String a, String b) {
+  String resolve(String path) {
+    final norm = p.normalize(p.absolute(path));
+    try {
+      return Directory(norm).resolveSymbolicLinksSync();
+    } catch (_) {
+      return norm;
+    }
+  }
+
+  final ra = resolve(a);
+  final rb = resolve(b);
+  return p.equals(ra, rb) || p.isWithin(ra, rb) || p.isWithin(rb, ra);
+}
+
+/// Removes leftover `.staging-*` and `.backup-*` directories from interrupted installs.
+Future<void> cleanupPluginTempDirs(String pluginsRoot) async {
+  final root = Directory(pluginsRoot);
+  if (!await root.exists()) return;
+  await for (final e in root.list(followLinks: false)) {
+    final name = p.basename(e.path);
+    if (!name.startsWith('.staging-') && !name.startsWith('.backup-')) {
+      continue;
+    }
+    try {
+      if (e is Link) {
+        await e.delete();
+      } else {
+        await e.delete(recursive: true);
+      }
+    } catch (_) {}
+  }
+}
+
+/// Atomically installs [pkg] into `plugins/<id>/`. Existing directories ([target] and [replace] if different)
+/// are renamed to `.backup-<id>-<ts>` first, rolled back automatically on failure, and deleted after success.
+/// Returns the installed directory.
 Future<String> installPlugin(
   PluginPackage pkg, {
   required String pluginsRoot,
   String? replace,
 }) async {
-  final target = p.join(pluginsRoot, pkg.manifest.id);
-  for (final d in {?replace, target}) {
-    final dir = Directory(d);
-    if (await dir.exists()) await dir.delete(recursive: true);
+  final id = pkg.manifest.id;
+  final ts = DateTime.now().microsecondsSinceEpoch;
+  final target = p.join(pluginsRoot, id);
+  final normTarget = p.normalize(target);
+  final normReplace = replace == null ? null : p.normalize(replace);
+  final toBackup = [
+    target,
+    if (normReplace != null && !p.equals(normReplace, normTarget)) normReplace,
+  ];
+  final backups = <({String orig, String backup, bool isLink})>[];
+
+  Future<void> rollback() async {
+    try {
+      final t = FileSystemEntity.typeSync(target, followLinks: false);
+      if (t == FileSystemEntityType.link) {
+        await Link(target).delete();
+      } else if (t != FileSystemEntityType.notFound) {
+        await Directory(target).delete(recursive: true);
+      }
+    } catch (_) {}
+    for (final b in backups.reversed) {
+      try {
+        if (b.isLink) {
+          await Link(b.backup).rename(b.orig);
+        } else {
+          await Directory(b.backup).rename(b.orig);
+        }
+      } catch (_) {}
+    }
   }
+
   try {
-    await Directory(pkg.dir).rename(target);
-  } on FileSystemException {
-    await _copyDir(pkg.dir, target);
+    for (final orig in toBackup) {
+      final type = FileSystemEntity.typeSync(orig, followLinks: false);
+      if (type == FileSystemEntityType.notFound) continue;
+      final suffix = backups.isEmpty ? '' : '-${backups.length}';
+      final backup = p.join(pluginsRoot, '.backup-$id-$ts$suffix');
+      if (type == FileSystemEntityType.link) {
+        await Link(orig).rename(backup);
+        backups.add((orig: orig, backup: backup, isLink: true));
+      } else {
+        await Directory(orig).rename(backup);
+        backups.add((orig: orig, backup: backup, isLink: false));
+      }
+    }
+    try {
+      await Directory(pkg.dir).rename(target);
+    } on FileSystemException {
+      await _copyDir(pkg.dir, target);
+    }
+  } catch (_) {
+    await rollback();
+    rethrow;
+  }
+
+  for (final b in backups) {
+    try {
+      if (b.isLink) {
+        await Link(b.backup).delete();
+      } else {
+        await Directory(b.backup).delete(recursive: true);
+      }
+    } catch (_) {}
   }
   await pkg.discard();
   return target;
@@ -415,6 +567,8 @@ Future<PluginPackage> _package(
   String searchRoot, {
   required String origin,
   required String source,
+  String? localSource,
+  bool isLocalZip = false,
   String release = '',
   DateTime? published,
 }) async {
@@ -438,6 +592,8 @@ Future<PluginPackage> _package(
     ops: exportsOf(dir, m.main),
     origin: origin,
     source: source,
+    localSource: localSource,
+    isLocalZip: isLocalZip,
     release: release,
     published: published,
   );
@@ -577,6 +733,7 @@ Future<void> _unzip(Uint8List bytes, String dest) async {
     throw InstallError(L.pluginErrTooLarge);
   }
   for (final f in a.files) {
+    if (f.isSymbolicLink) continue;
     final name = p.posix.normalize(f.name.replaceAll('\\', '/'));
     if (name.startsWith('/') || name.split('/').contains('..')) continue;
     final path = _inside(dest, name);

@@ -608,5 +608,17 @@
   "shortcutCommonKeys": "Teclas comunes",
   "shortcutClear": "Borrar",
   "shortcutReplace": "Reemplazar",
-  "shortcutConflictUsedBy": "Usado por «{action}»"
+  "shortcutConflictUsedBy": "Usado por «{action}»",
+  "pluginInstallFromZip": "Instalar desde .zip…",
+  "pluginLocalZip": ".zip local",
+  "pluginSyncLocal": "Sincronizar desde local",
+  "actionSync": "Sincronizar",
+  "pluginSyncing": "Sincronizando…",
+  "pluginSyncedToast": "“{name}” sincronizado",
+  "pluginLocalSourceMissingTitle": "No se encontró la carpeta local",
+  "pluginLocalSourceMissingMessage": "La carpeta original se movió o no se puede leer. Elige una nueva carpeta.",
+  "pluginChooseFolder": "Elegir carpeta",
+  "pluginErrSyncSymlink": "Los plugins con enlace simbólico no se pueden sobrescribir; recárgalos en su lugar",
+  "pluginErrSyncOverlap": "La carpeta de origen se superpone con el directorio del plugin instalado",
+  "pluginErrSyncIdMismatch": "La carpeta contiene el plugin “{actual}”, se esperaba “{expected}”"
 }

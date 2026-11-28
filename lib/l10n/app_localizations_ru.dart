@@ -2061,4 +2061,47 @@ class AppLocalizationsRu extends AppLocalizations {
   String shortcutConflictUsedBy(String action) {
     return 'Занято: «$action»';
   }
+
+  @override
+  String get pluginInstallFromZip => 'Установить из .zip…';
+
+  @override
+  String get pluginLocalZip => 'Локальный .zip';
+
+  @override
+  String get pluginSyncLocal => 'Синхронизировать локально';
+
+  @override
+  String get actionSync => 'Синхронизировать';
+
+  @override
+  String get pluginSyncing => 'Синхронизация…';
+
+  @override
+  String pluginSyncedToast(String name) {
+    return '«$name» синхронизирован';
+  }
+
+  @override
+  String get pluginLocalSourceMissingTitle => 'Локальная папка не найдена';
+
+  @override
+  String get pluginLocalSourceMissingMessage =>
+      'Исходная папка перемещена или недоступна. Выберите другую папку.';
+
+  @override
+  String get pluginChooseFolder => 'Выбрать папку';
+
+  @override
+  String get pluginErrSyncSymlink =>
+      'Плагины по символической ссылке нельзя перезаписать; просто перезагрузите их';
+
+  @override
+  String get pluginErrSyncOverlap =>
+      'Исходная папка пересекается с каталогом установленного плагина';
+
+  @override
+  String pluginErrSyncIdMismatch(String expected, String actual) {
+    return 'В папке плагин «$actual», ожидался «$expected»';
+  }
 }

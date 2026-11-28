@@ -2020,4 +2020,46 @@ class AppLocalizationsKo extends AppLocalizations {
   String shortcutConflictUsedBy(String action) {
     return '「$action」에서 사용 중';
   }
+
+  @override
+  String get pluginInstallFromZip => '.zip 파일에서 설치…';
+
+  @override
+  String get pluginLocalZip => '로컬 .zip';
+
+  @override
+  String get pluginSyncLocal => '로컬에서 동기화';
+
+  @override
+  String get actionSync => '동기화';
+
+  @override
+  String get pluginSyncing => '동기화 중…';
+
+  @override
+  String pluginSyncedToast(String name) {
+    return '“$name” 동기화됨';
+  }
+
+  @override
+  String get pluginLocalSourceMissingTitle => '로컬 폴더를 찾을 수 없음';
+
+  @override
+  String get pluginLocalSourceMissingMessage =>
+      '원본 폴더가 이동되었거나 읽을 수 없습니다. 새 폴더를 선택하세요.';
+
+  @override
+  String get pluginChooseFolder => '폴더 선택';
+
+  @override
+  String get pluginErrSyncSymlink =>
+      '심볼릭 링크 플러그인은 덮어쓰기 동기화를 지원하지 않습니다. 다시 불러오세요';
+
+  @override
+  String get pluginErrSyncOverlap => '원본 폴더가 설치된 플러그인 디렉터리와 겹칩니다';
+
+  @override
+  String pluginErrSyncIdMismatch(String expected, String actual) {
+    return '폴더의 플러그인 id가 $actual입니다($expected 필요)';
+  }
 }

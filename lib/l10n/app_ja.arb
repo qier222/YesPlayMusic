@@ -608,5 +608,17 @@
   "shortcutCommonKeys": "よく使うキー",
   "shortcutClear": "クリア",
   "shortcutReplace": "置き換える",
-  "shortcutConflictUsedBy": "「{action}」で使用中"
+  "shortcutConflictUsedBy": "「{action}」で使用中",
+  "pluginInstallFromZip": ".zip ファイルからインストール…",
+  "pluginLocalZip": "ローカル .zip",
+  "pluginSyncLocal": "ローカルから同期",
+  "actionSync": "同期",
+  "pluginSyncing": "同期中…",
+  "pluginSyncedToast": "「{name}」を同期しました",
+  "pluginLocalSourceMissingTitle": "ローカルフォルダが見つかりません",
+  "pluginLocalSourceMissingMessage": "元のフォルダが移動されたか読み取れません。新しいフォルダを選択してください。",
+  "pluginChooseFolder": "フォルダを選択",
+  "pluginErrSyncSymlink": "シンボリックリンクのプラグインは上書き同期できません。再読み込みしてください",
+  "pluginErrSyncOverlap": "ソースフォルダがインストール済みプラグインのディレクトリと重複しています",
+  "pluginErrSyncIdMismatch": "フォルダ内のプラグイン id は {actual} ですが、{expected} が必要です"
 }

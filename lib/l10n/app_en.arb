@@ -608,5 +608,17 @@
   "shortcutCommonKeys": "Common Keys",
   "shortcutClear": "Clear",
   "shortcutReplace": "Replace",
-  "shortcutConflictUsedBy": "Used by “{action}”"
+  "shortcutConflictUsedBy": "Used by “{action}”",
+  "pluginInstallFromZip": "Install from .zip…",
+  "pluginLocalZip": "Local .zip",
+  "pluginSyncLocal": "Sync from Local",
+  "actionSync": "Sync",
+  "pluginSyncing": "Syncing…",
+  "pluginSyncedToast": "Synced “{name}”",
+  "pluginLocalSourceMissingTitle": "Local folder not found",
+  "pluginLocalSourceMissingMessage": "The original folder was moved or cannot be read. Choose a new folder to sync from.",
+  "pluginChooseFolder": "Choose Folder",
+  "pluginErrSyncSymlink": "Symlinked plugins cannot be overwritten; reload plugins instead",
+  "pluginErrSyncOverlap": "Source folder overlaps with the installed plugin directory",
+  "pluginErrSyncIdMismatch": "Folder contains plugin “{actual}”, expected “{expected}”"
 }

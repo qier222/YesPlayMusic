@@ -1408,5 +1408,38 @@
   "@shortcutConflictUsedBy": {
     "description": "Inline conflict notice in shortcut editor showing which action already uses the key",
     "placeholders": { "action": { "type": "String" } }
+  },
+  "pluginInstallFromZip": "从 .zip 文件安装…",
+  "@pluginInstallFromZip": { "description": "Link button in install plugin dialog to pick a local .zip archive" },
+  "pluginLocalZip": "本地 .zip",
+  "@pluginLocalZip": { "description": "Source type label shown in install review step for a local .zip file" },
+  "pluginSyncLocal": "从本地同步",
+  "@pluginSyncLocal": { "description": "Menu item and settings label to re-sync a locally installed plugin from its source folder" },
+  "actionSync": "同步",
+  "@actionSync": { "description": "Short button label to sync a local plugin from its source folder" },
+  "pluginSyncing": "同步中…",
+  "@pluginSyncing": { "description": "Button label while syncing a local plugin" },
+  "pluginSyncedToast": "已同步「{name}」",
+  "@pluginSyncedToast": {
+    "description": "Toast shown after syncing a local plugin from its source folder",
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "pluginLocalSourceMissingTitle": "找不到本地源目录",
+  "@pluginLocalSourceMissingTitle": { "description": "Dialog title when a local plugin's remembered source folder is missing or unreadable" },
+  "pluginLocalSourceMissingMessage": "原目录已移除或无法访问，请重新选择",
+  "@pluginLocalSourceMissingMessage": { "description": "Dialog message asking the user to pick a new source folder for a local plugin" },
+  "pluginChooseFolder": "重新选择",
+  "@pluginChooseFolder": { "description": "Confirm button label to choose a replacement local folder" },
+  "pluginErrSyncSymlink": "符号链接插件无需覆盖同步，直接重新加载即可",
+  "@pluginErrSyncSymlink": { "description": "Error when attempting to overwrite-sync a symlinked plugin directory" },
+  "pluginErrSyncOverlap": "源目录与已安装插件目录重叠，无法同步",
+  "@pluginErrSyncOverlap": { "description": "Error when a local plugin's source directory overlaps with its installed directory" },
+  "pluginErrSyncIdMismatch": "目录中的插件 id 为 {actual}，与当前插件 {expected} 不一致",
+  "@pluginErrSyncIdMismatch": {
+    "description": "Error when the selected local folder contains a plugin with a different id",
+    "placeholders": {
+      "expected": { "type": "String" },
+      "actual": { "type": "String" }
+    }
   }
 }

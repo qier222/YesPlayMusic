@@ -608,5 +608,17 @@
   "shortcutCommonKeys": "Häufige Tasten",
   "shortcutClear": "Löschen",
   "shortcutReplace": "Ersetzen",
-  "shortcutConflictUsedBy": "Belegt durch „{action}“"
+  "shortcutConflictUsedBy": "Belegt durch „{action}“",
+  "pluginInstallFromZip": "Aus .zip installieren…",
+  "pluginLocalZip": "Lokale .zip",
+  "pluginSyncLocal": "Lokal synchronisieren",
+  "actionSync": "Synchronisieren",
+  "pluginSyncing": "Wird synchronisiert…",
+  "pluginSyncedToast": "„{name}“ synchronisiert",
+  "pluginLocalSourceMissingTitle": "Lokaler Ordner nicht gefunden",
+  "pluginLocalSourceMissingMessage": "Der ursprüngliche Ordner wurde verschoben oder ist nicht lesbar. Bitte wählen Sie einen neuen Ordner.",
+  "pluginChooseFolder": "Ordner wählen",
+  "pluginErrSyncSymlink": "Symbolisch verknüpfte Plugins können nicht synchronisiert werden; laden Sie sie stattdessen neu",
+  "pluginErrSyncOverlap": "Der Quellordner überschneidet sich mit dem installierten Plugin-Verzeichnis",
+  "pluginErrSyncIdMismatch": "Der Ordner enthält das Plugin „{actual}“, erwartet wurde „{expected}“"
 }

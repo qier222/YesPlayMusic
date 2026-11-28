@@ -2054,4 +2054,47 @@ class AppLocalizationsEn extends AppLocalizations {
   String shortcutConflictUsedBy(String action) {
     return 'Used by “$action”';
   }
+
+  @override
+  String get pluginInstallFromZip => 'Install from .zip…';
+
+  @override
+  String get pluginLocalZip => 'Local .zip';
+
+  @override
+  String get pluginSyncLocal => 'Sync from Local';
+
+  @override
+  String get actionSync => 'Sync';
+
+  @override
+  String get pluginSyncing => 'Syncing…';
+
+  @override
+  String pluginSyncedToast(String name) {
+    return 'Synced “$name”';
+  }
+
+  @override
+  String get pluginLocalSourceMissingTitle => 'Local folder not found';
+
+  @override
+  String get pluginLocalSourceMissingMessage =>
+      'The original folder was moved or cannot be read. Choose a new folder to sync from.';
+
+  @override
+  String get pluginChooseFolder => 'Choose Folder';
+
+  @override
+  String get pluginErrSyncSymlink =>
+      'Symlinked plugins cannot be overwritten; reload plugins instead';
+
+  @override
+  String get pluginErrSyncOverlap =>
+      'Source folder overlaps with the installed plugin directory';
+
+  @override
+  String pluginErrSyncIdMismatch(String expected, String actual) {
+    return 'Folder contains plugin “$actual”, expected “$expected”';
+  }
 }

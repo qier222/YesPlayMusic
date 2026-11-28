@@ -414,4 +414,151 @@ export * from '../outside.js';
       expect(c.repository, isEmpty);
     });
   });
+
+  group('atomic install & rollback', () {
+    test(
+      'backs up existing target and replace dir, rolls back on failure',
+      () async {
+        final existingTarget = Directory(p.join(root, 'atom'))..createSync();
+        File(p.join(existingTarget.path, 'marker.txt')).writeAsStringSync('v1');
+        final existingOld = Directory(p.join(root, 'atom-old'))..createSync();
+        File(p.join(existingOld.path, 'old.txt')).writeAsStringSync('legacy');
+
+        final src = Directory(p.join(tmp.path, 'atom-src'))..createSync();
+        File(p.join(src.path, 'plugin.json'))
+            .writeAsStringSync('{"id":"atom","name":"Atom","version":"2.0.0"}');
+        File(p.join(src.path, 'index.js'))
+            .writeAsStringSync('export function search(){}');
+
+        final pkg = await fetchPluginFromFolder(src.path, pluginsRoot: root);
+        // Simulate failure during swap by removing the staged plugin directory
+        await Directory(pkg.dir).delete(recursive: true);
+
+        await expectLater(
+          installPlugin(pkg, pluginsRoot: root, replace: existingOld.path),
+          throwsA(isA<FileSystemException>()),
+        );
+
+        expect(
+          File(p.join(existingTarget.path, 'marker.txt')).readAsStringSync(),
+          'v1',
+        );
+        expect(
+          File(p.join(existingOld.path, 'old.txt')).readAsStringSync(),
+          'legacy',
+        );
+        expect(
+          Directory(root)
+              .listSync()
+              .where((e) => p.basename(e.path).startsWith('.backup-')),
+          isEmpty,
+        );
+        await pkg.discard();
+      },
+    );
+
+    test('cleans up leftover .staging-* and .backup-* dirs', () async {
+      final staging = Directory(p.join(root, '.staging-12345'))..createSync();
+      final backup = Directory(p.join(root, '.backup-demo-12345'))
+        ..createSync();
+      final keep = Directory(p.join(root, 'demo'))..createSync();
+
+      await cleanupPluginTempDirs(root);
+
+      expect(staging.existsSync(), isFalse);
+      expect(backup.existsSync(), isFalse);
+      expect(keep.existsSync(), isTrue);
+    });
+  });
+
+  group('local .zip install', () {
+    test(
+      'extracts nested plugin.json, blocks Zip Slip, scans exports',
+      () async {
+        final zipFile = File(p.join(tmp.path, 'my-plugin.zip'));
+        await zipFile.writeAsBytes(
+          _zip({
+            'outer/inner/plugin.json': utf8.encode(
+              '{"id":"localzip","name":"LocalZip","version":"1.2.0"}',
+            ),
+            'outer/inner/index.js': utf8.encode(
+              'export async function search(){}\nexport function lyrics(){}',
+            ),
+            '../../../../escape.txt': utf8.encode('pwned'),
+            'outer/..\\..\\..\\escape2.txt': utf8.encode('pwned'),
+            '/abs.txt': utf8.encode('pwned'),
+          }),
+        );
+
+        final pkg = await fetchPluginFromZip(zipFile.path, pluginsRoot: root);
+        expect(pkg.manifest.id, 'localzip');
+        expect(pkg.manifest.info.version, '1.2.0');
+        expect(pkg.origin, isEmpty);
+        expect(pkg.localSource, isNull);
+        expect(pkg.isLocalZip, isTrue);
+        expect(pkg.source, 'my-plugin.zip');
+        expect(pkg.ops, {'search', 'lyrics'});
+        expect(escaped(), [zipFile.path]);
+
+        final dir = await installPlugin(pkg, pluginsRoot: root);
+        expect(dir, p.join(root, 'localzip'));
+        expect(File(p.join(dir, 'index.js')).existsSync(), isTrue);
+        expect(Directory(pkg.stage).existsSync(), isFalse);
+      },
+    );
+
+    test(
+      'rejects missing file, invalid zip, and zip without plugin.json',
+      () async {
+        await expectLater(
+          fetchPluginFromZip(
+            p.join(tmp.path, 'missing.zip'),
+            pluginsRoot: root,
+          ),
+          throwsA(isA<InstallError>()),
+        );
+
+        final badZip = File(p.join(tmp.path, 'bad.zip'))
+          ..writeAsStringSync('not a zip');
+        await expectLater(
+          fetchPluginFromZip(badZip.path, pluginsRoot: root),
+          throwsA(isA<InstallError>()),
+        );
+
+        final noManifest = File(p.join(tmp.path, 'empty.zip'))
+          ..writeAsBytesSync(_zip({'readme.md': utf8.encode('hello')}));
+        await expectLater(
+          fetchPluginFromZip(noManifest.path, pluginsRoot: root),
+          throwsA(isA<InstallError>()),
+        );
+
+        expect(
+          Directory(root)
+              .listSync()
+              .where((e) => p.basename(e.path).startsWith('.staging-')),
+          isEmpty,
+        );
+      },
+    );
+  });
+
+  group('symlink & overlap helpers', () {
+    test('detects overlapping paths and symlinked dirs', () {
+      final parent = Directory(p.join(tmp.path, 'parent'))..createSync();
+      final child = Directory(p.join(parent.path, 'child'))..createSync();
+      final sibling = Directory(p.join(tmp.path, 'sibling'))..createSync();
+
+      expect(pluginPathsOverlap(parent.path, parent.path), isTrue);
+      expect(pluginPathsOverlap(parent.path, child.path), isTrue);
+      expect(pluginPathsOverlap(child.path, parent.path), isTrue);
+      expect(pluginPathsOverlap(parent.path, sibling.path), isFalse);
+      expect(isSymlinkPluginDir(parent.path), isFalse);
+
+      if (!Platform.isWindows) {
+        final link = Link(p.join(root, 'linked'))..createSync(parent.path);
+        expect(isSymlinkPluginDir(link.path), isTrue);
+        expect(pluginPathsOverlap(link.path, parent.path), isTrue);
+      }
+    });
+  });
 }

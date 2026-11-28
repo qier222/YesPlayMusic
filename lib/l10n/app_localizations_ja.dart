@@ -2020,4 +2020,45 @@ class AppLocalizationsJa extends AppLocalizations {
   String shortcutConflictUsedBy(String action) {
     return '「$action」で使用中';
   }
+
+  @override
+  String get pluginInstallFromZip => '.zip ファイルからインストール…';
+
+  @override
+  String get pluginLocalZip => 'ローカル .zip';
+
+  @override
+  String get pluginSyncLocal => 'ローカルから同期';
+
+  @override
+  String get actionSync => '同期';
+
+  @override
+  String get pluginSyncing => '同期中…';
+
+  @override
+  String pluginSyncedToast(String name) {
+    return '「$name」を同期しました';
+  }
+
+  @override
+  String get pluginLocalSourceMissingTitle => 'ローカルフォルダが見つかりません';
+
+  @override
+  String get pluginLocalSourceMissingMessage =>
+      '元のフォルダが移動されたか読み取れません。新しいフォルダを選択してください。';
+
+  @override
+  String get pluginChooseFolder => 'フォルダを選択';
+
+  @override
+  String get pluginErrSyncSymlink => 'シンボリックリンクのプラグインは上書き同期できません。再読み込みしてください';
+
+  @override
+  String get pluginErrSyncOverlap => 'ソースフォルダがインストール済みプラグインのディレクトリと重複しています';
+
+  @override
+  String pluginErrSyncIdMismatch(String expected, String actual) {
+    return 'フォルダ内のプラグイン id は $actual ですが、$expected が必要です';
+  }
 }

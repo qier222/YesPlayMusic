@@ -17,18 +17,88 @@ import '../ui.dart';
 import 'common.dart';
 import 'plugin_ui.dart';
 
-/// Opens the install dialog. With [link], reads it right away (plugin update).
-void showInstallPlugin(BuildContext context, {String? link}) {
+/// Opens the install dialog. With [link], reads it right away (plugin update);
+/// with [package], opens directly at the review step (e.g. local sync needing permission confirmation).
+void showInstallPlugin(
+  BuildContext context, {
+  String? link,
+  PluginPackage? package,
+}) {
   showPluginDialog(
     context,
-    builder: (close) => _InstallFlow(link: link, onClose: close),
+    builder: (close) =>
+        _InstallFlow(link: link, package: package, onClose: close),
   );
 }
 
+/// Runs one-click sync for a locally installed plugin: upgrades silently when safe,
+/// opens the review dialog when permissions grow or `minAppVersion` blocks it,
+/// or prompts to pick a replacement folder when the remembered folder is missing or unreadable.
+Future<bool> syncLocalPluginFlow(
+  BuildContext context,
+  String id,
+  String name, {
+  String? sourceDir,
+  VoidCallback? onBeforeDialog,
+  Future<String?> Function()? pickDirectory,
+}) async {
+  final app = context.appRead;
+  final l = context.l10n;
+  final overlay = context is StatefulElement && context.state is OverlayState
+      ? context.state as OverlayState
+      : Overlay.of(context, rootOverlay: true);
+  final root = overlay.context;
+  try {
+    final res = await app.syncLocalPlugin(id, sourceDir: sourceDir);
+    switch (res.status) {
+      case LocalSyncStatus.synced:
+        showToast(L.pluginSyncedToast(name));
+        return true;
+      case LocalSyncStatus.needsReview:
+        onBeforeDialog?.call();
+        if (root.mounted) {
+          showInstallPlugin(root, package: res.package);
+        } else {
+          await res.package?.discard();
+        }
+        return false;
+      case LocalSyncStatus.missingSource:
+        onBeforeDialog?.call();
+        if (!root.mounted) return false;
+        final ok = await confirmAction(
+          root,
+          icon: 'folder',
+          title: l.pluginLocalSourceMissingTitle,
+          message: l.pluginLocalSourceMissingMessage,
+          action: l.pluginChooseFolder,
+        );
+        if (!ok || !root.mounted) return false;
+        final picked =
+            await (pickDirectory?.call() ??
+                getDirectoryPath(confirmButtonText: l.actionSelect));
+        if (picked == null || !root.mounted) return false;
+        return await syncLocalPluginFlow(
+          root,
+          id,
+          name,
+          sourceDir: picked,
+          pickDirectory: pickDirectory,
+        );
+    }
+  } on InstallError catch (e) {
+    showToast(e.message);
+    return false;
+  } catch (e) {
+    showToast(L.pluginInstallFailed('$e'));
+    return false;
+  }
+}
+
 class _InstallFlow extends StatefulWidget {
-  const _InstallFlow({required this.onClose, this.link});
+  const _InstallFlow({required this.onClose, this.link, this.package});
   final VoidCallback onClose;
   final String? link;
+  final PluginPackage? package;
 
   @override
   State<_InstallFlow> createState() => _InstallFlowState();
@@ -37,7 +107,7 @@ class _InstallFlow extends StatefulWidget {
 class _InstallFlowState extends State<_InstallFlow> {
   late final _url = TextEditingController(text: widget.link ?? '');
   final _focus = FocusNode();
-  PluginPackage? _pkg;
+  late PluginPackage? _pkg = widget.package;
   String? _error;
   var _busy = false, _installing = false, _installed = false;
   var _gen = 0; // late results are dropped if closed midway or the link changed
@@ -46,7 +116,7 @@ class _InstallFlowState extends State<_InstallFlow> {
   void initState() {
     super.initState();
     _url.addListener(() => setState(() {}));
-    if (widget.link != null) _fetch();
+    if (widget.package == null && widget.link != null) _fetch();
   }
 
   @override
@@ -97,6 +167,18 @@ class _InstallFlowState extends State<_InstallFlow> {
     );
     if (dir == null || !mounted) return;
     _load(() => app.fetchPluginFolder(dir));
+  }
+
+  Future<void> _pickZip() async {
+    final app = context.appRead;
+    final file = await openFile(
+      acceptedTypeGroups: const [
+        XTypeGroup(label: 'ZIP', extensions: ['zip']),
+      ],
+      confirmButtonText: context.l10n.actionSelect,
+    );
+    if (file == null || !mounted) return;
+    _load(() => app.fetchPluginZip(file.path));
   }
 
   Future<void> _back() async {
@@ -261,16 +343,30 @@ class _InstallFlowState extends State<_InstallFlow> {
             ],
           ),
           const SizedBox(height: 20),
-          Center(
-            child: Tap(
-              onTap: _busy ? null : _pickFolder,
-              builder: (_, h, _) => tx(
-                l.pluginInstallFromLocal,
-                13,
-                w: w500,
-                c: h ? P.ink : P.muted,
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 20,
+            runSpacing: 8,
+            children: [
+              Tap(
+                onTap: _busy ? null : _pickFolder,
+                builder: (_, h, _) => tx(
+                  l.pluginInstallFromLocal,
+                  13,
+                  w: w500,
+                  c: h ? P.ink : P.muted,
+                ),
               ),
-            ),
+              Tap(
+                onTap: _busy ? null : _pickZip,
+                builder: (_, h, _) => tx(
+                  l.pluginInstallFromZip,
+                  13,
+                  w: w500,
+                  c: h ? P.ink : P.muted,
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -292,7 +388,7 @@ class _InstallFlowState extends State<_InstallFlow> {
         ? 'Release ${pkg.release}'
               '${pkg.published == null ? '' : l.pluginPublishedAgo(_ago(pkg.published!, l))}'
         : pkg.origin.isEmpty
-        ? l.pluginLocalFolder
+        ? (pkg.isLocalZip ? l.pluginLocalZip : l.pluginLocalFolder)
         : pkg.source.startsWith('github.com/')
         ? l.pluginLatestCode
         : '';
@@ -495,10 +591,14 @@ class _InstallFlowState extends State<_InstallFlow> {
             children: [
               Expanded(
                 child: Btn(
-                  label: widget.link == null ? l.actionBack : l.actionCancel,
+                  label: (widget.link == null && widget.package == null)
+                      ? l.actionBack
+                      : l.actionCancel,
                   size: BtnSize.l,
                   expand: true,
-                  onTap: widget.link == null ? _back : widget.onClose,
+                  onTap: (widget.link == null && widget.package == null)
+                      ? _back
+                      : widget.onClose,
                 ),
               ),
               const SizedBox(width: 8),
