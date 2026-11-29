@@ -577,7 +577,7 @@ class _InstallFlowState extends State<_InstallFlow> {
                       runSpacing: 8,
                       children: [
                         for (final c in caps) InfoChip(c),
-                        for (final n in nav) InfoChip(n, icon: 'sidebar'),
+                        for (final n in nav) InfoChip(n),
                       ],
                     ),
                   if (nav.isNotEmpty) ...[

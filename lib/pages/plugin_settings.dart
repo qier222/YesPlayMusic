@@ -320,7 +320,7 @@ class _PluginSettingsState extends State<_PluginSettings> {
                       children: [
                         for (final c in caps) InfoChip(c),
                         for (final n in navTitles(_mf, dir: widget.dir))
-                          InfoChip(n, icon: 'sidebar'),
+                          InfoChip(n),
                       ],
                     ),
                     const SizedBox(height: 28),
