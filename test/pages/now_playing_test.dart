@@ -12,6 +12,7 @@ import 'package:yesplaymusic/music/models.dart' as m;
 import 'package:yesplaymusic/music/source.dart';
 import 'package:yesplaymusic/pages/now_playing.dart';
 import 'package:yesplaymusic/state.dart';
+import 'package:yesplaymusic/theme.dart';
 import 'package:yesplaymusic/ui.dart' show Cover, Ico;
 
 import 'pages_smoke_test.dart' show appFor, prepareEnv;
@@ -327,6 +328,95 @@ void main() {
       );
     },
   );
+
+  testWidgets('long lyrics build only the visible window and remain scrollable', (
+    t,
+  ) async {
+    String stamp(int seconds) =>
+        '[${(seconds ~/ 60).toString().padLeft(2, '0')}:${(seconds % 60).toString().padLeft(2, '0')}.00]';
+    final lrc = [for (var i = 0; i < 160; i++) '${stamp(i)}Virtual line $i']
+        .join('\n');
+    app.sources.add(_LyricsSource(lrc));
+    app.playList(const [
+      Track(
+        title: 'Virtualized Lyrics',
+        artist: 'Artist',
+        album: 'Album',
+        cover: '',
+        seconds: 240,
+        ref: m.Track(
+          id: 'virtualized-lyrics',
+          name: 'Virtualized Lyrics',
+          source: 'test',
+          duration: 240000,
+        ),
+      ),
+    ]);
+
+    t.view.physicalSize = const Size(1440, 900);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+
+    await t.pumpWidget(appFor(app));
+    await t.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    await t.pump(const Duration(milliseconds: 350));
+    await t.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    expect(app.lyricLines, hasLength(160));
+
+    app.openNowPlaying(NpTab.lyrics);
+    for (var i = 0; i < 10; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
+    expect(t.takeException(), isNull);
+
+    Finder lyricRow(String text) => find.byWidgetPredicate(
+      (w) =>
+          w is Text &&
+          w.style?.fontSize == 40 &&
+          w.textSpan?.toPlainText() == text,
+    );
+    int builtRows() => t
+        .widgetList<CjkText>(find.byType(CjkText))
+        .where(
+          (w) =>
+              w.style?.fontSize == 40 &&
+              (w.data ?? '').startsWith('Virtual line '),
+        )
+        .length;
+    expect(builtRows(), greaterThan(0));
+    expect(builtRows(), lessThan(60));
+    expect(lyricRow('Virtual line 100'), findsNothing);
+    expect(lyricRow('Virtual line 0'), findsOneWidget);
+
+    final pointer = TestPointer(1, PointerDeviceKind.mouse);
+    t.binding.handlePointerEvent(
+      pointer.hover(t.getCenter(lyricRow('Virtual line 0'))),
+    );
+    bool line100InViewport() {
+      final line = lyricRow('Virtual line 100');
+      if (line.evaluate().isEmpty) return false;
+      final y = t.getRect(line).center.dy;
+      // The lyrics viewport is below the 232px header and above the bottom bar.
+      return y > 240 && y < 790;
+    }
+
+    for (var i = 0; i < 60 && !line100InViewport(); i++) {
+      t.binding.handlePointerEvent(pointer.scroll(const Offset(0, 50)));
+      await t.pump(const Duration(milliseconds: 100));
+    }
+    expect(line100InViewport(), isTrue);
+
+    await t.tap(lyricRow('Virtual line 100'));
+    for (var i = 0; i < 4; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
+    expect(app.position, closeTo(100, 0.01));
+    expect(t.takeException(), isNull);
+  });
 
   testWidgets(
     'lyricIndex returns -1 when empty and 0 at t=0 for [00:00.00] lyrics',

@@ -16,6 +16,7 @@ import '../theme.dart';
 import '../ui.dart';
 import 'comments.dart';
 import 'links.dart';
+import 'lyrics_geometry.dart';
 
 class NowPlayingPage extends StatelessWidget {
   const NowPlayingPage({super.key});
@@ -596,22 +597,6 @@ class _BigInfo extends StatelessWidget {
 
 // ───────────── Lyrics ─────────────
 
-/// Lyric line height cache (keyed by font size, weight, font and text). Cleared entirely over the limit so it can't grow forever.
-final _heights = _BoundedCache<String, double>(2000);
-
-class _BoundedCache<K, V> {
-  _BoundedCache(this.max);
-  final int max;
-  final _m = <K, V>{};
-
-  V putIfAbsent(K k, V Function() f) {
-    final hit = _m[k];
-    if (hit != null) return hit;
-    if (_m.length >= max) _m.clear();
-    return _m[k] = f();
-  }
-}
-
 /// The current line is largest, fading above and below; on line change the column slides up smoothly and the font size follows.
 class _Lyrics extends StatefulWidget {
   const _Lyrics();
@@ -643,8 +628,36 @@ class _LyricsState extends State<_Lyrics> with SingleTickerProviderStateMixin {
   DateTime _lastMove = DateTime(0);
   double _min = 0, _max = 0;
 
+  // mpv updates position about 10 times per second, but the lyrics tree only depends on
+  // the active line. Listen directly and rebuild only when that line (or the lyrics) changes.
+  AppState? _posApp;
+  int? _posPlaying;
+  List<LyricLine>? _posLines;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final app = context.app;
+    if (identical(app, _posApp)) return;
+    _posApp?.pos.removeListener(_onPosition);
+    _posApp = app;
+    app.pos.addListener(_onPosition);
+  }
+
+  void _onPosition() {
+    final app = _posApp;
+    if (app == null || !mounted) return;
+    final playing = app.lyricIndex;
+    final lines = app.lyricLines;
+    if (playing == _posPlaying && identical(lines, _posLines)) return;
+    _posPlaying = playing;
+    _posLines = lines;
+    setState(() {});
+  }
+
   @override
   void dispose() {
+    _posApp?.pos.removeListener(_onPosition);
     _back?.cancel();
     _fling.dispose();
     super.dispose();
@@ -719,154 +732,119 @@ class _LyricsState extends State<_Lyrics> with SingleTickerProviderStateMixin {
   Widget build(BuildContext context) {
     final app = context.app;
     final mode = app.lyricMode;
-    return ValueListenableBuilder<double>(
-      valueListenable: app.pos,
-      builder: (context, _, _) {
-        final ls = app.lyricLines;
-        if (ls.isEmpty) return const SizedBox.shrink();
-        final playing = app.lyricIndex;
-        return LayoutBuilder(
-          builder: (context, box) {
-            const maxW = 760.0;
-            // Every line is laid out at the current line's font, so line breaks are fixed; other lines are just scaled down
-            // (scaling doesn't re-layout), so lines don't jump when switching.
-            const big = 40.0, subBig = 18.0;
-            const small = 0.55; // other lines' lyrics scale to 55% (about 22pt)
-            // Translations scale separately; other lines' translations are about 14pt
-            const subSmall = 0.8;
+    final ls = app.lyricLines;
+    if (ls.isEmpty) return const SizedBox.shrink();
+    final playing = app.lyricIndex;
+    _posPlaying = playing;
+    _posLines = ls;
+    return LayoutBuilder(
+      builder: (context, box) {
+        const maxW = 760.0;
+        final spec = LyricsGeometrySpec(
+          lines: ls,
+          mode: mode,
+          maxWidth: maxW,
+          textScaler: MediaQuery.textScalerOf(context),
+          locale: Localizations.maybeLocaleOf(context),
+        );
+        final geometry = lyricsGeometryFor(spec);
+        final activeRow = _scrolling ? -1 : playing;
+        final anchorRow = playing >= 0 ? playing : 0;
+        // The current line sits at about 30% of the area's height
+        final anchor = box.maxHeight * 0.30;
+        final follow = geometry.top(anchorRow, activeRow: playing) - anchor;
+        // Scroll up at most until the first line shows below the top gradient, down at most until the last line rests at the anchor
+        final minOff = -(box.maxHeight * 0.08 + 24);
+        final maxOff = math.max(
+          minOff,
+          geometry.top(geometry.lineCount - 1, activeRow: -1) - anchor,
+        );
+        final offset = _scrolling ? _abs : follow;
+        // When scrolling starts the current line shrinks but stays in place, and the lines below move up
+        void scroll(double dy) => _scrollBy(
+          dy,
+          geometry.top(anchorRow, activeRow: -1) - anchor,
+          minOff,
+          maxOff,
+        );
 
-            String main(int i) =>
-                mode == LyricMode.trans && ls[i].trans.isNotEmpty
-                ? ls[i].trans
-                : ls[i].text;
-            String? sub(int i) =>
-                mode == LyricMode.both && ls[i].trans.isNotEmpty
-                ? ls[i].trans
-                : null;
+        // Build only the rows that can be painted. The extra margin keeps springing rows alive
+        // until active-line size changes can no longer carry them into the visible viewport.
+        final overscan = math.max(
+          280.0,
+          geometry.maxActiveDelta + geometry.maxBrowseHeight + spec.gap + 80,
+        );
+        final window = geometry.visibleWindow(
+          activeRow: activeRow,
+          offset: offset,
+          viewportHeight: box.maxHeight,
+          overscan: overscan,
+        );
 
-            // Layout runs on every progress update; line heights are cached by content and font size and computed once.
-            double measure(
-              String s,
-              double size,
-              FontWeight w,
-              F f,
-              double h,
-            ) => _heights.putIfAbsent('$size|${w.value}|$f|$h|$s', () {
-              final tp = TextPainter(
-                text: cjkSpan(s, ts(size, w: w, f: f, h: h)),
-                textDirection: TextDirection.ltr,
-              )..layout(maxWidth: maxW);
-              final height = tp.height;
-              tp.dispose();
-              return height;
-            });
-
-            double mainH(int i) => measure(main(i), big, w900, F.wide, 1.1);
-            // [big] is the enlarged line; -1 means none is enlarged (while browsing)
-            double heightOf(int i, int bigRow) {
-              final c = i == bigRow;
-              final h = mainH(i) * (c ? 1 : small);
-              final s = sub(i);
-              if (s == null) return h;
-              return h +
-                  8 +
-                  measure(s, subBig, w700, F.body, 1.3) * (c ? 1 : subSmall);
+        return Listener(
+          onPointerSignal: (e) {
+            // One mouse wheel notch is too small, so scale it up; the trackpad goes through panZoom below and follows the finger unscaled
+            if (e is PointerScrollEvent) {
+              _stopFling();
+              _wheel = true;
+              scroll(e.scrollDelta.dy * 2.5);
             }
-
-            const gap = 34.0;
-            List<double> topsFor(int bigRow) {
-              final out = <double>[];
-              var y = 0.0;
-              for (var i = 0; i < ls.length; i++) {
-                out.add(y);
-                y += heightOf(i, bigRow) + gap;
-              }
-              return out;
-            }
-
-            final followTops = topsFor(playing);
-            final browseTops = topsFor(-1);
-            final tops = _scrolling ? browseTops : followTops;
-            final anchorRow = playing >= 0 ? playing : 0;
-            // The current line sits at about 30% of the area's height
-            final anchor = box.maxHeight * 0.30;
-            final follow = followTops[anchorRow] - anchor;
-            // Scroll up at most until the first line shows below the top gradient, down at most until the last line rests at the anchor
-            final minOff = -(box.maxHeight * 0.08 + 24);
-            final maxOff = math.max(minOff, browseTops.last - anchor);
-            final offset = _scrolling ? _abs : follow;
-            // When scrolling starts the current line shrinks but stays in place, and the lines below move up
-            void scroll(double dy) =>
-                _scrollBy(dy, browseTops[anchorRow] - anchor, minOff, maxOff);
-
-            return Listener(
-              onPointerSignal: (e) {
-                // One mouse wheel notch is too small, so scale it up; the trackpad goes through panZoom below and follows the finger unscaled
-                if (e is PointerScrollEvent) {
-                  _stopFling();
-                  _wheel = true;
-                  scroll(e.scrollDelta.dy * 2.5);
-                }
-              },
-              // Trackpad: finger movement doubled, with momentum after release
-              onPointerPanZoomUpdate: (e) => _pan(-e.panDelta.dy * 2, scroll),
-              onPointerPanZoomEnd: (_) => _panEnd(),
-              child: ShaderMask(
-                blendMode: BlendMode.dstIn,
-                shaderCallback: (r) => LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [ba(0), black, black, ba(0)],
-                  stops: const [0, 0.08, 0.86, 1],
-                ).createShader(r),
-                child: ClipRect(
-                  child: Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      // The whole block catches scrolling, so the gaps between lines scroll too
-                      const Positioned.fill(
-                        child: ColoredBox(color: Color(0x00000000)),
-                      ),
-                      for (var i = 0; i < ls.length; i++)
-                        AnimatedPositioned(
-                          key: ValueKey(i),
-                          // Follow the finger when scrolling manually, use a spring when following automatically
-                          duration: Duration(
-                            milliseconds: !_scrolling
-                                ? 700
-                                : (_settling ? 520 : (_wheel ? 90 : 0)),
-                          ),
-                          curve: !_scrolling
-                              ? const SpringCurve(bounce: 0.08)
-                              : (_settling
-                                    ? Curves.easeOutCubic
-                                    : Curves.linear),
-                          left: 0,
-                          width: maxW,
-                          top: tops[i] - offset,
-                          child: _LyricRow(
-                            main: main(i),
-                            sub: sub(i),
-                            distance: (i - playing).abs(),
-                            current: i == playing && !_scrolling,
-                            browsing: _scrolling,
-                            size: big,
-                            subSize: subBig,
-                            small: small,
-                            subSmall: subSmall,
-                            mainHeight: mainH(i),
-                            onTap: () {
-                              _resume();
-                              app.seekLyric(i);
-                            },
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-            );
           },
+          // Trackpad: finger movement doubled, with momentum after release
+          onPointerPanZoomUpdate: (e) => _pan(-e.panDelta.dy * 2, scroll),
+          onPointerPanZoomEnd: (_) => _panEnd(),
+          child: ShaderMask(
+            blendMode: BlendMode.dstIn,
+            shaderCallback: (r) => LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [ba(0), black, black, ba(0)],
+              stops: const [0, 0.08, 0.86, 1],
+            ).createShader(r),
+            child: ClipRect(
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  // The whole block catches scrolling, so the gaps between lines scroll too
+                  const Positioned.fill(
+                    child: ColoredBox(color: Color(0x00000000)),
+                  ),
+                  for (var i = window.start; i < window.end; i++)
+                    AnimatedPositioned(
+                      key: ValueKey(i),
+                      // Follow the finger when scrolling manually, use a spring when following automatically
+                      duration: Duration(
+                        milliseconds: !_scrolling
+                            ? 700
+                            : (_settling ? 520 : (_wheel ? 90 : 0)),
+                      ),
+                      curve: !_scrolling
+                          ? const SpringCurve(bounce: 0.08)
+                          : (_settling ? Curves.easeOutCubic : Curves.linear),
+                      left: 0,
+                      width: maxW,
+                      top: geometry.top(i, activeRow: activeRow) - offset,
+                      child: _LyricRow(
+                        main: geometry.mainText(i),
+                        sub: geometry.subText(i),
+                        distance: (i - playing).abs(),
+                        current: i == playing && !_scrolling,
+                        browsing: _scrolling,
+                        size: spec.big,
+                        subSize: spec.subBig,
+                        small: spec.small,
+                        subSmall: spec.subSmall,
+                        mainHeight: geometry.mainHeight(i),
+                        onTap: () {
+                          _resume();
+                          app.seekLyric(i);
+                        },
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
         );
       },
     );
