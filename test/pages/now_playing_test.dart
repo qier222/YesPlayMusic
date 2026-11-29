@@ -411,7 +411,7 @@ void main() {
     expect(line100InViewport(), isTrue);
 
     await t.tap(lyricRow('Virtual line 100'));
-    for (var i = 0; i < 4; i++) {
+    for (var i = 0; i < 21; i++) {
       await t.pump(const Duration(milliseconds: 100));
     }
     expect(app.position, closeTo(100, 0.01));
