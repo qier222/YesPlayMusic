@@ -1165,6 +1165,12 @@ class AppLocalizationsRu extends AppLocalizations {
   String get sortDefault => 'По умолчанию';
 
   @override
+  String get sortAddedTime => 'Дата добавления';
+
+  @override
+  String get sortArtistAZ => 'Исполнитель А-Я';
+
+  @override
   String get sortAlbumAZ => 'Альбом А-Я';
 
   @override

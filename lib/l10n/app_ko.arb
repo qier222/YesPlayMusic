@@ -358,6 +358,8 @@
   "sortTitleAZ": "제목 A-Z",
   "sortReleaseDate": "발매일",
   "sortDefault": "기본",
+  "sortAddedTime": "추가된 날짜",
+  "sortArtistAZ": "아티스트 A-Z",
   "sortAlbumAZ": "앨범 A-Z",
   "libraryEmptyTitle": "보관함이 비어 있습니다",
   "libraryAddSource": "음악 소스 추가",

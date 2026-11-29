@@ -1170,6 +1170,12 @@ class AppLocalizationsDe extends AppLocalizations {
   String get sortDefault => 'Standard';
 
   @override
+  String get sortAddedTime => 'Hinzugefügt';
+
+  @override
+  String get sortArtistAZ => 'Künstler A-Z';
+
+  @override
   String get sortAlbumAZ => 'Album A-Z';
 
   @override

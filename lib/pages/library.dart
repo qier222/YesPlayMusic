@@ -42,6 +42,17 @@ class LibraryPage extends StatelessWidget {
       switch (tab) {
         case 'songs':
           body = const _SongsBody();
+          right = TextTabs(
+            labels: [
+              context.l10n.sortAddedTime,
+              context.l10n.sortTitleAZ,
+              context.l10n.sortArtistAZ,
+              context.l10n.sortAlbumAZ,
+            ],
+            selected: app.songSort.index,
+            onChanged: (i) =>
+                app.update(() => app.songSort = LibrarySongSort.values[i]),
+          );
         case 'playlists':
           body = const _PlaylistsBody();
           right = _PlaylistTabs();
@@ -1261,22 +1272,22 @@ class _SongsBodyState extends State<_SongsBody> {
       l.libraryNoSongs,
     );
     if (empty != null) return empty;
-    final tracks = _byAdded(lib.tracks);
-    final months = _months(tracks, l);
-    // One per row: a month header or a song. There may be thousands of songs, so build on demand.
-    final rows =
-        <(({SongMonth month, int? year, int? monthNum}), SongRow?, int)>[];
+    final sort = app.songSort;
+    final tracks = sortedLibraryTracks(lib.tracks, sort);
+    final sections = _songSections(tracks, l, sort);
+    // One per row: a section header or a song. There may be thousands of songs, so build on demand.
+    final rows = <(_SongSectionData, SongRow?, int)>[];
     final rowStarts = <double>[];
     final rowEnds = <double>[];
     var y = 0.0;
-    for (final m in months) {
+    for (final s in sections) {
       final gap = rows.isEmpty ? 0 : 1;
-      rows.add((m, null, gap));
+      rows.add((s, null, gap));
       rowStarts.add(y);
       y += gap == 0 ? _firstMonthH : _monthH;
       rowEnds.add(y);
-      for (final r in m.month.rows) {
-        rows.add((m, r, 0));
+      for (final r in s.section.rows) {
+        rows.add((s, r, 0));
         rowStarts.add(y);
         y += _songRowH;
         rowEnds.add(y);
@@ -1284,10 +1295,10 @@ class _SongsBodyState extends State<_SongsBody> {
     }
     final rowsTotalH = y;
     final seconds = tracks.fold<int>(0, (a, t) => a + t.seconds);
-    String monthLabel(({SongMonth month, int? year, int? monthNum}) m) =>
-        m.year == null || m.monthNum == null
-        ? m.month.label
-        : '${m.year}.${'${m.monthNum}'.padLeft(2, '0')}';
+    String sectionLabel(_SongSectionData s) =>
+        s.year == null || s.monthNum == null
+        ? s.section.label
+        : '${s.year}.${'${s.monthNum}'.padLeft(2, '0')}';
     int rowAtOffset(double scrollY) {
       var lo = 0, hi = rows.length - 1;
       while (lo < hi) {
@@ -1335,12 +1346,14 @@ class _SongsBodyState extends State<_SongsBody> {
               final maxExtent = math.max(0.0, totalExtent - box.maxHeight);
               _maxExtent = maxExtent;
               final marks = <YearMark>[];
-              final seenYears = <int>{};
+              final seenMarks = <String>{};
               for (var i = 0; i < rows.length; i++) {
-                final (m, r, _) = rows[i];
-                if (r != null || m.year == null || !seenYears.add(m.year!)) {
-                  continue;
-                }
+                final (s, r, _) = rows[i];
+                if (r != null) continue;
+                final label = sort == LibrarySongSort.added
+                    ? (s.year == null ? null : '${s.year}')
+                    : s.section.label;
+                if (label == null || !seenMarks.add(label)) continue;
                 final target = i == 0 ? 0.0 : _songsTopPad + rowStarts[i];
                 final frac = maxExtent > 0
                     ? (target / maxExtent).clamp(0.0, 1.0)
@@ -1348,9 +1361,9 @@ class _SongsBodyState extends State<_SongsBody> {
                           ? (rowStarts[i] / rowsTotalH).clamp(0.0, 1.0)
                           : 0.0);
                 marks.add((
-                  label: '${m.year}',
+                  label: label,
                   frac: frac,
-                  hoverLabel: monthLabel(m),
+                  hoverLabel: sectionLabel(s),
                 ));
               }
               return Stack(
@@ -1371,7 +1384,7 @@ class _SongsBodyState extends State<_SongsBody> {
                         return gap == 0 ? _firstMonthH : _monthH;
                       },
                       itemBuilder: (_, i) {
-                        final (m, r, gap) = rows[i];
+                        final (s, r, gap) = rows[i];
                         if (r == null) {
                           return Padding(
                             padding: EdgeInsets.fromLTRB(
@@ -1382,9 +1395,9 @@ class _SongsBodyState extends State<_SongsBody> {
                             ),
                             child: Row(
                               children: [
-                                tx(m.month.label, 12, w: w500, c: P.faint),
+                                tx(s.section.label, 12, w: w500, c: P.faint),
                                 const Spacer(),
-                                tx(m.month.count, 12, w: w500, c: P.faint),
+                                tx(s.section.count, 12, w: w500, c: P.faint),
                               ],
                             ),
                           );
@@ -1417,7 +1430,7 @@ class _SongsBodyState extends State<_SongsBody> {
                           final scrollY = maxExtent > 0
                               ? f * maxExtent
                               : _songsTopPad + f * rowsTotalH;
-                          return monthLabel(rows[rowAtOffset(scrollY)].$1);
+                          return sectionLabel(rows[rowAtOffset(scrollY)].$1);
                         },
                         onPick: (f) {
                           if (!_scroll.hasClients || maxExtent <= 0) return;
@@ -1440,51 +1453,61 @@ class _SongsBodyState extends State<_SongsBody> {
   }
 }
 
-/// Newest first; unknown times last, keeping their original order.
-List<Track> _byAdded(List<Track> ts) {
-  final list = List.of(ts);
-  final at = {for (final (i, t) in list.indexed) t: i};
-  list.sort((a, b) {
-    final x = a.added, y = b.added;
-    if (x != null && y != null) return y.compareTo(x);
-    if (x != null) return -1;
-    if (y != null) return 1;
-    return at[a]!.compareTo(at[b]!);
-  });
-  return list;
+class _SongSectionData {
+  const _SongSectionData(this.section, {this.year, this.monthNum});
+
+  final SongSection section;
+
+  /// Month metadata for the added-time rail; null for A–Z sections.
+  final int? year, monthNum;
 }
 
-/// Grouped by month added; [ts] is already sorted by time. Row numbers are the position in [ts] + 1.
-List<({SongMonth month, int? year, int? monthNum})> _months(
+SongRow _songRow(int n, Track t) =>
+    SongRow(n, t.title, t.artist, t.album, addedText(t.added), t.dur, t.cover);
+
+String _alphaKey(Track t, LibrarySongSort sort) => switch (sort) {
+  LibrarySongSort.title => t.title,
+  LibrarySongSort.artist => t.artist,
+  LibrarySongSort.album => t.album,
+  LibrarySongSort.added => '',
+};
+
+/// Sections in the current song order. Added time is grouped by month;
+/// A–Z orders are grouped by their Pinyin-aware initial. Row numbers are the
+/// position in [ts] + 1.
+List<_SongSectionData> _songSections(
   List<Track> ts,
   AppLocalizations l,
+  LibrarySongSort sort,
 ) {
-  final out = <({SongMonth month, int? year, int? monthNum})>[];
+  final out = <_SongSectionData>[];
   var label = '', rows = <SongRow>[];
   int? curYear, curMonth;
   void flush() {
     if (rows.isNotEmpty) {
-      out.add((
-        month: SongMonth(label, l.countTracks(rows.length), rows),
-        year: curYear,
-        monthNum: curMonth,
-      ));
+      out.add(
+        _SongSectionData(
+          SongSection(label, l.countTracks(rows.length), rows),
+          year: curYear,
+          monthNum: curMonth,
+        ),
+      );
     }
   }
 
   for (final (i, t) in ts.indexed) {
     final d = t.added;
-    final lbl = d == null ? l.libraryEarlier : l.dateYearMonth(d.year, d.month);
+    final lbl = sort == LibrarySongSort.added
+        ? (d == null ? l.libraryEarlier : l.dateYearMonth(d.year, d.month))
+        : sortInitial(_alphaKey(t, sort));
     if (lbl != label) {
       flush();
       label = lbl;
-      curYear = d?.year;
-      curMonth = d?.month;
+      curYear = sort == LibrarySongSort.added ? d?.year : null;
+      curMonth = sort == LibrarySongSort.added ? d?.month : null;
       rows = [];
     }
-    rows.add(
-      SongRow(i + 1, t.title, t.artist, t.album, addedText(d), t.dur, t.cover),
-    );
+    rows.add(_songRow(i + 1, t));
   }
   flush();
   return out;
@@ -1653,15 +1676,15 @@ class HeartSmall extends StatelessWidget {
   }
 }
 
-/// A year label on the Songs vertical scrubber rail, positioned at the
-/// scroll fraction [frac] where that year's songs begin.
+/// A section label on the Songs vertical scrubber rail (a year or an A–Z
+/// initial), positioned at the scroll fraction [frac] where it begins.
 typedef YearMark = ({String label, double frac, String hoverLabel});
 
-/// A laid-out year label on the Songs vertical rail.
+/// A laid-out section label on the Songs vertical rail.
 typedef PlacedYearMark = ({YearMark mark, int tick, double top, double bottom});
 
 /// The vertical "water column" ticks to the right of the song list, the same as the one under the album shelf (hover style D):
-/// the bulge follows only the current position; the column under the cursor becomes a white 60% pointer, with its month on the left.
+/// the bulge follows only the current position; the column under the cursor becomes a white 60% pointer, with its month or initial on the left.
 class _YearScrubber extends StatefulWidget {
   const _YearScrubber({
     required this.frac,
@@ -1671,12 +1694,12 @@ class _YearScrubber extends StatefulWidget {
   });
   final double frac;
 
-  /// Year markers from newest to oldest, each carrying the scroll fraction
-  /// where that year's songs begin.
+  /// Section markers in display order, each carrying the scroll fraction
+  /// where that section's songs begin.
   final List<YearMark> marks;
   final ValueChanged<double> onPick;
 
-  /// Time at scroll position [0, 1], written next to the pointer.
+  /// Section at scroll position [0, 1], written next to the pointer.
   final String Function(double frac)? labelAt;
 
   @override

@@ -358,6 +358,8 @@
   "sortTitleAZ": "標題 A-Z",
   "sortReleaseDate": "發行時間",
   "sortDefault": "預設",
+  "sortAddedTime": "加入時間",
+  "sortArtistAZ": "藝人 A-Z",
   "sortAlbumAZ": "專輯 A-Z",
   "libraryEmptyTitle": "音樂庫還是空的",
   "libraryAddSource": "新增音樂來源",

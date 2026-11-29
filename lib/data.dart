@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 
 import 'cache/image_cache.dart';
 import 'music/models.dart' as m;
+import 'sort_order.dart';
 
 // Data for the UI: Track.ref points to the song in its source.
 
@@ -73,6 +74,46 @@ class Track {
 
   String get dur => fmtTime(seconds.toDouble());
   String get key => ref?.key ?? '$title|$artist|$mv';
+}
+
+/// Sort orders available in the library song list.
+enum LibrarySongSort { added, title, artist, album }
+
+/// Returns [tracks] in the chosen library song order.
+///
+/// Added time is newest first; songs without an added time go last. A–Z sorts
+/// use the shared Pinyin-aware ordering. Ties (and songs without added time)
+/// keep their original source order, so every order is deterministic for a
+/// given input list.
+List<Track> sortedLibraryTracks(Iterable<Track> tracks, LibrarySongSort sort) {
+  final list = List<Track>.of(tracks);
+  if (sort == LibrarySongSort.added) {
+    final at = {for (final (i, t) in list.indexed) t: i};
+    list.sort((a, b) {
+      final x = a.added, y = b.added;
+      if (x != null && y != null) {
+        final c = y.compareTo(x);
+        if (c != 0) return c;
+      } else if (x != null) {
+        return -1;
+      } else if (y != null) {
+        return 1;
+      }
+      return at[a]!.compareTo(at[b]!);
+    });
+    return list;
+  }
+  switch (sort) {
+    case LibrarySongSort.title:
+      sortByPinyin(list, (t) => t.title);
+    case LibrarySongSort.artist:
+      sortByPinyin(list, (t) => t.artist);
+    case LibrarySongSort.album:
+      sortByPinyin(list, (t) => t.album);
+    case LibrarySongSort.added:
+      break;
+  }
+  return list;
 }
 
 String fmtTime(double sec) {
@@ -159,8 +200,8 @@ class SongRow {
   final String title, artist, album, added, dur, cover;
 }
 
-class SongMonth {
-  const SongMonth(this.label, this.count, this.rows);
+class SongSection {
+  const SongSection(this.label, this.count, this.rows);
   final String label, count;
   final List<SongRow> rows;
 }

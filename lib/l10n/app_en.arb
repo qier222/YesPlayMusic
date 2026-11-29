@@ -358,6 +358,8 @@
   "sortTitleAZ": "Title A-Z",
   "sortReleaseDate": "Release Date",
   "sortDefault": "Default",
+  "sortAddedTime": "Date Added",
+  "sortArtistAZ": "Artist A-Z",
   "sortAlbumAZ": "Album A-Z",
   "libraryEmptyTitle": "Your library is empty",
   "libraryAddSource": "Add Music Source",

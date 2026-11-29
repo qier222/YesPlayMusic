@@ -1167,6 +1167,12 @@ class AppLocalizationsEs extends AppLocalizations {
   String get sortDefault => 'Predeterminado';
 
   @override
+  String get sortAddedTime => 'Fecha añadida';
+
+  @override
+  String get sortArtistAZ => 'Artista A-Z';
+
+  @override
   String get sortAlbumAZ => 'Álbum A-Z';
 
   @override

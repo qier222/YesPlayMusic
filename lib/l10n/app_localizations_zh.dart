@@ -1130,6 +1130,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get sortDefault => '默认';
 
   @override
+  String get sortAddedTime => '加入时间';
+
+  @override
+  String get sortArtistAZ => '艺人 A-Z';
+
+  @override
   String get sortAlbumAZ => '专辑 A-Z';
 
   @override
@@ -3177,6 +3183,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get sortDefault => '預設';
+
+  @override
+  String get sortAddedTime => '加入時間';
+
+  @override
+  String get sortArtistAZ => '藝人 A-Z';
 
   @override
   String get sortAlbumAZ => '專輯 A-Z';

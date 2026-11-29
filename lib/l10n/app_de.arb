@@ -358,6 +358,8 @@
   "sortTitleAZ": "Titel A-Z",
   "sortReleaseDate": "Erscheinungsdatum",
   "sortDefault": "Standard",
+  "sortAddedTime": "Hinzugefügt",
+  "sortArtistAZ": "Künstler A-Z",
   "sortAlbumAZ": "Album A-Z",
   "libraryEmptyTitle": "Ihre Mediathek ist leer",
   "libraryAddSource": "Musikquelle hinzufügen",

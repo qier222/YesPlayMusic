@@ -358,6 +358,8 @@
   "sortTitleAZ": "タイトル A-Z",
   "sortReleaseDate": "リリース日",
   "sortDefault": "デフォルト",
+  "sortAddedTime": "追加日",
+  "sortArtistAZ": "アーティスト A-Z",
   "sortAlbumAZ": "アルバム A-Z",
   "libraryEmptyTitle": "ライブラリは空です",
   "libraryAddSource": "音楽ソースを追加",

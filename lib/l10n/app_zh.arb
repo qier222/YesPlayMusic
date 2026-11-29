@@ -644,6 +644,14 @@
   "sortTitleAZ": "标题 A-Z",
   "sortReleaseDate": "发行时间",
   "sortDefault": "默认",
+  "sortAddedTime": "加入时间",
+  "@sortAddedTime": {
+    "description": "Library songs sort option: order by when songs were added"
+  },
+  "sortArtistAZ": "艺人 A-Z",
+  "@sortArtistAZ": {
+    "description": "Library songs sort option: order by artist name from A to Z"
+  },
   "sortAlbumAZ": "专辑 A-Z",
   "libraryEmptyTitle": "音乐库还是空的",
   "libraryAddSource": "添加音乐源",

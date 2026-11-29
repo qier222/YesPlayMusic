@@ -1134,6 +1134,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get sortDefault => '기본';
 
   @override
+  String get sortAddedTime => '추가된 날짜';
+
+  @override
+  String get sortArtistAZ => '아티스트 A-Z';
+
+  @override
   String get sortAlbumAZ => '앨범 A-Z';
 
   @override

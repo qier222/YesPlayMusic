@@ -1174,6 +1174,12 @@ class AppLocalizationsFr extends AppLocalizations {
   String get sortDefault => 'Par défaut';
 
   @override
+  String get sortAddedTime => 'Date d\'ajout';
+
+  @override
+  String get sortArtistAZ => 'Artiste A-Z';
+
+  @override
   String get sortAlbumAZ => 'Album A-Z';
 
   @override

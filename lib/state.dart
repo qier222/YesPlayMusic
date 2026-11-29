@@ -4281,6 +4281,7 @@ class AppState extends ChangeNotifier {
   // ───── A bit of page state kept across pages ─────
   String shelfId = '';
   int shelfSort = 1;
+  LibrarySongSort songSort = LibrarySongSort.added;
 
   /// Saved albums (ids as used by [albumOf]).
   final Set<String> savedAlbums = {};

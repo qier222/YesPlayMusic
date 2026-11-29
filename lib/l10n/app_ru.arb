@@ -358,6 +358,8 @@
   "sortTitleAZ": "Название А-Я",
   "sortReleaseDate": "Дата выхода",
   "sortDefault": "По умолчанию",
+  "sortAddedTime": "Дата добавления",
+  "sortArtistAZ": "Исполнитель А-Я",
   "sortAlbumAZ": "Альбом А-Я",
   "libraryEmptyTitle": "Медиатека пуста",
   "libraryAddSource": "Добавить источник",

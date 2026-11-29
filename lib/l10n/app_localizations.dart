@@ -2169,6 +2169,18 @@ abstract class AppLocalizations {
   /// **'默认'**
   String get sortDefault;
 
+  /// Library songs sort option: order by when songs were added
+  ///
+  /// In zh, this message translates to:
+  /// **'加入时间'**
+  String get sortAddedTime;
+
+  /// Library songs sort option: order by artist name from A to Z
+  ///
+  /// In zh, this message translates to:
+  /// **'艺人 A-Z'**
+  String get sortArtistAZ;
+
   /// No description provided for @sortAlbumAZ.
   ///
   /// In zh, this message translates to:
