@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yesplaymusic/data.dart';
@@ -127,6 +128,17 @@ class _LibraryApp extends AppState {
     ];
     library.playlists = [
       for (var i = 0; i < 32; i++) m.Playlist(id: 'pl$i', name: 'Playlist $i'),
+    ];
+    library.albums = [
+      for (var i = 0; i < 12; i++)
+        Album(
+          id: 'local-album-$i',
+          title: 'Local Album $i',
+          artist: 'Artist',
+          cover: '',
+          year: 2020 + i,
+          spine: 48,
+        ),
     ];
   }
 
@@ -333,6 +345,45 @@ void main() {
     expect(reentered.offset, closeTo(240, 0.5));
     expect(t.takeException(), isNull);
   });
+
+  testWidgets(
+    'library album shelf position survives opening an album and back',
+    (t) async {
+      t.view.physicalSize = const Size(1280, 800);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      final app = _LibraryApp()
+        ..clearQueue()
+        ..fill()
+        ..setSource('local');
+      addTearDown(app.dispose);
+      await t.pumpWidget(appFor(app));
+      await _frames(t);
+
+      app.open('/library/albums');
+      await _frames(t);
+      for (var i = 0; i < 4; i++) {
+        await t.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+        await t.pump(const Duration(milliseconds: 650));
+      }
+      final selected = app.shelfId;
+      expect(selected, isNotEmpty);
+
+      app.open(AppState.albumRoute(selected));
+      await _frames(t);
+      expect(app.path, startsWith('/album/'));
+      app.back();
+      await _frames(t);
+
+      expect(app.path, '/library/albums');
+      expect(app.shelfId, selected);
+      expect(
+        find.text('Local Album ${selected.split('-').last}'),
+        findsWidgets,
+      );
+      expect(t.takeException(), isNull);
+    },
+  );
 
   testWidgets('playlist track positions are keyed by playlist id', (t) async {
     final app = await _bootRemote(t);
