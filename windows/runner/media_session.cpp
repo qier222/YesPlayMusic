@@ -34,6 +34,34 @@ bool ReadBool(const Map& args, const char* key, bool fallback = false) {
   return value ? *value : fallback;
 }
 
+MediaRepeatMode ReadRepeatMode(const Map& args) {
+  if (const auto* mode = Read<std::string>(args, "repeatMode")) {
+    if (*mode == "off") return MediaRepeatMode::kOff;
+    if (*mode == "all") return MediaRepeatMode::kAll;
+    if (*mode == "one") return MediaRepeatMode::kOne;
+  }
+  return ReadBool(args, "repeat") ? MediaRepeatMode::kAll
+                                  : MediaRepeatMode::kOff;
+}
+
+MediaPlaybackAutoRepeatMode ToAutoRepeatMode(MediaRepeatMode mode) {
+  switch (mode) {
+    case MediaRepeatMode::kOff: return MediaPlaybackAutoRepeatMode::None;
+    case MediaRepeatMode::kAll: return MediaPlaybackAutoRepeatMode::List;
+    case MediaRepeatMode::kOne: return MediaPlaybackAutoRepeatMode::Track;
+  }
+  return MediaPlaybackAutoRepeatMode::None;
+}
+
+const char* RepeatModeName(MediaPlaybackAutoRepeatMode mode) {
+  switch (mode) {
+    case MediaPlaybackAutoRepeatMode::None: return "off";
+    case MediaPlaybackAutoRepeatMode::List: return "all";
+    case MediaPlaybackAutoRepeatMode::Track: return "one";
+  }
+  return "off";
+}
+
 winrt::hstring Text(const Map& args, const char* key) {
   const auto* text = Read<std::string>(args, key);
   return text ? winrt::to_hstring(*text) : winrt::hstring{};
@@ -168,18 +196,11 @@ class WindowsMediaSession::Impl {
         case PendingCommand::Kind::kShuffle:
           channel_.InvokeMethod("shuffle", std::make_unique<Value>(cmd.shuffle));
           break;
-        case PendingCommand::Kind::kRepeat: {
-          // AppState supports list repeat on/off; map Track requests as a toggle
-          // so cycling through repeat modes never gets stuck.
-          const bool target =
-              cmd.repeat_mode == MediaPlaybackAutoRepeatMode::None
-                  ? false
-                  : (cmd.repeat_mode == MediaPlaybackAutoRepeatMode::List
-                         ? true
-                         : !state_.repeat);
-          channel_.InvokeMethod("repeat", std::make_unique<Value>(target));
+        case PendingCommand::Kind::kRepeat:
+          channel_.InvokeMethod(
+              "repeat",
+              std::make_unique<Value>(std::string(RepeatModeName(cmd.repeat_mode))));
           break;
-        }
       }
     }
   }
@@ -257,7 +278,7 @@ class WindowsMediaSession::Impl {
     const auto duration = ReadTime(args, "duration");
     const auto position = std::min(ReadTime(args, "position"), duration);
     const bool shuffle = ReadBool(args, "shuffle");
-    const bool repeat = ReadBool(args, "repeat");
+    const auto repeat_mode = ReadRepeatMode(args);
     const bool liked = ReadBool(args, "liked");
     const winrt::hstring title = Text(args, "title");
     const winrt::hstring artist = Text(args, "artist");
@@ -283,15 +304,14 @@ class WindowsMediaSession::Impl {
                                       : MediaPlaybackStatus::Paused);
     controls_.PlaybackRate(*playing ? 1.0 : 0.0);
     controls_.ShuffleEnabled(shuffle);
-    controls_.AutoRepeatMode(repeat ? MediaPlaybackAutoRepeatMode::List
-                                    : MediaPlaybackAutoRepeatMode::None);
+    controls_.AutoRepeatMode(ToAutoRepeatMode(repeat_mode));
     if (!active_) {
       controls_.IsEnabled(true);
       active_ = true;
     }
 
     MediaPlaybackState next_state{
-        true, *playing, shuffle, repeat, liked,
+        true, *playing, shuffle, repeat_mode, liked,
         std::wstring(title), std::wstring(artist),
     };
     if (next_state != state_) {

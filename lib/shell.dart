@@ -43,6 +43,7 @@ void _syncWindowPrefs(bool keepRunning, AppLocalizations l) {
       'unlike': l.actionUnlike,
       'shuffle': l.actionShuffle,
       'repeat': l.miniRepeatOn,
+      'repeatOne': l.miniRepeatOne,
     },
   };
   final key = '$args';

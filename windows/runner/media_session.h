@@ -8,18 +8,20 @@
 #include <memory>
 #include <string>
 
+enum class MediaRepeatMode { kOff, kAll, kOne };
+
 struct MediaPlaybackState {
   bool active = false;
   bool playing = false;
   bool shuffle = false;
-  bool repeat = false;
+  MediaRepeatMode repeat_mode = MediaRepeatMode::kOff;
   bool liked = false;
   std::wstring title;
   std::wstring artist;
 
   bool operator==(const MediaPlaybackState& other) const {
     return active == other.active && playing == other.playing &&
-           shuffle == other.shuffle && repeat == other.repeat &&
+           shuffle == other.shuffle && repeat_mode == other.repeat_mode &&
            liked == other.liked && title == other.title &&
            artist == other.artist;
   }
