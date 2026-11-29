@@ -37,6 +37,7 @@ import 'sort_order.dart';
 import 'system.dart';
 import 'theme.dart';
 import 'ui.dart' show showToast;
+import 'ui/scroll_restoration.dart';
 import 'version.dart' show compareVersions;
 import 'web_sign_in.dart';
 
@@ -4279,6 +4280,10 @@ class AppState extends ChangeNotifier {
   }
 
   // ───── A bit of page state kept across pages ─────
+  /// Session-only scroll positions and small page selections needed to restore them.
+  /// Never written to prefs; bounded by the store's LRU.
+  final scrollMemory = ScrollRestorationStore();
+
   String shelfId = '';
   int shelfSort = 1;
   LibrarySongSort songSort = LibrarySongSort.added;

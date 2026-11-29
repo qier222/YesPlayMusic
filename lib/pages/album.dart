@@ -20,15 +20,60 @@ Color get _muted =>
 Color get _faint =>
     P.dark ? wa(133 / 255) : ba(1 - 113 / 255); // #85858F / #71717A
 
-class AlbumPage extends StatelessWidget {
+class AlbumPage extends StatefulWidget {
   const AlbumPage({super.key, required this.id});
   final String id;
+
+  @override
+  State<AlbumPage> createState() => _AlbumPageState();
+}
+
+class _AlbumPageState extends State<AlbumPage> {
+  late final ScrollController _tracksScroll;
+
+  static (String, String) _identity(String id) {
+    if (id.startsWith('@')) {
+      final separator = id.indexOf('/');
+      if (separator > 1) {
+        return (id.substring(1, separator), id.substring(separator + 1));
+      }
+    }
+    return ('local', id);
+  }
+
+  static String _restorationKey(String id) {
+    final (source, album) = _identity(id);
+    return scrollRestoreKey(['detail', 'album', source, album, 'tracks']);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _tracksScroll = RestoredScrollController(
+      store: context.appRead.scrollMemory,
+      restorationKey: _restorationKey(widget.id),
+    );
+  }
+
+  @override
+  void didUpdateWidget(AlbumPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    (_tracksScroll as RestoredScrollController).retune(
+      _restorationKey(widget.id),
+    );
+  }
+
+  @override
+  void dispose() {
+    _tracksScroll.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final app = context.app;
     final l = context.l10n;
-    final al = app.albumOf(id);
+    final al = app.albumOf(widget.id);
     if (al == null) {
       return Padding(
         padding: const EdgeInsets.fromLTRB(40, 20, 40, 0),
@@ -196,6 +241,7 @@ class AlbumPage extends StatelessWidget {
                         child: ScrollEdgeFade(
                           fadeStart: false,
                           child: ListView.builder(
+                            controller: _tracksScroll,
                             padding: const EdgeInsets.only(
                               top: 12,
                               bottom: 200,

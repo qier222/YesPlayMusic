@@ -54,8 +54,19 @@ class _SearchResultsState extends State<SearchResults> {
   bool _done = false;
   int _gen = 0;
   final _follow = <String, bool>{};
+  late m.SearchKind? _tab;
 
   Source? get _src => context.appRead.sources[widget.source];
+
+  String get _tabMemoryKey =>
+      scrollRestoreKey(['state', 'search', widget.source, widget.query, 'tab']);
+
+  m.SearchKind? _storedTab() {
+    final saved = context.appRead.scrollMemory.value(_tabMemoryKey);
+    if (saved is! String) return _selectedKind;
+    if (saved == 'all') return null;
+    return m.SearchKind.values.asNameMap()[saved] ?? _selectedKind;
+  }
 
   List<m.SearchKind> _supportedKinds([Source? s]) {
     final src = s ?? _src;
@@ -74,21 +85,26 @@ class _SearchResultsState extends State<SearchResults> {
 
   m.SearchKind? _resolveTab(List<m.SearchKind?> tabs) {
     if (tabs.isEmpty) return null;
-    return tabs.contains(_selectedKind) ? _selectedKind : tabs.first;
+    return tabs.contains(_tab) ? _tab : tabs.first;
   }
 
   void _syncSelectedTab([Source? s]) {
     final tabs = _tabsFor(_supportedKinds(s));
-    if (tabs.isNotEmpty && !tabs.contains(_selectedKind)) {
-      _selectedKind = tabs.first;
+    if (tabs.isNotEmpty && !tabs.contains(_tab)) {
+      _tab = tabs.first;
     }
   }
 
-  void _selectTab(m.SearchKind? kind) => setState(() => _selectedKind = kind);
+  void _selectTab(m.SearchKind? kind) {
+    _selectedKind = kind;
+    context.appRead.scrollMemory.writeValue(_tabMemoryKey, kind?.name ?? 'all');
+    setState(() => _tab = kind);
+  }
 
   @override
   void initState() {
     super.initState();
+    _tab = _storedTab();
     _syncSelectedTab();
     _loadAll();
   }
@@ -97,6 +113,7 @@ class _SearchResultsState extends State<SearchResults> {
   void didUpdateWidget(SearchResults old) {
     super.didUpdateWidget(old);
     if (old.source != widget.source || old.query != widget.query) {
+      _tab = _storedTab();
       _syncSelectedTab();
       _loadAll();
     }
@@ -281,10 +298,20 @@ class _SearchResultsState extends State<SearchResults> {
         );
       }
     }
+    final restorationKey = scrollRestoreKey([
+      'search',
+      widget.source,
+      widget.query,
+      active?.name ?? 'all',
+      'vertical',
+    ]);
     return ScrollEdgeFade(
       key: ValueKey(active),
       fadeStart: false,
-      child: SingleChildScrollView(
+      child: RestoredSingleChildScrollView(
+        key: ValueKey(restorationKey),
+        store: context.appRead.scrollMemory,
+        restorationKey: restorationKey,
         padding: const EdgeInsets.fromLTRB(0, 24, 0, 200),
         child: _body(active),
       ),

@@ -19,23 +19,24 @@ import 'remote.dart' show Art;
 import 'links.dart';
 
 /// Components the home page recognises; unknown styles return null and the caller uses the old style.
-Widget? homeSection(String src, m.Section s) => switch (s.style) {
-  'modes' when s.modes.isNotEmpty => ModesSection(src: src, modes: s.modes),
-  'shelf'
-      when s.playlists.isNotEmpty ||
-          s.tracks.isNotEmpty ||
-          s.albums.isNotEmpty ||
-          s.artists.isNotEmpty =>
-    Shelf(src: src, section: s),
-  'songs' when s.tracks.isNotEmpty => SongGrid(src: src, section: s),
-  'charts' when s.playlists.isNotEmpty => ChartCards(src: src, section: s),
-  'grid'
-      when s.playlists.isNotEmpty ||
-          s.albums.isNotEmpty ||
-          s.artists.isNotEmpty =>
-    CardGrid(src: src, section: s),
-  _ => null,
-};
+Widget? homeSection(String src, m.Section s, {String restorationKey = ''}) =>
+    switch (s.style) {
+      'modes' when s.modes.isNotEmpty => ModesSection(src: src, modes: s.modes),
+      'shelf'
+          when s.playlists.isNotEmpty ||
+              s.tracks.isNotEmpty ||
+              s.albums.isNotEmpty ||
+              s.artists.isNotEmpty =>
+        Shelf(src: src, section: s, restorationKey: restorationKey),
+      'songs' when s.tracks.isNotEmpty => SongGrid(src: src, section: s),
+      'charts' when s.playlists.isNotEmpty => ChartCards(src: src, section: s),
+      'grid'
+          when s.playlists.isNotEmpty ||
+              s.albums.isNotEmpty ||
+              s.artists.isNotEmpty =>
+        CardGrid(src: src, section: s),
+      _ => null,
+    };
 
 Color get _card => P.dark ? wa(0.05) : ba(0.04);
 Color get _cardHover => P.dark ? wa(0.08) : ba(0.06);
@@ -596,16 +597,22 @@ class _ModeRow extends StatelessWidget {
 
 /// Cards for playlists, albums, songs or artists (round avatars). 6.5 columns per screen; over one screen, two rows that scroll horizontally.
 class Shelf extends StatefulWidget {
-  const Shelf({super.key, required this.src, required this.section});
+  const Shelf({
+    super.key,
+    required this.src,
+    required this.section,
+    this.restorationKey = '',
+  });
   final String src;
   final m.Section section;
+  final String restorationKey;
 
   @override
   State<Shelf> createState() => _ShelfState();
 }
 
 class _ShelfState extends State<Shelf> {
-  final _c = ScrollController();
+  late final ScrollController _c;
   bool _prev = false, _next = true;
 
   static const gap = 24.0;
@@ -613,8 +620,22 @@ class _ShelfState extends State<Shelf> {
   @override
   void initState() {
     super.initState();
+    _c = widget.restorationKey.isEmpty
+        ? ScrollController()
+        : RestoredScrollController(
+            store: context.appRead.scrollMemory,
+            restorationKey: widget.restorationKey,
+          );
     _c.addListener(_edges);
     WidgetsBinding.instance.addPostFrameCallback((_) => _edges());
+  }
+
+  @override
+  void didUpdateWidget(Shelf oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (_c is RestoredScrollController && widget.restorationKey.isNotEmpty) {
+      _c.retune(widget.restorationKey);
+    }
   }
 
   void _edges() {

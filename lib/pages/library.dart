@@ -1237,12 +1237,21 @@ class _SongsBody extends StatefulWidget {
 }
 
 class _SongsBodyState extends State<_SongsBody> {
-  final _scroll = ScrollController();
+  late final ScrollController _scroll;
   final _frac = ValueNotifier(0.0);
   double _maxExtent = 0;
   List<Track>? _sortedInput;
   LibrarySongSort? _sortedMode;
   List<Track> _sorted = const [];
+
+  String _restorationKey(AppState app) => scrollRestoreKey([
+    'library',
+    app.sourceId,
+    'songs',
+    'sort',
+    app.songSort.name,
+    'vertical',
+  ]);
 
   List<Track> _sortedFor(List<Track> input, LibrarySongSort mode) {
     if (!identical(input, _sortedInput) || mode != _sortedMode) {
@@ -1256,6 +1265,11 @@ class _SongsBodyState extends State<_SongsBody> {
   @override
   void initState() {
     super.initState();
+    final app = context.appRead;
+    _scroll = RestoredScrollController(
+      store: app.scrollMemory,
+      restorationKey: _restorationKey(app),
+    );
     _scroll.addListener(() {
       final max = _maxExtent > 0
           ? _maxExtent
@@ -1285,6 +1299,10 @@ class _SongsBodyState extends State<_SongsBody> {
     );
     if (empty != null) return empty;
     final sort = app.songSort;
+    (_scroll as RestoredScrollController).retune(
+      _restorationKey(app),
+      restoreToken: '${lib.tracks.length}/${lib.loading.contains('tracks')}',
+    );
     final tracks = _sortedFor(lib.tracks, sort);
     final sections = _songSections(tracks, l, sort);
     // One per row: a section header or a song. There may be thousands of songs, so build on demand.
@@ -1945,8 +1963,39 @@ class _PlaylistTabs extends StatelessWidget {
   }
 }
 
-class _PlaylistsBody extends StatelessWidget {
+class _PlaylistsBody extends StatefulWidget {
   const _PlaylistsBody();
+
+  @override
+  State<_PlaylistsBody> createState() => _PlaylistsBodyState();
+}
+
+class _PlaylistsBodyState extends State<_PlaylistsBody> {
+  final _controllers = <int, RestoredScrollController>{};
+
+  RestoredScrollController _controllerFor(AppState app, int tab) =>
+      _controllers.putIfAbsent(
+        tab,
+        () => RestoredScrollController(
+          store: app.scrollMemory,
+          restorationKey: scrollRestoreKey([
+            'library',
+            app.sourceId,
+            'playlists',
+            'filter',
+            tab,
+            'grid',
+          ]),
+        ),
+      );
+
+  @override
+  void dispose() {
+    for (final controller in _controllers.values) {
+      controller.dispose();
+    }
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -1985,12 +2034,18 @@ class _PlaylistsBody extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, box) {
         final cw = ((box.maxWidth - 80 - 3 * 16) / 4).floorToDouble();
+        final controller = _controllerFor(app, _playlistTab);
+        controller.retune(
+          controller.restorationKey,
+          restoreToken: '${list.length}/${lib.loading.contains('playlists')}',
+        );
         return AnimatedSwitcher(
           transitionBuilder: fadeOnly,
           duration: const Duration(milliseconds: 260),
           child: ScrollEdgeFade(
             key: ValueKey(_playlistTab),
             child: GridView.builder(
+              controller: controller,
               padding: const EdgeInsets.fromLTRB(40, 8, 40, 120),
               gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: 4,
@@ -2183,7 +2238,15 @@ class _ArtistCloud extends StatelessWidget {
         final width = box.maxWidth - 80;
         final (placed, height) = _cloud(artists, width);
         return ScrollEdgeFade(
-          child: SingleChildScrollView(
+          child: RestoredSingleChildScrollView(
+            store: context.appRead.scrollMemory,
+            restorationKey: scrollRestoreKey([
+              'library',
+              context.appRead.sourceId,
+              'artists',
+              'cloud',
+            ]),
+            restoreToken: artists.length,
             padding: const EdgeInsets.fromLTRB(40, 16, 40, 120),
             child: SizedBox(
               width: width,

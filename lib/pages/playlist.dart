@@ -53,8 +53,9 @@ class PlaylistData {
 }
 
 class PlaylistPage extends StatefulWidget {
-  const PlaylistPage({super.key, required this.data});
+  const PlaylistPage({super.key, required this.data, this.restorationKey = ''});
   final PlaylistData data;
+  final String restorationKey;
 
   @override
   State<PlaylistPage> createState() => _PlaylistPageState();
@@ -63,16 +64,33 @@ class PlaylistPage extends StatefulWidget {
 class _PlaylistPageState extends State<PlaylistPage> {
   final _filter = TextEditingController();
   final _focus = FocusNode();
+  late final ScrollController _tracksScroll;
   int _sort = 0;
 
   @override
   void initState() {
     super.initState();
+    _tracksScroll = widget.restorationKey.isEmpty
+        ? ScrollController()
+        : RestoredScrollController(
+            store: context.appRead.scrollMemory,
+            restorationKey: widget.restorationKey,
+          );
     _focus.addListener(() => setState(() {}));
   }
 
   @override
+  void didUpdateWidget(PlaylistPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (_tracksScroll is RestoredScrollController &&
+        widget.restorationKey.isNotEmpty) {
+      _tracksScroll.retune(widget.restorationKey);
+    }
+  }
+
+  @override
   void dispose() {
+    _tracksScroll.dispose();
     _filter.dispose();
     _focus.dispose();
     super.dispose();
@@ -239,6 +257,7 @@ class _PlaylistPageState extends State<PlaylistPage> {
                         : ScrollEdgeFade(
                             fadeStart: false,
                             child: ListView.builder(
+                              controller: _tracksScroll,
                               padding: const EdgeInsets.only(
                                 top: 11,
                                 bottom: 200,

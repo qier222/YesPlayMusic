@@ -68,19 +68,29 @@ class ArtistData {
 }
 
 class ArtistPage extends StatefulWidget {
-  const ArtistPage({super.key, required this.data});
+  const ArtistPage({super.key, required this.data, this.restorationKey = ''});
 
   final ArtistData data;
+  final String restorationKey;
 
   @override
   State<ArtistPage> createState() => _ArtistPageState();
 }
 
 class _ArtistPageState extends State<ArtistPage> {
-  final _scroll = ScrollController();
+  late final ScrollController _scroll;
+  late final ScrollRestorationStore _memory;
   // One per section: when switching, the old and new rows fade at the same time, so they can't share one
   final _discs = <int, ScrollController>{};
-  ScrollController _disc(int i) => _discs.putIfAbsent(i, ScrollController.new);
+  ScrollController _disc(int i) => _discs.putIfAbsent(
+    i,
+    () => widget.restorationKey.isEmpty
+        ? ScrollController()
+        : RestoredScrollController(
+            store: _memory,
+            restorationKey: '${widget.restorationKey}|disc|$i',
+          ),
+  );
   bool _sticky = false;
   int _tab = 0;
 
@@ -90,6 +100,17 @@ class _ArtistPageState extends State<ArtistPage> {
   @override
   void initState() {
     super.initState();
+    _memory = context.appRead.scrollMemory;
+    _scroll = widget.restorationKey.isEmpty
+        ? ScrollController()
+        : RestoredScrollController(
+            store: _memory,
+            restorationKey: '${widget.restorationKey}|vertical',
+          );
+    final savedTab = widget.restorationKey.isEmpty
+        ? null
+        : _memory.value('${widget.restorationKey}|tab');
+    if (savedTab is int) _tab = savedTab;
     _scroll.addListener(() {
       final s = _scroll.offset > 200;
       if (s != _sticky) setState(() => _sticky = s);
@@ -182,6 +203,12 @@ class _ArtistPageState extends State<ArtistPage> {
                             if (i > 0) const SizedBox(width: 28),
                             Tap(
                               onTap: () {
+                                if (widget.restorationKey.isNotEmpty) {
+                                  _memory.writeValue(
+                                    '${widget.restorationKey}|tab',
+                                    i,
+                                  );
+                                }
                                 setState(() => _tab = i);
                               },
                               builder: (_, h, _) => Row(
