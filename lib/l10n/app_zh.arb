@@ -771,6 +771,10 @@
   },
 
   "searchPlaceholder": "搜索歌曲、专辑、歌手和歌单",
+  "searchSuggestions": "搜索建议",
+  "@searchSuggestions": {
+    "description": "Accessibility label for the list of search suggestions"
+  },
   "searchUnsupported": "这个插件不支持搜索。",
   "searchRecent": "最近搜索",
   "searchRecentResults": "最近搜索结果",

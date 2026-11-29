@@ -1290,6 +1290,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get searchPlaceholder => '搜索歌曲、专辑、歌手和歌单';
 
   @override
+  String get searchSuggestions => '搜索建议';
+
+  @override
   String get searchUnsupported => '这个插件不支持搜索。';
 
   @override
@@ -3343,6 +3346,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get searchPlaceholder => '搜尋歌曲、專輯、歌手與歌單';
+
+  @override
+  String get searchSuggestions => '搜尋建議';
 
   @override
   String get searchUnsupported => '此外掛不支援搜尋。';

@@ -1294,6 +1294,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get searchPlaceholder => '曲、アルバム、アーティスト、プレイリストを検索';
 
   @override
+  String get searchSuggestions => '検索候補';
+
+  @override
   String get searchUnsupported => 'このプラグインは検索に対応していません。';
 
   @override

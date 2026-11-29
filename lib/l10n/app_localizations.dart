@@ -2433,6 +2433,12 @@ abstract class AppLocalizations {
   /// **'搜索歌曲、专辑、歌手和歌单'**
   String get searchPlaceholder;
 
+  /// Accessibility label for the list of search suggestions
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索建议'**
+  String get searchSuggestions;
+
   /// No description provided for @searchUnsupported.
   ///
   /// In zh, this message translates to:

@@ -406,6 +406,7 @@
   "playlistTagCount": "«{tag}» tiene {count} canciones",
 
   "searchPlaceholder": "Buscar canciones, álbumes, artistas y playlists",
+  "searchSuggestions": "Sugerencias de búsqueda",
   "searchUnsupported": "Este plugin no admite búsqueda.",
   "searchRecent": "Búsquedas recientes",
   "searchRecentResults": "Resultados recientes",

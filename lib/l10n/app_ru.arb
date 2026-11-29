@@ -406,6 +406,7 @@
   "playlistTagCount": "«{tag}»: {count} треков",
 
   "searchPlaceholder": "Поиск треков, альбомов, исполнителей и плейлистов",
+  "searchSuggestions": "Поисковые подсказки",
   "searchUnsupported": "Этот плагин не поддерживает поиск.",
   "searchRecent": "Недавние запросы",
   "searchRecentResults": "Недавние результаты",

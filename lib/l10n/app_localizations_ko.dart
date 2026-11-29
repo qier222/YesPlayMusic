@@ -1294,6 +1294,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get searchPlaceholder => '노래, 앨범, 아티스트, 플레이리스트 검색';
 
   @override
+  String get searchSuggestions => '검색 제안';
+
+  @override
   String get searchUnsupported => '이 플러그인은 검색을 지원하지 않습니다.';
 
   @override

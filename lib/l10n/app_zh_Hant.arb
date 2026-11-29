@@ -406,6 +406,7 @@
   "playlistTagCount": "「{tag}」有 {count} 首",
 
   "searchPlaceholder": "搜尋歌曲、專輯、歌手與歌單",
+  "searchSuggestions": "搜尋建議",
   "searchUnsupported": "此外掛不支援搜尋。",
   "searchRecent": "最近搜尋",
   "searchRecentResults": "最近搜尋結果",

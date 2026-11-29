@@ -406,6 +406,7 @@
   "playlistTagCount": "「{tag}」には {count} 曲あります",
 
   "searchPlaceholder": "曲、アルバム、アーティスト、プレイリストを検索",
+  "searchSuggestions": "検索候補",
   "searchUnsupported": "このプラグインは検索に対応していません。",
   "searchRecent": "最近の検索",
   "searchRecentResults": "最近の検索結果",

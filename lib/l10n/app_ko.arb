@@ -406,6 +406,7 @@
   "playlistTagCount": "\"{tag}\"에 {count}곡이 있습니다",
 
   "searchPlaceholder": "노래, 앨범, 아티스트, 플레이리스트 검색",
+  "searchSuggestions": "검색 제안",
   "searchUnsupported": "이 플러그인은 검색을 지원하지 않습니다.",
   "searchRecent": "최근 검색",
   "searchRecentResults": "최근 검색 결과",
