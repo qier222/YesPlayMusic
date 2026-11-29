@@ -179,6 +179,60 @@ static void first_frame_cb(MyApplication* self, FlView* view) {
   gtk_widget_show(gtk_widget_get_toplevel(GTK_WIDGET(view)));
 }
 
+// ── Wayland scale changes (issue #2573) ──
+// Flutter 3.50's Wayland renderer sets the wl_surface buffer scale only when
+// its subsurface is created. FlView sends the engine the new pixel ratio
+// on notify::scale-factor, but the subsurface keeps using the old scale, so
+// the frame is shown half or double size after the window crosses monitors
+// (flutter/flutter#196476). There is no public control for that subsurface,
+// so find the renderer and realize it again, which makes a new subsurface at
+// the current scale. Remove this when the oldest supported Flutter version
+// has the upstream fix.
+static void find_wayland_renderer(GtkWidget* widget, gpointer user_data) {
+  GtkWidget** found = static_cast<GtkWidget**>(user_data);
+  if (*found != nullptr) return;
+  if (g_strcmp0(G_OBJECT_TYPE_NAME(widget), "FlViewRendererSubsurface") == 0) {
+    *found = widget;
+    return;
+  }
+  if (GTK_IS_CONTAINER(widget)) {
+    gtk_container_forall(GTK_CONTAINER(widget), find_wayland_renderer,
+                         user_data);
+  }
+}
+
+static void view_scale_factor_changed_cb(GObject* object, GParamSpec*,
+                                         gpointer) {
+  FlView* view = FL_VIEW(object);
+  GtkWidget* renderer = nullptr;
+  find_wayland_renderer(GTK_WIDGET(view), &renderer);
+  if (renderer == nullptr || !gtk_widget_get_realized(renderer)) return;
+
+  // Realizing the renderer normally makes FlView start the engine. This is
+  // the same renderer re-realizing, not a new engine view, so block that one
+  // handler while GTK re-creates the renderer resources. If Flutter's
+  // internal wiring changes and no such handler is present, leave the renderer
+  // alone rather than risking an engine restart.
+  const GSignalMatchType match =
+      static_cast<GSignalMatchType>(G_SIGNAL_MATCH_ID | G_SIGNAL_MATCH_DATA);
+  const guint realize = g_signal_lookup("realize", GTK_TYPE_WIDGET);
+  if (g_signal_handlers_block_matched(renderer, match, realize, 0, nullptr,
+                                      nullptr, view) == 0) {
+    return;
+  }
+  const gboolean mapped = gtk_widget_get_mapped(renderer);
+  gtk_widget_unrealize(renderer);
+  gtk_widget_realize(renderer);
+  g_signal_handlers_unblock_matched(renderer, match, realize, 0, nullptr,
+                                    nullptr, view);
+  if (mapped) gtk_widget_map(renderer);
+
+  // Hidden unless G_MESSAGES_DEBUG is set: one line per scale change, useful
+  // when triaging upstream compositor bugs without noisy production logs.
+  g_debug("Recreated Flutter Wayland subsurface at scale factor %d",
+          gtk_widget_get_scale_factor(GTK_WIDGET(view)));
+}
+
 static void window_method_cb(FlMethodChannel* channel, FlMethodCall* call,
                              gpointer user_data) {
   MyApplication* self = MY_APPLICATION(user_data);
@@ -362,6 +416,8 @@ static void my_application_activate(GApplication* application) {
   // Requires the view to be realized so we can start rendering.
   g_signal_connect_swapped(view, "first-frame", G_CALLBACK(first_frame_cb),
                            self);
+  g_signal_connect_after(view, "notify::scale-factor",
+                         G_CALLBACK(view_scale_factor_changed_cb), nullptr);
   gtk_widget_realize(GTK_WIDGET(view));
 
   fl_register_plugins(FL_PLUGIN_REGISTRY(view));

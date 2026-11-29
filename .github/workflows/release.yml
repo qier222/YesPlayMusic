@@ -18,7 +18,9 @@ permissions:
   contents: read
 
 env:
-  FLUTTER_VERSION: "3.50.0"
+  # 3.50.1 fixes Linux compositing when glBlitFramebuffer is unavailable
+  # (flutter/flutter#195885).
+  FLUTTER_VERSION: "3.50.1"
   TAG: ${{ inputs.tag || github.ref_name }}
 
 jobs:

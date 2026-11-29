@@ -3,7 +3,7 @@
 English | [简体中文](AGENTS.zh-CN.md)
 
 - Verify: `flutter analyze` and `flutter test` (both must pass). Format touched Dart files with `dart format <files>` (not every file in the repo is formatted, so don't format the whole tree).
-- Build: use Flutter 3.50 or later; run `flutter build macos|windows|linux --release`. Linux needs `clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libmpv-dev`. On Linux arm64, install Flutter from its Git tag as in `.github/workflows/ci.yml`.
+- Build: use Flutter 3.50.1 or later; run `flutter build macos|windows|linux --release`. Linux needs `clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libmpv-dev`. On Linux arm64, install Flutter from its Git tag as in `.github/workflows/ci.yml`.
 - Version lives in both `pubspec.yaml` and `lib/version.dart` (`test/version_test.dart` checks they match).
 - The app has no built-in online source: everything online comes from plugins ([plugin guide](docs/plugins.md)). New source ops go in `lib/music/source.dart` (`Op` + `Source`), `lib/plugin/plugin_source.dart` (`_known` + override), models in `lib/music/models.dart`, cached requests in `lib/cache/requests.dart`, and the docs.
 - Release process and required secrets: [release guide](docs/releasing.md).
