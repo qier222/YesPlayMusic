@@ -1535,7 +1535,7 @@ class AppState extends ChangeNotifier {
     });
   }
 
-  /// The data available now (even stale); refetches in the background when stale. Returns null if none.
+  /// The data in memory now (even stale); disk entries hydrate in the background and stale data refetches in the background. Returns null if none is in memory.
   T? peekData<T>(DataReq<T> r) {
     final s = sources[r.source];
     if (s == null) return null;
@@ -1545,8 +1545,13 @@ class AppState extends ChangeNotifier {
     }
     _watchCache();
     final key = _cacheKey(r);
-    final e = cache.peek(key, r.policy);
-    cache.revalidate(key, r.policy, () => s.raw(r.op, r.params, r.trackList));
+    final e = cache.peek(key, r.policy, decode: r.decode);
+    cache.revalidate(
+      key,
+      r.policy,
+      () => s.raw(r.op, r.params, r.trackList),
+      decode: r.decode,
+    );
     return e?.value(r.decode);
   }
 
@@ -1576,16 +1581,30 @@ class AppState extends ChangeNotifier {
       return request;
     }
     _watchCache();
+    final key = _cacheKey(r);
     final raw = await cache.fetch(
-      _cacheKey(r),
+      key,
       r.policy,
       () => s.raw(r.op, r.params, r.trackList),
     );
+    final entry = cache.peek(key, r.policy, decode: r.decode);
+    if (entry != null && identical(entry.data, raw)) {
+      return entry.valueAsync(r.decode);
+    }
     return r.decode(raw);
   }
 
-  /// Data not used within a page: returns the cache right away if present (refetching in the background when stale), otherwise waits for new data.
-  Future<T> getData<T>(DataReq<T> r) async => peekData(r) ?? await loadData(r);
+  /// Returns cached data when available (memory right away, disk after hydration; stale data refetches in the background), otherwise waits for new data.
+  Future<T> getData<T>(DataReq<T> r) async {
+    final cached = peekData(r);
+    if (cached != null) return cached;
+    final s = sources[r.source];
+    if (s is PluginSource) {
+      final entry = await cache.read(_cacheKey(r), r.policy, decode: r.decode);
+      if (entry != null) return entry.valueAsync(r.decode);
+    }
+    return loadData(r);
+  }
 
   late final PluginCacheInvalidationQueue _cacheInvalidationQueue =
       PluginCacheInvalidationQueue(_applyPluginCacheInvalidation);
@@ -1704,6 +1723,7 @@ class AppState extends ChangeNotifier {
           _cacheKey(r),
           r.policy,
           () => s.raw(r.op, r.params, r.trackList),
+          decode: r.decode,
         );
       }
     }
@@ -2845,7 +2865,7 @@ class AppState extends ChangeNotifier {
     if (src != null && src.can(Op.lyrics)) {
       final req = DataReq.lyrics(ref.source, ref.id);
       if (peekData(req) == null) {
-        loadData(req).then((_) {}, onError: (_) {});
+        getData(req).then((_) {}, onError: (_) {});
       }
     }
 
@@ -3929,7 +3949,9 @@ class AppState extends ChangeNotifier {
     final req = DataReq.playlist(source, id);
     final plugin = s is PluginSource;
     final cacheKey = plugin ? _cacheKey(req) : '';
-    final cachedEntry = plugin ? cache.peek(cacheKey, req.policy) : null;
+    final cachedEntry = plugin
+        ? cache.peek(cacheKey, req.policy, decode: req.decode)
+        : null;
     final rawBefore = cachedEntry?.data;
     final directKey = '$source/playlist/$id';
     final directBefore = plugin ? null : _direct[directKey];
@@ -4195,7 +4217,7 @@ class AppState extends ChangeNotifier {
     }
     if (_similarFailed.contains(t.key)) return const [];
     if (_similarLoading.add(t.key)) {
-      loadData(req)
+      getData(req)
           .then<void>((_) {}, onError: (_) => _similarFailed.add(t.key))
           .whenComplete(() {
             _similarLoading.remove(t.key);

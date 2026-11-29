@@ -11,6 +11,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
@@ -34,9 +35,40 @@ class CachePolicy {
   final bool persist;
 }
 
+const _largeJsonBytes = 64 << 10;
+
+int _estimateJsonSize(Object? data) {
+  if (data is String) return data.length;
+  if (data is List) return data.length * 160;
+  if (data is Map) {
+    var size = data.length * 80;
+    var count = 0;
+    for (final value in data.values) {
+      if (++count > 64) break;
+      if (value is String) {
+        size += value.length;
+      } else if (value is List) {
+        size += value.length * 160;
+      } else if (value is Map) {
+        size += value.length * 80;
+      }
+    }
+    return size;
+  }
+  return 64;
+}
+
+Future<Object?> _decodeJson(String text) {
+  if (text.length < _largeJsonBytes) {
+    return Future.sync(() => jsonDecode(text));
+  }
+  return Isolate.run(() => jsonDecode(text));
+}
+
 /// One entry in the cache.
 class CacheEntry {
-  CacheEntry(this.data, this.at);
+  CacheEntry(this.data, this.at, {int? sizeHint})
+    : sizeHint = sizeHint ?? _estimateJsonSize(data);
 
   /// Raw JSON returned by the plugin.
   final Object? data;
@@ -44,17 +76,80 @@ class CacheEntry {
   /// When it was fetched.
   final DateTime at;
 
+  /// Approximate serialized size, used to decide whether decoding is worth moving off the UI isolate.
+  final int sizeHint;
+
   Object? _value;
   Object? _decoder;
+  Future<Object?>? _decoding;
+  Object? _decodingDecoder;
+  int _decodeGeneration = 0;
 
   /// Decodes into a model with [decode]; each decode runs only once.
   T value<T>(T Function(Object? raw) decode) {
     if (!identical(_decoder, decode)) {
+      _decodeGeneration++;
+      _decoding = null;
+      _decodingDecoder = null;
       _value = decode(data);
       _decoder = decode;
     }
     return _value as T;
   }
+
+  /// Like [value], but large object graphs are decoded in a worker isolate.
+  Future<T> valueAsync<T>(T Function(Object? raw) decode) {
+    if (identical(_decoder, decode)) return Future.value(_value as T);
+    final pending = _decoding;
+    if (pending != null && identical(_decodingDecoder, decode)) {
+      return pending.then((value) => value as T);
+    }
+    final generation = ++_decodeGeneration;
+    Future<T> run() {
+      if (sizeHint < _largeJsonBytes) {
+        return Future.microtask(() => decode(data));
+      }
+      final raw = data;
+      return Isolate.run(() => decode(raw)).catchError((Object e) {
+        if (e is ArgumentError || e is RemoteError) return decode(data);
+        throw e;
+      });
+    }
+
+    final decoded = run();
+    _decoding = decoded;
+    _decodingDecoder = decode;
+    decoded
+        .then((value) {
+          if (generation == _decodeGeneration) {
+            _value = value;
+            _decoder = decode;
+          }
+        }, onError: (_) {})
+        .whenComplete(() {
+          if (identical(_decoding, decoded)) {
+            _decoding = null;
+            _decodingDecoder = null;
+          }
+        });
+    return decoded;
+  }
+}
+
+class _Hydration {
+  _Hydration(this.dirEpoch);
+
+  final int dirEpoch;
+  late final Future<void> future;
+  Object? Function(Object? raw)? decode;
+  bool active = true;
+  bool revalidateQueued = false;
+}
+
+class _Invalidation {
+  _Invalidation(this.test);
+
+  final bool Function(String key) test;
 }
 
 class SwrStore {
@@ -71,6 +166,9 @@ class SwrStore {
   /// Changes the cache directory and resets the cached size tally.
   void setDir(String newDir) {
     if (dir == newDir) return;
+    _dirEpoch++;
+    _retireHydrations();
+    _diskMisses.clear();
     dir = newDir;
     _bytes = null;
   }
@@ -81,6 +179,19 @@ class SwrStore {
 
   final Map<String, CacheEntry> _mem = {};
   final Map<String, Future<Object?>> _inflight = {};
+  final Map<String, _Hydration> _hydrating = {};
+  final Set<String> _diskMisses = {};
+  final List<_Invalidation> _invalidations = [];
+  int _dirEpoch = 0;
+  int _clearing = 0;
+
+  void _retireHydrations([bool Function(String key)? test]) {
+    for (final entry in _hydrating.entries.toList()) {
+      if (test != null && !test(entry.key)) continue;
+      entry.value.active = false;
+      _hydrating.remove(entry.key);
+    }
+  }
 
   /// A key changed (fetched, modified or deleted).
   final _changes = StreamController<String>.broadcast(sync: true);
@@ -91,33 +202,94 @@ class SwrStore {
 
   // ── Read ──
 
-  /// What's there now (reads disk synchronously if not in memory); anything older than maxAge doesn't count.
-  CacheEntry? peek(String key, CachePolicy policy) {
-    var e = _mem[key];
-    if (e == null && policy.persist) {
-      e = _readDisk(key);
-      if (e != null) _mem[key] = e;
-    }
-    if (e == null) return null;
-    if (_now().difference(e.at) > policy.maxAge) return null;
+  CacheEntry? _memoryHit(String key, CachePolicy policy) {
+    final e = _mem[key];
+    if (e == null || _now().difference(e.at) > policy.maxAge) return null;
     return e;
   }
 
-  /// Like [peek], but also reads large files on disk (async, doesn't block the UI).
-  Future<CacheEntry?> read(String key, CachePolicy policy) async {
-    var e = peek(key, policy);
-    if (e == null && policy.persist && !_mem.containsKey(key)) {
-      e = await _readDiskAsync(key);
-      if (e != null && !_mem.containsKey(key)) _mem[key] = e;
-      e = _mem[key];
-      if (e != null && _now().difference(e.at) > policy.maxAge) return null;
+  /// What's in memory now; a persistent disk miss is hydrated in the background and reported through [changes].
+  CacheEntry? peek(
+    String key,
+    CachePolicy policy, {
+    Object? Function(Object? raw)? decode,
+  }) {
+    final e = _memoryHit(key, policy);
+    if (e != null) return e;
+    if (!_mem.containsKey(key) && policy.persist) {
+      _hydrate(key, policy, decode: decode);
     }
-    return e;
+    return null;
+  }
+
+  /// Reads memory first, then waits for a persistent disk entry if there is one.
+  Future<CacheEntry?> read(
+    String key,
+    CachePolicy policy, {
+    Object? Function(Object? raw)? decode,
+  }) async {
+    final e = _memoryHit(key, policy);
+    if (e != null || !policy.persist || _mem.containsKey(key)) return e;
+    final hydration = _hydrate(key, policy, decode: decode);
+    if (hydration == null) return null;
+    await hydration.future;
+    return _memoryHit(key, policy);
+  }
+
+  bool _invalidationActiveFor(String key) =>
+      _clearing > 0 || _invalidations.any((x) => x.test(key));
+
+  _Hydration? _hydrate(
+    String key,
+    CachePolicy policy, {
+    Object? Function(Object? raw)? decode,
+  }) {
+    if (!policy.persist || _mem.containsKey(key) || _diskMisses.contains(key)) {
+      return null;
+    }
+    final going = _hydrating[key];
+    if (going != null) {
+      going.decode ??= decode;
+      return going;
+    }
+    if (_invalidationActiveFor(key)) return null;
+
+    final h = _Hydration(_dirEpoch)..decode = decode;
+    bool current() =>
+        h.active && h.dirEpoch == _dirEpoch && identical(_hydrating[key], h);
+    _hydrating[key] = h;
+    h.future =
+        () async {
+          final e = await _readDiskAsync(key);
+          if (!current()) return;
+          if (e == null || _now().difference(e.at) > policy.maxAge) {
+            _diskMisses.add(key);
+            return;
+          }
+          if (_mem.containsKey(key)) return;
+          final prepare = h.decode;
+          if (prepare != null) {
+            try {
+              await e.valueAsync(prepare);
+            } catch (_) {}
+          }
+          if (!current() || _mem.containsKey(key)) return;
+          _diskMisses.remove(key);
+          _mem[key] = e;
+          _changes.add(key);
+        }().whenComplete(() {
+          if (identical(_hydrating[key], h)) _hydrating.remove(key);
+        });
+    return h;
   }
 
   /// [key] is not fresh (missing, or past fresh).
-  bool isStale(String key, CachePolicy policy) {
-    final e = peek(key, policy);
+  bool isStale(
+    String key,
+    CachePolicy policy, {
+    Object? Function(Object? raw)? decode,
+  }) {
+    final e = peek(key, policy, decode: decode);
     return e == null || _now().difference(e.at) >= policy.fresh;
   }
 
@@ -163,24 +335,69 @@ class SwrStore {
 
   static const _maxBackoff = Duration(minutes: 5);
 
-  /// Refetches in the background when stale (doesn't throw: the old data still works). Returns whether a request was sent.
+  void _prepareDecodedWhen(
+    String key,
+    Future<Object?> fetched,
+    Object? Function(Object? raw)? decode,
+  ) {
+    if (decode == null) return;
+    unawaited(() async {
+      try {
+        final raw = await fetched;
+        final e = _mem[key];
+        if (e != null && identical(e.data, raw)) await e.valueAsync(decode);
+      } catch (_) {}
+    }());
+  }
+
+  void _revalidateAfterHydration(
+    _Hydration h,
+    String key,
+    CachePolicy policy,
+    Future<Object?> Function() load,
+    Object? Function(Object? raw)? decode,
+  ) {
+    if (h.revalidateQueued) return;
+    h.revalidateQueued = true;
+    h.future.then((_) {
+      if (!h.active || h.dirEpoch != _dirEpoch) return;
+      revalidate(key, policy, load, decode: decode);
+    }).ignore();
+  }
+
+  /// Refetches in the background when stale (doesn't throw: the old data still works). Returns whether data is loading or a request was sent.
   /// Keys that just failed wait before retrying, with growing intervals up to 5 minutes.
   bool revalidate(
     String key,
     CachePolicy policy,
-    Future<Object?> Function() load,
-  ) {
-    if (_inflight.containsKey(key)) return true;
-    if (!isStale(key, policy)) return false;
+    Future<Object?> Function() load, {
+    Object? Function(Object? raw)? decode,
+  }) {
+    final going = _inflight[key];
+    if (going != null) {
+      _prepareDecodedWhen(key, going, decode);
+      return true;
+    }
+    final stale = isStale(key, policy, decode: decode);
+    final hydrating = _hydrating[key];
+    if (hydrating != null) {
+      hydrating.decode ??= decode;
+      _revalidateAfterHydration(hydrating, key, policy, load, decode);
+      return true;
+    }
+    if (!stale) return false;
     final b = _backoff[key];
     if (b != null && _now().isBefore(b.$1)) return false;
-    fetch(key, policy, load).ignore();
+    final fetched = fetch(key, policy, load);
+    fetched.ignore();
+    _prepareDecodedWhen(key, fetched, decode);
     return true;
   }
 
   // ── Write ──
 
   void _put(String key, Object? data, CachePolicy policy) {
+    _diskMisses.remove(key);
     _mem[key] = CacheEntry(data, _now());
     if (policy.persist) _writeDisk(key, _mem[key]!);
     _changes.add(key);
@@ -212,6 +429,7 @@ class SwrStore {
     final old = peek(key, policy);
     if (old == null) return null;
     final e = CacheEntry(update(old.data), old.at);
+    _diskMisses.remove(key);
     _mem[key] = e;
     if (policy.persist) _writeDisk(key, e);
     _changes.add(key);
@@ -222,8 +440,22 @@ class SwrStore {
   void restore(String key, CachePolicy policy, Object? raw) =>
       mutate(key, policy, (_) => raw);
 
+  _Invalidation _beginInvalidation(bool Function(String key) test) {
+    final invalidation = _Invalidation(test);
+    _invalidations.add(invalidation);
+    _retireHydrations(test);
+    _diskMisses.removeWhere(test);
+    return invalidation;
+  }
+
+  void _endInvalidation(_Invalidation invalidation) {
+    _invalidations.remove(invalidation);
+  }
+
   /// Deletes all keys starting with [prefix] (memory and disk), and drops fetches in progress too.
   void invalidate(String prefix) {
+    bool test(String key) => key.startsWith(prefix);
+    final invalidation = _beginInvalidation(test);
     _inflight.removeWhere((k, _) => k.startsWith(prefix));
     _backoff.removeWhere((k, _) => k.startsWith(prefix));
     final gone = _mem.keys.where((k) => k.startsWith(prefix)).toList();
@@ -232,7 +464,10 @@ class SwrStore {
       _deleteDisk(k);
     }
     // On-disk entries never read into memory: delete the directory when removing a whole namespace; otherwise check each key
-    _deletePrefixOnDisk(prefix);
+    unawaited(
+      _deletePrefixOnDisk(prefix)
+          .whenComplete(() => _endInvalidation(invalidation)),
+    );
     for (final k in gone) {
       _changes.add(k);
     }
@@ -241,6 +476,7 @@ class SwrStore {
   /// Deletes every key accepted by [test] (memory and disk), and drops matching fetches in progress too.
   void invalidateWhere(bool Function(String key) test) {
     final at = _now();
+    final invalidation = _beginInvalidation(test);
     _inflight.removeWhere((k, _) => test(k));
     _backoff.removeWhere((k, _) => test(k));
     final gone = _mem.keys.where(test).toList();
@@ -248,21 +484,29 @@ class SwrStore {
       _mem.remove(k);
       _deleteDisk(k);
     }
-    _deleteMatchingOnDisk(test, at);
+    unawaited(
+      _deleteMatchingOnDisk(
+        test,
+        at,
+      ).whenComplete(() => _endInvalidation(invalidation)),
+    );
     for (final k in gone) {
       _changes.add(k);
     }
   }
 
-  void _deleteMatchingOnDisk(bool Function(String key) test, DateTime at) {
-    () async {
+  Future<void> _deleteMatchingOnDisk(
+    bool Function(String key) test,
+    DateTime at,
+  ) async {
+    try {
       await _settleWrites();
       final root = Directory(dir);
       if (await root.exists()) {
         await for (final f in root.list(recursive: true)) {
           if (f is! File || !f.path.endsWith('.json')) continue;
           try {
-            final j = jsonDecode(await f.readAsString());
+            final j = await _decodeJson(await f.readAsString());
             if (j is Map && test('${j['key']}')) await f.delete();
           } catch (_) {}
         }
@@ -278,24 +522,33 @@ class SwrStore {
         _changes.add(k);
       }
       _bytes = null;
-    }().catchError((Object e) => debugPrint('swr invalidate: $e'));
+    } catch (e) {
+      debugPrint('swr invalidate: $e');
+    }
   }
 
   /// Clears everything.
   Future<void> clear() async {
-    _inflight.clear();
-    _backoff.clear();
+    _clearing++;
+    _retireHydrations();
+    _diskMisses.clear();
     final keys = _mem.keys.toList();
-    _mem.clear();
-    // Wait for queued disk writes to finish before deleting, or they'd bring the old data back.
-    await _settleWrites();
     try {
-      final d = Directory(dir);
-      if (await d.exists()) await d.delete(recursive: true);
-    } on FileSystemException catch (e) {
-      debugPrint('swr clear: $e');
+      _inflight.clear();
+      _backoff.clear();
+      _mem.clear();
+      // Wait for queued disk writes to finish before deleting, or they'd bring the old data back.
+      await _settleWrites();
+      try {
+        final d = Directory(dir);
+        if (await d.exists()) await d.delete(recursive: true);
+      } on FileSystemException catch (e) {
+        debugPrint('swr clear: $e');
+      }
+      _bytes = 0;
+    } finally {
+      _clearing--;
     }
-    _bytes = 0;
     for (final k in keys) {
       _changes.add(k);
     }
@@ -315,36 +568,18 @@ class SwrStore {
     '${sha1.convert(utf8.encode(key)).toString().substring(0, 24)}.json',
   );
 
-  /// Files of 1 MB or more aren't read synchronously (would drop a frame); pages fetch them themselves.
-  static const _syncLimit = 1 << 20;
-
-  CacheEntry? _readDisk(String key) {
-    final f = File(_path(key));
-    try {
-      if (!f.existsSync() || f.lengthSync() > _syncLimit) return null;
-      final j = jsonDecode(f.readAsStringSync());
-      if (j is! Map || j['v'] != version || j['key'] != key) return null;
-      // Touch the file time on read: cleanup uses it to find the least recently used
-      f.setLastModified(_now()).ignore();
-      return CacheEntry(
-        j['data'],
-        DateTime.fromMillisecondsSinceEpoch(j['at'] as int),
-      );
-    } catch (_) {
-      return null;
-    }
-  }
-
   Future<CacheEntry?> _readDiskAsync(String key) async {
     final f = File(_path(key));
     try {
       if (!await f.exists()) return null;
-      final j = jsonDecode(await f.readAsString());
+      final text = await f.readAsString();
+      final j = await _decodeJson(text);
       if (j is! Map || j['v'] != version || j['key'] != key) return null;
       f.setLastModified(_now()).ignore();
       return CacheEntry(
         j['data'],
         DateTime.fromMillisecondsSinceEpoch(j['at'] as int),
+        sizeHint: text.length,
       );
     } catch (_) {
       return null;
@@ -401,8 +636,8 @@ class SwrStore {
 
   /// [prefix] is "source@" (all accounts), "source@account/" (a whole namespace) or a finer
   /// prefix. The first two delete the directory; the last has to open files to check the key.
-  void _deletePrefixOnDisk(String prefix) {
-    () async {
+  Future<void> _deletePrefixOnDisk(String prefix) async {
+    try {
       await _settleWrites();
       final root = Directory(dir);
       if (!await root.exists()) return;
@@ -425,11 +660,13 @@ class SwrStore {
       await for (final f in d.list()) {
         if (f is! File || !f.path.endsWith('.json')) continue;
         try {
-          final j = jsonDecode(await f.readAsString());
+          final j = await _decodeJson(await f.readAsString());
           if (j is Map && '${j['key']}'.startsWith(prefix)) await f.delete();
         } catch (_) {}
       }
-    }().catchError((Object e) => debugPrint('swr invalidate: $e'));
+    } catch (e) {
+      debugPrint('swr invalidate: $e');
+    }
   }
 
   /// Bytes in use (scans the directory).
@@ -533,9 +770,21 @@ class SwrStore {
     }
   }
 
+  /// For tests: waits for background disk hydration to finish.
+  @visibleForTesting
+  Future<void> flushHydration() async {
+    while (_hydrating.isNotEmpty) {
+      await Future.wait(_hydrating.values.map((h) => h.future));
+    }
+  }
+
   /// For tests: clears memory only, simulating a restart.
   @visibleForTesting
-  void dropMemory() => _mem.clear();
+  void dropMemory() {
+    _mem.clear();
+    _diskMisses.clear();
+    _retireHydrations();
+  }
 
   void dispose() {
     _trimTimer?.cancel();

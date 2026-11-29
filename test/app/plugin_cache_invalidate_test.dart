@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -15,12 +16,12 @@ void _cleanSupport() {
   }
 }
 
-Future<void> _waitFor(bool Function() test) async {
+Future<void> _waitFor(FutureOr<bool> Function() test) async {
   for (var i = 0; i < 80; i++) {
-    if (test()) return;
+    if (await test()) return;
     await Future<void>.delayed(const Duration(milliseconds: 25));
   }
-  expect(test(), isTrue);
+  expect(await test(), isTrue);
 }
 
 void main() {
@@ -56,17 +57,17 @@ void main() {
       await app.cache.flush();
       app.cache.dropMemory();
 
-      bool pluginKeysGone() =>
-          app.cache.peek('cacheplug@guest/zh-CN/home', pol) == null &&
-          app.cache.peek('cacheplug@u42/en/home', pol) == null &&
-          app.cache.peek('cacheplug@u42/library/tracks', pol) == null;
+      Future<bool> pluginKeysGone() async =>
+          await app.cache.read('cacheplug@guest/zh-CN/home', pol) == null &&
+          await app.cache.read('cacheplug@u42/en/home', pol) == null &&
+          await app.cache.read('cacheplug@u42/library/tracks', pol) == null;
 
       await plugin.invoke('cacheInvalidateAll');
       await _waitFor(pluginKeysGone);
       // Give the post-scan sweep of resurrected entries a chance to run.
       await Future<void>.delayed(const Duration(milliseconds: 150));
-      expect(pluginKeysGone(), isTrue);
-      expect(app.cache.peek('other@guest/zh-CN/home', pol), isNotNull);
+      expect(await pluginKeysGone(), isTrue);
+      expect(await app.cache.read('other@guest/zh-CN/home', pol), isNotNull);
 
       expect(File(p.join(dataDir, 'storage.json')).existsSync(), isTrue);
       expect(File(p.join(dataDir, 'files', 'index.json')).existsSync(), isTrue);

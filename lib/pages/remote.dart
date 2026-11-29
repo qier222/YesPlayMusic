@@ -72,7 +72,7 @@ class _LoadedState<T> extends State<Loaded<T>> {
     _loading = true;
     _error = null;
     context.appRead
-        .loadData(widget.req)
+        .getData(widget.req)
         .then(
           (_) {
             if (mounted) setState(() => _loading = false);
@@ -829,7 +829,7 @@ class _DiscoverState extends State<_Discover> {
     final serial = ++_serial;
     if (app.sources[widget.source] == null) return;
     app
-        .loadData(_req)
+        .getData(_req)
         .then(
           (v) {
             if (mounted && serial == _serial) setState(() => _got(v));
