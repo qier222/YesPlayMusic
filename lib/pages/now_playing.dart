@@ -787,7 +787,8 @@ class _LyricsState extends State<_Lyrics> with SingleTickerProviderStateMixin {
             final followTops = topsFor(playing);
             final browseTops = topsFor(-1);
             final tops = _scrolling ? browseTops : followTops;
-            final anchorRow = playing >= 0 ? playing : 0;
+            final lastLine = playing >= 0 ? playing : app.lyricAnchorIndex;
+            final anchorRow = math.max(0, lastLine);
             // The current line sits at about 30% of the area's height
             final anchor = box.maxHeight * 0.30;
             final follow = followTops[anchorRow] - anchor;
@@ -847,7 +848,9 @@ class _LyricsState extends State<_Lyrics> with SingleTickerProviderStateMixin {
                           child: _LyricRow(
                             main: main(i),
                             sub: sub(i),
-                            distance: (i - playing).abs(),
+                            distance: playing >= 0
+                                ? (i - playing).abs()
+                                : (i - anchorRow).abs() + 1,
                             current: i == playing && !_scrolling,
                             browsing: _scrolling,
                             size: big,
