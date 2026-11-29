@@ -25,11 +25,14 @@ enum SourceErrorKind {
 }
 
 class SourceError implements Exception {
-  const SourceError(this.kind, [this.reason = '']);
+  const SourceError(this.kind, [this.reason = '', this.detail = '']);
   final SourceErrorKind kind;
 
   /// The source's message to the user, e.g. "Please fill in the Cookie in settings".
   final String reason;
+
+  /// Diagnostic detail (for example a plugin stack), never needed for the concise user-facing message.
+  final String detail;
 
   @override
   String toString() => reason.isEmpty

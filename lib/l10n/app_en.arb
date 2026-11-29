@@ -642,5 +642,13 @@
   "pluginChooseFolder": "Choose Folder",
   "pluginErrSyncSymlink": "Symlinked plugins cannot be overwritten; reload plugins instead",
   "pluginErrSyncOverlap": "Source folder overlaps with the installed plugin directory",
-  "pluginErrSyncIdMismatch": "Folder contains plugin “{actual}”, expected “{expected}”"
+  "pluginErrSyncIdMismatch": "Folder contains plugin “{actual}”, expected “{expected}”",
+  "pluginDiagnostics": "Diagnostics",
+  "pluginDiagnosticsEmpty": "No diagnostics yet",
+  "pluginDiagnosticsEmptySub": "Console output, lifecycle events, and call results from this app session will appear here",
+  "pluginDiagnosticsKindConsole": "Console",
+  "pluginDiagnosticsKindLifecycle": "Lifecycle",
+  "pluginDiagnosticsKindCall": "Operation call",
+  "pluginDiagnosticsOk": "Succeeded",
+  "pluginDiagnosticsFailed": "Failed"
 }

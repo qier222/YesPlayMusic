@@ -21,6 +21,7 @@ import 'locale.dart';
 import 'manifest.dart';
 import 'qjs.dart' show HostError;
 import 'runtime.dart';
+import 'diagnostics.dart';
 
 /// Startup arguments for the plugin isolate.
 class _Boot {
@@ -69,8 +70,9 @@ Future<void> _worker(_Boot b) async {
   )..onBroken = (why) => b.port.send(['broken', why]);
   try {
     b.port.send(['ready', await rt.load()]);
-  } catch (e) {
-    b.port.send(['failed', e is PluginError ? e.message : '$e']);
+  } catch (e, st) {
+    final detail = e is PluginError && e.stack.isNotEmpty ? e.stack : '$st';
+    b.port.send(['failed', e is PluginError ? e.message : '$e', detail]);
     rt.dispose();
     inbox.close();
     return;
@@ -88,7 +90,9 @@ Future<void> _worker(_Boot b) async {
                 'result',
                 id,
                 false,
-                e is PluginError ? [e.code, e.message] : ['', '$e'],
+                e is PluginError
+                    ? [e.code, e.message, e.stack]
+                    : ['', '$e', ''],
               ]),
             );
       case 'setting':
@@ -153,6 +157,9 @@ class PluginSource extends Source {
 
   /// Plugin console output.
   void Function(String level, String message)? onLog;
+
+  /// Operation call diagnostics: the operation, timing and result only, never parameters or return values.
+  void Function(PluginCallTrace trace)? onTrace;
 
   /// Why the plugin stopped mid-run (infinite loop, out of memory, process exit); null while running normally.
   String? stopped;
@@ -313,7 +320,11 @@ class PluginSource extends Source {
           ready.complete();
         case 'failed':
           ready.completeError(
-            SourceError(SourceErrorKind.setup, '${info.name}：${msg[1]}'),
+            SourceError(
+              SourceErrorKind.setup,
+              '${info.name}：${msg[1]}',
+              msg.length > 2 ? msg[2] as String : '',
+            ),
           );
         case 'log':
           onLog?.call(msg[1] as String, msg[2] as String);
@@ -326,7 +337,13 @@ class PluginSource extends Source {
             c.complete(msg[3]);
           } else {
             final e = msg[3] as List;
-            c.completeError(_error(e[0] as String, e[1] as String));
+            c.completeError(
+              _error(
+                e[0] as String,
+                e[1] as String,
+                e.length > 2 ? e[2] as String : '',
+              ),
+            );
           }
         case 'ask':
           _answer(msg[1] as int, msg[2] as String, (msg[3] as Map).cast());
@@ -371,24 +388,66 @@ class PluginSource extends Source {
     if (!_dead && _closed == null) _to.send(reply);
   }
 
-  static SourceError _error(String code, String message) =>
-      SourceError(switch (code) {
-        'signIn' => SourceErrorKind.signIn,
-        'setup' => SourceErrorKind.setup,
-        'unavailable' => SourceErrorKind.unavailable,
-        'unsupported' => SourceErrorKind.unsupported,
-        _ => SourceErrorKind.failed,
-      }, message);
+  static SourceError _error(
+    String code,
+    String message, [
+    String detail = '',
+  ]) => SourceError(
+    switch (code) {
+      'signIn' => SourceErrorKind.signIn,
+      'setup' => SourceErrorKind.setup,
+      'unavailable' => SourceErrorKind.unavailable,
+      'unsupported' => SourceErrorKind.unsupported,
+      _ => SourceErrorKind.failed,
+    },
+    message,
+    detail,
+  );
 
   /// Calls the plugin; every song in the result is tagged with this source's id.
   Future<Object?> invoke(String op, [Map<String, Object?>? params]) async {
-    if (_closed != null || _dead) {
-      throw SourceError(SourceErrorKind.failed, L.pluginErrStopped(info.name));
+    final started = DateTime.now();
+    try {
+      if (_closed != null || _dead) {
+        throw SourceError(
+          SourceErrorKind.failed,
+          L.pluginErrStopped(info.name),
+        );
+      }
+      final id = ++_next;
+      final c = _pending[id] = Completer<Object?>();
+      _to.send(['call', id, op, params]);
+      final value = _tag(await c.future);
+      _trace(op, started, true);
+      return value;
+    } catch (e) {
+      _trace(op, started, false, e);
+      rethrow;
     }
-    final id = ++_next;
-    final c = _pending[id] = Completer<Object?>();
-    _to.send(['call', id, op, params]);
-    return _tag(await c.future);
+  }
+
+  void _trace(String op, DateTime started, bool success, [Object? error]) {
+    final trace = onTrace;
+    if (trace == null) return;
+    var message = '', detail = '';
+    if (error is SourceError) {
+      message = error.reason.isEmpty ? error.kind.name : error.reason;
+      detail = error.detail;
+    } else if (error != null) {
+      message = '$error';
+    }
+    try {
+      trace(
+        PluginCallTrace(
+          op: op,
+          startedAt: started,
+          duration: DateTime.now().difference(started),
+          success: success,
+          error: message,
+          detail: detail,
+        ),
+      );
+    } catch (_) {}
   }
 
   Object? _tag(Object? v, [String? key]) {
@@ -769,6 +828,7 @@ Future<List<PluginSource>> startPlugins(
   String root, {
   required String dataRoot,
   Map<String, String>? failed,
+  Map<String, String>? failedDetails,
   void Function(String plugin, String level, String message)? onLog,
   Set<String> allowPrograms = const {},
   Set<String> disabled = const {},
@@ -799,7 +859,7 @@ Future<List<PluginSource>> startPlugins(
       final s = await PluginSource.start(
         dir,
         dataRoot: dataRoot,
-        onLog: (l, m) => onLog?.call(p.basename(dir), l, m),
+        onLog: (l, m) => onLog?.call(dir, l, m),
         allowPrograms: allowPrograms.contains(_idIn(dir)),
       );
       if (!ids.add(s.id)) {
@@ -809,10 +869,12 @@ Future<List<PluginSource>> startPlugins(
       out.add(s);
     } on SourceError catch (e) {
       failed?[dir] = e.reason;
+      failedDetails?[dir] = e.detail;
     } catch (e) {
       // Unexpected errors (can't read the directory, isolate won't start, etc.) only fail this one plugin;
       // they must not stop the other plugins from starting
       failed?[dir] = '$e';
+      failedDetails?[dir] = '$e';
     }
   }
   return out;

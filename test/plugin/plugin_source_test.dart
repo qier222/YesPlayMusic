@@ -6,6 +6,7 @@ import 'package:yesplaymusic/comments.dart';
 import 'package:yesplaymusic/music/lrc.dart';
 import 'package:yesplaymusic/music/models.dart';
 import 'package:yesplaymusic/music/source.dart';
+import 'package:yesplaymusic/plugin/diagnostics.dart';
 import 'package:yesplaymusic/plugin/plugin_source.dart';
 
 import 'fixture.dart';
@@ -181,6 +182,48 @@ void main() {
     }
     expect(ss.map((s) => s.id), ['good']);
     expect(failed.keys.map(p.basename), ['a-odd']);
+  });
+
+  // Diagnostics tracing covers successes and failures centrally, keeps error stacks, and never stores arguments or return values.
+  test('call tracing preserves stacks without values', () async {
+    final s = await PluginSource.start(writeFixture(plugins), dataRoot: data);
+    addTearDown(s.close);
+    final traces = <PluginCallTrace>[];
+    s.onTrace = traces.add;
+
+    await s.invoke('diagOk', {'secret': 'param-secret'});
+    expect(traces.single.op, 'diagOk');
+    expect(traces.single.success, isTrue);
+    expect(traces.single.duration, greaterThanOrEqualTo(Duration.zero));
+    expect(traces.single.error, isNot(contains('param-secret')));
+    expect(traces.single.detail, isNot(contains('return-secret')));
+
+    traces.clear();
+    await expectLater(
+      s.invoke('diagFail', {'secret': 'param-secret'}),
+      throwsA(isA<SourceError>()),
+    );
+    final failed = traces.single;
+    expect(failed.op, 'diagFail');
+    expect(failed.success, isFalse);
+    expect(failed.error, contains('diagnostic boom'));
+    expect(failed.detail, contains('diagFail'));
+    expect(failed.error, isNot(contains('param-secret')));
+    expect(failed.detail, isNot(contains('param-secret')));
+  });
+
+  // Plugin console output is delivered with the plugin directory so the app can file it under the right diagnostics log.
+  test('console output reaches the plugin source listener', () async {
+    final dir = writeFixture(plugins);
+    final logs = <String>[];
+    final s = await PluginSource.start(
+      dir,
+      dataRoot: data,
+      onLog: (level, message) => logs.add('$level $message'),
+    );
+    addTearDown(s.close);
+    await s.invoke('diagLog');
+    expect(logs, contains('log diag visible'));
   });
 
   // A plugin disabled for an infinite loop: the caller gets the reason, onStopped tells the app, and later calls all fail.

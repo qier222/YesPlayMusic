@@ -2144,4 +2144,29 @@ class AppLocalizationsKo extends AppLocalizations {
   String pluginErrSyncIdMismatch(String expected, String actual) {
     return '폴더의 플러그인 id가 $actual입니다($expected 필요)';
   }
+
+  @override
+  String get pluginDiagnostics => '진단 로그';
+
+  @override
+  String get pluginDiagnosticsEmpty => '아직 진단 기록이 없습니다';
+
+  @override
+  String get pluginDiagnosticsEmptySub =>
+      '이 앱 세션의 콘솔 출력, 수명 주기 이벤트, 호출 결과가 여기에 표시됩니다';
+
+  @override
+  String get pluginDiagnosticsKindConsole => '콘솔';
+
+  @override
+  String get pluginDiagnosticsKindLifecycle => '수명 주기';
+
+  @override
+  String get pluginDiagnosticsKindCall => '작업 호출';
+
+  @override
+  String get pluginDiagnosticsOk => '성공';
+
+  @override
+  String get pluginDiagnosticsFailed => '실패';
 }

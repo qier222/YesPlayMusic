@@ -471,6 +471,7 @@ Object.defineProperty(g, "__ypm", { value: Object.freeze({
     (e) => settle(0, false, {
       message: (e && e.name ? e.name + ": " : "") + (e && e.message !== undefined ? e.message : fmt(e)) +
         (e && e.stack ? " (" + String(e.stack).trim().split("\n")[0].trim().replace(/^at /, "") + ")" : ""),
+      stack: e && e.stack ? String(e.stack) : "",
     }),
   ),
   call: (id, name, params) => {

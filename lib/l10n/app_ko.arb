@@ -642,5 +642,13 @@
   "pluginChooseFolder": "폴더 선택",
   "pluginErrSyncSymlink": "심볼릭 링크 플러그인은 덮어쓰기 동기화를 지원하지 않습니다. 다시 불러오세요",
   "pluginErrSyncOverlap": "원본 폴더가 설치된 플러그인 디렉터리와 겹칩니다",
-  "pluginErrSyncIdMismatch": "폴더의 플러그인 id가 {actual}입니다({expected} 필요)"
+  "pluginErrSyncIdMismatch": "폴더의 플러그인 id가 {actual}입니다({expected} 필요)",
+  "pluginDiagnostics": "진단 로그",
+  "pluginDiagnosticsEmpty": "아직 진단 기록이 없습니다",
+  "pluginDiagnosticsEmptySub": "이 앱 세션의 콘솔 출력, 수명 주기 이벤트, 호출 결과가 여기에 표시됩니다",
+  "pluginDiagnosticsKindConsole": "콘솔",
+  "pluginDiagnosticsKindLifecycle": "수명 주기",
+  "pluginDiagnosticsKindCall": "작업 호출",
+  "pluginDiagnosticsOk": "성공",
+  "pluginDiagnosticsFailed": "실패"
 }

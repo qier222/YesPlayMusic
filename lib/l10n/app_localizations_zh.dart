@@ -2131,6 +2131,30 @@ class AppLocalizationsZh extends AppLocalizations {
   String pluginErrSyncIdMismatch(String expected, String actual) {
     return '目录中的插件 id 为 $actual，与当前插件 $expected 不一致';
   }
+
+  @override
+  String get pluginDiagnostics => '诊断日志';
+
+  @override
+  String get pluginDiagnosticsEmpty => '还没有诊断记录';
+
+  @override
+  String get pluginDiagnosticsEmptySub => '本次应用运行期间的控制台输出、生命周期事件和调用结果会显示在这里';
+
+  @override
+  String get pluginDiagnosticsKindConsole => '控制台';
+
+  @override
+  String get pluginDiagnosticsKindLifecycle => '生命周期';
+
+  @override
+  String get pluginDiagnosticsKindCall => '操作调用';
+
+  @override
+  String get pluginDiagnosticsOk => '成功';
+
+  @override
+  String get pluginDiagnosticsFailed => '失败';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -4259,4 +4283,28 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String pluginErrSyncIdMismatch(String expected, String actual) {
     return '目錄中的外掛 id 為 $actual，與目前外掛 $expected 不一致';
   }
+
+  @override
+  String get pluginDiagnostics => '診斷日誌';
+
+  @override
+  String get pluginDiagnosticsEmpty => '還沒有診斷記錄';
+
+  @override
+  String get pluginDiagnosticsEmptySub => '本次應用程式執行期間的控制台輸出、生命週期事件和呼叫結果會顯示在這裡';
+
+  @override
+  String get pluginDiagnosticsKindConsole => '控制台';
+
+  @override
+  String get pluginDiagnosticsKindLifecycle => '生命週期';
+
+  @override
+  String get pluginDiagnosticsKindCall => '操作呼叫';
+
+  @override
+  String get pluginDiagnosticsOk => '成功';
+
+  @override
+  String get pluginDiagnosticsFailed => '失敗';
 }

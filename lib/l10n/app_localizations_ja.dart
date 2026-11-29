@@ -2143,4 +2143,29 @@ class AppLocalizationsJa extends AppLocalizations {
   String pluginErrSyncIdMismatch(String expected, String actual) {
     return 'フォルダ内のプラグイン id は $actual ですが、$expected が必要です';
   }
+
+  @override
+  String get pluginDiagnostics => '診断ログ';
+
+  @override
+  String get pluginDiagnosticsEmpty => '診断記録はまだありません';
+
+  @override
+  String get pluginDiagnosticsEmptySub =>
+      'このアプリセッションのコンソール出力、ライフサイクルイベント、呼び出し結果がここに表示されます';
+
+  @override
+  String get pluginDiagnosticsKindConsole => 'コンソール';
+
+  @override
+  String get pluginDiagnosticsKindLifecycle => 'ライフサイクル';
+
+  @override
+  String get pluginDiagnosticsKindCall => '操作呼び出し';
+
+  @override
+  String get pluginDiagnosticsOk => '成功';
+
+  @override
+  String get pluginDiagnosticsFailed => '失敗';
 }

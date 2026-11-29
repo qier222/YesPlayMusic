@@ -2190,4 +2190,29 @@ class AppLocalizationsRu extends AppLocalizations {
   String pluginErrSyncIdMismatch(String expected, String actual) {
     return 'В папке плагин «$actual», ожидался «$expected»';
   }
+
+  @override
+  String get pluginDiagnostics => 'Диагностика';
+
+  @override
+  String get pluginDiagnosticsEmpty => 'Диагностики пока нет';
+
+  @override
+  String get pluginDiagnosticsEmptySub =>
+      'Вывод консоли, события жизненного цикла и результаты вызовов за этот сеанс приложения появятся здесь';
+
+  @override
+  String get pluginDiagnosticsKindConsole => 'Консоль';
+
+  @override
+  String get pluginDiagnosticsKindLifecycle => 'Жизненный цикл';
+
+  @override
+  String get pluginDiagnosticsKindCall => 'Вызов операции';
+
+  @override
+  String get pluginDiagnosticsOk => 'Успешно';
+
+  @override
+  String get pluginDiagnosticsFailed => 'Ошибка';
 }

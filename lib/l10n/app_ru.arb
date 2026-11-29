@@ -642,5 +642,13 @@
   "pluginChooseFolder": "Выбрать папку",
   "pluginErrSyncSymlink": "Плагины по символической ссылке нельзя перезаписать; просто перезагрузите их",
   "pluginErrSyncOverlap": "Исходная папка пересекается с каталогом установленного плагина",
-  "pluginErrSyncIdMismatch": "В папке плагин «{actual}», ожидался «{expected}»"
+  "pluginErrSyncIdMismatch": "В папке плагин «{actual}», ожидался «{expected}»",
+  "pluginDiagnostics": "Диагностика",
+  "pluginDiagnosticsEmpty": "Диагностики пока нет",
+  "pluginDiagnosticsEmptySub": "Вывод консоли, события жизненного цикла и результаты вызовов за этот сеанс приложения появятся здесь",
+  "pluginDiagnosticsKindConsole": "Консоль",
+  "pluginDiagnosticsKindLifecycle": "Жизненный цикл",
+  "pluginDiagnosticsKindCall": "Вызов операции",
+  "pluginDiagnosticsOk": "Успешно",
+  "pluginDiagnosticsFailed": "Ошибка"
 }

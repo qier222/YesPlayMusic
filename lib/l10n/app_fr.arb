@@ -642,5 +642,13 @@
   "pluginChooseFolder": "Choisir un dossier",
   "pluginErrSyncSymlink": "Les plugins en lien symbolique ne peuvent pas être synchronisés ; rechargez-les à la place",
   "pluginErrSyncOverlap": "Le dossier source chevauche le dossier du plugin installé",
-  "pluginErrSyncIdMismatch": "Le dossier contient le plugin « {actual} » au lieu de « {expected} »"
+  "pluginErrSyncIdMismatch": "Le dossier contient le plugin « {actual} » au lieu de « {expected} »",
+  "pluginDiagnostics": "Diagnostic",
+  "pluginDiagnosticsEmpty": "Aucun diagnostic pour le moment",
+  "pluginDiagnosticsEmptySub": "Les messages console, événements de cycle de vie et résultats d’appels de cette session apparaîtront ici",
+  "pluginDiagnosticsKindConsole": "Console",
+  "pluginDiagnosticsKindLifecycle": "Cycle de vie",
+  "pluginDiagnosticsKindCall": "Appel d’opération",
+  "pluginDiagnosticsOk": "Réussi",
+  "pluginDiagnosticsFailed": "Échec"
 }

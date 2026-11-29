@@ -3800,6 +3800,54 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'目录中的插件 id 为 {actual}，与当前插件 {expected} 不一致'**
   String pluginErrSyncIdMismatch(String expected, String actual);
+
+  /// Plugin diagnostics menu item and diagnostics dialog title
+  ///
+  /// In zh, this message translates to:
+  /// **'诊断日志'**
+  String get pluginDiagnostics;
+
+  /// Empty state title in the plugin diagnostics dialog
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有诊断记录'**
+  String get pluginDiagnosticsEmpty;
+
+  /// Empty state explanation in the plugin diagnostics dialog
+  ///
+  /// In zh, this message translates to:
+  /// **'本次应用运行期间的控制台输出、生命周期事件和调用结果会显示在这里'**
+  String get pluginDiagnosticsEmptySub;
+
+  /// Entry kind label for plugin console output in diagnostics
+  ///
+  /// In zh, this message translates to:
+  /// **'控制台'**
+  String get pluginDiagnosticsKindConsole;
+
+  /// Entry kind label for plugin lifecycle events in diagnostics
+  ///
+  /// In zh, this message translates to:
+  /// **'生命周期'**
+  String get pluginDiagnosticsKindLifecycle;
+
+  /// Entry kind label for host-to-plugin operation calls in diagnostics
+  ///
+  /// In zh, this message translates to:
+  /// **'操作调用'**
+  String get pluginDiagnosticsKindCall;
+
+  /// Status label for a successful plugin operation call
+  ///
+  /// In zh, this message translates to:
+  /// **'成功'**
+  String get pluginDiagnosticsOk;
+
+  /// Status label for a failed plugin operation call
+  ///
+  /// In zh, this message translates to:
+  /// **'失败'**
+  String get pluginDiagnosticsFailed;
 }
 
 class _AppLocalizationsDelegate

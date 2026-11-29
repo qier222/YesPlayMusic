@@ -642,5 +642,13 @@
   "pluginChooseFolder": "Elegir carpeta",
   "pluginErrSyncSymlink": "Los plugins con enlace simbólico no se pueden sobrescribir; recárgalos en su lugar",
   "pluginErrSyncOverlap": "La carpeta de origen se superpone con el directorio del plugin instalado",
-  "pluginErrSyncIdMismatch": "La carpeta contiene el plugin “{actual}”, se esperaba “{expected}”"
+  "pluginErrSyncIdMismatch": "La carpeta contiene el plugin “{actual}”, se esperaba “{expected}”",
+  "pluginDiagnostics": "Diagnóstico",
+  "pluginDiagnosticsEmpty": "Aún no hay diagnósticos",
+  "pluginDiagnosticsEmptySub": "La salida de consola, los eventos de ciclo de vida y los resultados de llamadas de esta sesión aparecerán aquí",
+  "pluginDiagnosticsKindConsole": "Consola",
+  "pluginDiagnosticsKindLifecycle": "Ciclo de vida",
+  "pluginDiagnosticsKindCall": "Llamada de operación",
+  "pluginDiagnosticsOk": "Correcto",
+  "pluginDiagnosticsFailed": "Falló"
 }

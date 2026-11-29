@@ -2196,4 +2196,29 @@ class AppLocalizationsEs extends AppLocalizations {
   String pluginErrSyncIdMismatch(String expected, String actual) {
     return 'La carpeta contiene el plugin “$actual”, se esperaba “$expected”';
   }
+
+  @override
+  String get pluginDiagnostics => 'Diagnóstico';
+
+  @override
+  String get pluginDiagnosticsEmpty => 'Aún no hay diagnósticos';
+
+  @override
+  String get pluginDiagnosticsEmptySub =>
+      'La salida de consola, los eventos de ciclo de vida y los resultados de llamadas de esta sesión aparecerán aquí';
+
+  @override
+  String get pluginDiagnosticsKindConsole => 'Consola';
+
+  @override
+  String get pluginDiagnosticsKindLifecycle => 'Ciclo de vida';
+
+  @override
+  String get pluginDiagnosticsKindCall => 'Llamada de operación';
+
+  @override
+  String get pluginDiagnosticsOk => 'Correcto';
+
+  @override
+  String get pluginDiagnosticsFailed => 'Falló';
 }

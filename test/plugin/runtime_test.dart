@@ -52,6 +52,12 @@ void main() {
     expect((r['tracks'] as List).single['name'], '晚風|1');
   });
 
+  // console.* goes to the runtime listener with its level and formatted message.
+  test('console output is captured', () async {
+    await rt.call('diagLog');
+    expect(logs, contains('log diag visible'));
+  });
+
   // Hosts not in permissions.network: rejected; redirects to disallowed hosts are rejected too.
   test('network permission is enforced, including redirects', () async {
     await expectLater(

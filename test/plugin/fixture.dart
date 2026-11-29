@@ -109,6 +109,9 @@ export function stream({ id, quality }) {
 export function escape() { return import("../../outside.js"); }
 export function nowPlaying({ track }) { host.storage.set("k", ["now", track]); }
 export function scrobble(args) { host.storage.set("k", ["scrobble", args]); }
+export function diagLog() { console.log("diag visible"); }
+export function diagOk() { return { token: "return-secret" }; }
+export function diagFail({ secret }) { const token = secret; void token; throw new Error("diagnostic boom"); }
 ''';
 
 /// Writes a plugin under [root] and returns the plugin directory.
