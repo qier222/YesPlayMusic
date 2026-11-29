@@ -376,6 +376,243 @@ class _BleedLeft extends CustomClipper<Rect> {
 
 // ───────────── Page transitions ─────────────
 
+/// Switches between keyed pages with the shell's fade and horizontal slide.
+///
+/// Unlike [AnimatedSwitcher], returning to a page that is still leaving reuses
+/// that entry and runs the same transition backwards. At most two page entries
+/// exist at once. If navigation is retargeted to a third page mid-transition,
+/// the visually dominant page becomes the outgoing page; the replacement
+/// transition starts at the progress whose outgoing opacity matches that
+/// page's current opacity, then continues at the same speed. Interrupted
+/// reversals therefore take only the time needed for their remaining distance,
+/// while retargets never restart a mostly hidden page as fully visible.
+class PageTransitionSwitcher extends StatefulWidget {
+  const PageTransitionSwitcher({
+    super.key,
+    required this.child,
+    required this.back,
+    this.duration = const Duration(milliseconds: 320),
+  });
+
+  /// The active page. Its key identifies the logical page for interruption reuse.
+  final Widget child;
+
+  /// Whether the latest navigation was backwards.
+  final bool back;
+
+  /// The time a full uninterrupted transition takes.
+  final Duration duration;
+
+  static const _slide = 24.0;
+
+  @override
+  State<PageTransitionSwitcher> createState() => _PageTransitionSwitcherState();
+}
+
+class _TransitionPage {
+  _TransitionPage(this.child);
+
+  Widget child;
+
+  bool isSamePage(Widget other) =>
+      child.key == other.key && child.runtimeType == other.runtimeType;
+}
+
+class _PageTransitionSwitcherState extends State<PageTransitionSwitcher>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  late _TransitionPage _current;
+  _TransitionPage? _outgoing;
+  _TransitionPage? _incoming;
+
+  /// +1 forward (incoming from the right), -1 backward (incoming from the left).
+  double _direction = 1;
+
+  /// The end of the interpolation the controller is navigating toward.
+  int _target = 1;
+  bool _arming = false;
+
+  static double _incomingOpacity(double t) => Curves.easeOutCubic.transform(t);
+  static double _outgoingOpacity(double t) =>
+      Curves.easeInCubic.transform(1 - t);
+  static double _unit(double x) => x.clamp(0.0, 1.0).toDouble();
+
+  /// Inverts [_outgoingOpacity], which decreases monotonically from 1 to 0.
+  static double _progressForOutgoingOpacity(double opacity) {
+    final target = _unit(opacity);
+    var low = 0.0, high = 1.0;
+    for (var i = 0; i < 32; i++) {
+      final mid = (low + high) / 2;
+      if (_outgoingOpacity(mid) > target) {
+        low = mid;
+      } else {
+        high = mid;
+      }
+    }
+    return (low + high) / 2;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    assert(widget.child.key != null);
+    _controller = AnimationController(
+      duration: widget.duration,
+      reverseDuration: widget.duration,
+      vsync: this,
+    )..addStatusListener(_settleIfFinished);
+    _current = _TransitionPage(widget.child);
+  }
+
+  void _settleIfFinished(AnimationStatus status) {
+    if (_arming || !mounted || _outgoing == null || _incoming == null) return;
+    if (status == AnimationStatus.completed && _target == 1) {
+      setState(() {
+        _current = _incoming!;
+        _outgoing = null;
+        _incoming = null;
+      });
+    } else if (status == AnimationStatus.dismissed && _target == 0) {
+      setState(() {
+        _current = _outgoing!;
+        _outgoing = null;
+        _incoming = null;
+      });
+    }
+  }
+
+  /// Assigning a controller value can synchronously report an endpoint status;
+  /// that status belongs to the re-arm, not to a completed transition.
+  void _setProgress(double value) {
+    _arming = true;
+    _controller.value = value;
+    _arming = false;
+  }
+
+  @override
+  void didUpdateWidget(PageTransitionSwitcher oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _controller.duration = widget.duration;
+    _controller.reverseDuration = widget.duration;
+    assert(widget.child.key != null);
+
+    final outgoing = _outgoing, incoming = _incoming;
+    if (outgoing != null && incoming != null) {
+      if (outgoing.isSamePage(widget.child) ||
+          incoming.isSamePage(widget.child)) {
+        _retargetActive(widget.child);
+      } else {
+        _navigateToNewPage(widget.child);
+      }
+    } else if (_current.isSamePage(widget.child)) {
+      _current.child = widget.child;
+    } else {
+      _navigateToNewPage(widget.child);
+    }
+  }
+
+  /// A navigation target matching either active endpoint continues or reverses
+  /// the current interpolation instead of creating another copy of that page.
+  void _retargetActive(Widget child) {
+    final outgoing = _outgoing!, incoming = _incoming!;
+    if (outgoing.isSamePage(child)) {
+      outgoing.child = child;
+      if (_target != 0) {
+        _target = 0;
+        _controller.reverse();
+      }
+    } else {
+      incoming.child = child;
+      if (_target != 1) {
+        _target = 1;
+        _controller.forward();
+      }
+    }
+  }
+
+  void _navigateToNewPage(Widget child) {
+    final direction = widget.back ? -1.0 : 1.0;
+    final outgoing = _outgoing, incoming = _incoming;
+    _target = 1;
+    if (outgoing == null || incoming == null) {
+      _setProgress(0);
+      _outgoing = _current;
+      _incoming = _TransitionPage(child);
+      _direction = direction;
+      _controller.forward();
+      return;
+    }
+
+    // A third destination cannot be composited without unbounded stale pages.
+    // Keep the visually dominant side of the interrupted pair and preserve its
+    // opacity by starting the replacement transition at the equivalent progress.
+    final progress = _controller.value;
+    final incomingOpacity = _incomingOpacity(progress);
+    final outgoingOpacity = _outgoingOpacity(progress);
+    final keepIncoming = incomingOpacity >= outgoingOpacity;
+    final kept = keepIncoming ? incoming : outgoing;
+    final keptOpacity = keepIncoming ? incomingOpacity : outgoingOpacity;
+    _outgoing = kept;
+    _incoming = _TransitionPage(child);
+    _direction = direction;
+    _setProgress(_progressForOutgoingOpacity(keptOpacity));
+    _controller.forward();
+  }
+
+  Widget _page(_TransitionPage page, double opacity, double x) {
+    return KeyedSubtree(
+      key: ObjectKey(page),
+      child: Opacity(
+        opacity: _unit(opacity),
+        child: Transform.translate(offset: Offset(x, 0), child: page.child),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, _) {
+        final outgoing = _outgoing, incoming = _incoming;
+        final children = <Widget>[];
+        if (outgoing == null || incoming == null) {
+          children.add(_page(_current, 1, 0));
+        } else {
+          final progress = _unit(_controller.value);
+          final inOpacity = _incomingOpacity(progress);
+          final outOpacity = _outgoingOpacity(progress);
+          children.add(
+            _page(
+              outgoing,
+              outOpacity,
+              -_direction * PageTransitionSwitcher._slide * (1 - outOpacity),
+            ),
+          );
+          children.add(
+            _page(
+              incoming,
+              inOpacity,
+              _direction * PageTransitionSwitcher._slide * (1 - inOpacity),
+            ),
+          );
+        }
+        return Stack(
+          fit: StackFit.expand,
+          clipBehavior: Clip.none,
+          children: children,
+        );
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+}
+
 class PageHost extends StatelessWidget {
   const PageHost({super.key});
 
@@ -449,31 +686,9 @@ class PageHost extends StatelessWidget {
     final back = app.navBack;
     return ScrollConfiguration(
       behavior: const NoBars(),
-      child: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 320),
-        switchInCurve: Curves.easeOutCubic,
-        switchOutCurve: Curves.easeInCubic,
-        transitionBuilder: (child, anim) {
-          final incoming = child.key == ValueKey(key);
-          final dir = (back ? -1.0 : 1.0) * (incoming ? 1 : -1);
-          return FadeTransition(
-            opacity: anim,
-            child: AnimatedBuilder(
-              animation: anim,
-              builder: (_, c) => Transform.translate(
-                offset: Offset(24 * dir * (1 - anim.value), 0),
-                child: c,
-              ),
-              child: child,
-            ),
-          );
-        },
+      child: PageTransitionSwitcher(
+        back: back,
         // Not clipped: pages can show through to the left under the sidebar; Shell's _BleedLeft clips them all
-        layoutBuilder: (current, previous) => Stack(
-          fit: StackFit.expand,
-          clipBehavior: Clip.none,
-          children: [...previous, ?current],
-        ),
         child: KeyedSubtree(
           key: ValueKey(key),
           child: _page(context, app, path),

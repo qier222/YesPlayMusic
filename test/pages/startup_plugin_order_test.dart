@@ -102,23 +102,23 @@ void _clearStartupPrefs() {
   f.writeAsStringSync(jsonEncode(prefs));
 }
 
-AnimatedSwitcher _pageHostSwitcher(WidgetTester t) =>
-    t.widget<AnimatedSwitcher>(
+PageTransitionSwitcher _pageHostSwitcher(WidgetTester t) =>
+    t.widget<PageTransitionSwitcher>(
       find
           .descendant(
             of: find.byType(PageHost),
-            matching: find.byType(AnimatedSwitcher),
+            matching: find.byType(PageTransitionSwitcher),
           )
           .first,
     );
 
-/// Number of page subtrees currently stacked inside [PageHost]'s [AnimatedSwitcher]
+/// Number of page subtrees currently stacked inside [PageHost]'s [PageTransitionSwitcher]
 /// (> 1 means a source/page transition animation is actively running).
 int _pageHostActivePages(WidgetTester t) {
   final switcher = find
       .descendant(
         of: find.byType(PageHost),
-        matching: find.byType(AnimatedSwitcher),
+        matching: find.byType(PageTransitionSwitcher),
       )
       .first;
   final stack = t.widget<Stack>(
@@ -156,7 +156,7 @@ void main() {
     expect(find.byType(SourceIcon), findsNothing);
     expect(find.byKey(const ValueKey('pending')), findsOneWidget);
     expect(find.byType(HomeSkeleton), findsOneWidget);
-    expect(_pageHostSwitcher(t).child?.key, const ValueKey('/home#homePlugin'));
+    expect(_pageHostSwitcher(t).child.key, const ValueKey('/home#homePlugin'));
 
     // Plugin finishes loading: PageHost key stays stable, no 320ms transition plays.
     app.update(() {
@@ -164,7 +164,7 @@ void main() {
       app.pluginsLoaded = true;
     });
     await t.pump(const Duration(milliseconds: 100));
-    expect(_pageHostSwitcher(t).child?.key, const ValueKey('/home#homePlugin'));
+    expect(_pageHostSwitcher(t).child.key, const ValueKey('/home#homePlugin'));
     expect(_pageHostActivePages(t), 1);
 
     await _frames(t);
@@ -176,7 +176,7 @@ void main() {
     // User manually switches to local source: PageHost plays the 320ms transition.
     app.setSource('local');
     await t.pump(const Duration(milliseconds: 100));
-    expect(_pageHostSwitcher(t).child?.key, const ValueKey('/library#local'));
+    expect(_pageHostSwitcher(t).child.key, const ValueKey('/library#local'));
     expect(_pageHostActivePages(t), 2);
   });
 
@@ -205,7 +205,7 @@ void main() {
     expect(find.text('正在扫描'), findsNothing);
     expect(find.text('音乐库还是空的'), findsNothing);
     expect(find.byType(SourceIcon), findsNothing);
-    expect(_pageHostSwitcher(t).child?.key, const ValueKey('/library#libOnly'));
+    expect(_pageHostSwitcher(t).child.key, const ValueKey('/library#libOnly'));
 
     // Local library finishes before plugins load: must still not show local album!
     await t.runAsync(() => app.loadLibrary(folders: [folder.path]));
@@ -228,7 +228,7 @@ void main() {
       app.pluginsLoaded = true;
     });
     await t.pump(const Duration(milliseconds: 100));
-    expect(_pageHostSwitcher(t).child?.key, const ValueKey('/library#libOnly'));
+    expect(_pageHostSwitcher(t).child.key, const ValueKey('/library#libOnly'));
     expect(_pageHostActivePages(t), 1);
 
     await _frames(t);
@@ -267,7 +267,7 @@ void main() {
     await _frames(t);
     expect(app.pendingPluginSource, isFalse);
     expect(app.localMode, isTrue);
-    expect(_pageHostSwitcher(t).child?.key, const ValueKey('/library#local'));
+    expect(_pageHostSwitcher(t).child.key, const ValueKey('/library#local'));
     expect(t.widget<SourceIcon>(find.byType(SourceIcon)).id, 'local');
     expect(find.text('Fallback Local Album'), findsOneWidget);
   });
@@ -283,7 +283,7 @@ void main() {
     expect(app.pendingPluginSource, isFalse);
     expect(find.byKey(const ValueKey('pending')), findsNothing);
     expect(t.widget<SourceIcon>(find.byType(SourceIcon)).id, 'local');
-    expect(_pageHostSwitcher(t).child?.key, const ValueKey('/library#local'));
+    expect(_pageHostSwitcher(t).child.key, const ValueKey('/library#local'));
     expect(find.text('音乐库还是空的'), findsOneWidget);
 
     app.update(() => app.scanning = true);
@@ -293,7 +293,7 @@ void main() {
     // When plugins finish loading, local mode does not replay a source-switch transition.
     app.update(() => app.pluginsLoaded = true);
     await t.pump(const Duration(milliseconds: 100));
-    expect(_pageHostSwitcher(t).child?.key, const ValueKey('/library#local'));
+    expect(_pageHostSwitcher(t).child.key, const ValueKey('/library#local'));
     expect(_pageHostActivePages(t), 1);
   });
 }
