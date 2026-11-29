@@ -94,6 +94,7 @@ class ScrollEdgeFadeState extends State<ScrollEdgeFade> {
     start: 0.0,
     end: 0.0,
   ));
+  final _childKey = GlobalKey();
   double _lastBefore = 0.0;
   double _lastAfter = 0.0;
   ({double start, double end}) _pending = (start: 0.0, end: 0.0);
@@ -187,6 +188,8 @@ class ScrollEdgeFadeState extends State<ScrollEdgeFade> {
           builder: (_, edges, child) {
             final start = widget.fadeStart ? edges.start : 0.0;
             final end = widget.fadeEnd ? edges.end : 0.0;
+            final keyedChild = KeyedSubtree(key: _childKey, child: child!);
+            if (start <= 0 && end <= 0) return keyedChild;
             return ShaderMask(
               blendMode: BlendMode.dstIn,
               shaderCallback: (bounds) => ScrollEdgeFade.buildGradient(
@@ -196,7 +199,7 @@ class ScrollEdgeFadeState extends State<ScrollEdgeFade> {
                 start: start,
                 end: end,
               ).createShader(bounds),
-              child: child,
+              child: keyedChild,
             );
           },
         ),

@@ -229,6 +229,51 @@ void main() {
       );
       expect(state.effectiveEdges.start, 0.0);
       expect(state.effectiveEdges.end, 0.0);
+      expect(find.byType(ShaderMask), findsNothing);
+    });
+
+    testWidgets('omits ShaderMask only while both edge fades are zero', (
+      tester,
+    ) async {
+      final controller = ScrollController();
+      addTearDown(controller.dispose);
+      var fadeSize = 0.0;
+      late StateSetter setHostState;
+
+      await tester.pumpWidget(
+        wrap(
+          StatefulBuilder(
+            builder: (_, setState) {
+              setHostState = setState;
+              return SizedBox(
+                width: 300,
+                height: 200,
+                child: ScrollEdgeFade(
+                  fadeSize: fadeSize,
+                  child: ListView.builder(
+                    controller: controller,
+                    itemCount: 20,
+                    itemExtent: 40,
+                    itemBuilder: (_, i) => Text('Item $i'),
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(find.byType(ShaderMask), findsNothing);
+
+      setHostState(() => fadeSize = 24);
+      await tester.pump();
+      await tester.pump();
+      expect(find.byType(ShaderMask), findsOneWidget);
+
+      setHostState(() => fadeSize = 0);
+      await tester.pump();
+      await tester.pump();
+      expect(find.byType(ShaderMask), findsNothing);
     });
 
     testWidgets('disables individual edges and reacts to prop toggles', (
