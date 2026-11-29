@@ -37,6 +37,52 @@ class _PagedSource extends Source {
   Future<List<m.Album>> savedAlbums({int offset = 0}) async => const [];
 }
 
+String _writeStaleErrorPlugin(String root) {
+  final dir = p.join(root, 'stale-error-plugin');
+  void write(String rel, String text) => (File(
+    p.join(dir, rel),
+  )..parent.createSync(recursive: true)).writeAsStringSync(text);
+  write(
+    'plugin.json',
+    jsonEncode({
+      'id': 'stale-error-plugin',
+      'name': 'Stale Error Plugin',
+      'version': '1.0.0',
+      'main': 'index.js',
+    }),
+  );
+  write('index.js', r'''
+function tracks(offset) {
+  return {
+    tracks: [0, 1].map((i) => ({
+      id: `${offset + i + 1}`,
+      name: `Plugin song ${offset + i + 1}`,
+      duration: 180000,
+    })),
+    more: true,
+  };
+}
+
+export function release() { host.storage.set("release", "yes"); }
+
+export function library({ kind, offset }) {
+  if (kind === "albums") return { albums: [], more: false };
+  if (kind === "artists") return { artists: [], more: false };
+  if (offset === 0) return tracks(0);
+  if (offset === 2) return tracks(2);
+  host.storage.set("third-page", "yes");
+  return new Promise((resolve, reject) => {
+    const check = () => {
+      if (host.storage.get("release") === "yes") reject(new Error("offline"));
+      else setTimeout(check, 5);
+    };
+    check();
+  });
+}
+''');
+  return dir;
+}
+
 String _writePagedPlugin(String root) {
   final dir = p.join(root, 'paged-plugin');
   void write(String rel, String text) => (File(
@@ -225,6 +271,45 @@ void main() {
       expect(lib.tracks.map((t) => t.ref!.source).toSet(), {'paged-plugin'});
       expect(lib.loading, isEmpty);
       expect(lib.errors, isEmpty);
+    });
+
+    test('an error after the library becomes stale does not publish trailing pages', () async {
+      final tmp = Directory.systemTemp.createTempSync('ypm_stale_plugin_');
+      addTearDown(() {
+        if (tmp.existsSync()) tmp.deleteSync(recursive: true);
+      });
+      final dataRoot = p.join(tmp.path, 'plugin-data');
+      final source = await PluginSource.start(
+        _writeStaleErrorPlugin(tmp.path),
+        dataRoot: dataRoot,
+      );
+      app = AppState();
+      app.clearQueue();
+      app.sources.add(source);
+      app.setSource('stale-error-plugin');
+
+      final lib = app.library!;
+      final storage = File(
+        p.join(dataRoot, 'stale-error-plugin', 'storage.json'),
+      );
+      for (var i = 0; i < 400; i++) {
+        if (storage.existsSync() &&
+            storage.readAsStringSync().contains('third-page')) {
+          break;
+        }
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+      expect(storage.readAsStringSync(), contains('third-page'));
+      expect(lib.tracks.map((t) => t.ref!.id), ['1', '2']);
+
+      app.reloadLibrary();
+      await source.invoke('release');
+      for (var i = 0; i < 400 && lib.loading.contains('tracks'); i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+
+      expect(lib.loading, isNot(contains('tracks')));
+      expect(lib.tracks.map((t) => t.ref!.id), ['1', '2']);
     });
 
     test(

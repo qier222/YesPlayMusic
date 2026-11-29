@@ -2000,7 +2000,7 @@ class AppState extends ChangeNotifier {
         publishAtEnd = had is! List;
         if (had is! List) lib.errors[name] = e;
       } finally {
-        publisher.finish(publish: publishAtEnd);
+        publisher.finish(publish: publishAtEnd && !stale());
         lib.loading.remove(name);
         if (!stale()) notifyListeners();
       }
