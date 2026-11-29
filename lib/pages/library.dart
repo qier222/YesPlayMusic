@@ -1815,7 +1815,7 @@ class YearTicksPainter extends CustomPainter {
   static double fracForTick(int tick) => (tick / (n - 1)).clamp(0.0, 1.0);
 
   static double fracForY(double y) =>
-      ((y - step / 2) / ((n - 2) * step)).clamp(0.0, 1.0);
+      ((y - 1.5) / ((n - 1) * step)).clamp(0.0, 1.0);
 
   static List<PlacedYearMark> layoutMarks(List<YearMark> marks) {
     final placed = <PlacedYearMark>[];

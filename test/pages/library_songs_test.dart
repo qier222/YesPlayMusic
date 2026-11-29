@@ -30,6 +30,23 @@ class _TrackedSong extends Track {
 void main() {
   setUpAll(prepareEnv);
 
+  test(
+    'year rail tap and drag fractions agree at tick centers and endpoints',
+    () {
+      for (var tick = 0; tick < YearTicksPainter.n; tick++) {
+        expect(
+          YearTicksPainter.fracForY(YearTicksPainter.yForTick(tick)),
+          closeTo(YearTicksPainter.fracForTick(tick), 1e-9),
+          reason: 'tick $tick',
+        );
+      }
+      expect(YearTicksPainter.fracForY(-1), 0.0);
+      expect(YearTicksPainter.fracForY(0), 0.0);
+      expect(YearTicksPainter.fracForY(YearTicksPainter.railHeight), 1.0);
+      expect(YearTicksPainter.fracForY(YearTicksPainter.railHeight + 1), 1.0);
+    },
+  );
+
   testWidgets('scrolling updates the year rail without reformatting songs', (
     tester,
   ) async {
@@ -127,6 +144,56 @@ void main() {
 
   YearTicksPainter railPainter(WidgetTester tester) =>
       tester.widget<CustomPaint>(findRail()).painter! as YearTicksPainter;
+
+  testWidgets('year rail drag matches tap at tick centers and endpoints', (
+    tester,
+  ) async {
+    final app = _LibraryApp();
+    addTearDown(app.dispose);
+    app.library.tracks = [
+      for (var i = 0; i < 80; i++)
+        Track(
+          title: 'Song $i',
+          artist: '',
+          cover: '',
+          seconds: 180,
+          added: DateTime(2026, 1, 1),
+        ),
+    ];
+    await pumpSongs(tester, app);
+
+    final railTopLeft = tester.getTopLeft(findRail());
+    final controller = tester
+        .widget<ListView>(find.byType(ListView))
+        .controller!;
+    Offset tickPos(int tick) =>
+        railTopLeft + Offset(10, YearTicksPainter.yForTick(tick));
+
+    Future<double> tapTick(int tick) async {
+      await tester.tapAt(tickPos(tick));
+      await tester.pumpAndSettle();
+      return controller.offset;
+    }
+
+    Future<double> dragToTick(int tick, int from) async {
+      final gesture = await tester.startGesture(tickPos(from));
+      await tester.pump();
+      await gesture.moveTo(tickPos(tick));
+      await tester.pumpAndSettle();
+      await gesture.up();
+      await tester.pumpAndSettle();
+      return controller.offset;
+    }
+
+    for (final tick in [0, 10, YearTicksPainter.n - 1]) {
+      final from = tick == 0 ? 10 : 0;
+      final tapped = await tapTick(tick);
+      expect(railPainter(tester).cur, tick, reason: 'tap tick $tick');
+      final dragged = await dragToTick(tick, from);
+      expect(railPainter(tester).cur, tick, reason: 'drag tick $tick');
+      expect(dragged, closeTo(tapped, 0.01), reason: 'tick $tick');
+    }
+  });
 
   testWidgets(
     'year rail places labels at each year start, hovers accurately, and jumps to first song',
