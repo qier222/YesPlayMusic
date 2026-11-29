@@ -320,6 +320,15 @@ double? _releasedAt(Album a) {
   return a.year > 0 ? a.year.toDouble() : null;
 }
 
+class _ShelfTimelineData {
+  const _ShelfTimelineData({required this.positions, required this.marks});
+
+  final List<double> positions;
+
+  /// Shelf index, label text, and importance level for each first-in-group mark.
+  final List<(int, String, int)> marks;
+}
+
 class _AlbumsBody extends StatefulWidget {
   const _AlbumsBody();
 
@@ -349,8 +358,20 @@ class _AlbumsBodyState extends State<_AlbumsBody>
   /// How far to drag (design pixels) per record, same as Coverflow.
   static const _dragPx = 115.0;
 
-  List<Album> _order(int sort) {
-    final list = List.of(_shelf(context.appRead));
+  List<Album>? _orderInput;
+  int _orderSort = -1;
+  List<Album> _ordered = const [];
+  List<Album>? _geometryInput;
+  ShelfGeometry? _geometry;
+  List<Album>? _timelineInput;
+  int _timelineSort = -1;
+  _ShelfTimelineData? _timelineData;
+
+  List<Album> _order(List<Album> input, int sort) {
+    // Library lists are immutable snapshots replaced as a whole, so identity
+    // is a complete invalidation key for their contents.
+    if (identical(input, _orderInput) && sort == _orderSort) return _ordered;
+    final list = List.of(input);
     if (sort == 0) {
       sortByPinyin(list, (a) => a.title);
     } else {
@@ -364,7 +385,50 @@ class _AlbumsBodyState extends State<_AlbumsBody>
         return at[a]!.compareTo(at[b]!);
       });
     }
-    return list;
+    _orderInput = input;
+    _orderSort = sort;
+    return _ordered = List.unmodifiable(list);
+  }
+
+  ShelfGeometry _geometryFor(List<Album> list) {
+    if (!identical(list, _geometryInput) || _geometry == null) {
+      _geometryInput = list;
+      _geometry = ShelfGeometry(list);
+    }
+    return _geometry!;
+  }
+
+  _ShelfTimelineData _timelineDataFor(List<Album> list, int sort) {
+    final cached = _timelineData;
+    if (cached != null &&
+        identical(list, _timelineInput) &&
+        sort == _timelineSort) {
+      return cached;
+    }
+    final List<double> positions = List.unmodifiable([
+      for (var i = 0; i < list.length; i++) i.toDouble(),
+    ]);
+    final marks = <(int, String, int)>[];
+    if (sort == 0) {
+      final seen = <String>{};
+      for (final (i, a) in list.indexed) {
+        final initial = sortInitial(a.title);
+        if (seen.add(initial)) marks.add((i, initial, 0));
+      }
+    } else {
+      int yearOf(Album a) => a.released?.year ?? a.year;
+      for (final (i, a) in list.indexed) {
+        final y = yearOf(a);
+        if (y <= 0 || (i > 0 && yearOf(list[i - 1]) == y)) continue;
+        marks.add((i, '$y', y % 10 == 0 ? 2 : (y % 5 == 0 ? 1 : 0)));
+      }
+    }
+    _timelineInput = list;
+    _timelineSort = sort;
+    return _timelineData = _ShelfTimelineData(
+      positions: positions,
+      marks: List.unmodifiable(marks),
+    );
   }
 
   /// Selects record [i] and springs over to it.
@@ -393,7 +457,7 @@ class _AlbumsBodyState extends State<_AlbumsBody>
   @override
   Widget build(BuildContext context) {
     final app = context.app;
-    final list = _order(app.shelfSort);
+    final list = _order(_shelf(app), app.shelfSort);
     final empty = _emptyState(
       context,
       app,
@@ -403,7 +467,8 @@ class _AlbumsBodyState extends State<_AlbumsBody>
     );
     if (empty != null || list.isEmpty) return empty ?? const SizedBox();
     final n = list.length;
-    final sel = math.max(0, list.indexWhere((a) => a.id == app.shelfId));
+    final shelfGeometry = _geometryFor(list);
+    final sel = math.max(0, shelfGeometry.indexById[app.shelfId] ?? -1);
     if (_target < 0) {
       // First display: stop right at the selected record
       _target = sel;
@@ -502,16 +567,13 @@ class _AlbumsBodyState extends State<_AlbumsBody>
                                   return ClipRect(
                                     child: LayoutBuilder(
                                       builder: (_, shelfBox) {
-                                        final visible = _visibleShelfIndexes(
-                                          list,
+                                        final frame = shelfGeometry.frame(
                                           pos,
                                           shelfBox.maxWidth,
                                         );
+                                        final visible = frame.visibleIndexes();
                                         return CustomMultiChildLayout(
-                                          delegate: _CenterShelf(
-                                            albums: list,
-                                            pos: pos,
-                                          ),
+                                          delegate: _CenterShelf(frame: frame),
                                           children: [
                                             for (final i in visible)
                                               LayoutId(
@@ -593,25 +655,19 @@ class _AlbumsBodyState extends State<_AlbumsBody>
   /// sorted by title: spread evenly in shelf order, with initials below (final · spine timeline D′).
   Widget _timeline(List<Album> list, int sel) {
     void pick(int i) => _goTo(list, i);
-    if (context.appRead.shelfSort == 0) {
-      String initial(Album a) => sortInitial(a.title);
-
-      final cur = initial(list[sel]);
-      final seen = <String>{};
+    final sort = context.appRead.shelfSort;
+    final data = _timelineDataFor(list, sort);
+    final positions = data.positions;
+    if (sort == 0) {
+      final cur = sortInitial(list[sel].title);
       final marks = <TickMark>[
-        for (final (i, a) in list.indexed)
-          if (seen.add(initial(a)))
-            (
-              pos: i.toDouble(),
-              text: initial(a),
-              strong: initial(a) == cur,
-              level: 0,
-            ),
+        for (final (i, text, level) in data.marks)
+          (pos: i.toDouble(), text: text, strong: text == cur, level: level),
       ];
       return _Timeline(
         from: 0,
         to: math.max(1, list.length - 1).toDouble(),
-        positions: [for (var i = 0; i < list.length; i++) i.toDouble()],
+        positions: positions,
         marks: marks,
         current: sel,
         hoverLabel: (_, i) => list[i].title,
@@ -622,17 +678,15 @@ class _AlbumsBodyState extends State<_AlbumsBody>
     // Below, label the year at the first record of each year; when space is short, prefer whole decades, then half decades.
     int yearOf(Album a) => a.released?.year ?? a.year;
     final cur = yearOf(list[sel]);
-    final marks = <TickMark>[];
-    for (final (i, a) in list.indexed) {
-      final y = yearOf(a);
-      if (y <= 0 || (i > 0 && yearOf(list[i - 1]) == y)) continue;
-      marks.add((
-        pos: i.toDouble(),
-        text: '$y',
-        strong: y == cur,
-        level: y % 10 == 0 ? 2 : (y % 5 == 0 ? 1 : 0),
-      ));
-    }
+    final marks = <TickMark>[
+      for (final (i, text, level) in data.marks)
+        (
+          pos: i.toDouble(),
+          text: text,
+          strong: (int.tryParse(text) ?? 0) == cur,
+          level: level,
+        ),
+    ];
     String when(double _, int i) {
       final a = list[i], d = a.released;
       if (d != null) return '${d.year}.${d.month.toString().padLeft(2, '0')}';
@@ -642,7 +696,7 @@ class _AlbumsBodyState extends State<_AlbumsBody>
     return _Timeline(
       from: 0,
       to: math.max(1, list.length - 1).toDouble(),
-      positions: [for (var i = 0; i < list.length; i++) i.toDouble()],
+      positions: positions,
       marks: marks,
       current: sel,
       hoverLabel: when,
@@ -658,85 +712,233 @@ double _shelfOpen(int i, double pos) => (1 - (i - pos).abs()).clamp(0.0, 1.0);
 const _shelfSpacing = 4.0;
 const _shelfOverscan = 160.0;
 
-double _shelfItemWidth(Album album, int i, double pos) {
-  final open = _shelfOpen(i, pos);
-  return album.spine + (420 - album.spine) * open + 16 * open;
-}
-
 double _shelfItemHeight(int i, double pos) => 512 + 36 * _shelfOpen(i, pos);
 
-({List<double> lefts, List<double> widths, double shift}) _shelfGeometry(
-  List<Album> albums,
-  double pos,
-  double viewportWidth,
-) {
-  final n = albums.length;
-  final widths = [
-    for (var i = 0; i < n; i++) _shelfItemWidth(albums[i], i, pos),
-  ];
-  final centers = <double>[];
-  final lefts = <double>[];
-  var x = 0.0;
-  for (final w in widths) {
-    lefts.add(x);
-    centers.add(x + w / 2);
-    x += w + _shelfSpacing;
-  }
-  // Allow dragging a little past both ends (rubber band), extrapolating from the outermost slot
-  final double anchor;
-  if (n == 1) {
-    anchor = centers[0] + pos * 48;
-  } else {
-    final lo = pos.floor().clamp(0, n - 2);
-    anchor = centers[lo] + (centers[lo + 1] - centers[lo]) * (pos - lo);
-  }
-  return (lefts: lefts, widths: widths, shift: viewportWidth / 2 - anchor);
+/// Precomputed shelf geometry inputs for one immutable ordered album list.
+///
+/// Only records within one index of the continuous shelf position are pulled
+/// out; every other record keeps its spine width. That makes exact geometry a
+/// small adjustment over these prefix spine positions, rather than two full
+/// width/prefix passes over the whole shelf for every animation frame.
+class ShelfGeometry {
+  ShelfGeometry(List<Album> albums)
+    : spines = List.unmodifiable([for (final a in albums) a.spine]),
+      indexById = Map.unmodifiable(() {
+        final out = <String, int>{};
+        for (final (i, a) in albums.indexed) {
+          out.putIfAbsent(a.id, () => i);
+        }
+        return out;
+      }()),
+      baseLefts = List.unmodifiable(() {
+        final out = <double>[];
+        var x = 0.0;
+        for (final a in albums) {
+          out.add(x);
+          x += a.spine + _shelfSpacing;
+        }
+        return out;
+      }());
+
+  /// Closed spine widths in shelf order.
+  final List<double> spines;
+
+  /// Left edge of every record when all records are closed.
+  final List<double> baseLefts;
+
+  /// Album id to sorted shelf index, used to avoid a linear scan on rebuilds.
+  final Map<String, int> indexById;
+
+  int get length => spines.length;
+
+  ShelfGeometryFrame frame(double pos, double viewportWidth) =>
+      ShelfGeometryFrame(this, pos, viewportWidth);
 }
 
-List<int> _visibleShelfIndexes(
-  List<Album> albums,
-  double pos,
-  double viewportWidth,
-) {
-  if (albums.isEmpty || !viewportWidth.isFinite || viewportWidth <= 0) {
-    return const [];
+/// Exact shelf geometry at one continuous position and viewport width.
+class ShelfGeometryFrame {
+  factory ShelfGeometryFrame(
+    ShelfGeometry geometry,
+    double pos,
+    double viewportWidth,
+  ) {
+    final affected = _affectedFor(geometry, pos);
+    return ShelfGeometryFrame._(
+      geometry,
+      pos,
+      viewportWidth,
+      affected,
+      _computeShift(geometry, pos, viewportWidth, affected),
+    );
   }
-  final g = _shelfGeometry(albums, pos, viewportWidth);
-  return [
-    for (var i = 0; i < albums.length; i++)
-      if (g.shift + g.lefts[i] < viewportWidth + _shelfOverscan &&
-          g.shift + g.lefts[i] + g.widths[i] > -_shelfOverscan)
-        i,
-  ];
+
+  ShelfGeometryFrame._(
+    this.geometry,
+    this.pos,
+    this.viewportWidth,
+    this.affected,
+    this.shift,
+  );
+
+  final ShelfGeometry geometry;
+  final double pos;
+  final double viewportWidth;
+
+  /// Width expansion over the closed spine for the at-most-two open records.
+  final List<(int, double)> affected;
+
+  /// Horizontal shift placing the interpolated current record at the center.
+  final double shift;
+
+  List<int>? _visible;
+
+  static List<(int, double)> _affectedFor(ShelfGeometry geometry, double pos) =>
+      [
+        for (var i = pos.floor() - 1; i <= pos.floor() + 2; i++)
+          if (i >= 0 && i < geometry.length && _shelfOpen(i, pos) > 0)
+            (i, (436 - geometry.spines[i]) * _shelfOpen(i, pos)),
+      ];
+
+  static double _expansionBefore(List<(int, double)> affected, int index) {
+    var out = 0.0;
+    for (final (i, extra) in affected) {
+      if (i < index) out += extra;
+    }
+    return out;
+  }
+
+  static double _expansionAt(List<(int, double)> affected, int index) {
+    for (final (i, extra) in affected) {
+      if (i == index) return extra;
+    }
+    return 0;
+  }
+
+  static double _widthAt(
+    ShelfGeometry geometry,
+    List<(int, double)> affected,
+    int index,
+  ) => geometry.spines[index] + _expansionAt(affected, index);
+
+  static double _leftAt(
+    ShelfGeometry geometry,
+    List<(int, double)> affected,
+    int index,
+  ) => geometry.baseLefts[index] + _expansionBefore(affected, index);
+
+  static double _centerAt(
+    ShelfGeometry geometry,
+    List<(int, double)> affected,
+    int index,
+  ) {
+    final width = _widthAt(geometry, affected, index);
+    return _leftAt(geometry, affected, index) + width / 2;
+  }
+
+  static double _computeShift(
+    ShelfGeometry geometry,
+    double pos,
+    double viewportWidth,
+    List<(int, double)> affected,
+  ) {
+    final n = geometry.length;
+    if (n == 0) return 0;
+    final double anchor;
+    if (n == 1) {
+      // Allow dragging a little past both ends (rubber band), extrapolating
+      // from the outermost slot.
+      anchor = _centerAt(geometry, affected, 0) + pos * 48;
+    } else {
+      var lo = pos.floor();
+      if (lo < 0) {
+        lo = 0;
+      } else if (lo > n - 2) {
+        lo = n - 2;
+      }
+      final a = _centerAt(geometry, affected, lo);
+      final b = _centerAt(geometry, affected, lo + 1);
+      anchor = a + (b - a) * (pos - lo);
+    }
+    return viewportWidth / 2 - anchor;
+  }
+
+  double widthAt(int index) => _widthAt(geometry, affected, index);
+
+  double leftAt(int index) => _leftAt(geometry, affected, index);
+
+  double rightAt(int index) => leftAt(index) + widthAt(index);
+
+  double centerAt(int index) => _centerAt(geometry, affected, index);
+
+  /// Indexes intersecting the viewport plus the shelf overscan. Positions are
+  /// monotonic in shelf order, so visibility is a pair of binary searches
+  /// instead of a scan over every album.
+  List<int> visibleIndexes() {
+    final cached = _visible;
+    if (cached != null) return cached;
+    final n = geometry.length;
+    if (n == 0 || !viewportWidth.isFinite || viewportWidth <= 0) {
+      return _visible = const [];
+    }
+
+    var lo = 0, hi = n;
+    while (lo < hi) {
+      final mid = (lo + hi) >> 1;
+      if (shift + rightAt(mid) > -_shelfOverscan) {
+        hi = mid;
+      } else {
+        lo = mid + 1;
+      }
+    }
+    final first = lo;
+    if (first == n) return _visible = const [];
+
+    lo = first;
+    hi = n;
+    while (lo < hi) {
+      final mid = (lo + hi) >> 1;
+      if (shift + leftAt(mid) < viewportWidth + _shelfOverscan) {
+        lo = mid + 1;
+      } else {
+        hi = mid;
+      }
+    }
+    final end = lo;
+    return _visible = end <= first
+        ? const []
+        : [for (var i = first; i < end; i++) i];
+  }
 }
 
 /// Shelf layout: spines laid out left to right (spacing 4), shifted so the "current position" lands in the center.
-/// [pos] can be fractional, interpolating between neighbouring centers; each width is also a function of pos,
+/// [ShelfGeometryFrame.pos] can be fractional, interpolating between neighbouring centers; each width is also a function of pos,
 /// so the same pos always gives the same layout, and dragging, resting and animating never jitter.
 class _CenterShelf extends MultiChildLayoutDelegate {
-  _CenterShelf({required this.albums, required this.pos});
-  final List<Album> albums;
-  final double pos;
+  _CenterShelf({required this.frame});
+  final ShelfGeometryFrame frame;
 
   @override
   void performLayout(Size size) {
-    final g = _shelfGeometry(albums, pos, size.width);
-    for (var i = 0; i < albums.length; i++) {
+    for (final i in frame.visibleIndexes()) {
       if (!hasChild(i)) continue;
       final childSize = layoutChild(
         i,
-        BoxConstraints.tight(Size(g.widths[i], _shelfItemHeight(i, pos))),
+        BoxConstraints.tight(
+          Size(frame.widthAt(i), _shelfItemHeight(i, frame.pos)),
+        ),
       );
       positionChild(
         i,
-        Offset(g.shift + g.lefts[i], size.height - childSize.height),
+        Offset(frame.shift + frame.leftAt(i), size.height - childSize.height),
       );
     }
   }
 
   @override
   bool shouldRelayout(_CenterShelf old) =>
-      old.pos != pos || !listEquals(old.albums, albums);
+      old.frame.pos != frame.pos ||
+      old.frame.viewportWidth != frame.viewportWidth ||
+      !identical(old.frame.geometry, frame.geometry);
 }
 
 class _ShelfItem extends StatelessWidget {
@@ -1243,6 +1445,11 @@ class _SongsBodyState extends State<_SongsBody> {
   List<Track>? _sortedInput;
   LibrarySongSort? _sortedMode;
   List<Track> _sorted = const [];
+  List<Track>? _rowsInput;
+  LibrarySongSort? _rowsSort;
+  String? _rowsLocale;
+  String? _rowsDay;
+  _SongRowsData? _rowsData;
 
   String _restorationKey(AppState app) => scrollRestoreKey([
     'library',
@@ -1260,6 +1467,63 @@ class _SongsBodyState extends State<_SongsBody> {
       _sorted = sortedLibraryTracks(input, mode);
     }
     return _sorted;
+  }
+
+  /// Prepares the row model for the lazy song list. Its invalidation key is
+  /// the immutable sorted input identity, sort mode, display locale, and the
+  /// local day (the “today/yesterday/n days ago” column is day-dependent).
+  _SongRowsData _songRowsDataFor(
+    List<Track> tracks,
+    AppLocalizations l,
+    LibrarySongSort sort,
+    Locale locale,
+  ) {
+    final now = DateTime.now();
+    final day = '${now.year}-${now.month}-${now.day}';
+    final localeKey = locale.toLanguageTag();
+    final cached = _rowsData;
+    if (cached != null &&
+        identical(tracks, _rowsInput) &&
+        sort == _rowsSort &&
+        localeKey == _rowsLocale &&
+        day == _rowsDay) {
+      return cached;
+    }
+
+    final sections = _songSections(tracks, l, sort);
+    // One per row: a section header or a song. There may be thousands of songs, so build on demand.
+    final rows = <(_SongSectionData, SongRow?, int)>[];
+    final sectionRows = <(int, _SongSectionData)>[];
+    final rowStarts = <double>[];
+    final rowEnds = <double>[];
+    var y = 0.0;
+    for (final s in sections) {
+      final gap = rows.isEmpty ? 0 : 1;
+      sectionRows.add((rows.length, s));
+      rows.add((s, null, gap));
+      rowStarts.add(y);
+      y += gap == 0 ? _firstMonthH : _monthH;
+      rowEnds.add(y);
+      for (final r in s.section.rows) {
+        rows.add((s, r, 0));
+        rowStarts.add(y);
+        y += _songRowH;
+        rowEnds.add(y);
+      }
+    }
+    final seconds = tracks.fold<int>(0, (a, t) => a + t.seconds);
+    _rowsInput = tracks;
+    _rowsSort = sort;
+    _rowsLocale = localeKey;
+    _rowsDay = day;
+    return _rowsData = _SongRowsData(
+      rows: rows,
+      sectionRows: sectionRows,
+      rowStarts: rowStarts,
+      rowEnds: rowEnds,
+      totalHeight: y,
+      totalSeconds: seconds,
+    );
   }
 
   @override
@@ -1304,27 +1568,17 @@ class _SongsBodyState extends State<_SongsBody> {
       restoreToken: '${lib.tracks.length}/${lib.loading.contains('tracks')}',
     );
     final tracks = _sortedFor(lib.tracks, sort);
-    final sections = _songSections(tracks, l, sort);
-    // One per row: a section header or a song. There may be thousands of songs, so build on demand.
-    final rows = <(_SongSectionData, SongRow?, int)>[];
-    final rowStarts = <double>[];
-    final rowEnds = <double>[];
-    var y = 0.0;
-    for (final s in sections) {
-      final gap = rows.isEmpty ? 0 : 1;
-      rows.add((s, null, gap));
-      rowStarts.add(y);
-      y += gap == 0 ? _firstMonthH : _monthH;
-      rowEnds.add(y);
-      for (final r in s.section.rows) {
-        rows.add((s, r, 0));
-        rowStarts.add(y);
-        y += _songRowH;
-        rowEnds.add(y);
-      }
-    }
-    final rowsTotalH = y;
-    final seconds = tracks.fold<int>(0, (a, t) => a + t.seconds);
+    final rowsData = _songRowsDataFor(
+      tracks,
+      l,
+      sort,
+      Localizations.localeOf(context),
+    );
+    final rows = rowsData.rows;
+    final rowStarts = rowsData.rowStarts;
+    final rowEnds = rowsData.rowEnds;
+    final rowsTotalH = rowsData.totalHeight;
+    final seconds = rowsData.totalSeconds;
     String sectionLabel(_SongSectionData s) =>
         s.year == null || s.monthNum == null
         ? s.section.label
@@ -1377,9 +1631,7 @@ class _SongsBodyState extends State<_SongsBody> {
               _maxExtent = maxExtent;
               final marks = <YearMark>[];
               final seenMarks = <String>{};
-              for (var i = 0; i < rows.length; i++) {
-                final (s, r, _) = rows[i];
-                if (r != null) continue;
+              for (final (i, s) in rowsData.sectionRows) {
                 final label = sort == LibrarySongSort.added
                     ? (s.year == null ? null : '${s.year}')
                     : s.section.label;
@@ -1481,6 +1733,24 @@ class _SongsBodyState extends State<_SongsBody> {
       ],
     );
   }
+}
+
+class _SongRowsData {
+  const _SongRowsData({
+    required this.rows,
+    required this.sectionRows,
+    required this.rowStarts,
+    required this.rowEnds,
+    required this.totalHeight,
+    required this.totalSeconds,
+  });
+
+  final List<(_SongSectionData, SongRow?, int)> rows;
+  final List<(int, _SongSectionData)> sectionRows;
+  final List<double> rowStarts;
+  final List<double> rowEnds;
+  final double totalHeight;
+  final int totalSeconds;
 }
 
 class _SongSectionData {

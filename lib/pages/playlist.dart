@@ -79,6 +79,72 @@ class _PlEntry {
   final String added;
 }
 
+/// Caches the expensive filtered/sorted row projection used by the playlist
+/// page. [revision] must change whenever input membership, order, removal
+/// state, or row content can change without changing [input] identity.
+class PlaylistRowCache<T> {
+  List<T>? _input;
+  int? _revision;
+  int? _sort;
+  String? _locale;
+  List<(T, String)>? _prepared;
+
+  String? _query;
+  List<T>? _rows;
+
+  List<T> prepare({
+    required List<T> input,
+    required int revision,
+    required String query,
+    required int sort,
+    required String locale,
+    required String Function(T row) title,
+    required String Function(T row) artist,
+    required String Function(T row) album,
+  }) {
+    final q = query.trim().toLowerCase();
+    final cached = _rows;
+    if (cached != null &&
+        identical(input, _input) &&
+        revision == _revision &&
+        q == _query &&
+        sort == _sort &&
+        locale == _locale) {
+      return cached;
+    }
+
+    var prepared = _prepared;
+    if (prepared == null ||
+        !identical(input, _input) ||
+        revision != _revision ||
+        sort != _sort ||
+        locale != _locale) {
+      // Keep the lowercase search text and the expensive Pinyin ordering with
+      // the unfiltered rows. Filtering a stably sorted list afterwards gives
+      // the same order as sorting the filtered subset, while typing in the
+      // filter box no longer repeats the sort.
+      prepared = [
+        for (final row in input)
+          (row, '${title(row)} ${artist(row)} ${album(row)}'.toLowerCase()),
+      ];
+      if (sort == 1) sortByPinyin(prepared, (p) => title(p.$1));
+      if (sort == 2) sortByPinyin(prepared, (p) => album(p.$1));
+      _input = input;
+      _revision = revision;
+      _sort = sort;
+      _locale = locale;
+      _prepared = prepared;
+    }
+
+    final rows = [
+      for (final (row, search) in prepared)
+        if (q.isEmpty || search.contains(q)) row,
+    ];
+    _query = q;
+    return _rows = rows;
+  }
+}
+
 class PlaylistPage extends StatefulWidget {
   const PlaylistPage({super.key, required this.data, this.restorationKey = ''});
   final PlaylistData data;
@@ -98,6 +164,10 @@ class _PlaylistPageState extends State<PlaylistPage> {
   /// state even when the same track appears more than once.
   var _entries = <_PlEntry>[];
   var _nextEntryId = 0;
+  var _entriesRevision = 0;
+  var _baseRowsRevision = -1;
+  List<_PlEntry>? _baseRowsCache;
+  final _rowCache = PlaylistRowCache<_PlEntry>();
   List<int>? _orderOverride;
   String? _nameOverride;
   bool _moving = false;
@@ -163,6 +233,7 @@ class _PlaylistPageState extends State<PlaylistPage> {
     }
     final present = {for (final e in _entries) e.id};
     _selected.removeWhere((id) => !present.contains(id));
+    _entriesRevision++;
   }
 
   @override
@@ -201,22 +272,27 @@ class _PlaylistPageState extends State<PlaylistPage> {
   PlaylistData get _data =>
       widget.data.copyWith(name: _nameOverride ?? widget.data.name);
 
-  List<_PlEntry> get _baseRows => [
-    for (final e in _entries)
-      if (!_removed.contains(e.track.key)) e,
-  ];
-
-  List<_PlEntry> get _rows {
-    final q = _filter.text.trim().toLowerCase();
-    final rows = _baseRows.where((r) {
-      final t = r.track;
-      return q.isEmpty ||
-          '${t.title} ${t.artist} ${t.album}'.toLowerCase().contains(q);
-    }).toList();
-    if (_sort == 1) sortByPinyin(rows, (r) => r.track.title);
-    if (_sort == 2) sortByPinyin(rows, (r) => r.track.album);
-    return rows;
+  List<_PlEntry> get _baseRows {
+    final cached = _baseRowsCache;
+    if (cached != null && _baseRowsRevision == _entriesRevision) return cached;
+    final rows = [
+      for (final e in _entries)
+        if (!_removed.contains(e.track.key)) e,
+    ];
+    _baseRowsRevision = _entriesRevision;
+    return _baseRowsCache = rows;
   }
+
+  List<_PlEntry> _rowsFor(Locale locale) => _rowCache.prepare(
+    input: _baseRows,
+    revision: _entriesRevision,
+    query: _filter.text,
+    sort: _sort,
+    locale: locale.toLanguageTag(),
+    title: (r) => r.track.title,
+    artist: (r) => r.track.artist,
+    album: (r) => r.track.album,
+  );
 
   bool get _canReorder {
     final s = context.appRead.sources[_data.source];
@@ -239,6 +315,7 @@ class _PlaylistPageState extends State<PlaylistPage> {
     ordered.addAll(_entries.where((e) => !used.contains(e.id)));
     _entries = ordered;
     _orderOverride = [for (final e in ordered) e.id];
+    _entriesRevision++;
   }
 
   Future<void> _reorder(int oldIndex, int newIndex) async {
@@ -326,6 +403,7 @@ class _PlaylistPageState extends State<PlaylistPage> {
         for (final t in tracks) {
           _removed.add(t.key);
         }
+        _entriesRevision++;
         _endSelection();
       }
     });
@@ -401,7 +479,10 @@ class _PlaylistPageState extends State<PlaylistPage> {
           added: row.added,
           onPlay: () => _play(row.track),
           playlist: _data.editable,
-          onRemoved: () => setState(() => _removed.add(row.track.key)),
+          onRemoved: () => setState(() {
+            _removed.add(row.track.key);
+            _entriesRevision++;
+          }),
           selecting: _selecting,
           selected: selected,
           onToggleSelected: () => setState(() {
@@ -534,7 +615,7 @@ class _PlaylistPageState extends State<PlaylistPage> {
   Widget build(BuildContext context) {
     final app = context.app;
     final l = context.l10n;
-    final rows = _rows;
+    final rows = _rowsFor(Localizations.localeOf(context));
     final source = app.sources[_data.source];
     final own = _data.editable.isNotEmpty;
     final canRename = own && (source?.can(Op.renamePlaylist) ?? false);

@@ -251,4 +251,122 @@ void main() {
     );
     expect(tester.takeException(), isNull);
   });
+
+  group('ShelfGeometry', () {
+    double open(int i, double pos) => (1 - (i - pos).abs()).clamp(0.0, 1.0);
+
+    double width(Album album, int i, double pos) {
+      final o = open(i, pos);
+      return album.spine + (420 - album.spine) * o + 16 * o;
+    }
+
+    ({List<double> lefts, List<double> widths, double shift}) reference(
+      List<Album> albums,
+      double pos,
+      double viewportWidth,
+    ) {
+      final widths = [
+        for (var i = 0; i < albums.length; i++) width(albums[i], i, pos),
+      ];
+      final centers = <double>[];
+      final lefts = <double>[];
+      var x = 0.0;
+      for (final w in widths) {
+        lefts.add(x);
+        centers.add(x + w / 2);
+        x += w + 4;
+      }
+      final double anchor;
+      if (albums.length == 1) {
+        anchor = centers[0] + pos * 48;
+      } else {
+        var lo = pos.floor();
+        if (lo < 0) {
+          lo = 0;
+        } else if (lo > albums.length - 2) {
+          lo = albums.length - 2;
+        }
+        anchor = centers[lo] + (centers[lo + 1] - centers[lo]) * (pos - lo);
+      }
+      return (lefts: lefts, widths: widths, shift: viewportWidth / 2 - anchor);
+    }
+
+    test('matches the exact full geometry pass at every shelf position', () {
+      final albums = [
+        for (var i = 0; i < 80; i++)
+          Album(
+            id: 'album-$i',
+            title: 'Album $i',
+            artist: 'Artist',
+            cover: '',
+            year: 2025,
+            spine: 34 + (i * 17 % 39).toDouble(),
+          ),
+      ];
+      final geometry = ShelfGeometry(albums);
+      final positions = [
+        -0.4,
+        -0.05,
+        0.0,
+        0.2,
+        0.999,
+        1.0,
+        1.5,
+        31.25,
+        78.0,
+        78.6,
+        79.4,
+      ];
+      for (final viewport in [320.0, 975.0, 1600.0]) {
+        for (final pos in positions) {
+          final expected = reference(albums, pos, viewport);
+          final frame = geometry.frame(pos, viewport);
+          expect(frame.shift, closeTo(expected.shift, 1e-9));
+          for (var i = 0; i < albums.length; i++) {
+            expect(
+              frame.widthAt(i),
+              closeTo(expected.widths[i], 1e-9),
+              reason: 'width $i at $pos',
+            );
+            expect(
+              frame.leftAt(i),
+              closeTo(expected.lefts[i], 1e-9),
+              reason: 'left $i at $pos',
+            );
+          }
+
+          final visible = [
+            for (var i = 0; i < albums.length; i++)
+              if (expected.shift + expected.lefts[i] < viewport + 160 &&
+                  expected.shift + expected.lefts[i] + expected.widths[i] >
+                      -160)
+                i,
+          ];
+          expect(
+            frame.visibleIndexes(),
+            visible,
+            reason: 'visible indexes at pos $pos, viewport $viewport',
+          );
+        }
+      }
+    });
+
+    test('visibility is small even in a large shelf', () {
+      final albums = [
+        for (var i = 0; i < 5000; i++)
+          Album(
+            id: 'album-$i',
+            title: 'Album $i',
+            artist: 'Artist',
+            cover: '',
+            year: 2025,
+            spine: 48,
+          ),
+      ];
+      final visible = ShelfGeometry(albums).frame(2500, 1200).visibleIndexes();
+      expect(visible, isNotEmpty);
+      expect(visible.length, lessThan(60));
+      expect(visible, contains(2500));
+    });
+  });
 }
