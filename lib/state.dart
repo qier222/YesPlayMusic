@@ -12,6 +12,7 @@ import 'analytics.dart';
 import 'cover_color.dart';
 import 'data.dart';
 import 'l10n/l10n.dart';
+import 'library_pagination.dart';
 import 'music/local/local_index.dart';
 import 'music/local/local_source.dart';
 import 'music/lrc.dart' as lrc;
@@ -29,6 +30,7 @@ import 'music/player.dart';
 import 'music/replay_gain.dart';
 import 'music/scrobble.dart';
 import 'music/source.dart';
+import 'player_state_store.dart';
 import 'plugin/cache_invalidation.dart';
 import 'plugin/diagnostics.dart';
 import 'plugin/installer.dart';
@@ -128,7 +130,10 @@ class AppState extends ChangeNotifier {
   @override
   void notifyListeners() {
     super.notifyListeners();
-    _savePlayerSoon();
+    if (_playerStructureDirty) {
+      _playerStructureDirty = false;
+      _savePlayer();
+    }
     _trackPage();
   }
 
@@ -1837,21 +1842,26 @@ class AppState extends ChangeNotifier {
       }
     }
 
-    // Fetch page by page, showing each page as it arrives.
+    // Fetch page by page, showing the first page right away and later pages in 150ms batches.
     Future<List<T>> pages<T>(
       Future<(List<T>, bool)> Function(int offset) load,
       void Function(List<T>) show,
     ) async {
-      final all = <T>[];
-      for (var i = 0; i < 400; i++) {
-        final (got, more) = await load(all.length);
-        if (stale()) break;
-        all.addAll(got);
-        show(List.unmodifiable(all));
-        notifyListeners();
-        if (!more || got.isEmpty) break;
+      final publisher = LibraryPagePublisher<T>(
+        publish: show,
+        notify: notifyListeners,
+      );
+      try {
+        for (var i = 0; i < 400; i++) {
+          final (got, more) = await load(publisher.items.length);
+          if (stale()) break;
+          publisher.addAll(got);
+          if (!more || got.isEmpty) break;
+        }
+        return publisher.items;
+      } finally {
+        publisher.finish(publish: !stale());
       }
-      return all;
     }
 
     final whole = s.can(Op.library);
@@ -1955,19 +1965,14 @@ class AppState extends ChangeNotifier {
         lib.loading.add(name);
       }
       notifyListeners();
+      final all = <Object?>[];
+      final publisher = LibraryPagePublisher<T>(
+        publish: show,
+        notify: notifyListeners,
+        progressive: had is! List,
+      );
+      var publishAtEnd = false;
       try {
-        final all = <Object?>[];
-        final parsed = <T>[];
-        var parsedThrough = 0;
-        void publish() {
-          for (var i = parsedThrough; i < all.length; i++) {
-            final x = all[i];
-            if (x is Map) parsed.add(parse(x.cast<String, Object?>()));
-          }
-          parsedThrough = all.length;
-          show(List.unmodifiable(parsed));
-        }
-
         for (var i = 0; i < 400; i++) {
           final v = await s.raw(op, {
             ...params,
@@ -1977,23 +1982,25 @@ class AppState extends ChangeNotifier {
           final items =
               (field == null ? v : (v as Map?)?[field]) as List? ?? const [];
           all.addAll(items);
+          publisher.addAll([
+            for (final x in items)
+              if (x is Map) parse(x.cast<String, Object?>()),
+          ]);
           final more =
               paged &&
               (field == null ? items.isNotEmpty : (v as Map)['more'] == true);
-          if (had is! List) {
-            publish();
-            notifyListeners();
-          }
           if (!more || items.isEmpty) break;
         }
         if (!stale()) {
           cache.put(key, Policies.mine, all);
-          publish();
+          publisher.finish(publish: true);
           artistsChanged();
         }
       } catch (e) {
+        publishAtEnd = had is! List;
         if (had is! List) lib.errors[name] = e;
       } finally {
+        publisher.finish(publish: publishAtEnd);
         lib.loading.remove(name);
         if (!stale()) notifyListeners();
       }
@@ -2409,8 +2416,15 @@ class AppState extends ChangeNotifier {
   // Only real songs are stored; if no real song was ever played nothing is stored and the floating player isn't shown.
 
   static String _playerPath() => p.join(supportDir(), 'player.json');
+  late final _playerStore = AsyncAtomicStateStore<PlayerStateSnapshot>(
+    path: _playerPath(),
+    encode: encodePlayerStateSnapshot,
+    onError: (e) => debugPrint('player: $e'),
+  );
   Timer? _playerSave;
-  String _playerSaved = '';
+  bool _playerStateDirty = false;
+  bool _playerStructureDirty = false;
+  bool _disposed = false;
 
   void _restorePlayer() {
     try {
@@ -2460,39 +2474,53 @@ class AppState extends ChangeNotifier {
     return original;
   }
 
-  /// State changed: written at most once every 2 seconds.
+  /// Playback position changed: written at most once every 2 seconds.
   void _savePlayerSoon() {
+    if (_disposed || !hasQueue) return;
+    _playerStateDirty = true;
     if (_playerSave?.isActive ?? false) return;
     _playerSave = Timer(const Duration(seconds: 2), _savePlayer);
   }
 
-  void _savePlayer() {
-    if (!hasQueue) return;
+  PlayerStateSnapshot _playerSnapshot() {
     final real = [
       for (final t in queue)
         if (t.ref != null) t,
     ];
     final original = _unshuffled;
-    final text = jsonEncode({
-      'tracks': [for (final t in real) t.ref!.toJson()],
-      if (shuffle && original != null)
-        'unshuffled': _unshuffledIndices(real, original),
-      'index': math.max(0, real.indexOf(track)),
-      'position': position.floorToDouble(),
-      'from': queueFrom,
-      'name': _queueName,
-      'shuffle': shuffle,
-      'repeat': repeatMode.name,
-    });
-    if (text == _playerSaved) return;
-    _playerSaved = text;
-    try {
-      final f = File(_playerPath());
-      f.parent.createSync(recursive: true);
-      f.writeAsStringSync(text);
-    } catch (e) {
-      debugPrint('player: $e');
+    return PlayerStateSnapshot(
+      tracks: [for (final t in real) t.ref!],
+      unshuffled: shuffle && original != null
+          ? _unshuffledIndices(real, original)
+          : null,
+      index: math.max(0, real.indexOf(track)),
+      position: position.floorToDouble(),
+      from: queueFrom,
+      name: _queueName,
+      shuffle: shuffle,
+      repeat: repeatMode.name,
+    );
+  }
+
+  void _playerStructureChanged() {
+    if (_disposed || !hasQueue) return;
+    _playerStructureDirty = true;
+  }
+
+  void _savePlayer() {
+    if (!hasQueue) return;
+    _playerSave?.cancel();
+    _playerStateDirty = false;
+    _playerStore.schedule(_playerSnapshot());
+  }
+
+  Future<void> flushPlayerState() {
+    _playerSave?.cancel();
+    if (_playerStateDirty) {
+      _playerStateDirty = false;
+      if (hasQueue) return _playerStore.flush(_playerSnapshot());
     }
+    return _playerStore.waitForIdle();
   }
 
   List<int> _unshuffledIndices(List<Track> tracks, List<Track> original) {
@@ -3045,6 +3073,7 @@ class AppState extends ChangeNotifier {
         'from_cache': '${ref.source != 'local'}',
       });
     }
+    _playerStructureChanged();
     notifyListeners();
     _schedulePreloadNext();
   }
@@ -3435,6 +3464,7 @@ class AppState extends ChangeNotifier {
       }
     }
     position = 0;
+    _playerStructureChanged();
     notifyListeners();
     _sync();
   }
@@ -3451,6 +3481,7 @@ class AppState extends ChangeNotifier {
       _cameBackTo = track.key;
     }
     playing = play;
+    _playerStructureChanged();
     notifyListeners();
     _sync();
   }
@@ -3478,6 +3509,7 @@ class AppState extends ChangeNotifier {
     }
     position = 0;
     playing = true;
+    _playerStructureChanged();
     notifyListeners();
     _sync();
   }
@@ -3528,6 +3560,7 @@ class AppState extends ChangeNotifier {
     position = 0;
     playing = true;
     _restartLoadedTrack();
+    _playerStructureChanged();
     notifyListeners();
     _sync();
   }
@@ -3539,6 +3572,7 @@ class AppState extends ChangeNotifier {
     position = 0;
     playing = true;
     if (index != previous) _restartLoadedTrack();
+    _playerStructureChanged();
     notifyListeners();
     _sync();
   }
@@ -3554,12 +3588,14 @@ class AppState extends ChangeNotifier {
   void addNext(Track t) {
     final entry = _newQueueEntry(t);
     queue.isEmpty ? queue.add(entry) : queue.insert(index + 1, entry);
+    _playerStructureChanged();
     notifyListeners();
     if (playing) _schedulePreloadNext();
   }
 
   void addToQueue(Track t) {
     queue.add(_newQueueEntry(t));
+    _playerStructureChanged();
     notifyListeners();
     if (playing) _schedulePreloadNext();
   }
@@ -3589,6 +3625,7 @@ class AppState extends ChangeNotifier {
       index = queue.length - 1;
     }
     if (removingCurrent) position = 0;
+    _playerStructureChanged();
     notifyListeners();
     if (removingCurrent) {
       _sync();
@@ -3614,12 +3651,9 @@ class AppState extends ChangeNotifier {
     _broadcastLyricsChanged();
     // Otherwise the next launch would restore the queue from before it was cleared
     _playerSave?.cancel();
-    _playerSaved = '';
-    try {
-      File(_playerPath()).deleteSync();
-    } on FileSystemException {
-      // Wasn't there to begin with
-    }
+    _playerStateDirty = false;
+    _playerStructureDirty = false;
+    _playerStore.clear();
     notifyListeners();
   }
 
@@ -3637,6 +3671,7 @@ class AppState extends ChangeNotifier {
       index = math.max(0, queue.indexOf(cur));
       _unshuffled = null;
     }
+    _playerStructureChanged();
     notifyListeners();
     if (playing) _schedulePreloadNext();
   }
@@ -4105,6 +4140,7 @@ class AppState extends ChangeNotifier {
                 if (have.add(t.key)) t,
             ];
             queue.addAll(add);
+            if (add.isNotEmpty) _playerStructureChanged();
             checkLiked(add);
             if (_stationStalled) {
               _stationStalled = false;
@@ -4152,6 +4188,7 @@ class AppState extends ChangeNotifier {
       _removeQueueEntryAt(i);
       if (i < index) index--;
     }
+    _playerStructureChanged();
     notifyListeners();
     try {
       await s.dislike(
@@ -4230,6 +4267,7 @@ class AppState extends ChangeNotifier {
   void setLoopMode(LoopMode mode) {
     if (repeatMode == mode) return;
     repeatMode = mode;
+    _playerStructureChanged();
     notifyListeners();
     if (playing) {
       _schedulePreloadNext();
@@ -4885,6 +4923,7 @@ class AppState extends ChangeNotifier {
 
   @override
   void dispose() {
+    _disposed = true;
     _scanGen++;
     _scanSrc?.cancelScan();
     _pluginGen++; // plugins being auto-restarted aren't put back
@@ -4905,7 +4944,8 @@ class AppState extends ChangeNotifier {
       _savePrefs({'volume': volume, 'muted': muted});
     }
     _playerSave?.cancel();
-    _savePlayer();
+    _playerStateDirty = false;
+    if (hasQueue) _playerStore.writeNow(_playerSnapshot());
     _engineKey = null;
     _engine?.dispose();
     if (identical(PluginSource.onAsk, _pluginAsk)) PluginSource.onAsk = null;
@@ -4915,6 +4955,7 @@ class AppState extends ChangeNotifier {
     cache.dispose();
     sources.closeAll();
     pos.dispose();
+    _playerSave?.cancel();
     super.dispose();
   }
 }
