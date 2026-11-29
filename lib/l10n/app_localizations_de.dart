@@ -1184,6 +1184,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get sortTitleAZ => 'Titel A-Z';
 
   @override
+  String get sortTitleZA => 'Titel Z-A';
+
+  @override
   String get sortReleaseDate => 'Erscheinungsdatum';
 
   @override
@@ -1196,7 +1199,13 @@ class AppLocalizationsDe extends AppLocalizations {
   String get sortArtistAZ => 'Künstler A-Z';
 
   @override
+  String get sortArtistZA => 'Künstler Z-A';
+
+  @override
   String get sortAlbumAZ => 'Album A-Z';
+
+  @override
+  String get sortAlbumZA => 'Album Z-A';
 
   @override
   String get libraryEmptyTitle => 'Ihre Mediathek ist leer';
@@ -1334,11 +1343,6 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get playlistDeleteConfirmMessage =>
       'Diese Playlist wird endgültig gelöscht.';
-
-  @override
-  String playlistSelectedCount(int count) {
-    return '$count ausgewählt';
-  }
 
   @override
   String get playlistColTitle => 'Titel';
@@ -1713,21 +1717,6 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get toastMovePlaylistTrackFailed =>
       'Reihenfolge konnte nicht geändert werden';
-
-  @override
-  String toastRemovedTracksFromPlaylist(int count) {
-    return '$count Titel aus der Playlist entfernt';
-  }
-
-  @override
-  String toastTracksAddedToQueue(int count) {
-    return '$count Titel zur Warteschlange hinzugefügt';
-  }
-
-  @override
-  String toastTracksLiked(int count) {
-    return '$count Titel geliked';
-  }
 
   @override
   String get toastNoSimilarFound => 'Keine ähnlichen Titel gefunden';

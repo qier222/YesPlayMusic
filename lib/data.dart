@@ -82,10 +82,15 @@ enum LibrarySongSort { added, title, artist, album }
 /// Returns [tracks] in the chosen library song order.
 ///
 /// Added time is newest first; songs without an added time go last. A–Z sorts
-/// use the shared Pinyin-aware ordering. Ties (and songs without added time)
-/// keep their original source order, so every order is deterministic for a
-/// given input list.
-List<Track> sortedLibraryTracks(Iterable<Track> tracks, LibrarySongSort sort) {
+/// use the shared Pinyin-aware ordering, reversed to Z–A when [descending] is
+/// true. Ties (and songs without added time) keep their original source order,
+/// so every order is deterministic for a given input list. [descending] does
+/// not change the added-time order.
+List<Track> sortedLibraryTracks(
+  Iterable<Track> tracks,
+  LibrarySongSort sort, {
+  bool descending = false,
+}) {
   final list = List<Track>.of(tracks);
   if (sort == LibrarySongSort.added) {
     final at = {for (final (i, t) in list.indexed) t: i};
@@ -105,11 +110,11 @@ List<Track> sortedLibraryTracks(Iterable<Track> tracks, LibrarySongSort sort) {
   }
   switch (sort) {
     case LibrarySongSort.title:
-      sortByPinyin(list, (t) => t.title);
+      sortByPinyin(list, (t) => t.title, descending: descending);
     case LibrarySongSort.artist:
-      sortByPinyin(list, (t) => t.artist);
+      sortByPinyin(list, (t) => t.artist, descending: descending);
     case LibrarySongSort.album:
-      sortByPinyin(list, (t) => t.album);
+      sortByPinyin(list, (t) => t.album, descending: descending);
     case LibrarySongSort.added:
       break;
   }

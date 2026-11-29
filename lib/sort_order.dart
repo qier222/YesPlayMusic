@@ -78,11 +78,13 @@ String sortInitial(String text) {
 ///
 /// Uses a Schwartzian transform so each item's Pinyin sort key is computed
 /// once rather than on every comparator call, and preserves relative input
-/// order when keys (and optional [tieBreaker]) are equal.
+/// order when keys (and optional [tieBreaker]) are equal. [descending] reverses
+/// the key comparison without reversing those equal-key ties.
 void sortByPinyin<T>(
   List<T> list,
   String Function(T item) keyOf, {
   int Function(T a, T b)? tieBreaker,
+  bool descending = false,
 }) {
   if (list.length < 2) return;
   final keyed = [
@@ -91,7 +93,7 @@ void sortByPinyin<T>(
   ];
   keyed.sort((a, b) {
     final c = a.key.compareTo(b.key);
-    if (c != 0) return c;
+    if (c != 0) return descending ? -c : c;
     if (tieBreaker != null) {
       final t = tieBreaker(a.item, b.item);
       if (t != 0) return t;
@@ -103,14 +105,16 @@ void sortByPinyin<T>(
   }
 }
 
-/// Returns a new list containing [items] sorted by [keyOf] in Pinyin A–Z order.
+/// Returns a new list containing [items] sorted by [keyOf] in Pinyin A–Z order,
+/// or Z–A order when [descending] is true.
 List<T> sortedByPinyin<T>(
   Iterable<T> items,
   String Function(T item) keyOf, {
   int Function(T a, T b)? tieBreaker,
+  bool descending = false,
 }) {
   final list = List<T>.of(items);
-  sortByPinyin(list, keyOf, tieBreaker: tieBreaker);
+  sortByPinyin(list, keyOf, tieBreaker: tieBreaker, descending: descending);
   return list;
 }
 

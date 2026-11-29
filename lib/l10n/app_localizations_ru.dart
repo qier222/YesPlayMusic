@@ -1179,6 +1179,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get sortTitleAZ => 'Название А-Я';
 
   @override
+  String get sortTitleZA => 'Название Я-А';
+
+  @override
   String get sortReleaseDate => 'Дата выхода';
 
   @override
@@ -1191,7 +1194,13 @@ class AppLocalizationsRu extends AppLocalizations {
   String get sortArtistAZ => 'Исполнитель А-Я';
 
   @override
+  String get sortArtistZA => 'Исполнитель Я-А';
+
+  @override
   String get sortAlbumAZ => 'Альбом А-Я';
+
+  @override
+  String get sortAlbumZA => 'Альбом Я-А';
 
   @override
   String get libraryEmptyTitle => 'Медиатека пуста';
@@ -1327,11 +1336,6 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get playlistDeleteConfirmMessage =>
       'Этот плейлист будет удалён без возможности восстановления.';
-
-  @override
-  String playlistSelectedCount(int count) {
-    return 'Выбрано: $count';
-  }
 
   @override
   String get playlistColTitle => 'Название';
@@ -1703,21 +1707,6 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get toastMovePlaylistTrackFailed =>
       'Не удалось изменить порядок треков';
-
-  @override
-  String toastRemovedTracksFromPlaylist(int count) {
-    return 'Удалено треков из плейлиста: $count';
-  }
-
-  @override
-  String toastTracksAddedToQueue(int count) {
-    return 'Добавлено треков в очередь: $count';
-  }
-
-  @override
-  String toastTracksLiked(int count) {
-    return 'Отмечено как понравившиеся: $count';
-  }
 
   @override
   String get toastNoSimilarFound => 'Похожие треки не найдены';

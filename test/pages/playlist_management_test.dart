@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yesplaymusic/data.dart';
@@ -376,7 +377,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('batch selection queues and removes selected tracks', (
+  testWidgets('playlist does not expose multi-select or batch actions', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1440, 900);
@@ -387,48 +388,58 @@ void main() {
     addTearDown(app.dispose);
     final src = _ManageSource();
     app.sources.add(src);
-    final tracks = [
-      _track('t1', 'Alpha'),
-      _track('t2', 'Beta'),
-      _track('t3', 'Gamma'),
-    ];
+    final tracks = [_track('t1', 'Alpha'), _track('t2', 'Beta')];
     await tester.pumpWidget(
       appFor(app, child: PlaylistPage(data: _data(tracks))),
     );
     await tester.pump(const Duration(milliseconds: 500));
 
-    await tester.tap(
-      find.byWidgetPredicate((w) => w is IconBtn && w.tip == '选择'),
+    bool selectionButton(Widget w) =>
+        w is IconBtn && (w.tip == '选择' || w.tip == '完成');
+    expect(find.byWidgetPredicate(selectionButton), findsNothing);
+    expect(find.textContaining('已选'), findsNothing);
+    expect(
+      find.byWidgetPredicate((w) => w is IconBtn && w.tip == '加入播放队列'),
+      findsNothing,
     );
-    await tester.pump(const Duration(milliseconds: 200));
-    await tester.tap(find.text('Alpha').first);
-    await tester.tap(find.text('Beta').first);
-    await tester.pump(const Duration(milliseconds: 200));
-    expect(find.text('已选 2 首'), findsOneWidget);
 
     final queueLength = app.queue.length;
-    await tester.tap(
-      find.byWidgetPredicate((w) => w is IconBtn && w.tip == '加入播放队列'),
-    );
-    await tester.pump(const Duration(milliseconds: 200));
-    expect(app.queue.length, queueLength + 2);
+    await tester.tap(find.text('Alpha').first);
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(app.queue.length, queueLength);
+    expect(find.textContaining('已选'), findsNothing);
+    expect(src.removed, isEmpty);
+    expect(tester.takeException(), isNull);
+  });
 
-    await tester.tap(
-      find.byWidgetPredicate((w) => w is IconBtn && w.tip == '选择'),
+  testWidgets('single-row context menu removal still removes one track', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1440, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    final app = AppState();
+    addTearDown(app.dispose);
+    final src = _ManageSource();
+    app.sources.add(src);
+    final tracks = [_track('t1', 'Alpha'), _track('t2', 'Beta')];
+    await tester.pumpWidget(
+      appFor(app, child: PlaylistPage(data: _data(tracks))),
     );
-    await tester.pump(const Duration(milliseconds: 200));
-    await tester.tap(find.text('Gamma').first);
-    await tester.pump(const Duration(milliseconds: 200));
-    await tester.tap(
-      find.byWidgetPredicate((w) => w is IconBtn && w.tip == '从歌单中删除'),
-    );
+    await tester.pump(const Duration(milliseconds: 500));
+
+    await tester.tap(find.text('Beta').first, buttons: kSecondaryMouseButton);
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.text('从歌单中删除'));
     await tester.pump(const Duration(milliseconds: 300));
     await tester.runAsync(() async {});
 
     expect(src.removed, hasLength(1));
     expect(src.removed.single.$1, 'p1');
-    expect(src.removed.single.$2, ['t3']);
-    expect(find.text('Gamma'), findsNothing);
+    expect(src.removed.single.$2, ['t2']);
+    expect(find.text('Beta'), findsNothing);
+    expect(find.text('Alpha'), findsOneWidget);
     await tester.pump(const Duration(seconds: 2));
     expect(tester.takeException(), isNull);
   });

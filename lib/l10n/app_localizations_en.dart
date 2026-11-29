@@ -1174,6 +1174,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sortTitleAZ => 'Title A-Z';
 
   @override
+  String get sortTitleZA => 'Title Z-A';
+
+  @override
   String get sortReleaseDate => 'Release Date';
 
   @override
@@ -1186,7 +1189,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sortArtistAZ => 'Artist A-Z';
 
   @override
+  String get sortArtistZA => 'Artist Z-A';
+
+  @override
   String get sortAlbumAZ => 'Album A-Z';
+
+  @override
+  String get sortAlbumZA => 'Album Z-A';
 
   @override
   String get libraryEmptyTitle => 'Your library is empty';
@@ -1322,11 +1331,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get playlistDeleteConfirmMessage =>
       'This playlist will be permanently deleted.';
-
-  @override
-  String playlistSelectedCount(int count) {
-    return '$count selected';
-  }
 
   @override
   String get playlistColTitle => 'Title';
@@ -1696,21 +1700,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get toastMovePlaylistTrackFailed => 'Couldn’t reorder the tracks';
-
-  @override
-  String toastRemovedTracksFromPlaylist(int count) {
-    return 'Removed $count tracks from the playlist';
-  }
-
-  @override
-  String toastTracksAddedToQueue(int count) {
-    return 'Added $count tracks to the queue';
-  }
-
-  @override
-  String toastTracksLiked(int count) {
-    return 'Liked $count tracks';
-  }
 
   @override
   String get toastNoSimilarFound => 'No similar tracks found';

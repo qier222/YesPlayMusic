@@ -1146,6 +1146,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get sortTitleAZ => 'タイトル A-Z';
 
   @override
+  String get sortTitleZA => 'タイトル Z-A';
+
+  @override
   String get sortReleaseDate => 'リリース日';
 
   @override
@@ -1158,7 +1161,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get sortArtistAZ => 'アーティスト A-Z';
 
   @override
+  String get sortArtistZA => 'アーティスト Z-A';
+
+  @override
   String get sortAlbumAZ => 'アルバム A-Z';
+
+  @override
+  String get sortAlbumZA => 'アルバム Z-A';
 
   @override
   String get libraryEmptyTitle => 'ライブラリは空です';
@@ -1293,11 +1302,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get playlistDeleteConfirmMessage => 'このプレイリストは完全に削除されます。';
-
-  @override
-  String playlistSelectedCount(int count) {
-    return '$count 件選択中';
-  }
 
   @override
   String get playlistColTitle => 'タイトル';
@@ -1661,21 +1665,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get toastMovePlaylistTrackFailed => '曲の順序を変更できませんでした';
-
-  @override
-  String toastRemovedTracksFromPlaylist(int count) {
-    return 'プレイリストから $count 曲を削除しました';
-  }
-
-  @override
-  String toastTracksAddedToQueue(int count) {
-    return '$count 曲をキューに追加しました';
-  }
-
-  @override
-  String toastTracksLiked(int count) {
-    return '$count 曲をお気に入りに追加しました';
-  }
 
   @override
   String get toastNoSimilarFound => '似た曲が見つかりませんでした';

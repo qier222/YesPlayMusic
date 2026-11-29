@@ -1146,6 +1146,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get sortTitleAZ => '제목 A-Z';
 
   @override
+  String get sortTitleZA => '제목 Z-A';
+
+  @override
   String get sortReleaseDate => '발매일';
 
   @override
@@ -1158,7 +1161,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String get sortArtistAZ => '아티스트 A-Z';
 
   @override
+  String get sortArtistZA => '아티스트 Z-A';
+
+  @override
   String get sortAlbumAZ => '앨범 A-Z';
+
+  @override
+  String get sortAlbumZA => '앨범 Z-A';
 
   @override
   String get libraryEmptyTitle => '보관함이 비어 있습니다';
@@ -1293,11 +1302,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get playlistDeleteConfirmMessage => '이 플레이리스트는 영구적으로 삭제됩니다.';
-
-  @override
-  String playlistSelectedCount(int count) {
-    return '$count개 선택됨';
-  }
 
   @override
   String get playlistColTitle => '제목';
@@ -1661,21 +1665,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get toastMovePlaylistTrackFailed => '순서를 변경하지 못했습니다';
-
-  @override
-  String toastRemovedTracksFromPlaylist(int count) {
-    return '플레이리스트에서 $count곡을 삭제했습니다';
-  }
-
-  @override
-  String toastTracksAddedToQueue(int count) {
-    return '$count곡을 대기열에 추가했습니다';
-  }
-
-  @override
-  String toastTracksLiked(int count) {
-    return '$count곡을 좋아요 표시했습니다';
-  }
 
   @override
   String get toastNoSimilarFound => '비슷한 곡을 찾지 못했습니다';

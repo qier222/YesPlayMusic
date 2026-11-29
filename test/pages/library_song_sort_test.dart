@@ -97,6 +97,58 @@ void main() {
 
       expect([for (final t in sorted) t.artist], ['first', 'second']);
     });
+
+    test('sorts textual fields Z-A stably when descending', () {
+      final titles = sortedLibraryTracks(
+        [
+          _track('晴天'),
+          _track('夜曲'),
+          _track('安静'),
+          _track('爱在西元前'),
+          _track('Apple'),
+        ],
+        LibrarySongSort.title,
+        descending: true,
+      );
+      expect(_titles(titles), ['夜曲', '晴天', 'Apple', '安静', '爱在西元前']);
+
+      final input = [
+        _track('one', artist: '周杰伦', album: '叶惠美'),
+        _track('two', artist: '阿信', album: '范特西'),
+        _track('three', artist: '陈奕迅', album: '八度空间'),
+      ];
+      expect(
+        _titles(
+          sortedLibraryTracks(input, LibrarySongSort.artist, descending: true),
+        ),
+        ['one', 'three', 'two'],
+      );
+      expect(
+        _titles(
+          sortedLibraryTracks(input, LibrarySongSort.album, descending: true),
+        ),
+        ['one', 'two', 'three'],
+      );
+
+      final tied = sortedLibraryTracks(
+        [_track('同名', artist: 'first'), _track('同名', artist: 'second')],
+        LibrarySongSort.title,
+        descending: true,
+      );
+      expect([for (final t in tied) t.artist], ['first', 'second']);
+    });
+
+    test('descending does not change Date Added newest-first order', () {
+      final sorted = sortedLibraryTracks(
+        [
+          _track('old', added: DateTime(2020)),
+          _track('new', added: DateTime(2026)),
+        ],
+        LibrarySongSort.added,
+        descending: true,
+      );
+      expect(_titles(sorted), ['new', 'old']);
+    });
   });
 
   testWidgets('song sort tabs reorder the library list and letter rail', (
@@ -135,6 +187,19 @@ void main() {
     await tester.tap(find.text('标题 A-Z'));
     await tester.pumpAndSettle();
     expectOrder(['安静', '晴天', '夜曲']);
+    expect(app.songSortDescending, isFalse);
+
+    await tester.tap(find.text('标题 A-Z'));
+    await tester.pumpAndSettle();
+    expect(find.text('标题 Z-A'), findsOneWidget);
+    expect(app.songSortDescending, isTrue);
+    expectOrder(['夜曲', '晴天', '安静']);
+
+    await tester.tap(find.text('标题 Z-A'));
+    await tester.pumpAndSettle();
+    expect(find.text('标题 A-Z'), findsOneWidget);
+    expect(app.songSortDescending, isFalse);
+    expectOrder(['安静', '晴天', '夜曲']);
     for (final initial in ['A', 'Q', 'Y']) {
       expect(find.text(initial), findsOneWidget);
     }
@@ -151,14 +216,27 @@ void main() {
 
     await tester.tap(find.text('艺人 A-Z'));
     await tester.pumpAndSettle();
+    expect(app.songSortDescending, isFalse);
     expectOrder(['夜曲', '安静', '晴天']);
+
+    await tester.tap(find.text('艺人 A-Z'));
+    await tester.pumpAndSettle();
+    expect(find.text('艺人 Z-A'), findsOneWidget);
+    expectOrder(['晴天', '安静', '夜曲']);
 
     await tester.tap(find.text('专辑 A-Z'));
     await tester.pumpAndSettle();
+    expect(app.songSortDescending, isFalse);
     expectOrder(['安静', '夜曲', '晴天']);
+
+    await tester.tap(find.text('专辑 A-Z'));
+    await tester.pumpAndSettle();
+    expect(find.text('专辑 Z-A'), findsOneWidget);
+    expectOrder(['晴天', '夜曲', '安静']);
 
     await tester.tap(find.text('加入时间'));
     await tester.pumpAndSettle();
+    expect(app.songSortDescending, isFalse);
     expectOrder(['安静', '夜曲', '晴天']);
     expect(tester.takeException(), isNull);
   });

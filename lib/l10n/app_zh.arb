@@ -658,6 +658,10 @@
   "tabArtists": "艺人",
   "tabArtistSearch": "歌手",
   "sortTitleAZ": "标题 A-Z",
+  "sortTitleZA": "标题 Z-A",
+  "@sortTitleZA": {
+    "description": "Song sort option: order by title from Z to A"
+  },
   "sortReleaseDate": "发行时间",
   "sortDefault": "默认",
   "sortAddedTime": "加入时间",
@@ -665,10 +669,18 @@
     "description": "Library songs sort option: order by when songs were added"
   },
   "sortArtistAZ": "艺人 A-Z",
+  "sortArtistZA": "艺人 Z-A",
+  "@sortArtistZA": {
+    "description": "Library songs sort option: order by artist name from Z to A"
+  },
   "@sortArtistAZ": {
     "description": "Library songs sort option: order by artist name from A to Z"
   },
   "sortAlbumAZ": "专辑 A-Z",
+  "sortAlbumZA": "专辑 Z-A",
+  "@sortAlbumZA": {
+    "description": "Song sort option: order by album name from Z to A"
+  },
   "libraryEmptyTitle": "音乐库还是空的",
   "libraryAddSource": "添加音乐源",
   "libraryNoAlbums": "还没有专辑",
@@ -770,7 +782,6 @@
   "playlistSearchPlaceholder": "在歌单内搜索",
   "playlistDeleteConfirmTitle": "删除「{name}」？",
   "playlistDeleteConfirmMessage": "这个歌单会被永久删除。",
-  "playlistSelectedCount": "已选 {count} 首",
   "@playlistDeleteConfirmTitle": {
     "description": "Confirmation title when deleting a playlist",
     "placeholders": {
@@ -779,12 +790,6 @@
   },
   "@playlistDeleteConfirmMessage": {
     "description": "Warning text in the delete playlist confirmation"
-  },
-  "@playlistSelectedCount": {
-    "description": "Number of playlist tracks currently selected",
-    "placeholders": {
-      "count": { "type": "int" }
-    }
   },
   "playlistColTitle": "标题",
   "playlistColAlbum": "专辑",
@@ -1061,9 +1066,6 @@
   "toastPlaylistDeleted": "已删除「{name}」",
   "toastDeletePlaylistFailed": "没能删除歌单",
   "toastMovePlaylistTrackFailed": "没能调整歌曲顺序",
-  "toastRemovedTracksFromPlaylist": "已从歌单中删除 {count} 首",
-  "toastTracksAddedToQueue": "已把 {count} 首歌加入播放队列",
-  "toastTracksLiked": "已喜欢 {count} 首歌",
   "@toastPlaylistRenamed": {
     "description": "Toast after a playlist is renamed",
     "placeholders": {
@@ -1084,24 +1086,6 @@
   },
   "@toastMovePlaylistTrackFailed": {
     "description": "Toast when reordering playlist tracks fails"
-  },
-  "@toastRemovedTracksFromPlaylist": {
-    "description": "Toast after several tracks are removed from a playlist",
-    "placeholders": {
-      "count": { "type": "int" }
-    }
-  },
-  "@toastTracksAddedToQueue": {
-    "description": "Toast after selected tracks are added to the play queue",
-    "placeholders": {
-      "count": { "type": "int" }
-    }
-  },
-  "@toastTracksLiked": {
-    "description": "Toast after selected tracks are liked",
-    "placeholders": {
-      "count": { "type": "int" }
-    }
   },
   "toastNoSimilarFound": "没找到相似的歌",
   "toastSimilarQueueName": "「{title}」的相似歌曲",

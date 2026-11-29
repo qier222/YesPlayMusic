@@ -2193,6 +2193,12 @@ abstract class AppLocalizations {
   /// **'标题 A-Z'**
   String get sortTitleAZ;
 
+  /// Song sort option: order by title from Z to A
+  ///
+  /// In zh, this message translates to:
+  /// **'标题 Z-A'**
+  String get sortTitleZA;
+
   /// No description provided for @sortReleaseDate.
   ///
   /// In zh, this message translates to:
@@ -2217,11 +2223,23 @@ abstract class AppLocalizations {
   /// **'艺人 A-Z'**
   String get sortArtistAZ;
 
+  /// Library songs sort option: order by artist name from Z to A
+  ///
+  /// In zh, this message translates to:
+  /// **'艺人 Z-A'**
+  String get sortArtistZA;
+
   /// No description provided for @sortAlbumAZ.
   ///
   /// In zh, this message translates to:
   /// **'专辑 A-Z'**
   String get sortAlbumAZ;
+
+  /// Song sort option: order by album name from Z to A
+  ///
+  /// In zh, this message translates to:
+  /// **'专辑 Z-A'**
+  String get sortAlbumZA;
 
   /// No description provided for @libraryEmptyTitle.
   ///
@@ -2438,12 +2456,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'这个歌单会被永久删除。'**
   String get playlistDeleteConfirmMessage;
-
-  /// Number of playlist tracks currently selected
-  ///
-  /// In zh, this message translates to:
-  /// **'已选 {count} 首'**
-  String playlistSelectedCount(int count);
 
   /// No description provided for @playlistColTitle.
   ///
@@ -3032,24 +3044,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'没能调整歌曲顺序'**
   String get toastMovePlaylistTrackFailed;
-
-  /// Toast after several tracks are removed from a playlist
-  ///
-  /// In zh, this message translates to:
-  /// **'已从歌单中删除 {count} 首'**
-  String toastRemovedTracksFromPlaylist(int count);
-
-  /// Toast after selected tracks are added to the play queue
-  ///
-  /// In zh, this message translates to:
-  /// **'已把 {count} 首歌加入播放队列'**
-  String toastTracksAddedToQueue(int count);
-
-  /// Toast after selected tracks are liked
-  ///
-  /// In zh, this message translates to:
-  /// **'已喜欢 {count} 首歌'**
-  String toastTracksLiked(int count);
 
   /// No description provided for @toastNoSimilarFound.
   ///

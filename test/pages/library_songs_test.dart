@@ -172,6 +172,15 @@ void main() {
     app.update(() {});
     await tester.pump();
     expect(oldSong.durationReads, sortedReads);
+
+    app.update(() => app.songSortDescending = true);
+    await tester.pumpAndSettle();
+    final descendingReads = oldSong.durationReads;
+    expect(descendingReads, greaterThan(sortedReads));
+
+    app.update(() {});
+    await tester.pump();
+    expect(oldSong.durationReads, descendingReads);
   });
 
   Finder findRail() => find.byWidgetPredicate(

@@ -4040,33 +4040,6 @@ class AppState extends ChangeNotifier {
     }
   }
 
-  /// Removes several songs from a playlist with one source request. Returns true on success.
-  Future<bool> removeTracksFromPlaylist(
-    String source,
-    String playlist,
-    List<Track> tracks,
-  ) async {
-    final s = sources[source];
-    if (s == null || !s.can(Op.removeFromPlaylist)) return false;
-    final ids = <String>[];
-    for (final t in tracks) {
-      final r = t.ref;
-      if (r != null && r.source == source && !ids.contains(r.id)) {
-        ids.add(r.id);
-      }
-    }
-    if (ids.isEmpty) return false;
-    try {
-      await s.removeFromPlaylist(playlist, ids);
-      _playlistChanged(source, playlist);
-      showToast(L.toastRemovedTracksFromPlaylist(ids.length));
-      return true;
-    } catch (e) {
-      showToast(_why(e, L.toastRemoveFromPlaylistFailed));
-      return false;
-    }
-  }
-
   /// Plays songs similar to this one.
   Future<void> playSimilar(Track t) async {
     final r = t.ref;
@@ -4794,6 +4767,7 @@ class AppState extends ChangeNotifier {
   String shelfId = '';
   int shelfSort = 1;
   LibrarySongSort songSort = LibrarySongSort.added;
+  bool songSortDescending = false;
 
   /// Saved albums (ids as used by [albumOf]).
   final Set<String> savedAlbums = {};

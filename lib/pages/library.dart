@@ -31,6 +31,8 @@ class LibraryPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final app = context.app;
+    String alphaLabel(String az, String za, LibrarySongSort sort) =>
+        app.songSort == sort && app.songSortDescending ? za : az;
     Widget body;
     Widget? right;
     if (app.pendingPluginSource) {
@@ -45,13 +47,34 @@ class LibraryPage extends StatelessWidget {
           right = TextTabs(
             labels: [
               context.l10n.sortAddedTime,
-              context.l10n.sortTitleAZ,
-              context.l10n.sortArtistAZ,
-              context.l10n.sortAlbumAZ,
+              alphaLabel(
+                context.l10n.sortTitleAZ,
+                context.l10n.sortTitleZA,
+                LibrarySongSort.title,
+              ),
+              alphaLabel(
+                context.l10n.sortArtistAZ,
+                context.l10n.sortArtistZA,
+                LibrarySongSort.artist,
+              ),
+              alphaLabel(
+                context.l10n.sortAlbumAZ,
+                context.l10n.sortAlbumZA,
+                LibrarySongSort.album,
+              ),
             ],
             selected: app.songSort.index,
-            onChanged: (i) =>
-                app.update(() => app.songSort = LibrarySongSort.values[i]),
+            onChanged: (i) {
+              final next = LibrarySongSort.values[i];
+              app.update(() {
+                if (next != LibrarySongSort.added && app.songSort == next) {
+                  app.songSortDescending = !app.songSortDescending;
+                } else {
+                  app.songSort = next;
+                  app.songSortDescending = false;
+                }
+              });
+            },
           );
         case 'playlists':
           body = const _PlaylistsBody();
@@ -1444,9 +1467,11 @@ class _SongsBodyState extends State<_SongsBody> {
   double _maxExtent = 0;
   List<Track>? _sortedInput;
   LibrarySongSort? _sortedMode;
+  bool? _sortedDescending;
   List<Track> _sorted = const [];
   List<Track>? _rowsInput;
   LibrarySongSort? _rowsSort;
+  bool? _rowsDescending;
   String? _rowsLocale;
   String? _rowsDay;
   _SongRowsData? _rowsData;
@@ -1457,14 +1482,22 @@ class _SongsBodyState extends State<_SongsBody> {
     'songs',
     'sort',
     app.songSort.name,
+    app.songSortDescending ? 'desc' : 'asc',
     'vertical',
   ]);
 
-  List<Track> _sortedFor(List<Track> input, LibrarySongSort mode) {
-    if (!identical(input, _sortedInput) || mode != _sortedMode) {
+  List<Track> _sortedFor(
+    List<Track> input,
+    LibrarySongSort mode,
+    bool descending,
+  ) {
+    if (!identical(input, _sortedInput) ||
+        mode != _sortedMode ||
+        descending != _sortedDescending) {
       _sortedInput = input;
       _sortedMode = mode;
-      _sorted = sortedLibraryTracks(input, mode);
+      _sortedDescending = descending;
+      _sorted = sortedLibraryTracks(input, mode, descending: descending);
     }
     return _sorted;
   }
@@ -1476,6 +1509,7 @@ class _SongsBodyState extends State<_SongsBody> {
     List<Track> tracks,
     AppLocalizations l,
     LibrarySongSort sort,
+    bool descending,
     Locale locale,
   ) {
     final now = DateTime.now();
@@ -1485,6 +1519,7 @@ class _SongsBodyState extends State<_SongsBody> {
     if (cached != null &&
         identical(tracks, _rowsInput) &&
         sort == _rowsSort &&
+        descending == _rowsDescending &&
         localeKey == _rowsLocale &&
         day == _rowsDay) {
       return cached;
@@ -1514,6 +1549,7 @@ class _SongsBodyState extends State<_SongsBody> {
     final seconds = tracks.fold<int>(0, (a, t) => a + t.seconds);
     _rowsInput = tracks;
     _rowsSort = sort;
+    _rowsDescending = descending;
     _rowsLocale = localeKey;
     _rowsDay = day;
     return _rowsData = _SongRowsData(
@@ -1567,11 +1603,13 @@ class _SongsBodyState extends State<_SongsBody> {
       _restorationKey(app),
       restoreToken: '${lib.tracks.length}/${lib.loading.contains('tracks')}',
     );
-    final tracks = _sortedFor(lib.tracks, sort);
+    final descending = app.songSortDescending;
+    final tracks = _sortedFor(lib.tracks, sort, descending);
     final rowsData = _songRowsDataFor(
       tracks,
       l,
       sort,
+      descending,
       Localizations.localeOf(context),
     );
     final rows = rowsData.rows;

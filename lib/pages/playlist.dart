@@ -86,6 +86,7 @@ class PlaylistRowCache<T> {
   List<T>? _input;
   int? _revision;
   int? _sort;
+  bool? _descending;
   String? _locale;
   List<(T, String)>? _prepared;
 
@@ -97,6 +98,7 @@ class PlaylistRowCache<T> {
     required int revision,
     required String query,
     required int sort,
+    bool descending = false,
     required String locale,
     required String Function(T row) title,
     required String Function(T row) artist,
@@ -109,6 +111,7 @@ class PlaylistRowCache<T> {
         revision == _revision &&
         q == _query &&
         sort == _sort &&
+        descending == _descending &&
         locale == _locale) {
       return cached;
     }
@@ -118,6 +121,7 @@ class PlaylistRowCache<T> {
         !identical(input, _input) ||
         revision != _revision ||
         sort != _sort ||
+        descending != _descending ||
         locale != _locale) {
       // Keep the lowercase search text and the expensive Pinyin ordering with
       // the unfiltered rows. Filtering a stably sorted list afterwards gives
@@ -127,11 +131,16 @@ class PlaylistRowCache<T> {
         for (final row in input)
           (row, '${title(row)} ${artist(row)} ${album(row)}'.toLowerCase()),
       ];
-      if (sort == 1) sortByPinyin(prepared, (p) => title(p.$1));
-      if (sort == 2) sortByPinyin(prepared, (p) => album(p.$1));
+      if (sort == 1) {
+        sortByPinyin(prepared, (p) => title(p.$1), descending: descending);
+      }
+      if (sort == 2) {
+        sortByPinyin(prepared, (p) => album(p.$1), descending: descending);
+      }
       _input = input;
       _revision = revision;
       _sort = sort;
+      _descending = descending;
       _locale = locale;
       _prepared = prepared;
     }
@@ -159,6 +168,7 @@ class _PlaylistPageState extends State<PlaylistPage> {
   final _focus = FocusNode();
   late final ScrollController _tracksScroll;
   int _sort = 0;
+  bool _sortDescending = false;
 
   /// Rows in source order, with stable local ids so drag reordering keeps row
   /// state even when the same track appears more than once.
@@ -171,9 +181,6 @@ class _PlaylistPageState extends State<PlaylistPage> {
   List<int>? _orderOverride;
   String? _nameOverride;
   bool _moving = false;
-  bool _selecting = false;
-  bool _batchBusy = false;
-  final _selected = <int>{};
 
   /// Songs (keys) removed from the playlist this time; removed from the list right away.
   final _removed = <String>{};
@@ -231,8 +238,6 @@ class _PlaylistPageState extends State<PlaylistPage> {
         _orderOverride = [for (final e in ordered) e.id];
       }
     }
-    final present = {for (final e in _entries) e.id};
-    _selected.removeWhere((id) => !present.contains(id));
     _entriesRevision++;
   }
 
@@ -244,7 +249,7 @@ class _PlaylistPageState extends State<PlaylistPage> {
         ? ScrollController()
         : RestoredScrollController(
             store: context.appRead.scrollMemory,
-            restorationKey: widget.restorationKey,
+            restorationKey: _tracksRestorationKey,
           );
     _focus.addListener(() => setState(() {}));
   }
@@ -257,7 +262,7 @@ class _PlaylistPageState extends State<PlaylistPage> {
     }
     if (_tracksScroll is RestoredScrollController &&
         widget.restorationKey.isNotEmpty) {
-      _tracksScroll.retune(widget.restorationKey);
+      _tracksScroll.retune(_tracksRestorationKey);
     }
   }
 
@@ -283,11 +288,26 @@ class _PlaylistPageState extends State<PlaylistPage> {
     return _baseRowsCache = rows;
   }
 
+  String get _tracksRestorationKey =>
+      '${widget.restorationKey}|sort|$_sort|${_sortDescending ? 'desc' : 'asc'}';
+
+  void _chooseSort(int index) {
+    setState(() {
+      if (index != 0 && index == _sort) {
+        _sortDescending = !_sortDescending;
+      } else {
+        _sort = index;
+        _sortDescending = false;
+      }
+    });
+  }
+
   List<_PlEntry> _rowsFor(Locale locale) => _rowCache.prepare(
     input: _baseRows,
     revision: _entriesRevision,
     query: _filter.text,
     sort: _sort,
+    descending: _sortDescending,
     locale: locale.toLanguageTag(),
     title: (r) => r.track.title,
     artist: (r) => r.track.artist,
@@ -297,7 +317,6 @@ class _PlaylistPageState extends State<PlaylistPage> {
   bool get _canReorder {
     final s = context.appRead.sources[_data.source];
     return _data.editable.isNotEmpty &&
-        !_selecting &&
         _removed.isEmpty &&
         _sort == 0 &&
         _filter.text.trim().isEmpty &&
@@ -348,64 +367,6 @@ class _PlaylistPageState extends State<PlaylistPage> {
     setState(() {
       _moving = false;
       if (!ok) _writeOrder(before);
-    });
-  }
-
-  List<Track> _selectedTracks() => [
-    for (final e in _baseRows)
-      if (_selected.contains(e.id)) e.track,
-  ];
-
-  void _endSelection() {
-    _selecting = false;
-    _selected.clear();
-  }
-
-  void _queueSelected() {
-    final app = context.appRead;
-    final tracks = [
-      for (final t in _selectedTracks())
-        if (!(t.ref?.unavailable ?? false)) t,
-    ];
-    if (tracks.isEmpty) return;
-    for (final t in tracks) {
-      app.addToQueue(t);
-    }
-    showToast(context.l10n.toastTracksAddedToQueue(tracks.length));
-    setState(_endSelection);
-  }
-
-  void _likeSelected() {
-    final app = context.appRead;
-    var count = 0;
-    for (final t in _selectedTracks()) {
-      if (!app.liked.contains(t.key)) {
-        count++;
-        app.toggleLike(t);
-      }
-    }
-    if (count > 0) showToast(context.l10n.toastTracksLiked(count));
-    setState(_endSelection);
-  }
-
-  Future<void> _removeSelected() async {
-    if (_batchBusy) return;
-    final app = context.appRead;
-    final d = _data;
-    final tracks = _selectedTracks();
-    if (tracks.isEmpty) return;
-    setState(() => _batchBusy = true);
-    final ok = await app.removeTracksFromPlaylist(d.source, d.editable, tracks);
-    if (!mounted) return;
-    setState(() {
-      _batchBusy = false;
-      if (ok) {
-        for (final t in tracks) {
-          _removed.add(t.key);
-        }
-        _entriesRevision++;
-        _endSelection();
-      }
     });
   }
 
@@ -467,7 +428,6 @@ class _PlaylistPageState extends State<PlaylistPage> {
 
   Widget _row(List<_PlEntry> rows, int i, {required bool reorderable}) {
     final row = rows[i];
-    final selected = _selected.contains(row.id);
     return Padding(
       key: ValueKey(row.id),
       padding: const EdgeInsets.only(bottom: 4),
@@ -482,11 +442,6 @@ class _PlaylistPageState extends State<PlaylistPage> {
           onRemoved: () => setState(() {
             _removed.add(row.track.key);
             _entriesRevision++;
-          }),
-          selecting: _selecting,
-          selected: selected,
-          onToggleSelected: () => setState(() {
-            selected ? _selected.remove(row.id) : _selected.add(row.id);
           }),
           reorderHandle: reorderable
               ? ReorderableDragStartListener(
@@ -534,88 +489,15 @@ class _PlaylistPageState extends State<PlaylistPage> {
     );
   }
 
-  Widget _selectionBar(BuildContext context) {
-    final l = context.l10n;
-    final app = context.appRead;
-    final count = _selected.length;
-    final active = count > 0 && !_batchBusy;
-    final source = app.sources[_data.source];
-    final canLike = source?.can(Op.like) ?? false;
-    final canRemove =
-        _data.editable.isNotEmpty &&
-        (source?.can(Op.removeFromPlaylist) ?? false);
-    return Container(
-      height: 56,
-      padding: const EdgeInsets.symmetric(horizontal: 10),
-      decoration: squircle(
-        28,
-        color: P.floating,
-        shadows: [
-          BoxShadow(
-            color: ba(0.35),
-            blurRadius: 36,
-            offset: const Offset(0, 12),
-          ),
-        ],
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: tx(
-              l.playlistSelectedCount(count),
-              13,
-              w: w700,
-              c: count == 0 ? P.faint : P.ink,
-              tnum: true,
-            ),
-          ),
-          IconBtn(
-            'queue',
-            size: BtnSize.s,
-            tip: l.menuAddToQueue,
-            enabled: active,
-            onTap: _queueSelected,
-          ),
-          if (canLike) ...[
-            const SizedBox(width: 6),
-            IconBtn(
-              'heart',
-              size: BtnSize.s,
-              tip: l.actionLike,
-              enabled: active,
-              onTap: _likeSelected,
-            ),
-          ],
-          if (canRemove) ...[
-            const SizedBox(width: 6),
-            IconBtn(
-              'trash',
-              size: BtnSize.s,
-              tip: l.menuRemoveFromPlaylist,
-              fg: heart,
-              enabled: active,
-              onTap: () => _removeSelected(),
-            ),
-          ],
-          const SizedBox(width: 6),
-          IconBtn(
-            'close',
-            size: BtnSize.s,
-            tip: l.actionCancel,
-            onTap: () => setState(_endSelection),
-          ),
-        ],
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final app = context.app;
     final l = context.l10n;
     final rows = _rowsFor(Localizations.localeOf(context));
+    if (_tracksScroll is RestoredScrollController &&
+        widget.restorationKey.isNotEmpty) {
+      _tracksScroll.retune(_tracksRestorationKey);
+    }
     final source = app.sources[_data.source];
     final own = _data.editable.isNotEmpty;
     final canRename = own && (source?.can(Op.renamePlaylist) ?? false);
@@ -695,18 +577,18 @@ class _PlaylistPageState extends State<PlaylistPage> {
                       ),
                     ),
                     const Spacer(),
-                    IconBtn(
-                      _selecting ? 'check-circle' : 'check',
-                      tip: _selecting ? l.actionDone : l.actionSelect,
-                      onTap: () => setState(() {
-                        _selecting ? _endSelection() : _selecting = true;
-                      }),
-                    ),
-                    const SizedBox(width: 10),
                     TextTabs(
-                      labels: [l.sortDefault, l.sortTitleAZ, l.sortAlbumAZ],
+                      labels: [
+                        l.sortDefault,
+                        _sort == 1 && _sortDescending
+                            ? l.sortTitleZA
+                            : l.sortTitleAZ,
+                        _sort == 2 && _sortDescending
+                            ? l.sortAlbumZA
+                            : l.sortAlbumAZ,
+                      ],
                       selected: _sort,
-                      onChanged: (i) => setState(() => _sort = i),
+                      onChanged: _chooseSort,
                     ),
                   ],
                 ),
@@ -761,11 +643,6 @@ class _PlaylistPageState extends State<PlaylistPage> {
                   ),
                 ),
               ),
-              if (_selecting)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 20),
-                  child: Center(child: _selectionBar(context)),
-                ),
             ],
           ),
         ),
@@ -1032,9 +909,6 @@ class _PlRowView extends StatelessWidget {
     required this.onPlay,
     this.playlist = '',
     this.onRemoved,
-    this.selecting = false,
-    this.selected = false,
-    this.onToggleSelected,
     this.reorderHandle,
   });
   final int i;
@@ -1043,9 +917,6 @@ class _PlRowView extends StatelessWidget {
   final VoidCallback onPlay;
   final String playlist;
   final VoidCallback? onRemoved;
-  final bool selecting;
-  final bool selected;
-  final VoidCallback? onToggleSelected;
   final Widget? reorderHandle;
 
   @override
@@ -1057,8 +928,7 @@ class _PlRowView extends StatelessWidget {
     final liked = app.liked.contains(track.key);
     void play() => current ? app.togglePlay() : onPlay();
     return Tap(
-      onTap: selecting ? onToggleSelected : null,
-      onDoubleTap: selecting || off ? null : play,
+      onDoubleTap: off ? null : play,
       onMenu: (p) => showMenu(
         context,
         p,
@@ -1070,46 +940,17 @@ class _PlRowView extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 20),
         decoration: squircle(
           12,
-          color: selected
-              ? accent.withValues(alpha: 0.14)
-              : (current || h ? P.surface : P.surface.withValues(alpha: 0)),
-          side: selected
-              ? BorderSide(color: accent.withValues(alpha: 0.45))
-              : null,
+          color: current || h ? P.surface : P.surface.withValues(alpha: 0),
         ),
         child: Row(
           children: [
-            if (selecting)
-              SizedBox(
-                width: 32,
-                height: double.infinity,
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: Container(
-                    width: 20,
-                    height: 20,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: selected ? accent : null,
-                      border: Border.all(
-                        color: selected ? accent : P.faint,
-                        width: 1.5,
-                      ),
-                    ),
-                    child: selected
-                        ? Center(child: Ico('check', size: 16, color: white))
-                        : null,
-                  ),
-                ),
-              )
-            else
-              RowIndex(
-                n: i + 1,
-                hover: h && !off,
-                current: current,
-                playing: app.playing,
-                onTap: off ? null : play,
-              ),
+            RowIndex(
+              n: i + 1,
+              hover: h && !off,
+              current: current,
+              playing: app.playing,
+              onTap: off ? null : play,
+            ),
             Cover(r.cover, w: 40, h: 40, r: 6),
             const SizedBox(width: 12),
             SizedBox(

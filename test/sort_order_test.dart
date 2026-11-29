@@ -96,6 +96,21 @@ void main() {
       expect(qiLiXiang, [for (var i = 0; i < 60; i += 2) i]);
     });
 
+    test('descending order reverses keys without reversing equal-key ties', () {
+      final records = [
+        for (var i = 0; i < 60; i++) (name: i.isEven ? '七里香' : '安静', id: i),
+      ];
+      sortByPinyin(records, (r) => r.name, descending: true);
+      expect(records.first.name, '七里香');
+      expect(records.last.name, '安静');
+      expect(records.where((r) => r.name == '安静').map((r) => r.id), [
+        for (var i = 1; i < 60; i += 2) i,
+      ]);
+      expect(records.where((r) => r.name == '七里香').map((r) => r.id), [
+        for (var i = 0; i < 60; i += 2) i,
+      ]);
+    });
+
     test('supports custom tieBreaker for secondary sort fields', () {
       final albums = [
         (artist: '周杰伦', year: 2004, title: '七里香'),

@@ -323,7 +323,23 @@ void main() {
     expect(songs.offset, 0);
     await _jump(t, songs, 160);
 
-    app.update(() => app.songSort = LibrarySongSort.added);
+    app.update(() => app.songSortDescending = true);
+    await _frames(t);
+    expect(songs.offset, 0);
+    await _jump(t, songs, 260);
+
+    app.update(() => app.songSortDescending = false);
+    await _frames(t);
+    expect(songs.offset, closeTo(160, 0.5));
+
+    app.update(() => app.songSortDescending = true);
+    await _frames(t);
+    expect(songs.offset, closeTo(260, 0.5));
+
+    app.update(() {
+      app.songSort = LibrarySongSort.added;
+      app.songSortDescending = false;
+    });
     await _frames(t);
     expect(songs.offset, closeTo(500, 0.5));
 

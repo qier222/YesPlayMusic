@@ -1142,6 +1142,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get sortTitleAZ => '标题 A-Z';
 
   @override
+  String get sortTitleZA => '标题 Z-A';
+
+  @override
   String get sortReleaseDate => '发行时间';
 
   @override
@@ -1154,7 +1157,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get sortArtistAZ => '艺人 A-Z';
 
   @override
+  String get sortArtistZA => '艺人 Z-A';
+
+  @override
   String get sortAlbumAZ => '专辑 A-Z';
+
+  @override
+  String get sortAlbumZA => '专辑 Z-A';
 
   @override
   String get libraryEmptyTitle => '音乐库还是空的';
@@ -1289,11 +1298,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get playlistDeleteConfirmMessage => '这个歌单会被永久删除。';
-
-  @override
-  String playlistSelectedCount(int count) {
-    return '已选 $count 首';
-  }
 
   @override
   String get playlistColTitle => '标题';
@@ -1656,21 +1660,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get toastMovePlaylistTrackFailed => '没能调整歌曲顺序';
-
-  @override
-  String toastRemovedTracksFromPlaylist(int count) {
-    return '已从歌单中删除 $count 首';
-  }
-
-  @override
-  String toastTracksAddedToQueue(int count) {
-    return '已把 $count 首歌加入播放队列';
-  }
-
-  @override
-  String toastTracksLiked(int count) {
-    return '已喜欢 $count 首歌';
-  }
 
   @override
   String get toastNoSimilarFound => '没找到相似的歌';
@@ -3294,6 +3283,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get sortTitleAZ => '標題 A-Z';
 
   @override
+  String get sortTitleZA => '標題 Z-A';
+
+  @override
   String get sortReleaseDate => '發行時間';
 
   @override
@@ -3306,7 +3298,13 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get sortArtistAZ => '藝人 A-Z';
 
   @override
+  String get sortArtistZA => '藝人 Z-A';
+
+  @override
   String get sortAlbumAZ => '專輯 A-Z';
+
+  @override
+  String get sortAlbumZA => '專輯 Z-A';
 
   @override
   String get libraryEmptyTitle => '音樂庫還是空的';
@@ -3441,11 +3439,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get playlistDeleteConfirmMessage => '此歌單將被永久刪除。';
-
-  @override
-  String playlistSelectedCount(int count) {
-    return '已選 $count 首';
-  }
 
   @override
   String get playlistColTitle => '標題';
@@ -3808,21 +3801,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get toastMovePlaylistTrackFailed => '無法調整歌曲順序';
-
-  @override
-  String toastRemovedTracksFromPlaylist(int count) {
-    return '已從歌單刪除 $count 首';
-  }
-
-  @override
-  String toastTracksAddedToQueue(int count) {
-    return '已將 $count 首歌加入播放佇列';
-  }
-
-  @override
-  String toastTracksLiked(int count) {
-    return '已喜歡 $count 首歌';
-  }
 
   @override
   String get toastNoSimilarFound => '找不到相似的歌';
