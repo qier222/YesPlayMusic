@@ -18,6 +18,8 @@ class _SearchSource extends Source {
     List<m.SearchKind> declaredSearchKinds = const [],
     this.unsupportedAtRuntime = const {},
     this.moreTracks = false,
+    this.trackCount = 1,
+    this.albumCount = 1,
   }) : info = m.SourceInfo(id: id, name: id, searchKinds: declaredSearchKinds);
 
   @override
@@ -28,6 +30,8 @@ class _SearchSource extends Source {
 
   final Set<m.SearchKind> unsupportedAtRuntime;
   final bool moreTracks;
+  final int trackCount;
+  final int albumCount;
   final List<m.SearchKind> requestedKinds = [];
 
   @override
@@ -43,21 +47,25 @@ class _SearchSource extends Source {
     return switch (kind) {
       m.SearchKind.tracks => m.SearchResult(
         tracks: [
-          m.Track(
-            id: 't-$offset',
-            name: 'Song $offset ($id)',
-            source: id,
-            artists: const [m.Artist(id: 'a1', name: 'Artist 1')],
-            album: const m.Album(id: 'al1', name: 'Album 1'),
-            duration: 180000,
-          ),
+          for (var i = 0; i < (offset == 0 ? trackCount : 1); i++)
+            m.Track(
+              id: 't-${offset + i}',
+              name: 'Song ${offset + i} ($id)',
+              source: id,
+              artists: const [m.Artist(id: 'a1', name: 'Artist 1')],
+              album: const m.Album(id: 'al1', name: 'Album 1'),
+              duration: 180000,
+            ),
         ],
         more: moreTracks && offset == 0,
-        total: moreTracks ? 2 : 1,
+        total: moreTracks ? trackCount + 1 : trackCount,
       ),
       m.SearchKind.albums => m.SearchResult(
-        albums: [m.Album(id: 'al1', name: 'Album 1 ($id)')],
-        total: 1,
+        albums: [
+          for (var i = 0; i < albumCount; i++)
+            m.Album(id: 'al$i', name: 'Album ${i + 1} ($id)'),
+        ],
+        total: albumCount,
       ),
       m.SearchKind.artists => m.SearchResult(
         artists: [m.Artist(id: 'ar1', name: 'Artist 1 ($id)')],
@@ -276,6 +284,59 @@ void main() {
         await t.tap(find.text('加载更多'));
         await _frames(t);
         expect(find.text('Song 1 (tracks_only)'), findsOneWidget);
+      },
+    );
+
+    testWidgets('builds only the visible slice of a long song category', (
+      t,
+    ) async {
+      final source = _SearchSource(
+        id: 'lazy_songs',
+        ops: const {Op.search, Op.album, Op.artist, Op.playlist, Op.stream},
+        trackCount: 120,
+      );
+      final app = await boot(t, [source]);
+      await searchFor(t, app, 'lazy');
+
+      await t.tap(
+        find.descendant(of: find.byType(LineTabs), matching: find.text('歌曲')),
+      );
+      await _frames(t);
+
+      expect(t.takeException(), isNull);
+      expect(find.text('Song 0 (lazy_songs)'), findsOneWidget);
+      expect(find.text('Song 119 (lazy_songs)'), findsNothing);
+      expect(t.widgetList(find.textContaining('Song ')).length, lessThan(40));
+    });
+
+    testWidgets(
+      'album category lays out responsively without building all cards',
+      (t) async {
+        final source = _SearchSource(
+          id: 'lazy_albums',
+          ops: const {Op.search, Op.album, Op.artist, Op.playlist, Op.stream},
+          albumCount: 160,
+        );
+        final app = await boot(t, [source]);
+        await searchFor(t, app, 'lazy');
+
+        await t.tap(
+          find.descendant(of: find.byType(LineTabs), matching: find.text('专辑')),
+        );
+        await _frames(t);
+
+        expect(t.takeException(), isNull);
+        expect(find.text('Album 1 (lazy_albums)'), findsOneWidget);
+        expect(find.text('Album 160 (lazy_albums)'), findsNothing);
+        expect(
+          t.widgetList(find.textContaining('Album ')).length,
+          lessThan(100),
+        );
+
+        t.view.physicalSize = const Size(900, 800);
+        await _frames(t);
+        expect(t.takeException(), isNull);
+        expect(find.text('Album 1 (lazy_albums)'), findsOneWidget);
       },
     );
 

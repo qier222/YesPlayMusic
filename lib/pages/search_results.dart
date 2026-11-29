@@ -308,25 +308,21 @@ class _SearchResultsState extends State<SearchResults> {
     return ScrollEdgeFade(
       key: ValueKey(active),
       fadeStart: false,
-      child: RestoredSingleChildScrollView(
-        key: ValueKey(restorationKey),
-        store: context.appRead.scrollMemory,
-        restorationKey: restorationKey,
-        padding: const EdgeInsets.fromLTRB(0, 24, 0, 200),
-        child: _body(active),
-      ),
+      child: active == null || active == m.SearchKind.shows
+          ? RestoredSingleChildScrollView(
+              key: ValueKey(restorationKey),
+              store: context.appRead.scrollMemory,
+              restorationKey: restorationKey,
+              padding: const EdgeInsets.fromLTRB(0, 24, 0, 200),
+              child: _body(),
+            )
+          : _lazyCategory(active, restorationKey),
     );
   }
 
-  Widget _body(m.SearchKind? active) {
+  Widget _moreButton(m.SearchKind k) {
     final l = context.l10n;
-    final r = _res;
-    final songs = _tracks(r[m.SearchKind.tracks]?.tracks ?? const []);
-    final albumResult = r[m.SearchKind.albums];
-    final albums = albumResult?.albums ?? const <m.Album>[];
-    final artists = r[m.SearchKind.artists]?.artists ?? const <m.Artist>[];
-    final lists = r[m.SearchKind.playlists]?.playlists ?? const <m.Playlist>[];
-    Widget more(m.SearchKind k) => r[k]?.more ?? false
+    return _res[k]?.more ?? false
         ? Padding(
             padding: const EdgeInsets.only(top: 20),
             child: Btn(
@@ -338,44 +334,134 @@ class _SearchResultsState extends State<SearchResults> {
             ),
           )
         : const SizedBox.shrink();
+  }
 
+  Widget _lazyCategory(m.SearchKind active, String restorationKey) {
+    final r = _res;
     switch (active) {
       case m.SearchKind.tracks:
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [_songs(songs, songs.length), more(m.SearchKind.tracks)],
+        final songs = _tracks(r[active]?.tracks ?? const []);
+        final queueName = context.l10n.searchQueueName(widget.query);
+        return _lazyList(
+          restorationKey: restorationKey,
+          itemCount: songs.length + 1,
+          itemBuilder: (_, i) {
+            if (i == songs.length) return _moreButton(active);
+            final t = songs[i];
+            return _overflowingWidth(
+              FadeIn(
+                delay: i * 25,
+                child: _SongRow(
+                  track: t,
+                  list: songs,
+                  name: queueName,
+                  onPlay: () => widget.onHit(SearchHit.ofTrack(t.ref!)),
+                ),
+              ),
+            );
+          },
         );
       case m.SearchKind.albums:
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [_albums(albums, albums.length), more(m.SearchKind.albums)],
+        final albums = r[active]?.albums ?? const <m.Album>[];
+        return LayoutBuilder(
+          builder: (_, c) {
+            var columns = ((c.maxWidth + 16) / (124 + 16)).floor();
+            if (columns < 1) columns = 1;
+            final rows = (albums.length + columns - 1) ~/ columns;
+            return _lazyList(
+              restorationKey: restorationKey,
+              itemCount: rows + 1,
+              itemBuilder: (_, row) {
+                if (row == rows) return _moreButton(active);
+                final start = row * columns;
+                final end = start + columns > albums.length
+                    ? albums.length
+                    : start + columns;
+                return Padding(
+                  padding: EdgeInsets.only(bottom: row == rows - 1 ? 0 : 20),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      for (var i = start; i < end; i++) ...[
+                        if (i > start) const SizedBox(width: 16),
+                        _albumCard(albums[i], i),
+                      ],
+                    ],
+                  ),
+                );
+              },
+            );
+          },
         );
       case m.SearchKind.artists:
-        return SizedBox(
-          width: 600,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _artists(artists, artists.length),
-              more(m.SearchKind.artists),
-            ],
+        final artists = r[active]?.artists ?? const <m.Artist>[];
+        return _lazyList(
+          restorationKey: restorationKey,
+          itemCount: artists.length + 1,
+          itemBuilder: (_, i) => _narrowCategoryItem(
+            i == artists.length ? _moreButton(active) : _artistRow(artists[i]),
           ),
         );
       case m.SearchKind.playlists:
-        return SizedBox(
-          width: 600,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _playlists(lists, lists.length),
-              more(m.SearchKind.playlists),
-            ],
-          ),
+        final lists = r[active]?.playlists ?? const <m.Playlist>[];
+        return _lazyList(
+          restorationKey: restorationKey,
+          itemCount: lists.length + 1,
+          itemBuilder: (_, i) {
+            if (i == lists.length) {
+              return _narrowCategoryItem(_moreButton(active));
+            }
+            return _narrowCategoryItem(
+              _overflowingWidth(_playlistRow(lists[i])),
+            );
+          },
         );
-      case null:
       case m.SearchKind.shows:
-        break;
+        return const SizedBox.shrink();
     }
+  }
+
+  Widget _lazyList({
+    required String restorationKey,
+    required int itemCount,
+    required IndexedWidgetBuilder itemBuilder,
+  }) => _RestoredLazyList(
+    key: ValueKey(restorationKey),
+    store: context.appRead.scrollMemory,
+    restorationKey: restorationKey,
+    padding: const EdgeInsets.fromLTRB(0, 24, 0, 200),
+    itemCount: itemCount,
+    itemBuilder: itemBuilder,
+  );
+
+  Widget _narrowCategoryItem(Widget child) => Align(
+    alignment: Alignment.topLeft,
+    child: SizedBox(width: 600, child: child),
+  );
+
+  // The row's hover background extends 8 beyond the text on each side
+  Widget _overflowingWidth(Widget child) => Transform.translate(
+    offset: const Offset(-8, 0),
+    child: LayoutBuilder(
+      // Unbounded height inside the scroll area: size to content, don't fill
+      builder: (context, c) => OverflowBox(
+        fit: OverflowBoxFit.deferToChild,
+        alignment: Alignment.topLeft,
+        minWidth: c.maxWidth + 16,
+        maxWidth: c.maxWidth + 16,
+        child: child,
+      ),
+    ),
+  );
+
+  Widget _body() {
+    final l = context.l10n;
+    final r = _res;
+    final songs = _tracks(r[m.SearchKind.tracks]?.tracks ?? const []);
+    final albumResult = r[m.SearchKind.albums];
+    final albums = albumResult?.albums ?? const <m.Album>[];
+    final artists = r[m.SearchKind.artists]?.artists ?? const <m.Artist>[];
+    final lists = r[m.SearchKind.playlists]?.playlists ?? const <m.Playlist>[];
     final nSongs = _count(m.SearchKind.tracks),
         nAlbums = _count(m.SearchKind.albums);
     return Row(
@@ -498,91 +584,75 @@ class _SearchResultsState extends State<SearchResults> {
 
   Widget _songs(List<Track> songs, int limit) {
     final shown = songs.take(limit).toList();
-    // The row's hover background extends 8 beyond the text on each side
-    return Transform.translate(
-      offset: const Offset(-8, 0),
-      child: LayoutBuilder(
-        // Unbounded height inside the scroll area: size to content, don't fill
-        builder: (context, c) => OverflowBox(
-          fit: OverflowBoxFit.deferToChild,
-          alignment: Alignment.topLeft,
-          minWidth: c.maxWidth + 16,
-          maxWidth: c.maxWidth + 16,
-          child: Column(
-            children: [
-              for (final (i, t) in shown.indexed)
-                FadeIn(
-                  delay: i * 25,
-                  child: _SongRow(
-                    track: t,
-                    list: songs,
-                    name: context.l10n.searchQueueName(widget.query),
-                    onPlay: () => widget.onHit(SearchHit.ofTrack(t.ref!)),
-                  ),
-                ),
-            ],
-          ),
-        ),
+    return _overflowingWidth(
+      Column(
+        children: [for (final (i, t) in shown.indexed) _songEntry(t, songs, i)],
       ),
     );
   }
 
+  Widget _songEntry(Track t, List<Track> songs, int i) => FadeIn(
+    delay: i * 25,
+    child: _SongRow(
+      track: t,
+      list: songs,
+      name: context.l10n.searchQueueName(widget.query),
+      onPlay: () => widget.onHit(SearchHit.ofTrack(t.ref!)),
+    ),
+  );
+
   // ── Albums ──
 
-  Widget _albums(List<m.Album> list, int limit) {
+  Widget _albums(List<m.Album> list, int limit) => Wrap(
+    spacing: 16,
+    runSpacing: 20,
+    children: [for (final (i, a) in list.take(limit).indexed) _albumCard(a, i)],
+  );
+
+  Widget _albumCard(m.Album a, int i) {
     final app = context.appRead;
-    return Wrap(
-      spacing: 16,
-      runSpacing: 20,
-      children: [
-        for (final (i, a) in list.take(limit).indexed)
-          FadeIn(
-            delay: i * 30,
-            child: Tap(
-              onTap: () {
-                widget.onHit(
-                  SearchHit(
-                    kind: 'album',
-                    source: widget.source,
-                    id: a.id,
-                    title: a.name,
-                    sub: a.artists.map((x) => x.name).join(', '),
-                    cover: a.imageUrl,
-                  ),
-                );
-                app.go(AppState.remoteRoute('album', widget.source, a.id));
-              },
-              onMenu: (pos) => showMenu(
-                context,
-                pos,
-                remoteAlbumMenu(context, widget.source, a),
-              ),
-              builder: (_, h, _) => SizedBox(
-                width: 124,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    ClipRSuperellipse(
-                      borderRadius: BorderRadius.circular(12),
-                      child: AnimatedScale(
-                        scale: h ? 1.06 : 1,
-                        duration: const Duration(milliseconds: 400),
-                        curve: smooth,
-                        child: Cover(a.imageUrl, w: 124, h: 124, r: 0),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    tx(a.name, 13, w: w700, f: F.semi),
-                    if (a.year != null) ...[
-                      const SizedBox(height: 2),
-                      tx('${a.year}', 12, w: w600, c: P.faint, tnum: true),
-                    ],
-                  ],
+    return FadeIn(
+      delay: i * 30,
+      child: Tap(
+        onTap: () {
+          widget.onHit(
+            SearchHit(
+              kind: 'album',
+              source: widget.source,
+              id: a.id,
+              title: a.name,
+              sub: a.artists.map((x) => x.name).join(', '),
+              cover: a.imageUrl,
+            ),
+          );
+          app.go(AppState.remoteRoute('album', widget.source, a.id));
+        },
+        onMenu: (pos) =>
+            showMenu(context, pos, remoteAlbumMenu(context, widget.source, a)),
+        builder: (_, h, _) => SizedBox(
+          width: 124,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ClipRSuperellipse(
+                borderRadius: BorderRadius.circular(12),
+                child: AnimatedScale(
+                  scale: h ? 1.06 : 1,
+                  duration: const Duration(milliseconds: 400),
+                  curve: smooth,
+                  child: Cover(a.imageUrl, w: 124, h: 124, r: 0),
                 ),
               ),
-            ),
+              const SizedBox(height: 8),
+              tx(a.name, 13, w: w700, f: F.semi),
+              if (a.year != null) ...[
+                const SizedBox(height: 2),
+                tx('${a.year}', 12, w: w600, c: P.faint, tnum: true),
+              ],
+            ],
           ),
-      ],
+        ),
+      ),
     );
   }
 
@@ -599,150 +669,128 @@ class _SearchResultsState extends State<SearchResults> {
     }
   }
 
-  Widget _artists(List<m.Artist> list, int limit) {
+  Widget _artists(List<m.Artist> list, int limit) =>
+      Column(children: [for (final a in list.take(limit)) _artistRow(a)]);
+
+  Widget _artistRow(m.Artist a) {
     final app = context.app;
     final s = _src;
     final canFollow = s != null && s.can(Op.followArtist);
-    return Column(
-      children: [
-        for (final a in list.take(limit))
-          Padding(
-            padding: const EdgeInsets.only(bottom: 16),
-            child: Tap(
-              onTap: () {
-                widget.onHit(
-                  SearchHit(
-                    kind: 'artist',
-                    source: widget.source,
-                    id: a.id,
-                    title: a.name,
-                    cover: a.imageUrl,
-                  ),
-                );
-                app.go(AppState.remoteRoute('artist', widget.source, a.id));
-              },
-              onMenu: (pos) => showMenu(
-                context,
-                pos,
-                remoteArtistMenu(
-                  context,
-                  widget.source,
-                  id: a.id,
-                  name: a.name,
-                  cover: a.imageUrl,
-                  following: _follow[a.id] ?? a.following,
-                  onToggleFollow: canFollow ? () => _toggleFollow(s, a) : null,
-                ),
-              ),
-              builder: (_, h, p) => Row(
-                children: [
-                  PressScale(
-                    pressed: p,
-                    hover: h,
-                    up: 1.06,
-                    child: Cover(a.imageUrl, w: 48, h: 48, r: 24),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: tx(a.name, 15, w: w700, f: F.semi),
-                  ),
-                  if (canFollow)
-                    Builder(
-                      builder: (_) {
-                        final on = _follow[a.id] ?? a.following;
-                        return Btn(
-                          label: on
-                              ? context.l10n.actionFollowing
-                              : context.l10n.actionFollow,
-                          icon: on ? 'check' : null,
-                          size: BtnSize.s,
-                          kind: BtnKind.secondary,
-                          onTap: () => _toggleFollow(s, a),
-                        );
-                      },
-                    ),
-                ],
-              ),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Tap(
+        onTap: () {
+          widget.onHit(
+            SearchHit(
+              kind: 'artist',
+              source: widget.source,
+              id: a.id,
+              title: a.name,
+              cover: a.imageUrl,
             ),
+          );
+          app.go(AppState.remoteRoute('artist', widget.source, a.id));
+        },
+        onMenu: (pos) => showMenu(
+          context,
+          pos,
+          remoteArtistMenu(
+            context,
+            widget.source,
+            id: a.id,
+            name: a.name,
+            cover: a.imageUrl,
+            following: _follow[a.id] ?? a.following,
+            onToggleFollow: canFollow ? () => _toggleFollow(s, a) : null,
           ),
-      ],
+        ),
+        builder: (_, h, p) => Row(
+          children: [
+            PressScale(
+              pressed: p,
+              hover: h,
+              up: 1.06,
+              child: Cover(a.imageUrl, w: 48, h: 48, r: 24),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: tx(a.name, 15, w: w700, f: F.semi),
+            ),
+            if (canFollow)
+              Builder(
+                builder: (_) {
+                  final on = _follow[a.id] ?? a.following;
+                  return Btn(
+                    label: on
+                        ? context.l10n.actionFollowing
+                        : context.l10n.actionFollow,
+                    icon: on ? 'check' : null,
+                    size: BtnSize.s,
+                    kind: BtnKind.secondary,
+                    onTap: () => _toggleFollow(s, a),
+                  );
+                },
+              ),
+          ],
+        ),
+      ),
     );
   }
 
   // ── Playlists ──
 
-  Widget _playlists(List<m.Playlist> list, int limit) {
+  Widget _playlists(List<m.Playlist> list, int limit) => _overflowingWidth(
+    Column(children: [for (final p in list.take(limit)) _playlistRow(p)]),
+  );
+
+  Widget _playlistRow(m.Playlist p) {
     final app = context.appRead;
-    return Transform.translate(
-      offset: const Offset(-8, 0),
-      child: LayoutBuilder(
-        // Unbounded height inside the scroll area: size to content, don't fill
-        builder: (context, c) => OverflowBox(
-          fit: OverflowBoxFit.deferToChild,
-          alignment: Alignment.topLeft,
-          minWidth: c.maxWidth + 16,
-          maxWidth: c.maxWidth + 16,
-          child: Column(
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Tap(
+        onTap: () {
+          widget.onHit(
+            SearchHit(
+              kind: 'playlist',
+              source: widget.source,
+              id: p.id,
+              title: p.name,
+              sub: p.owner,
+              cover: p.imageUrl,
+            ),
+          );
+          app.go(AppState.remoteRoute('playlist', widget.source, p.id));
+        },
+        onMenu: (pos) => showMenu(
+          context,
+          pos,
+          remotePlaylistMenu(context, widget.source, p, meta: _meta(p)),
+        ),
+        builder: (_, h, _) => AnimatedContainer(
+          duration: const Duration(milliseconds: 100),
+          height: 56,
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          decoration: squircle(
+            12,
+            color: h ? P.surface : P.surface.withValues(alpha: 0),
+          ),
+          child: Row(
             children: [
-              for (final p in list.take(limit))
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 4),
-                  child: Tap(
-                    onTap: () {
-                      widget.onHit(
-                        SearchHit(
-                          kind: 'playlist',
-                          source: widget.source,
-                          id: p.id,
-                          title: p.name,
-                          sub: p.owner,
-                          cover: p.imageUrl,
-                        ),
-                      );
-                      app.go(
-                        AppState.remoteRoute('playlist', widget.source, p.id),
-                      );
-                    },
-                    onMenu: (pos) => showMenu(
-                      context,
-                      pos,
-                      remotePlaylistMenu(
-                        context,
-                        widget.source,
-                        p,
-                        meta: _meta(p),
-                      ),
-                    ),
-                    builder: (_, h, _) => AnimatedContainer(
-                      duration: const Duration(milliseconds: 100),
-                      height: 56,
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                      decoration: squircle(
-                        12,
-                        color: h ? P.surface : P.surface.withValues(alpha: 0),
-                      ),
-                      child: Row(
-                        children: [
-                          Cover(p.imageUrl, w: 44, h: 44, r: 8),
-                          const SizedBox(width: 14),
-                          Expanded(
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                tx(p.name, 15, w: w700, f: F.semi),
-                                if (_meta(p).isNotEmpty) ...[
-                                  const SizedBox(height: 4),
-                                  tx(_meta(p), 13, w: w500, c: P.muted),
-                                ],
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
+              Cover(p.imageUrl, w: 44, h: 44, r: 8),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    tx(p.name, 15, w: w700, f: F.semi),
+                    if (_meta(p).isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      tx(_meta(p), 13, w: w500, c: P.muted),
+                    ],
+                  ],
                 ),
+              ),
             ],
           ),
         ),
@@ -753,6 +801,59 @@ class _SearchResultsState extends State<SearchResults> {
   static String _meta(m.Playlist p) => p.owner.isNotEmpty
       ? p.owner
       : (p.trackCount > 0 ? L.countTracks(p.trackCount) : '');
+}
+
+class _RestoredLazyList extends StatefulWidget {
+  const _RestoredLazyList({
+    super.key,
+    required this.store,
+    required this.restorationKey,
+    required this.padding,
+    required this.itemCount,
+    required this.itemBuilder,
+  });
+
+  final ScrollRestorationStore store;
+  final String restorationKey;
+  final EdgeInsetsGeometry padding;
+  final int itemCount;
+  final IndexedWidgetBuilder itemBuilder;
+
+  @override
+  State<_RestoredLazyList> createState() => _RestoredLazyListState();
+}
+
+class _RestoredLazyListState extends State<_RestoredLazyList> {
+  late final RestoredScrollController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = RestoredScrollController(
+      store: widget.store,
+      restorationKey: widget.restorationKey,
+    );
+  }
+
+  @override
+  void didUpdateWidget(_RestoredLazyList oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _controller.retune(widget.restorationKey);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => ListView.builder(
+    controller: _controller,
+    padding: widget.padding,
+    itemCount: widget.itemCount,
+    itemBuilder: widget.itemBuilder,
+  );
 }
 
 /// A song row: cover (play on hover), title and artist, album, year, heart, duration.

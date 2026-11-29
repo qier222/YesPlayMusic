@@ -152,12 +152,17 @@ Future<void> _frames(WidgetTester t) async {
   }
 }
 
-Finder _restoredVertical() => find.byWidgetPredicate(
-  (w) =>
-      w is SingleChildScrollView &&
-      w.scrollDirection == Axis.vertical &&
-      w.controller is RestoredScrollController,
-);
+Finder _restoredVertical() => find.byWidgetPredicate((w) {
+  if (w is SingleChildScrollView) {
+    return w.scrollDirection == Axis.vertical &&
+        w.controller is RestoredScrollController;
+  }
+  if (w is ListView) {
+    return w.scrollDirection == Axis.vertical &&
+        w.controller is RestoredScrollController;
+  }
+  return false;
+});
 
 Finder _restoredHorizontal() => find.byWidgetPredicate(
   (w) =>
@@ -168,7 +173,12 @@ Finder _restoredHorizontal() => find.byWidgetPredicate(
 
 ScrollController _controller(WidgetTester t, Finder finder) {
   expect(finder, findsOneWidget);
-  return t.widget<SingleChildScrollView>(finder).controller!;
+  final w = t.widget(finder);
+  return switch (w) {
+    SingleChildScrollView() => w.controller!,
+    ListView() => w.controller!,
+    _ => throw StateError('unexpected scrollable type: ${w.runtimeType}'),
+  };
 }
 
 Future<void> _jump(
