@@ -391,6 +391,36 @@ class AudioDiskCache {
     _deletePrefixOnDisk(prefix);
   }
 
+  /// Deletes all caches whose key is accepted by [test] and cancels matching downloads in progress.
+  void invalidateWhere(bool Function(String key) test) {
+    final matching = _inflight.keys.where(test).toList();
+    for (final k in matching) {
+      cancel(k);
+    }
+    _deleteMatchingOnDisk(test);
+  }
+
+  void _deleteMatchingOnDisk(bool Function(String key) test) {
+    () async {
+      final root = Directory(dir);
+      if (!await root.exists()) return;
+      await for (final f in root.list(recursive: true)) {
+        if (f is! File || !f.path.endsWith('.json')) continue;
+        try {
+          final j = jsonDecode(await f.readAsString());
+          if (j is Map && test('${j['key']}')) {
+            final name = j['file'];
+            final audio = name is String && p.basename(name) == name
+                ? File(p.join(f.parent.path, name))
+                : null;
+            await _deleteEntry(f, audio);
+          }
+        } catch (_) {}
+      }
+      _bytes = null;
+    }().catchError((Object e) => debugPrint('audio cache invalidate: $e'));
+  }
+
   void _deletePrefixOnDisk(String prefix) {
     () async {
       final root = Directory(dir);

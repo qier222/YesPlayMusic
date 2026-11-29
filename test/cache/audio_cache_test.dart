@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yesplaymusic/cache/audio_cache.dart';
 import 'package:yesplaymusic/music/models.dart';
+import 'package:yesplaymusic/plugin/cache_invalidation.dart';
 
 void main() {
   late Directory tmp;
@@ -152,6 +153,39 @@ void main() {
     expect(File(filePath).existsSync(), isFalse);
     expect(await c.size(), 0);
   });
+
+  test(
+    'invalidateWhere removes matching stream cache across accounts only',
+    () async {
+      final c = makeCache();
+      addTearDown(c.dispose);
+      for (final key in [
+        'music@guest/t1',
+        'music@u42/t1',
+        'music@u42/t2',
+        'other@guest/t1',
+      ]) {
+        await c.cache(
+          key,
+          AudioStream(url: '$baseUrl/${key.hashCode}.mp3', type: 'mp3'),
+        );
+      }
+
+      c.invalidateWhere(
+        (k) => pluginCacheAudioMatches('music', 'stream/t1', k),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(await c.get('music@guest/t1'), isNull);
+      expect(await c.get('music@u42/t1'), isNull);
+      expect(await c.get('music@u42/t2'), isNotNull);
+      expect(await c.get('other@guest/t1'), isNotNull);
+
+      c.invalidateWhere((k) => pluginCacheAudioMatches('music', 'stream', k));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(await c.get('music@u42/t2'), isNull);
+      expect(await c.get('other@guest/t1'), isNotNull);
+    },
+  );
 
   test('dedupes concurrent downloads for the same key', () async {
     final c = makeCache();

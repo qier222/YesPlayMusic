@@ -58,6 +58,67 @@ void main() {
     expect(logs, contains('log diag visible'));
   });
 
+  // host.cache.invalidate validates its logical paths, forwards only accepted requests, and never touches plugin storage.
+  test(
+    'cache invalidate validates, forwards, and leaves storage alone',
+    () async {
+      final asks = <(String, Map<String, Object?>)>[];
+      final dir = writeFixture(p.join(tmp.path, 'plugins'));
+      final rt2 = PluginRuntime(
+        manifest: PluginManifest.parse(
+          File(p.join(dir, 'plugin.json')).readAsStringSync(),
+        ),
+        dir: dir,
+        dataDir: p.join(tmp.path, 'data'),
+        settings: {'server': 'http://127.0.0.1:${server.port}'},
+        onAsk: (op, args) async {
+          asks.add((op, args));
+          return null;
+        },
+      );
+      addTearDown(rt2.dispose);
+      await rt2.load();
+
+      expect(await rt2.call('store', {'v': 'keep'}), isNull);
+      await rt2.call('cacheInvalidateAll');
+      expect(asks.single.$1, 'cache.invalidate');
+      expect(asks.single.$2['paths'], isNull);
+      expect(await rt2.call('store', {'v': null}), 'keep');
+
+      asks.clear();
+      await rt2.call('cacheInvalidate', {
+        'value': ['home', 'playlist/123'],
+      });
+      expect(asks.single.$2['paths'], ['home', 'playlist/123']);
+
+      asks.clear();
+      await rt2.call('cacheInvalidate', {'value': const []});
+      expect(asks, isEmpty);
+
+      await expectLater(
+        rt2.call('cacheInvalidate', {'value': 'nope'}),
+        throwsA(
+          isA<PluginError>().having(
+            (e) => e.message,
+            'message',
+            contains('unsupported cache root'),
+          ),
+        ),
+      );
+      await expectLater(
+        rt2.call('cacheInvalidate', {'value': 42}),
+        throwsA(
+          isA<PluginError>().having(
+            (e) => e.message,
+            'message',
+            contains('expects no argument, a string, or an array of strings'),
+          ),
+        ),
+      );
+      expect(asks, isEmpty);
+    },
+  );
+
   // Hosts not in permissions.network: rejected; redirects to disallowed hosts are rejected too.
   test('network permission is enforced, including redirects', () async {
     await expectLater(

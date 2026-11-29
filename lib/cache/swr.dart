@@ -238,6 +238,49 @@ class SwrStore {
     }
   }
 
+  /// Deletes every key accepted by [test] (memory and disk), and drops matching fetches in progress too.
+  void invalidateWhere(bool Function(String key) test) {
+    final at = _now();
+    _inflight.removeWhere((k, _) => test(k));
+    _backoff.removeWhere((k, _) => test(k));
+    final gone = _mem.keys.where(test).toList();
+    for (final k in gone) {
+      _mem.remove(k);
+      _deleteDisk(k);
+    }
+    _deleteMatchingOnDisk(test, at);
+    for (final k in gone) {
+      _changes.add(k);
+    }
+  }
+
+  void _deleteMatchingOnDisk(bool Function(String key) test, DateTime at) {
+    () async {
+      await _settleWrites();
+      final root = Directory(dir);
+      if (await root.exists()) {
+        await for (final f in root.list(recursive: true)) {
+          if (f is! File || !f.path.endsWith('.json')) continue;
+          try {
+            final j = jsonDecode(await f.readAsString());
+            if (j is Map && test('${j['key']}')) await f.delete();
+          } catch (_) {}
+        }
+      }
+      // A read during the scan can load an entry back into memory before its file was
+      // deleted. Anything older than the invalidation is the stale copy: fresh data
+      // is only written after it (in-flight writes were dropped above).
+      final resurrected = _mem.keys
+          .where((k) => test(k) && _mem[k]!.at.isBefore(at))
+          .toList();
+      for (final k in resurrected) {
+        _mem.remove(k);
+        _changes.add(k);
+      }
+      _bytes = null;
+    }().catchError((Object e) => debugPrint('swr invalidate: $e'));
+  }
+
   /// Clears everything.
   Future<void> clear() async {
     _inflight.clear();

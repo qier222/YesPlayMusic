@@ -8,7 +8,7 @@ YesPlayMusic 本身不带任何在线音乐服务。除了本地音乐，所有�
 
 > 安全提示：插件可以访问它声明的网站和本机应用通道、读写自己的数据目录，经用户允许后还能启动本机程序。只安装你信任的插件。详见 [SECURITY.zh-CN.md](../SECURITY.zh-CN.md)。
 
-这份指南跟随 `main` 分支。尚未发布的接口包括 `host.pid`、`host.ipc`、`host.files`、`testConnection`、听歌上报和播放状态回调、`host.player`、`lyricsChanged`，以及 `AudioStream` 的 ReplayGain 字段。为 3.0.0 开发时，请参照 [3.0.0 的插件指南](https://github.com/qier222/YesPlayMusic/blob/v3.0.0/docs/plugins.md)。
+这份指南跟随 `main` 分支。尚未发布的接口包括 `host.pid`、`host.ipc`、`host.files`、`host.cache.invalidate`、`testConnection`、听歌上报和播放状态回调、`host.player`、`lyricsChanged`，以及 `AudioStream` 的 ReplayGain 字段。为 3.0.0 开发时，请参照 [3.0.0 的插件指南](https://github.com/qier222/YesPlayMusic/blob/v3.0.0/docs/plugins.md)。
 
 ## 目录
 
@@ -207,6 +207,7 @@ export async function stream({ id }) {
 | `host.dataDir` | 插件数据目录的绝对路径。 |
 | `host.pid` | 应用的进程 id。 |
 | `host.storage.get(key)` / `.set(key, value)` / `.remove(key)` | 同步的键值存储，值是任意 JSON。存在 `storage.json`（整个最多 8 MB），适合放登录状态、缓存。 |
+| `host.cache.invalidate(paths?)` | 让这个插件的缓存失效（不会碰其他源）：不传参数表示全部，也可以传一个字符串或字符串数组指定逻辑路径。见[缓存](#缓存)。 |
 | `host.files.write(name, data)` | 把 `data`（字符串按 UTF-8 存，或 `Uint8Array` / `ArrayBuffer`）写进插件数据目录下的 `files/<name>`，返回它的 `file://` 地址，可以直接当 `imageUrl` 或 `AudioStream.url` 用。`name` 是相对路径，可以带子目录（`covers/1.jpg`），不能有 `..`、`:`、空段或开头的 `/`。单个文件最大 32 MB。适合存封面和放不进 `storage` 的大块数据。 |
 | `host.files.read(name)` / `.readText(name)` | 读 `files/<name>`，返回 `Uint8Array` / 字符串，没有这个文件返回 `null`。 |
 | `host.files.url(name)` | 文件存在时返回它的 `file://` 地址，否则 `null`。 |
@@ -649,6 +650,36 @@ throw e;
 ## 缓存
 
 应用会缓存插件返回的数据，下次打开先显示旧数据、后台再取新的：首页 5 分钟、专辑 1 天、歌手 1 小时、歌单 10 分钟、歌词很久、搜索 5 分钟（不存盘）；喜欢的歌、自己的歌单、音乐库和个人主页每次打开都重取。换账号后缓存会分开。插件自己不需要做页面级的缓存。
+
+### host.cache.invalidate（未发布）
+
+当远端数据变了——比如在另一台设备上改了歌单、服务方调整了首页——插件可以让应用里缓存的旧副本失效，而不是等它自然过期：
+
+```js
+host.cache.invalidate();                   // 这个插件的所有缓存
+host.cache.invalidate("playlist/123");     // 某一个歌单
+host.cache.invalidate(["home", "browse"]); // 一次失效多条路径
+```
+
+- 参数可以省略：不传、一个字符串或字符串数组（最多 32 条）都可以，其他类型会抛 `TypeError`；空数组什么都不做。
+- 失效范围仅限调用者自己：永远不会碰本地音乐或其他插件的缓存，也不会删除插件自己的 storage、设置、文件或登录状态。
+- 匹配跨越所有账号和界面语言的命名空间：失效 `playlist/123` 会同时清掉其他账号、其他界面语言下的副本。账号隔离本身不变——新数据仍按账号分别拉取和存放。
+- 路径按前缀匹配：`playlist` 让所有歌单详情失效，`playlist/123` 只针对一个（不会匹配 `playlist/1234`）；`browse` 让所有浏览页失效，`browse/charts` 只针对该页。支持的根：
+
+| 路径 | 覆盖范围 |
+| --- | --- |
+| `home` | 首页（没有子路径） |
+| `browse`、`browse/<page>` | 浏览页 |
+| `profile` | 插件自己的个人主页（没有子路径） |
+| `hotSearches` | 热搜（没有子路径） |
+| `library`、`library/tracks`、`library/albums`、`library/artists`、`library/playlists` | 音乐库；同时丢弃内存里的音乐库快照，下次打开会重新加载 |
+| `album/<id>`、`artist/<id>`、`playlist/<id>` | 详情页；裸根可以当前缀用（`artist` 覆盖所有歌手） |
+| `lyrics/<id>`、`similar/<id>` | 歌词和相似歌曲；裸根可以当前缀用 |
+| `stream`、`stream/<trackId>` | 缓存的音频文件：`stream/<trackId>` 针对一首歌，`stream` 覆盖插件的所有音频缓存。同时丢弃匹配的预加载流并取消进行中的匹配下载 |
+
+- 非法路径、未知的根、`home`/`profile`/`hotSearches` 的子路径都会同步抛错，拼写错误在开发时就能发现。
+- 调用是即发即忘的：宿主接受失效请求后就返回，不会等重新拉取。页面会在下次显示时按原有的新鲜度规则重新拉取——失效不会为没人看的页面引发请求风暴。
+- 突发调用会被合并和限速：100 毫秒内的调用合并成一次失效，每个插件每秒最多应用一次（后来的调用排队而不是丢弃），排队中不同路径超过 64 条时折叠成对整个插件缓存的失效。
 
 ## 限制
 

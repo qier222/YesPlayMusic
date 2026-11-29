@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yesplaymusic/cache/swr.dart';
+import 'package:yesplaymusic/plugin/cache_invalidation.dart';
 
 void main() {
   late Directory tmp;
@@ -124,6 +125,53 @@ void main() {
     expect(s.peek('a@1/q', pol), isNull);
     expect(s.peek('a@2/q', pol), isNull);
     expect(s.peek('b@1/q', pol), isNotNull);
+  });
+
+  // Plugin-scoped matching removes every account and language namespace of that plugin, but no other plugin.
+  test('invalidateWhere matches plugin entries across namespaces', () async {
+    final s = store();
+    for (final k in [
+      'music@guest/zh-CN/home',
+      'music@u42/en/home',
+      'music@u42/library/tracks',
+      'other@guest/zh-CN/home',
+    ]) {
+      await s.fetch(k, pol, () async => k);
+    }
+    await s.flush();
+    s.invalidateWhere((k) => pluginCacheApiMatches('music', null, k));
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    s.dropMemory();
+    expect(s.peek('music@guest/zh-CN/home', pol), isNull);
+    expect(s.peek('music@u42/en/home', pol), isNull);
+    expect(s.peek('music@u42/library/tracks', pol), isNull);
+    expect(s.peek('other@guest/zh-CN/home', pol), isNotNull);
+  });
+
+  // Logical path prefixes cross account/language namespaces without matching a longer sibling segment.
+  test('invalidateWhere path prefixes cross namespaces', () async {
+    final s = store();
+    for (final k in [
+      'music@guest/zh-CN/playlist/123',
+      'music@u42/en/playlist/123',
+      'music@u42/en/playlist/1234',
+      'music@u42/en/browse',
+      'music@u42/en/browse/charts',
+      'music@u42/library/tracks',
+    ]) {
+      await s.fetch(k, pol, () async => k);
+    }
+    await s.flush();
+    s.invalidateWhere((k) => pluginCacheApiMatches('music', 'playlist/123', k));
+    s.invalidateWhere((k) => pluginCacheApiMatches('music', 'browse', k));
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    s.dropMemory();
+    expect(s.peek('music@guest/zh-CN/playlist/123', pol), isNull);
+    expect(s.peek('music@u42/en/playlist/123', pol), isNull);
+    expect(s.peek('music@u42/en/playlist/1234', pol), isNotNull);
+    expect(s.peek('music@u42/en/browse', pol), isNull);
+    expect(s.peek('music@u42/en/browse/charts', pol), isNull);
+    expect(s.peek('music@u42/library/tracks', pol), isNotNull);
   });
 
   // Optimistic update: readable right after the change, put back on error; the time stays.

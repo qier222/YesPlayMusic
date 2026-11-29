@@ -384,6 +384,16 @@ g.host = Object.freeze({
     set: (key, value) => { sync("storage.set", { key: String(key), value: value === undefined ? null : value }); },
     remove: (key) => { sync("storage.remove", { key: String(key) }); },
   }),
+  cache: Object.freeze({
+    invalidate: (paths) => {
+      let out;
+      if (paths === undefined) out = null;
+      else if (typeof paths === "string") out = [paths];
+      else if (Array.isArray(paths) && paths.every((x) => typeof x === "string")) out = [...paths];
+      else throw new TypeError("host.cache.invalidate expects no argument, a string, or an array of strings");
+      sync("cache.invalidate", { paths: out });
+    },
+  }),
   files: Object.freeze({
     write: (name, data) => sync("files.write", typeof data === "string"
       ? { name: String(name), text: data }

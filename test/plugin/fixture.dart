@@ -112,6 +112,8 @@ export function scrobble(args) { host.storage.set("k", ["scrobble", args]); }
 export function diagLog() { console.log("diag visible"); }
 export function diagOk() { return { token: "return-secret" }; }
 export function diagFail({ secret }) { const token = secret; void token; throw new Error("diagnostic boom"); }
+export function cacheInvalidate({ value }) { host.cache.invalidate(value); }
+export function cacheInvalidateAll() { host.cache.invalidate(); }
 ''';
 
 /// Writes a plugin under [root] and returns the plugin directory.

@@ -24,6 +24,7 @@ import 'package:pointycastle/export.dart'
 import '../l10n/l10n.dart';
 import '../net/proxy.dart';
 
+import 'cache_invalidation.dart';
 import 'ipc.dart';
 import 'locale.dart';
 import 'manifest.dart';
@@ -247,6 +248,7 @@ class PluginRuntime {
       'storage.get' => _store[args['key']],
       'storage.set' => _storeSet(args['key'] as String, args['value']),
       'storage.remove' => _storeSet(args['key'] as String, null),
+      'cache.invalidate' => _cacheInvalidate(args),
       'files.write' => _fileWrite(args),
       'files.read' => _fileRead(args),
       'files.url' => _fileUrl(args),
@@ -312,6 +314,20 @@ class PluginRuntime {
 
   Object? _log(Map<String, Object?> a) {
     onLog?.call('${a['level']}', '${a['message']}');
+    return null;
+  }
+
+  Object? _cacheInvalidate(Map<String, Object?> a) {
+    final ask = onAsk;
+    if (ask == null) throw HostError('cache.invalidate is not available here');
+    final List<String>? paths;
+    try {
+      paths = normalizePluginCachePaths(a['paths']);
+    } on PluginCachePathException catch (e) {
+      throw HostError(e.message);
+    }
+    if (paths != null && paths.isEmpty) return null;
+    ask('cache.invalidate', {'paths': paths}).ignore();
     return null;
   }
 
