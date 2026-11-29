@@ -399,7 +399,9 @@ export const scrobble = ({ track, startedAt }) =>
   submit("single", track, Math.floor(Date.parse(startedAt) / 1000));
 ```
 
-For Last.fm: starting December 1, 2026, the API key holder needs Last.fm Pro. The **plugin author** pays if they own the key; users don't need their own Pro subscription in that case. Use `host.crypto.md5` to calculate the `api_sig` signature. The official [Last.fm plugin](https://github.com/qier222/ypm-plugin-lastfm) is an example that asks users to supply their own API key.
+Last.fm's policy changes on December 1, 2026, but the methods needed by a scrobbler remain free without Last.fm Pro: `track.scrobble`, `track.updateNowPlaying`, `track.removeNowPlaying`, `auth.getSession` and `auth.getToken`. Creating a new API key requires the key holder to have Pro from that date, but an existing key can continue to be used for scrobbling after Pro expires. Read APIs such as `user.getRecentTracks` still require Pro. Use `host.crypto.md5` to calculate the `api_sig` signature.
+
+The official [Last.fm plugin](https://github.com/qier222/ypm-plugin-lastfm) uses the YesPlayMusic application credentials by default, with an optional user-supplied API key/shared secret override. Application credentials embedded in a desktop client cannot truly be secret: anyone can extract them from an open-source client. They only identify the application; users still authorize their own Last.fm account.
 
 ## Data structures
 

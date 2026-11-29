@@ -397,7 +397,9 @@ export const scrobble = ({ track, startedAt }) =>
   submit("single", track, Math.floor(Date.parse(startedAt) / 1000));
 ```
 
-对接 Last.fm 时：从 2026 年 12 月 1 日起，Last.fm 的 API key 要求持有者订阅 Last.fm Pro，费用由**插件作者**（key 的持有者）承担，用户不需要 Pro。签名用的 `api_sig` 可以用 `host.crypto.md5` 算。官方的 [Last.fm 插件](https://github.com/qier222/ypm-plugin-lastfm) 让用户填自己的 API key，可以参考。
+对接 Last.fm 时：政策从 2026 年 12 月 1 日起调整，但听歌上报需要的方法仍然不需要 Last.fm Pro：`track.scrobble`、`track.updateNowPlaying`、`track.removeNowPlaying`、`auth.getSession` 和 `auth.getToken`。从该日起，创建新的 API key 需要持有者订阅 Pro，但已有的 key 在 Pro 到期后仍能继续用于听歌上报。`user.getRecentTracks` 等读取接口仍需要 Pro。签名用的 `api_sig` 可以用 `host.crypto.md5` 算。
+
+官方的 [Last.fm 插件](https://github.com/qier222/ypm-plugin-lastfm) 默认使用 YesPlayMusic 的应用凭据，也可以在设置中改用自己的 API key/shared secret 覆盖。嵌入桌面客户端的应用凭据不可能真正保密：任何人都能从开源客户端中提取；它们只是用来标识应用，用户授权的仍然只是自己的 Last.fm 账号。
 
 ## 数据结构
 
