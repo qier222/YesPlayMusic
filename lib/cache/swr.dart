@@ -193,14 +193,22 @@ class SwrStore {
     _put(key, data, policy);
   }
 
+  /// Stops registering the fetch in progress for [key]. The request still finishes
+  /// for its caller, but its result is discarded instead of overwriting newer
+  /// optimistic cached content.
+  void discardInflight(String key) {
+    _inflight.remove(key);
+  }
+
   /// Changes cached content directly (optimistic update). [update] gets the old raw JSON and returns the new one;
-  /// does nothing when the entry is missing. The time stays: it will still be refetched when due. Returns the previous value,
-  /// to put back with [restore] on error.
+  /// writes no entry when it is missing, but still detaches a pre-mutation fetch so it can't commit stale content later.
+  /// The time stays: it will still be refetched when due. Returns the previous value, to put back with [restore] on error.
   Object? mutate(
     String key,
     CachePolicy policy,
     Object? Function(Object? raw) update,
   ) {
+    discardInflight(key);
     final old = peek(key, policy);
     if (old == null) return null;
     final e = CacheEntry(update(old.data), old.at);

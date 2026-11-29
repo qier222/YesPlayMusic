@@ -317,6 +317,12 @@ class AppLocalizationsRu extends AppLocalizations {
   String get menuRemoveFromPlaylist => 'Удалить из плейлиста';
 
   @override
+  String get menuRenamePlaylist => 'Переименовать плейлист';
+
+  @override
+  String get menuDeletePlaylist => 'Удалить плейлист';
+
+  @override
   String get shortcutGroupPlayback => 'Воспроизведение';
 
   @override
@@ -1300,6 +1306,20 @@ class AppLocalizationsRu extends AppLocalizations {
   String get playlistSearchPlaceholder => 'Поиск в плейлисте';
 
   @override
+  String playlistDeleteConfirmTitle(String name) {
+    return 'Удалить «$name»?';
+  }
+
+  @override
+  String get playlistDeleteConfirmMessage =>
+      'Этот плейлист будет удалён без возможности восстановления.';
+
+  @override
+  String playlistSelectedCount(int count) {
+    return 'Выбрано: $count';
+  }
+
+  @override
   String get playlistColTitle => 'Название';
 
   @override
@@ -1649,6 +1669,41 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get toastRemoveFromPlaylistFailed => 'Не удалось удалить из плейлиста';
+
+  @override
+  String toastPlaylistRenamed(String name) {
+    return 'Переименовано в «$name»';
+  }
+
+  @override
+  String get toastRenamePlaylistFailed => 'Не удалось переименовать плейлист';
+
+  @override
+  String toastPlaylistDeleted(String name) {
+    return '«$name» удалён';
+  }
+
+  @override
+  String get toastDeletePlaylistFailed => 'Не удалось удалить плейлист';
+
+  @override
+  String get toastMovePlaylistTrackFailed =>
+      'Не удалось изменить порядок треков';
+
+  @override
+  String toastRemovedTracksFromPlaylist(int count) {
+    return 'Удалено треков из плейлиста: $count';
+  }
+
+  @override
+  String toastTracksAddedToQueue(int count) {
+    return 'Добавлено треков в очередь: $count';
+  }
+
+  @override
+  String toastTracksLiked(int count) {
+    return 'Отмечено как понравившиеся: $count';
+  }
 
   @override
   String get toastNoSimilarFound => 'Похожие треки не найдены';

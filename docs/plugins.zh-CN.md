@@ -311,6 +311,8 @@ export async function stream({ id }) {
 | `removeFromPlaylist` | `{ id, trackIds }` | |
 | `movePlaylistTrack` | `{ id, from, to }` | |
 
+在 `movePlaylistTrack` 中，`to` 是移除 `from` 处的项目后，被移动项目最终所在的从零开始的位置。
+
 ### 播放
 
 | 函数 | 参数 | 返回 | 说明 |

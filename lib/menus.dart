@@ -4,7 +4,7 @@ import 'data.dart';
 import 'l10n/l10n.dart';
 import 'music/models.dart' as m;
 import 'music/source.dart' show Op;
-import 'pages/common.dart' show askName;
+import 'pages/common.dart' show askName, confirmAction;
 import 'state.dart';
 import 'ui.dart';
 
@@ -292,6 +292,48 @@ MenuSpec remoteAlbumMenu(
   );
 }
 
+/// Asks for a new playlist name and renames it. Returns the accepted name.
+Future<String?> renamePlaylistFlow(
+  BuildContext context, {
+  required String source,
+  required String id,
+  required String currentName,
+}) async {
+  final app = context.appRead;
+  final l = context.l10n;
+  final name = await askName(
+    context,
+    title: l.menuRenamePlaylist,
+    placeholder: l.menuPlaylistNamePlaceholder,
+    action: l.actionConfirm,
+    initial: currentName,
+    icon: 'edit',
+  );
+  if (name == null || name == currentName) return null;
+  return await app.renamePlaylist(source, id, name) ? name : null;
+}
+
+/// Confirms and deletes a playlist. Returns true when it was deleted.
+Future<bool> deletePlaylistFlow(
+  BuildContext context, {
+  required String source,
+  required String id,
+  required String name,
+}) async {
+  final app = context.appRead;
+  final l = context.l10n;
+  final ok = await confirmAction(
+    context,
+    icon: 'trash',
+    title: l.playlistDeleteConfirmTitle(name),
+    message: l.playlistDeleteConfirmMessage,
+    action: l.menuDeletePlaylist,
+    danger: true,
+  );
+  if (!ok) return false;
+  return app.deletePlaylist(source, id, name);
+}
+
 /// Playlist menu: play, shuffle, save (when supported). [onPlay] puts the playlist in the queue and starts playing.
 MenuSpec playlistMenu(
   BuildContext context, {
@@ -302,6 +344,8 @@ MenuSpec playlistMenu(
   Future<void> Function()? onShuffle,
   bool saved = false,
   VoidCallback? onToggleSave,
+  VoidCallback? onRename,
+  VoidCallback? onDelete,
 }) {
   final app = context.appRead;
   final l = context.l10n;
@@ -331,6 +375,18 @@ MenuSpec playlistMenu(
             onTap: onToggleSave,
           ),
         ],
+      if (onRename != null || onDelete != null)
+        [
+          if (onRename != null)
+            MenuItem('edit', l.menuRenamePlaylist, onTap: onRename),
+          if (onDelete != null)
+            MenuItem(
+              'trash',
+              l.menuDeletePlaylist,
+              danger: true,
+              onTap: onDelete,
+            ),
+        ],
     ],
   );
 }
@@ -356,6 +412,7 @@ MenuSpec remotePlaylistMenu(
           : (pl.owner.isNotEmpty
                 ? pl.owner
                 : (pl.trackCount > 0 ? l.countTracks(pl.trackCount) : '')));
+  final editable = pl.mine && !pl.fixed;
   return playlistMenu(
     context,
     title: pl.name,
@@ -365,6 +422,22 @@ MenuSpec remotePlaylistMenu(
     onShuffle: () => app.playPlaylist(source, pl.id, shuffled: true),
     saved: saved,
     onToggleSave: canSave ? () => app.toggleSavePlaylist(source, pl) : null,
+    onRename: editable && (s?.can(Op.renamePlaylist) ?? false)
+        ? () => renamePlaylistFlow(
+            context,
+            source: source,
+            id: pl.id,
+            currentName: pl.name,
+          )
+        : null,
+    onDelete: editable && (s?.can(Op.deletePlaylist) ?? false)
+        ? () => deletePlaylistFlow(
+            context,
+            source: source,
+            id: pl.id,
+            name: pl.name,
+          )
+        : null,
   );
 }
 

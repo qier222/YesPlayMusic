@@ -317,6 +317,12 @@ class AppLocalizationsFr extends AppLocalizations {
   String get menuRemoveFromPlaylist => 'Retirer de la playlist';
 
   @override
+  String get menuRenamePlaylist => 'Renommer la playlist';
+
+  @override
+  String get menuDeletePlaylist => 'Supprimer la playlist';
+
+  @override
   String get shortcutGroupPlayback => 'Lecture';
 
   @override
@@ -1310,6 +1316,20 @@ class AppLocalizationsFr extends AppLocalizations {
   String get playlistSearchPlaceholder => 'Rechercher dans la playlist';
 
   @override
+  String playlistDeleteConfirmTitle(String name) {
+    return 'Supprimer « $name » ?';
+  }
+
+  @override
+  String get playlistDeleteConfirmMessage =>
+      'Cette playlist sera définitivement supprimée.';
+
+  @override
+  String playlistSelectedCount(int count) {
+    return '$count sélectionnés';
+  }
+
+  @override
   String get playlistColTitle => 'Titre';
 
   @override
@@ -1661,6 +1681,41 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get toastRemoveFromPlaylistFailed =>
       'Impossible de retirer de la playlist';
+
+  @override
+  String toastPlaylistRenamed(String name) {
+    return 'Renommée en « $name »';
+  }
+
+  @override
+  String get toastRenamePlaylistFailed => 'Impossible de renommer la playlist';
+
+  @override
+  String toastPlaylistDeleted(String name) {
+    return '« $name » supprimée';
+  }
+
+  @override
+  String get toastDeletePlaylistFailed => 'Impossible de supprimer la playlist';
+
+  @override
+  String get toastMovePlaylistTrackFailed =>
+      'Impossible de réorganiser les titres';
+
+  @override
+  String toastRemovedTracksFromPlaylist(int count) {
+    return '$count titres supprimés de la playlist';
+  }
+
+  @override
+  String toastTracksAddedToQueue(int count) {
+    return '$count titres ajoutés à la file';
+  }
+
+  @override
+  String toastTracksLiked(int count) {
+    return '$count titres aimés';
+  }
 
   @override
   String get toastNoSimilarFound => 'Aucun titre similaire trouvé';

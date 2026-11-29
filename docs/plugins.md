@@ -311,6 +311,8 @@ Use ES module `export` to expose functions by operation name. The app only calls
 | `removeFromPlaylist` | `{ id, trackIds }` | |
 | `movePlaylistTrack` | `{ id, from, to }` | |
 
+For `movePlaylistTrack`, `to` is the final zero-based position of the moved item after removing the item at `from`.
+
 ### Playback
 
 | Function | Parameters | Returns | Description |

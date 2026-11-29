@@ -259,6 +259,21 @@ class Playlist {
     tracks: _list(j['tracks'], Track.fromJson),
     plays: _i(j['plays']),
   );
+
+  Playlist copyWith({String? name, List<Track>? tracks}) => Playlist(
+    id: id,
+    name: name ?? this.name,
+    imageUrl: imageUrl,
+    description: description,
+    owner: owner,
+    subtitle: subtitle,
+    trackCount: trackCount,
+    mine: mine,
+    saved: saved,
+    fixed: fixed,
+    tracks: tracks ?? this.tracks,
+    plays: plays,
+  );
 }
 
 class AlbumPage {

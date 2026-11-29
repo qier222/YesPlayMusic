@@ -17,6 +17,7 @@ import 'music/local/local_source.dart';
 import 'music/lrc.dart' as lrc;
 import 'cache/audio_cache.dart';
 import 'cache/image_cache.dart';
+import 'cache/playlist_mutations.dart';
 import 'cache/requests.dart';
 import 'cache/swr.dart';
 import 'comments.dart';
@@ -3563,6 +3564,194 @@ class AppState extends ChangeNotifier {
     }
   }
 
+  void _renameCachedPlaylist(String source, String id, String name) {
+    final s = sources[source];
+    if (s is PluginSource) {
+      final req = DataReq.playlist(source, id);
+      final key = _cacheKey(req);
+      cache.mutate(key, req.policy, (raw) => rawPlaylistRenamed(raw, name));
+      final listKey = '${cacheSpace(source)}/library/playlists';
+      cache.mutate(
+        listKey,
+        Policies.mine,
+        (raw) => rawPlaylistInListRenamed(raw, id, name),
+      );
+      return;
+    }
+    final k = '$source/playlist/$id';
+    final cached = _direct[k];
+    if (cached is m.Playlist) {
+      _direct[k] = cached.copyWith(name: name);
+    }
+  }
+
+  /// Renames one of the user's playlists. Returns true when the source accepts it.
+  Future<bool> renamePlaylist(String source, String id, String name) async {
+    final s = sources[source];
+    final clean = name.trim();
+    if (s == null || !s.can(Op.renamePlaylist) || clean.isEmpty) return false;
+    try {
+      await s.renamePlaylist(id, clean);
+      _renameCachedPlaylist(source, id, clean);
+      final lib = _libraries[source];
+      if (lib != null) {
+        lib.playlists = List.unmodifiable([
+          for (final p in lib.playlists)
+            p.id == id ? p.copyWith(name: clean) : p,
+        ]);
+      }
+      _editable.remove(source);
+      showToast(L.toastPlaylistRenamed(clean));
+      notifyListeners();
+      return true;
+    } catch (e) {
+      showToast(_why(e, L.toastRenamePlaylistFailed));
+      return false;
+    }
+  }
+
+  /// Deletes one of the user's playlists, updates the visible library and
+  /// leaves its detail page when that page is open. Returns true on success.
+  Future<bool> deletePlaylist(String source, String id, String name) async {
+    final s = sources[source];
+    if (s == null || !s.can(Op.deletePlaylist)) return false;
+    try {
+      await s.deletePlaylist(id);
+      dropData(DataReq.playlist(source, id));
+      if (s is PluginSource) {
+        final listKey = '${cacheSpace(source)}/library/playlists';
+        cache.mutate(
+          listKey,
+          Policies.mine,
+          (raw) => rawPlaylistInListRemoved(raw, id),
+        );
+      }
+      final lib = _libraries[source];
+      if (lib != null) {
+        lib.playlists = List.unmodifiable([
+          for (final p in lib.playlists)
+            if (p.id != id) p,
+        ]);
+      }
+      _editable.remove(source);
+      showToast(L.toastPlaylistDeleted(name));
+      notifyListeners();
+      final route = remoteRoute('playlist', source, id);
+      if (path == route) {
+        canBack ? back() : replace(defaultLibraryPath);
+      }
+      return true;
+    } catch (e) {
+      showToast(_why(e, L.toastDeletePlaylistFailed));
+      return false;
+    }
+  }
+
+  /// Applies the move to cached detail unless the expected track already sits
+  /// at [to], which makes a post-success reapplication safe and idempotent.
+  void _moveCachedPlaylistTrack(
+    String source,
+    String id,
+    int from,
+    int to, {
+    String? expectedTrack,
+  }) {
+    final s = sources[source];
+    if (s is PluginSource) {
+      final req = DataReq.playlist(source, id);
+      final key = _cacheKey(req);
+      mutateCachedPlaylistTrack(
+        cache,
+        key,
+        req.policy,
+        from,
+        to,
+        expectedTrack: expectedTrack,
+      );
+      return;
+    }
+    final k = '$source/playlist/$id';
+    final cached = _direct[k];
+    if (cached is! m.Playlist ||
+        from < 0 ||
+        to < 0 ||
+        from >= cached.tracks.length ||
+        to >= cached.tracks.length) {
+      return;
+    }
+    if (expectedTrack != null && cached.tracks[to].key == expectedTrack) {
+      return;
+    }
+    final tracks = List<m.Track>.of(cached.tracks);
+    final track = tracks.removeAt(from);
+    tracks.insert(to, track);
+    _direct[k] = cached.copyWith(tracks: tracks);
+  }
+
+  /// Playlists with a move request in flight; concurrent moves against the
+  /// same source ordering would otherwise be index conflicts.
+  final _movingPlaylistTracks = <String>{};
+
+  /// Moves a track in a playlist to its final zero-based position. Cached
+  /// playlist detail is updated optimistically and restored if the source fails.
+  Future<bool> movePlaylistTrack(
+    String source,
+    String id,
+    int from,
+    int to,
+  ) async {
+    final s = sources[source];
+    if (s == null ||
+        !s.can(Op.movePlaylistTrack) ||
+        from == to ||
+        from < 0 ||
+        to < 0) {
+      return false;
+    }
+    final movingKey = '$source/$id';
+    if (!_movingPlaylistTracks.add(movingKey)) return false;
+
+    final req = DataReq.playlist(source, id);
+    final plugin = s is PluginSource;
+    final cacheKey = plugin ? _cacheKey(req) : '';
+    final cachedEntry = plugin ? cache.peek(cacheKey, req.policy) : null;
+    final rawBefore = cachedEntry?.data;
+    final directKey = '$source/playlist/$id';
+    final directBefore = plugin ? null : _direct[directKey];
+
+    String? movedToken;
+    if (plugin) {
+      movedToken = rawPlaylistTrackToken(rawBefore, from);
+    } else if (directBefore is m.Playlist &&
+        from >= 0 &&
+        from < directBefore.tracks.length) {
+      movedToken = directBefore.tracks[from].key;
+    }
+    // Even without a cache entry yet, the source mutation starts here: a
+    // pre-mutation detail fetch must not be allowed to commit over later state.
+    // When an entry exists, cache.mutate provides the same protection.
+    if (plugin) cache.discardInflight(cacheKey);
+    _moveCachedPlaylistTrack(source, id, from, to, expectedTrack: movedToken);
+    try {
+      await s.movePlaylistTrack(id, from, to);
+      // A background refresh may have completed while the mutation was in
+      // flight; make sure its older ordering does not remain cached. This is
+      // skipped when the optimistic move is already present.
+      _moveCachedPlaylistTrack(source, id, from, to, expectedTrack: movedToken);
+      return true;
+    } catch (e) {
+      if (plugin && cachedEntry != null) {
+        cache.restore(cacheKey, req.policy, rawBefore);
+      } else if (!plugin && directBefore != null) {
+        _direct[directKey] = directBefore;
+      }
+      showToast(_why(e, L.toastMovePlaylistTrackFailed));
+      return false;
+    } finally {
+      _movingPlaylistTracks.remove(movingKey);
+    }
+  }
+
   /// Removes this song from playlist [playlist]. Returns true on success.
   Future<bool> removeFromPlaylist(Track t, String playlist) async {
     final r = t.ref;
@@ -3572,6 +3761,33 @@ class AppState extends ChangeNotifier {
       await s.removeFromPlaylist(playlist, [r.id]);
       _playlistChanged(r.source, playlist);
       showToast(L.toastRemovedFromPlaylist);
+      return true;
+    } catch (e) {
+      showToast(_why(e, L.toastRemoveFromPlaylistFailed));
+      return false;
+    }
+  }
+
+  /// Removes several songs from a playlist with one source request. Returns true on success.
+  Future<bool> removeTracksFromPlaylist(
+    String source,
+    String playlist,
+    List<Track> tracks,
+  ) async {
+    final s = sources[source];
+    if (s == null || !s.can(Op.removeFromPlaylist)) return false;
+    final ids = <String>[];
+    for (final t in tracks) {
+      final r = t.ref;
+      if (r != null && r.source == source && !ids.contains(r.id)) {
+        ids.add(r.id);
+      }
+    }
+    if (ids.isEmpty) return false;
+    try {
+      await s.removeFromPlaylist(playlist, ids);
+      _playlistChanged(source, playlist);
+      showToast(L.toastRemovedTracksFromPlaylist(ids.length));
       return true;
     } catch (e) {
       showToast(_why(e, L.toastRemoveFromPlaylistFailed));

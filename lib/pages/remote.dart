@@ -1620,6 +1620,7 @@ class RemotePlaylistPage extends StatelessWidget {
             count: p.trackCount,
             from: 'playlist:$source/$id',
             editable: p.mine && !p.fixed ? id : '',
+            source: source,
             saved: saved,
             onToggleSave: canSave
                 ? () => app.toggleSavePlaylist(source, p)

@@ -134,6 +134,14 @@
   "menuPlaySimilar": "播放相似歌曲",
   "menuDislike": "不喜欢",
   "menuRemoveFromPlaylist": "从歌单中删除",
+  "menuRenamePlaylist": "重命名歌单",
+  "menuDeletePlaylist": "删除歌单",
+  "@menuRenamePlaylist": {
+    "description": "Menu item and dialog title for renaming a playlist"
+  },
+  "@menuDeletePlaylist": {
+    "description": "Menu item and confirmation action for deleting a playlist"
+  },
 
   "shortcutGroupPlayback": "播放",
   "shortcutGroupUi": "界面",
@@ -752,6 +760,24 @@
   "artistSinglesAndEps": "单曲与 EP",
 
   "playlistSearchPlaceholder": "在歌单内搜索",
+  "playlistDeleteConfirmTitle": "删除「{name}」？",
+  "playlistDeleteConfirmMessage": "这个歌单会被永久删除。",
+  "playlistSelectedCount": "已选 {count} 首",
+  "@playlistDeleteConfirmTitle": {
+    "description": "Confirmation title when deleting a playlist",
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "@playlistDeleteConfirmMessage": {
+    "description": "Warning text in the delete playlist confirmation"
+  },
+  "@playlistSelectedCount": {
+    "description": "Number of playlist tracks currently selected",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
   "playlistColTitle": "标题",
   "playlistColAlbum": "专辑",
   "playlistColAdded": "加入时间",
@@ -1022,6 +1048,53 @@
   "toastCreatePlaylistFailed": "没能新建歌单",
   "toastRemovedFromPlaylist": "已从歌单中删除",
   "toastRemoveFromPlaylistFailed": "没能从歌单中删除",
+  "toastPlaylistRenamed": "已重命名为「{name}」",
+  "toastRenamePlaylistFailed": "没能重命名歌单",
+  "toastPlaylistDeleted": "已删除「{name}」",
+  "toastDeletePlaylistFailed": "没能删除歌单",
+  "toastMovePlaylistTrackFailed": "没能调整歌曲顺序",
+  "toastRemovedTracksFromPlaylist": "已从歌单中删除 {count} 首",
+  "toastTracksAddedToQueue": "已把 {count} 首歌加入播放队列",
+  "toastTracksLiked": "已喜欢 {count} 首歌",
+  "@toastPlaylistRenamed": {
+    "description": "Toast after a playlist is renamed",
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "@toastRenamePlaylistFailed": {
+    "description": "Toast when renaming a playlist fails"
+  },
+  "@toastPlaylistDeleted": {
+    "description": "Toast after a playlist is deleted",
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "@toastDeletePlaylistFailed": {
+    "description": "Toast when deleting a playlist fails"
+  },
+  "@toastMovePlaylistTrackFailed": {
+    "description": "Toast when reordering playlist tracks fails"
+  },
+  "@toastRemovedTracksFromPlaylist": {
+    "description": "Toast after several tracks are removed from a playlist",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "@toastTracksAddedToQueue": {
+    "description": "Toast after selected tracks are added to the play queue",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "@toastTracksLiked": {
+    "description": "Toast after selected tracks are liked",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
   "toastNoSimilarFound": "没找到相似的歌",
   "toastSimilarQueueName": "「{title}」的相似歌曲",
   "@toastSimilarQueueName": {

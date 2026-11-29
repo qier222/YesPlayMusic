@@ -317,6 +317,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get menuRemoveFromPlaylist => 'プレイリストから削除';
 
   @override
+  String get menuRenamePlaylist => 'プレイリスト名を変更';
+
+  @override
+  String get menuDeletePlaylist => 'プレイリストを削除';
+
+  @override
   String get shortcutGroupPlayback => '再生';
 
   @override
@@ -1269,6 +1275,19 @@ class AppLocalizationsJa extends AppLocalizations {
   String get playlistSearchPlaceholder => 'プレイリスト内を検索';
 
   @override
+  String playlistDeleteConfirmTitle(String name) {
+    return '「$name」を削除しますか？';
+  }
+
+  @override
+  String get playlistDeleteConfirmMessage => 'このプレイリストは完全に削除されます。';
+
+  @override
+  String playlistSelectedCount(int count) {
+    return '$count 件選択中';
+  }
+
+  @override
   String get playlistColTitle => 'タイトル';
 
   @override
@@ -1611,6 +1630,40 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get toastRemoveFromPlaylistFailed => 'プレイリストから削除できませんでした';
+
+  @override
+  String toastPlaylistRenamed(String name) {
+    return '「$name」に名前を変更しました';
+  }
+
+  @override
+  String get toastRenamePlaylistFailed => 'プレイリスト名を変更できませんでした';
+
+  @override
+  String toastPlaylistDeleted(String name) {
+    return '「$name」を削除しました';
+  }
+
+  @override
+  String get toastDeletePlaylistFailed => 'プレイリストを削除できませんでした';
+
+  @override
+  String get toastMovePlaylistTrackFailed => '曲の順序を変更できませんでした';
+
+  @override
+  String toastRemovedTracksFromPlaylist(int count) {
+    return 'プレイリストから $count 曲を削除しました';
+  }
+
+  @override
+  String toastTracksAddedToQueue(int count) {
+    return '$count 曲をキューに追加しました';
+  }
+
+  @override
+  String toastTracksLiked(int count) {
+    return '$count 曲をお気に入りに追加しました';
+  }
 
   @override
   String get toastNoSimilarFound => '似た曲が見つかりませんでした';
