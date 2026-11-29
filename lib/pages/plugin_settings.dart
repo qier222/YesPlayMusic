@@ -332,6 +332,22 @@ class _PluginSettingsState extends State<_PluginSettings> {
                     title: l.pluginPermNetwork,
                     detail: hostsText(_mf, l10n: l),
                   ),
+                  if (_mf.player.contains('state')) ...[
+                    const SizedBox(height: 16),
+                    PermRow(
+                      icon: 'play',
+                      title: l.pluginPermPlayerState,
+                      detail: l.pluginPermPlayerStateDetail,
+                    ),
+                  ],
+                  if (_mf.player.contains('lyrics')) ...[
+                    const SizedBox(height: 16),
+                    PermRow(
+                      icon: 'music',
+                      title: l.pluginPermPlayerLyrics,
+                      detail: l.pluginPermPlayerLyricsDetail,
+                    ),
+                  ],
                   if (_mf.process.isNotEmpty) ...[
                     const SizedBox(height: 16),
                     PermRow(

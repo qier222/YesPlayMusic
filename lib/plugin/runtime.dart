@@ -261,6 +261,8 @@ class PluginRuntime {
         args['key'] as String,
         args['text'] as String,
       ),
+      'player.current' => _playerAsk(args, 'state'),
+      'player.lyrics' => _playerAsk(args, 'lyrics'),
       'signInPrompt' => _signInPrompt(args),
       'webSignIn' => _webSignIn(args),
       'spawn' => _spawn(args),
@@ -591,6 +593,26 @@ class PluginRuntime {
       sb.write(b.toRadixString(16).padLeft(2, '0'));
     }
     return sb.toString();
+  }
+
+  // ── Read-only player state and lyrics (host.player) ──
+
+  /// The runtime only checks the manifest permission; the main isolate assembles the snapshot.
+  Object? _playerAsk(Map<String, Object?> a, String permission) {
+    if (!manifest.player.contains(permission)) {
+      throw HostError(
+        'player.${permission == 'state' ? 'current' : 'lyrics'}: missing player permission "$permission"',
+      );
+    }
+    final ask = onAsk;
+    if (ask == null) throw HostError('host.player is not available here');
+    return _later(
+      a,
+      () => ask(
+        permission == 'state' ? 'player.current' : 'player.lyrics',
+        const {},
+      ),
+    );
   }
 
   // ── Sign-in prompt (host.signInPrompt) ──

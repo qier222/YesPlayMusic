@@ -151,18 +151,20 @@ String originLabel(String origin) {
   return u == null || u.host.isEmpty ? origin : '${u.host}${u.path}';
 }
 
-/// Whether [next] asks for permissions [current] doesn't have: a network host, program, or IPC name not granted before.
+/// Whether [next] asks for permissions [current] doesn't have: a network host, program, IPC name, or player access not granted before.
 /// Such an update must be reviewed by the user, so it's never installed automatically.
 bool permissionsGrow(PluginManifest current, PluginManifest next) {
   final hosts = current.network.toSet(),
       programs = current.process.toSet(),
-      ipc = current.ipc.toSet();
+      ipc = current.ipc.toSet(),
+      player = current.player.toSet();
   final net =
       !hosts.contains('*') && next.network.any((h) => !hosts.contains(h));
   final proc =
       !programs.contains('*') && next.process.any((x) => !programs.contains(x));
   final localIpc = next.ipc.any((x) => !ipc.contains(x));
-  return net || proc || localIpc;
+  final playerAccess = next.player.any((x) => !player.contains(x));
+  return net || proc || localIpc || playerAccess;
 }
 
 const _maxBytes = 50 * 1024 * 1024;

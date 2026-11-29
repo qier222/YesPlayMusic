@@ -887,6 +887,18 @@ class AppLocalizationsKo extends AppLocalizations {
   String get pluginPermNetwork => '네트워크 접근';
 
   @override
+  String get pluginPermPlayerState => '재생 상태 읽기';
+
+  @override
+  String get pluginPermPlayerStateDetail => '현재 트랙, 재생/일시 정지 상태와 위치를 볼 수 있습니다';
+
+  @override
+  String get pluginPermPlayerLyrics => '현재 가사 읽기';
+
+  @override
+  String get pluginPermPlayerLyricsDetail => '현재 트랙의 가사와 번역을 볼 수 있습니다';
+
+  @override
   String get pluginPermSignInDetail => '로그인 페이지를 열고 로그인 후 쿠키를 읽습니다';
 
   @override
@@ -1789,6 +1801,11 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get pluginErrManifestObject => 'plugin.json은 객체여야 합니다';
+
+  @override
+  String pluginErrManifestPlayer(String value) {
+    return 'permissions.player에 지원하지 않는 값 \"$value\"이 있습니다. \"state\"와 \"lyrics\"만 지원합니다';
+  }
 
   @override
   String pluginErrManifestIdChars(String id) {

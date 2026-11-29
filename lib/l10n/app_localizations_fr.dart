@@ -917,6 +917,20 @@ class AppLocalizationsFr extends AppLocalizations {
   String get pluginPermNetwork => 'Accès réseau';
 
   @override
+  String get pluginPermPlayerState => 'Lire l’état de lecture';
+
+  @override
+  String get pluginPermPlayerStateDetail =>
+      'Peut voir le morceau actuel, l’état lecture/pause et la position';
+
+  @override
+  String get pluginPermPlayerLyrics => 'Lire les paroles actuelles';
+
+  @override
+  String get pluginPermPlayerLyricsDetail =>
+      'Peut voir les paroles et les traductions du morceau actuel';
+
+  @override
   String get pluginPermSignInDetail =>
       'Ouvre une page de connexion et lit les cookies après connexion';
 
@@ -1845,6 +1859,11 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get pluginErrManifestObject => 'plugin.json doit être un objet JSON';
+
+  @override
+  String pluginErrManifestPlayer(String value) {
+    return 'permissions.player contient la valeur non prise en charge \"$value\" ; seules \"state\" et \"lyrics\" sont prises en charge';
+  }
 
   @override
   String pluginErrManifestIdChars(String id) {

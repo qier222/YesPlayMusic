@@ -351,12 +351,18 @@ export * from '../outside.js';
       List<String> net = const [],
       Object proc = const [],
       List<String> ipc = const [],
+      List<String> player = const [],
     }) => PluginManifest.parse(
       jsonEncode({
         'id': 'a.b',
         'name': 'B',
         'main': 'index.js',
-        'permissions': {'network': net, 'process': proc, 'ipc': ipc},
+        'permissions': {
+          'network': net,
+          'process': proc,
+          'ipc': ipc,
+          'player': player,
+        },
       }),
     );
 
@@ -382,10 +388,19 @@ export * from '../outside.js';
       expect(permissionsGrow(mf(), mf(proc: ['ffmpeg'])), isTrue);
       expect(permissionsGrow(mf(net: ['a.com']), mf(net: ['*'])), isTrue);
       expect(permissionsGrow(mf(), mf(ipc: ['discord-ipc-*'])), isTrue);
+      expect(permissionsGrow(mf(), mf(player: ['state'])), isTrue);
+      expect(
+        permissionsGrow(mf(player: ['state']), mf(player: ['state', 'lyrics'])),
+        isTrue,
+      );
     });
     test('* already covers everything', () {
       expect(permissionsGrow(mf(net: ['*']), mf(net: ['c.com'])), isFalse);
       expect(permissionsGrow(mf(proc: true), mf(proc: ['ffmpeg'])), isFalse);
+      expect(
+        permissionsGrow(mf(player: ['state', 'lyrics']), mf(player: ['state'])),
+        isFalse,
+      );
     });
   });
 

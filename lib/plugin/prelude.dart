@@ -397,6 +397,10 @@ g.host = Object.freeze({
   t: (text) => sync("t", { text: String(text) }),
   setting: (key) => sync("setting", { key: String(key) }),
   openURL: (url) => { sync("openURL", { url: String(url) }); },
+  player: Object.freeze({
+    current: () => later("player.current", {}).promise,
+    lyrics: () => later("player.lyrics", {}).promise,
+  }),
   crypto: Object.freeze({
     md5: (text) => sync("md5", { text: String(text) }),
     aesEcbEncrypt: (key, text) => sync("aesEcbEncrypt", { key: String(key), text: String(text) }),

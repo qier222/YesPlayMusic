@@ -910,6 +910,20 @@ class AppLocalizationsRu extends AppLocalizations {
   String get pluginPermNetwork => 'Доступ к сети';
 
   @override
+  String get pluginPermPlayerState => 'Чтение состояния воспроизведения';
+
+  @override
+  String get pluginPermPlayerStateDetail =>
+      'Может видеть текущий трек, состояние воспроизведения/паузы и позицию';
+
+  @override
+  String get pluginPermPlayerLyrics => 'Чтение текущего текста песни';
+
+  @override
+  String get pluginPermPlayerLyricsDetail =>
+      'Может видеть текст песни и перевод текущего трека';
+
+  @override
   String get pluginPermSignInDetail =>
       'Открывает страницу входа и читает cookie после входа';
 
@@ -1831,6 +1845,11 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get pluginErrManifestObject => 'plugin.json должен быть объектом JSON';
+
+  @override
+  String pluginErrManifestPlayer(String value) {
+    return 'permissions.player содержит неподдерживаемое значение \"$value\"; поддерживаются только \"state\" и \"lyrics\"';
+  }
 
   @override
   String pluginErrManifestIdChars(String id) {

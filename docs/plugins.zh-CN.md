@@ -8,7 +8,7 @@ YesPlayMusic 本身不带任何在线音乐服务。除了本地音乐，所有�
 
 > 安全提示：插件可以访问它声明的网站和本机应用通道、读写自己的数据目录，经用户允许后还能启动本机程序。只安装你信任的插件。详见 [SECURITY.zh-CN.md](../SECURITY.zh-CN.md)。
 
-这份指南跟随 `main` 分支。尚未发布的接口包括 `host.pid`、`host.ipc`、`host.files`、`testConnection`、听歌上报和播放状态回调，以及 `AudioStream` 的 ReplayGain 字段。为 3.0.0 开发时，请参照 [3.0.0 的插件指南](https://github.com/qier222/YesPlayMusic/blob/v3.0.0/docs/plugins.md)。
+这份指南跟随 `main` 分支。尚未发布的接口包括 `host.pid`、`host.ipc`、`host.files`、`testConnection`、听歌上报和播放状态回调、`host.player`、`lyricsChanged`，以及 `AudioStream` 的 ReplayGain 字段。为 3.0.0 开发时，请参照 [3.0.0 的插件指南](https://github.com/qier222/YesPlayMusic/blob/v3.0.0/docs/plugins.md)。
 
 ## 目录
 
@@ -100,7 +100,7 @@ export async function stream({ id }) {
 
 - 每次启动后第一次打开设置里的插件页时，如果后台还没检查过更新，会把所有能检查的插件查一遍。有更新的插件卡片上显示「更新」，点了会打开安装弹窗，确认后替换，设置和登录状态保留。
 - 插件卡片的 ⋯ 菜单里有「检查更新」，立即查这一个插件。
-- 插件设置弹窗的「更新」一栏可以打开「自动更新」（默认关闭）。打开后应用启动约 10 秒后查一次，之后每 6 小时查一次，有新版本就在后台下载安装。这几种情况不会自动装，仍然只在卡片上显示「更新」，等你手动确认：新版本要了旧版本没有的网络、程序或本机应用权限、要求更新的应用版本（`minAppVersion`）、插件 id 变了，或者正在播放这个插件的歌。
+- 插件设置弹窗的「更新」一栏可以打开「自动更新」（默认关闭）。打开后应用启动约 10 秒后查一次，之后每 6 小时查一次，有新版本就在后台下载安装。这几种情况不会自动装，仍然只在卡片上显示「更新」，等你手动确认：新版本要了旧版本没有的网络、程序、本机应用或播放器权限、要求更新的应用版本（`minAppVersion`）、插件 id 变了，或者正在播放这个插件的歌。
 
 发布新版本时，先改 `plugin.json` 的 `version`，再发一个 tag 和它一致的 GitHub Release（`v1.2.0` 或 `1.2.0` 都行）。
 
@@ -162,6 +162,7 @@ export async function stream({ id }) {
 | `permissions.network` | | `fetch` 能访问的主机，见下表。不写就不能联网。 |
 | `permissions.process` | | `host.spawn` 能启动的程序，见 [host.spawn](#hostspawncommand-args)。`true` 等于 `["*"]`。 |
 | `permissions.ipc` | | `host.ipc` 能连的本机通道名字，见 [host.ipc](#hostipcconnectname)。 |
+| `permissions.player` | | 只读播放器权限。只支持 `"state"`（当前歌曲、播放/暂停和进度）和 `"lyrics"`（当前歌词及 `lyricsChanged` 事件）。写了不认识的值会让清单校验失败。 |
 | `settings` | | 插件卡片上点「设置」打开的弹窗里显示的设置项。值始终是字符串（`boolean` 是 `"true"` / `""`）。`type` 可以是 `text`（默认）、`password`、`boolean`、`select`。`help` 是说明，`link` 是一个「去获取」链接。 |
 | `navigation` | | 侧边栏条目：`{ "builtin": "home" \| "liked" \| "savedAlbums" \| "stations" \| "shows" }`，或 `{ "title", "page", "icon" }` 打开插件的 `browse(page)`。 |
 | `searchKinds` | | 搜索支持的分类列表，可选值 `tracks`、`albums`、`artists`、`playlists`。不写时按插件导出的函数推断（始终包含 `tracks`，导出 `album` / `artist` / `playlist` 则包含对应分类）；不支持的分类在搜索页会直接隐藏对应标签页。 |
@@ -220,6 +221,8 @@ export async function stream({ id }) {
 | `host.webSignIn({ url, cookiesOf, until, userAgent })` | 在一个独立的小浏览器窗口里打开服务自己的登录页。等 `until` 里列的 Cookie 都出现后关窗，返回 `{ cookie }`（访问 `cookiesOf` 时会带的 `Cookie` 请求头）。`cookiesOf` 必须在 `permissions.network` 里。窗口用不落盘的独立存储。用户关掉窗口时抛错。目前只有 macOS 支持，其他系统会抛错，请准备二维码或手动填 Cookie 的方案。 |
 | `host.spawn(command, args)` | 见下文。 |
 | `host.ipc.connect(name)` | 见下文。 |
+| `host.player.current()` | 只读的当前播放状态快照，见下文。需要 `permissions.player` 包含 `"state"`。 |
+| `host.player.lyrics()` | 只读的当前歌词快照，见下文。需要 `permissions.player` 包含 `"lyrics"`。 |
 
 ### host.spawn(command, args)
 
@@ -256,6 +259,102 @@ export async function stream({ id }) {
 | `close()` | 关闭连接。 |
 
 读写按调用顺序一个个完成（Windows 的管道上，读着的时候写不进去），所以请在需要回复时才 `read()`。每个插件同时最多 4 个连接，插件停止时会一起关闭。
+
+
+### host.player.current() 和 host.player.lyrics()
+
+这两个只读快照 API 目前还是 `main` 分支上未发布的接口。它们面向桥接型插件：插件把状态转发给本机的另一个歌词应用。API **不**提供桌面窗口、悬浮层 UI、任意插件 UI，也不提供播放控制（没有 `playPause`、`next`、`seek` 这类 host API）。
+
+`host.player.current()` 需要 `permissions.player` 包含 `"state"`，返回 Promise，值形如：
+
+```js
+{
+  track: {
+    source: "netease",
+    id: "123",
+    name: "Song",
+    artists: [{ id: "a", name: "Artist" }],
+    album: { id: "al", name: "Album", imageUrl: "https://example.com/cover.jpg" },
+    duration: 213000,
+    url: "https://example.com/track/123"
+  },
+  playing: true,
+  position: 62340,
+  duration: 213000,
+  updatedAt: 1795952400000
+}
+```
+
+`track` 是公开的 `Track` JSON；什么都没在放时是 `null`。`position` 和 `duration` 都是整数毫秒；时长未知时省略 `duration`（沿用应用的紧凑 JSON 约定）。`updatedAt` 是组装这个快照时的 Unix epoch 毫秒。这里刻意不提供高频进度流。`playing` 为 true 时，外部应用可以这样估算当前进度：
+
+```text
+估算进度 = position + (now - updatedAt)
+```
+
+`host.player.lyrics()` 需要 `permissions.player` 包含 `"lyrics"`，返回 Promise，值形如：
+
+```js
+{
+  track: { /* 同一个公开 Track 形状，或 null */ },
+  loading: false,
+  lyrics: {
+    lrc: "[00:12.00]第一句\n[00:15.50]第二句",
+    translation: "[00:12.00]translation",
+    lines: [
+      {
+        start: 12000,
+        end: 15500,
+        text: "第一句",
+        translation: "translation",
+        words: [{ start: 12000, end: 12400, text: "第" }]
+      }
+    ]
+  }
+}
+```
+
+什么都没在放时 `track` 是 `null`；什么都没在放、源不支持歌词、加载失败或这首歌没有歌词时，`lyrics` 是 `null`。只有应用还在抓取当前歌曲的歌词时 `loading` 才是 true；这个 API 不会等待抓取结束。`lrc` 和 `translation` 是源给的原始 LRC 文本。`lines` 是应用整理后的逐行结构（如果可用）：`start` 一定是毫秒，`end` 未知时省略，为空的可选字符串和数组也会省略。返回内容只含公开的歌曲和歌词数据，不含队列、设置、Cookie、凭据、插件存储或内部对象。
+
+桥接插件可以通过已经获准使用的本地通道转发 newline-delimited JSON。下面的例子是说明性的、完全离线：外部歌词应用自己监听名为 `example-lyrics` 的本地套接字/管道，插件声明这两组权限：
+
+```json
+{
+  "permissions": {
+    "player": ["state", "lyrics"],
+    "ipc": ["example-lyrics"]
+  }
+}
+```
+
+```js
+const encoder = new TextEncoder();
+let conn;
+
+async function send(type, payload) {
+  try {
+    conn ??= await host.ipc.connect("example-lyrics");
+    const line = JSON.stringify({ type, ...payload }) + "\n";
+    await conn.write(encoder.encode(line));
+  } catch (e) {
+    // 外部应用可能没开：丢掉这次更新，下次再重连。
+    try { conn?.close(); } catch {}
+    conn = null;
+  }
+}
+
+// 插件启动时先取一次快照；之后由 lyricsChanged 推送更新。
+setTimeout(async () => send("lyrics", await host.player.lyrics()), 0);
+
+export async function lyricsChanged(snapshot) {
+  await send("lyrics", snapshot);
+}
+
+// 可选的粗粒度播放状态同步。没有高频进度流；
+// playing 时接收方用 position + (Date.now() - updatedAt) 自己估算。
+export async function playback() {
+  await send("state", await host.player.current());
+}
+```
 
 ## 导出的函数
 
@@ -344,9 +443,10 @@ export async function stream({ id }) {
 | --- | --- | --- | --- |
 | `nowPlaying` | `{ track }` | | 一首歌开始播放。 |
 | `scrobble` | `{ track, startedAt, played }` | | 一首歌听够了，应该记进听歌记录。`startedAt` 是开始播放的时刻（UTC 的 ISO 8601），`played` 是实际听了多久（毫秒）。 |
-| `playback` | `{ track, playing, position }` | | 播放状态变了：换歌、播放 / 暂停、拖进度、停止。`track` 为 `null` 表示什么都没在放，`position` 是此刻的进度（毫秒）。连续的变化只发最后一次。适合用来显示 Discord 这类「正在听」状态。 |
+| `playback` | `{ track, playing, position }` | | 播放状态变了：换歌、播放 / 暂停、拖进度、停止。`track` 为 `null` 表示什么都没在放，`position` 是此刻的进度（毫秒）。连续的变化只发最后一次。适合用来显示 Discord 这类「正在听」状态。这个已有事件不需要播放器权限。 |
+| `lyricsChanged` | `{ track, loading, lyrics }` | | 当前歌曲的歌词加载结束（成功、为空或失败），或已加载的歌词因换歌 / 换源而变化。参数形状和 `host.player.lyrics()` 相同。每次歌词加载 / 变化最多发一次，不会按播放帧或逐行高亮发送。需要插件导出它，并且 `permissions.player` 包含 `"lyrics"`；目前仍是 `main` 分支上未发布的接口。 |
 
-和其他函数不同，这三个函数**不管歌来自哪个源都会调用**：本地音乐、其他插件的歌都算，只要插件启用着、导出了它们就会收到。所以只做听歌上报、不提供任何音乐的插件也可以，它不会出现在「音乐来源」里。`track.source` 是歌曲所属的源（`local` 是本地音乐）。
+和其他函数不同，这些事件**不管歌来自哪个源都会调用**：本地音乐、其他插件的歌都算，只要插件启用着、导出了 `nowPlaying`、`scrobble` 或 `playback` 就会收到；`lyricsChanged` 还需要 `"lyrics"` 播放器权限。所以只做听歌上报、不提供任何音乐的插件也可以，它不会出现在「音乐来源」里。`track.source` 是歌曲所属的源（`local` 是本地音乐）。
 
 什么时候算「听够了」沿用 Last.fm 的规则：短于 30 秒的歌不上报；实际听了一半或 4 分钟（先到哪个算哪个）就上报，拖进度条跳过的部分不算。一首歌每放一遍最多上报一次。
 

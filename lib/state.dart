@@ -707,9 +707,11 @@ class AppState extends ChangeNotifier {
     if (!pluginsLoaded) {
       await cleanupPluginTempDirs(pluginsDir());
     }
-    PluginSource.onAsk ??= (plugin, op, args) => switch (op) {
+    PluginSource.onAsk = (plugin, op, args) => switch (op) {
       'webSignIn' => webSignIn(args),
       'signInPrompt' => _signInPrompted(plugin, args),
+      'player.current' => _playerAsk(plugin, 'state'),
+      'player.lyrics' => _playerAsk(plugin, 'lyrics'),
       _ => throw StateError('$op is not available'),
     };
     // Plugins follow the app UI language (host.language(), host.t() and plugin error messages)
@@ -2516,12 +2518,95 @@ class AppState extends ChangeNotifier {
     });
   }
 
-  void _broadcast(String op, Future<void> Function(Source s) call) {
+  void _broadcast(
+    String op,
+    Future<void> Function(Source s) call, {
+    bool Function(Source s)? allowed,
+  }) {
     for (final s in sources.all.toList()) {
-      if (!s.can(op)) continue;
+      if (!s.can(op) || (allowed != null && !allowed(s))) continue;
       // Don't bother the user when a report fails; plugins handle retries and offline backlog
       call(s).catchError((Object e) => debugPrint('$op ${s.id}: $e'));
     }
+  }
+
+  /// Read-only playback state for host.player.current(). Times are milliseconds;
+  /// updatedAt lets receivers interpolate position while playing is true.
+  Map<String, Object?> playerStateSnapshot() {
+    final ref = track.ref;
+    final durationMs = ref == null
+        ? 0
+        : ref.duration > 0
+        ? ref.duration
+        : _msFromSeconds(playbackDuration);
+    return {
+      'track': ref?.toJson(),
+      'playing': ref != null && playing,
+      'position': ref == null ? 0 : _msFromSeconds(position),
+      if (durationMs > 0) 'duration': durationMs,
+      'updatedAt': DateTime.now().millisecondsSinceEpoch,
+    };
+  }
+
+  static int _msFromSeconds(double seconds) =>
+      seconds.isFinite && seconds > 0 ? (seconds * 1000).round() : 0;
+
+  /// Current lyrics for host.player.lyrics() and the lyricsChanged event.
+  Map<String, Object?> playerLyricsSnapshot() {
+    final ref = track.ref;
+    final key = track.key;
+    final raw = ref != null && _lyricsKey == key ? _lyricsRaw : null;
+    return {
+      'track': ref?.toJson(),
+      'loading': ref != null && lyricsLoading,
+      'lyrics': raw == null ? null : _lyricsSnapshot(raw),
+    };
+  }
+
+  static Map<String, Object?>? _lyricsSnapshot(m.Lyrics lyrics) {
+    final lines = lrc.lyricLines(lyrics);
+    final out = <String, Object?>{
+      if (lyrics.lrc.isNotEmpty) 'lrc': lyrics.lrc,
+      if (lyrics.translation.isNotEmpty) 'translation': lyrics.translation,
+      if (lines.isNotEmpty)
+        'lines': [for (final line in lines) _lyricLineSnapshot(line)],
+    };
+    return out.isEmpty ? null : out;
+  }
+
+  static Map<String, Object?> _lyricLineSnapshot(m.LyricLine line) => {
+    'start': line.start,
+    if (line.end > 0) 'end': line.end,
+    if (line.text.isNotEmpty) 'text': line.text,
+    if (line.translation.isNotEmpty) 'translation': line.translation,
+    if (line.words.isNotEmpty)
+      'words': [
+        for (final word in line.words)
+          {
+            'start': word.start,
+            if (word.end > 0) 'end': word.end,
+            'text': word.text,
+          },
+      ],
+  };
+
+  /// Answers a plugin's host.player request, checking the permission again on the main isolate.
+  Future<Object?> _playerAsk(PluginSource plugin, String permission) async {
+    if (!plugin.manifest.player.contains(permission)) {
+      throw StateError('missing player permission "$permission"');
+    }
+    return permission == 'state'
+        ? playerStateSnapshot()
+        : playerLyricsSnapshot();
+  }
+
+  void _broadcastLyricsChanged() {
+    final snapshot = playerLyricsSnapshot();
+    _broadcast(
+      Op.lyricsChanged,
+      (s) => s.lyricsChanged(snapshot),
+      allowed: (s) => s is PluginSource && s.manifest.player.contains('lyrics'),
+    );
   }
 
   PlaybackEngine _makeEngine() {
@@ -3376,8 +3461,13 @@ class AppState extends ChangeNotifier {
     queueFrom = '';
     _queueName = '';
     _unshuffled = null;
+    _lyrics = const [];
+    _lyricsRaw = null;
+    _lyricsKey = null;
+    _lyricsRequests.clear();
     _stopEngine();
     _playbackSoon();
+    _broadcastLyricsChanged();
     // Otherwise the next launch would restore the queue from before it was cleared
     _playerSave?.cancel();
     _playerSaved = '';
@@ -4149,7 +4239,10 @@ class AppState extends ChangeNotifier {
 
   // ───── Lyrics ─────
   List<LyricLine> _lyrics = const [];
+  m.Lyrics? _lyricsRaw;
   String? _lyricsKey;
+  final Map<String, int> _lyricsRequests = {};
+  int _lyricsRequestSerial = 0;
 
   /// Lyrics for the current song, loaded from the source (async, empty before loading).
   List<LyricLine> get lyricLines =>
@@ -4179,8 +4272,10 @@ class AppState extends ChangeNotifier {
     if (src == null || !src.can(Op.lyrics)) return false;
     final cached = peekData(DataReq.lyrics(ref.source, ref.id));
     if (cached == null) return false;
+    _lyricsRaw = cached;
     _lyrics = _parseLyrics(cached);
     _lyricsKey = t.key;
+    _broadcastLyricsChanged();
     return true;
   }
 
@@ -4221,22 +4316,33 @@ class AppState extends ChangeNotifier {
     bool current() =>
         track.key == t.key &&
         (ref.source != 'local' || identical(sources[ref.source], src));
+    final request = ++_lyricsRequestSerial;
+    _lyricsRequests[t.key] = request;
+    bool currentRequest() => current() && _lyricsRequests[t.key] == request;
     try {
       final l = src == null || !src.can(Op.lyrics)
           ? const m.Lyrics()
           : await getData(DataReq.lyrics(ref.source, ref.id));
-      if (!current()) return;
-      _lyrics = _parseLyrics(l);
-      _lyricsKey = t.key;
-      notifyListeners();
+      if (!currentRequest()) return;
+      _settleLyrics(t, l);
     } catch (_) {
       // Lyrics are optional; treat a load failure as none
-      if (current()) {
-        _lyrics = const [];
-        _lyricsKey = t.key;
-        notifyListeners();
+      if (currentRequest()) _settleLyrics(t, null);
+    } finally {
+      if (_lyricsRequests[t.key] == request) {
+        _lyricsRequests.remove(t.key);
       }
     }
+  }
+
+  /// Marks the current track's lyrics request as settled and sends one
+  /// low-frequency lyricsChanged snapshot to permitted bridge plugins.
+  void _settleLyrics(Track t, m.Lyrics? lyrics) {
+    _lyricsRaw = lyrics;
+    _lyrics = lyrics == null ? const [] : _parseLyrics(lyrics);
+    _lyricsKey = t.key;
+    _broadcastLyricsChanged();
+    notifyListeners();
   }
 
   double get effectiveVolume => muted ? 0 : volume;

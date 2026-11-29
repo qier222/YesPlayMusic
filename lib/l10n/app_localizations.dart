@@ -1731,6 +1731,30 @@ abstract class AppLocalizations {
   /// **'访问网络'**
   String get pluginPermNetwork;
 
+  /// Install dialog permission row: the plugin reads current playback state
+  ///
+  /// In zh, this message translates to:
+  /// **'读取播放状态'**
+  String get pluginPermPlayerState;
+
+  /// Install dialog permission detail for current playback state access
+  ///
+  /// In zh, this message translates to:
+  /// **'可查看当前歌曲、播放/暂停状态和进度'**
+  String get pluginPermPlayerStateDetail;
+
+  /// Install dialog permission row: the plugin reads current lyrics
+  ///
+  /// In zh, this message translates to:
+  /// **'读取当前歌词'**
+  String get pluginPermPlayerLyrics;
+
+  /// Install dialog permission detail for current lyrics access
+  ///
+  /// In zh, this message translates to:
+  /// **'可查看当前歌曲的歌词和翻译'**
+  String get pluginPermPlayerLyricsDetail;
+
   /// No description provided for @pluginPermSignInDetail.
   ///
   /// In zh, this message translates to:
@@ -3218,6 +3242,12 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'plugin.json 应该是一个对象'**
   String get pluginErrManifestObject;
+
+  /// Manifest validation error for an unsupported permissions.player value
+  ///
+  /// In zh, this message translates to:
+  /// **'permissions.player 含有不支持的值 \"{value}\"；只支持 \"state\" 和 \"lyrics\"'**
+  String pluginErrManifestPlayer(String value);
 
   /// No description provided for @pluginErrManifestIdChars.
   ///

@@ -885,6 +885,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get pluginPermNetwork => '访问网络';
 
   @override
+  String get pluginPermPlayerState => '读取播放状态';
+
+  @override
+  String get pluginPermPlayerStateDetail => '可查看当前歌曲、播放/暂停状态和进度';
+
+  @override
+  String get pluginPermPlayerLyrics => '读取当前歌词';
+
+  @override
+  String get pluginPermPlayerLyricsDetail => '可查看当前歌曲的歌词和翻译';
+
+  @override
   String get pluginPermSignInDetail => '打开登录页，读取登录后的 Cookie';
 
   @override
@@ -1783,6 +1795,11 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get pluginErrManifestObject => 'plugin.json 应该是一个对象';
+
+  @override
+  String pluginErrManifestPlayer(String value) {
+    return 'permissions.player 含有不支持的值 \"$value\"；只支持 \"state\" 和 \"lyrics\"';
+  }
 
   @override
   String pluginErrManifestIdChars(String id) {
@@ -2996,6 +3013,18 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get pluginPermNetwork => '存取網路';
 
   @override
+  String get pluginPermPlayerState => '讀取播放狀態';
+
+  @override
+  String get pluginPermPlayerStateDetail => '可查看目前歌曲、播放/暫停狀態和進度';
+
+  @override
+  String get pluginPermPlayerLyrics => '讀取目前歌詞';
+
+  @override
+  String get pluginPermPlayerLyricsDetail => '可查看目前歌曲的歌詞和翻譯';
+
+  @override
   String get pluginPermSignInDetail => '開啟登入頁，讀取登入後的 Cookie';
 
   @override
@@ -3894,6 +3923,11 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get pluginErrManifestObject => 'plugin.json 必須是一個物件';
+
+  @override
+  String pluginErrManifestPlayer(String value) {
+    return 'permissions.player 含有不支援的值 \"$value\"；僅支援 \"state\" 和 \"lyrics\"';
+  }
 
   @override
   String pluginErrManifestIdChars(String id) {
