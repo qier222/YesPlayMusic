@@ -108,6 +108,123 @@ void main() {
     },
   );
 
+  group('CoverColors preload scheduling', () {
+    final palette = CoverPalette.fromColor(const Color(0xFF336699));
+
+    test('bounds concurrency and keeps input order', () async {
+      final ids = [for (var i = 0; i < 12; i++) 'cover-$i'];
+      final completers = {for (final id in ids) id: Completer<CoverPalette?>()};
+      final started = <String>[];
+      var active = 0;
+      var maxActive = 0;
+      CoverColors.instance.debugExtractor = (id) {
+        started.add(id);
+        active++;
+        if (active > maxActive) maxActive = active;
+        return completers[id]!.future.whenComplete(() => active--);
+      };
+
+      final done = CoverColors.instance.preload(ids);
+      expect(started, ids.sublist(0, 6));
+      expect(active, 6);
+      expect(maxActive, 6);
+
+      for (var i = ids.length - 1; i >= 0; i--) {
+        completers[ids[i]]!.complete(palette);
+      }
+      await done;
+
+      expect(started, ids);
+      expect(maxActive, 6);
+    });
+
+    test('foreground load promotes a queued preload cover', () async {
+      final ids = [for (var i = 0; i < 10; i++) 'cover-$i'];
+      final completers = {for (final id in ids) id: Completer<CoverPalette?>()};
+      final started = <String>[];
+      CoverColors.instance.debugExtractor = (id) {
+        started.add(id);
+        return completers[id]!.future;
+      };
+
+      final done = CoverColors.instance.preload(ids);
+      expect(started, ids.sublist(0, 6));
+
+      final direct = CoverColors.instance.load(ids[8]);
+      completers[ids[0]]!.complete(palette);
+      await pumpEventQueue();
+      expect(started[6], ids[8]);
+
+      for (var i = 1; i < ids.length; i++) {
+        completers[ids[i]]!.complete(palette);
+      }
+      await done;
+      expect(await direct, palette);
+    });
+
+    test(
+      'deduplicates preload input and coalesces direct load calls',
+      () async {
+        final completer = Completer<CoverPalette?>();
+        var calls = 0;
+        CoverColors.instance.debugExtractor = (id) {
+          calls++;
+          return completer.future;
+        };
+
+        final done = CoverColors.instance.preload(['same', 'same']);
+        final direct = CoverColors.instance.load('same');
+        expect(calls, 1);
+
+        completer.complete(palette);
+        expect(await direct, palette);
+        await done;
+        expect(calls, 1);
+      },
+    );
+
+    test('preload uses memory cache without extracting again', () async {
+      CoverColors.instance.debugPut('cached', palette);
+      final completer = Completer<CoverPalette?>();
+      final started = <String>[];
+      CoverColors.instance.debugExtractor = (id) {
+        started.add(id);
+        return completer.future;
+      };
+
+      final done = CoverColors.instance.preload(['cached', 'new']);
+      expect(started, ['new']);
+      completer.complete(palette);
+      await done;
+      expect(started, ['new']);
+      expect(CoverColors.instance.peek('cached'), palette);
+    });
+
+    test('batches notifications from completed extractions', () async {
+      final completers = {
+        'a': Completer<CoverPalette?>(),
+        'b': Completer<CoverPalette?>(),
+      };
+      CoverColors.instance.debugExtractor = (id) => completers[id]!.future;
+      var notifications = 0;
+      void listener() => notifications++;
+      CoverColors.instance.addListener(listener);
+      try {
+        final done = CoverColors.instance.preload(['a', 'b']);
+        completers['a']!.complete(palette);
+        completers['b']!.complete(palette);
+        await pumpEventQueue();
+        expect(notifications, 0);
+
+        await Future<void>.delayed(const Duration(milliseconds: 150));
+        expect(notifications, 1);
+        await done;
+      } finally {
+        CoverColors.instance.removeListener(listener);
+      }
+    });
+  });
+
   group('CoverColors disk cache', () {
     late Directory tmpDir;
     late String cachePath;
