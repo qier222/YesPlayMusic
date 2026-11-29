@@ -1240,6 +1240,18 @@ class _SongsBodyState extends State<_SongsBody> {
   final _scroll = ScrollController();
   final _frac = ValueNotifier(0.0);
   double _maxExtent = 0;
+  List<Track>? _sortedInput;
+  LibrarySongSort? _sortedMode;
+  List<Track> _sorted = const [];
+
+  List<Track> _sortedFor(List<Track> input, LibrarySongSort mode) {
+    if (!identical(input, _sortedInput) || mode != _sortedMode) {
+      _sortedInput = input;
+      _sortedMode = mode;
+      _sorted = sortedLibraryTracks(input, mode);
+    }
+    return _sorted;
+  }
 
   @override
   void initState() {
@@ -1273,7 +1285,7 @@ class _SongsBodyState extends State<_SongsBody> {
     );
     if (empty != null) return empty;
     final sort = app.songSort;
-    final tracks = sortedLibraryTracks(lib.tracks, sort);
+    final tracks = _sortedFor(lib.tracks, sort);
     final sections = _songSections(tracks, l, sort);
     // One per row: a section header or a song. There may be thousands of songs, so build on demand.
     final rows = <(_SongSectionData, SongRow?, int)>[];
