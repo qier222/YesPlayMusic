@@ -9,7 +9,7 @@ import 'package:yesplaymusic/music/models.dart' as m;
 import 'package:yesplaymusic/pages/library.dart';
 import 'package:yesplaymusic/state.dart';
 
-import 'pages_smoke_test.dart' show prepareEnv;
+import 'pages_smoke_test.dart' show appFor, prepareEnv;
 
 class _LibraryApp extends AppState {
   @override
@@ -84,5 +84,47 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
 
     expect(cardColor(), extracted.card);
+  });
+
+  testWidgets('large playlist grid builds cards on demand', (tester) async {
+    tester.view.physicalSize = const Size(1440, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    final app = _LibraryApp();
+    addTearDown(app.dispose);
+    app.library.playlists = [
+      for (var i = 0; i < 300; i++)
+        m.Playlist(
+          id: 'playlist-$i',
+          name: 'Grid Playlist $i',
+          imageUrl: '',
+          trackCount: i,
+          mine: true,
+        ),
+    ];
+
+    await tester.pumpWidget(
+      appFor(app, child: const LibraryPage(tab: 'playlists')),
+    );
+    await tester.pump();
+
+    expect(find.text('Grid Playlist 0'), findsOneWidget);
+    expect(find.text('Grid Playlist 299'), findsNothing);
+    expect(
+      find.textContaining('Grid Playlist').evaluate().length,
+      lessThan(60),
+      reason: 'playlist cards must be built lazily instead of all at once',
+    );
+
+    final scrollable = tester.state<ScrollableState>(
+      find.byType(Scrollable).first,
+    );
+    scrollable.position.jumpTo(scrollable.position.maxScrollExtent);
+    await tester.pump();
+
+    expect(find.text('Grid Playlist 299'), findsOneWidget);
+    expect(find.text('Grid Playlist 0'), findsNothing);
+    expect(tester.takeException(), isNull);
   });
 }

@@ -1782,13 +1782,22 @@ class AppState extends ChangeNotifier {
       lib.artists = _libraryArtists(s.id, lib, artists);
     }
 
-    Future<void> snap(
+    List<T> each<T>(List<Object?> raw, T Function(m.Json j) f) =>
+        List.unmodifiable([
+          for (final x in raw)
+            if (x is Map) f(x.cast<String, Object?>()),
+        ]);
+    Track track(m.Json j) => Track.of(m.Track.fromJson(j).withSource(s.id));
+    Album album(m.Json j) => _shelfAlbum(s.id, m.Album.fromJson(j));
+
+    Future<void> snap<T>(
       String name,
       String op, {
       Map<String, Object?> params = const {},
       String? field,
       bool paged = true,
-      required void Function(List<Object?> raw) show,
+      required T Function(m.Json j) parse,
+      required void Function(List<T> items) show,
     }) async {
       final key = '${cacheSpace(s.id)}/library/$name';
       final had = (await cache.read(key, Policies.mine))?.data;
@@ -1796,7 +1805,7 @@ class AppState extends ChangeNotifier {
       lib.errors.remove(name);
       if (had is List) {
         try {
-          show(had);
+          show(each(had, parse));
           artistsChanged();
         } catch (_) {
           // Treat a stored copy in the wrong format as missing
@@ -1807,6 +1816,17 @@ class AppState extends ChangeNotifier {
       notifyListeners();
       try {
         final all = <Object?>[];
+        final parsed = <T>[];
+        var parsedThrough = 0;
+        void publish() {
+          for (var i = parsedThrough; i < all.length; i++) {
+            final x = all[i];
+            if (x is Map) parsed.add(parse(x.cast<String, Object?>()));
+          }
+          parsedThrough = all.length;
+          show(List.unmodifiable(parsed));
+        }
+
         for (var i = 0; i < 400; i++) {
           final v = await s.raw(op, {
             ...params,
@@ -1820,13 +1840,13 @@ class AppState extends ChangeNotifier {
               paged &&
               (field == null ? items.isNotEmpty : (v as Map)['more'] == true);
           if (had is! List) {
-            show(all);
+            publish();
             notifyListeners();
           }
           if (!more || items.isEmpty) break;
         }
         cache.put(key, Policies.mine, all);
-        show(all);
+        publish();
         artistsChanged();
       } catch (e) {
         if (had is! List) lib.errors[name] = e;
@@ -1836,14 +1856,6 @@ class AppState extends ChangeNotifier {
       }
     }
 
-    List<T> each<T>(List<Object?> raw, T Function(m.Json j) f) =>
-        List.unmodifiable([
-          for (final x in raw)
-            if (x is Map) f(x.cast<String, Object?>()),
-        ]);
-    Track track(m.Json j) => Track.of(m.Track.fromJson(j).withSource(s.id));
-    Album album(m.Json j) => _shelfAlbum(s.id, m.Album.fromJson(j));
-
     await Future.wait([
       if (whole)
         snap(
@@ -1851,14 +1863,16 @@ class AppState extends ChangeNotifier {
           Op.library,
           params: const {'kind': 'tracks'},
           field: 'tracks',
-          show: (r) => lib.tracks = each(r, track),
+          parse: track,
+          show: (items) => lib.tracks = items,
         )
       else if (s.can(Op.liked))
         snap(
           'tracks',
           Op.liked,
           field: 'tracks',
-          show: (r) => lib.tracks = each(r, track),
+          parse: track,
+          show: (items) => lib.tracks = items,
         ),
       if (whole || s.can(Op.savedAlbums))
         snap(
@@ -1866,7 +1880,8 @@ class AppState extends ChangeNotifier {
           whole ? Op.library : Op.savedAlbums,
           params: whole ? const {'kind': 'albums'} : const {},
           field: whole ? 'albums' : null,
-          show: (r) => lib.albums = each(r, album),
+          parse: album,
+          show: (items) => lib.albums = items,
         ).then((_) {
           if (!stale()) return _fillReleased(s, lib, stale);
         }),
@@ -1875,9 +1890,10 @@ class AppState extends ChangeNotifier {
           'playlists',
           Op.playlists,
           paged: false,
-          show: (r) {
-            lib.playlists = each(r, m.Playlist.fromJson);
-            _syncLibraryPlaylists(s.id, lib.playlists);
+          parse: m.Playlist.fromJson,
+          show: (items) {
+            lib.playlists = items;
+            _syncLibraryPlaylists(s.id, items);
           },
         ),
       if (whole)
@@ -1886,7 +1902,8 @@ class AppState extends ChangeNotifier {
           Op.library,
           params: const {'kind': 'artists'},
           field: 'artists',
-          show: (r) => artists = each(r, m.Artist.fromJson),
+          parse: m.Artist.fromJson,
+          show: (items) => artists = items,
         ),
     ]);
     if (stale()) return;

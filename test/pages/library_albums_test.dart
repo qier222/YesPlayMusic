@@ -213,4 +213,42 @@ void main() {
     expect(paint.marks?.map((m) => m.text).toList(), ['A', 'B', 'F', 'Q']);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('large album shelf mounts only records near the viewport', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1440, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    final app = _LibraryApp();
+    addTearDown(app.dispose);
+    app.library.albums = [
+      for (var i = 0; i < 1000; i++)
+        Album(
+          id: 'shelf-$i',
+          title: 'Shelf Album $i',
+          artist: 'Shelf Artist',
+          cover: '',
+          year: 2025,
+          spine: 48,
+        ),
+    ];
+    app.shelfId = 'shelf-500';
+
+    await tester.pumpWidget(
+      appFor(app, child: const LibraryPage(tab: 'albums')),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Shelf Album 500'), findsOneWidget);
+    expect(find.text('Shelf Album 0'), findsNothing);
+    expect(find.text('Shelf Album 999'), findsNothing);
+    expect(
+      find.textContaining('Shelf Album').evaluate().length,
+      lessThan(100),
+      reason: 'a 1000-album shelf must not instantiate every album card',
+    );
+    expect(tester.takeException(), isNull);
+  });
 }
