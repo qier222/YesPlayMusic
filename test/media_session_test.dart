@@ -92,14 +92,14 @@ class _StubEngine implements PlaybackEngine {
   Future<void> dispose() async {}
 }
 
-Track _track(String id) => Track.of(
+Track _track(String id, {String cover = ''}) => Track.of(
   m.Track(
     id: id,
     name: 'Song $id',
     source: 'local',
     duration: 180000,
     artists: const [m.Artist(id: 'a1', name: 'Artist')],
-    album: const m.Album(id: 'al1', name: 'Album'),
+    album: m.Album(id: 'al1', name: 'Album', imageUrl: cover),
   ),
 );
 
@@ -133,6 +133,7 @@ void main() {
       channel: channel,
       isWindows: true,
       isMacOS: false,
+      isLinux: false,
     );
   });
 
@@ -150,6 +151,16 @@ void main() {
     );
     await TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .handlePlatformMessage(channel.name, data, (_) {});
+  }
+
+  void useLinuxSession() {
+    session = MediaSession(
+      app,
+      channel: channel,
+      isWindows: false,
+      isMacOS: false,
+      isLinux: true,
+    );
   }
 
   test('syncs shuffle, repeat, liked, and clear state changes', () async {
@@ -260,5 +271,74 @@ void main() {
     session.attach();
     await dispatch('like');
     expect(app.liked, isEmpty);
+  });
+
+  test(
+    'linux sync exposes MPRIS metadata, loop, volume, and artwork',
+    () async {
+      useLinuxSession();
+      session.attach();
+      app.playList([
+        _track('1', cover: 'https://example.com/cover.jpg'),
+        _track('2'),
+      ]);
+      await pumpEventQueue();
+
+      final updates = outgoing.where((c) => c.method == 'update').toList();
+      expect(updates, isNotEmpty);
+      final initial = Map<Object?, Object?>.from(updates.last.arguments as Map);
+      expect(initial['key'], 'local:1');
+      expect(initial['repeatMode'], 'all');
+      expect(initial['volume'], app.effectiveVolume);
+      expect(initial['art'], 'https://example.com/cover.jpg');
+
+      outgoing.clear();
+      app.setLoopMode(LoopMode.one);
+      expect(outgoing.single.method, 'update');
+      expect((outgoing.single.arguments as Map)['repeatMode'], 'one');
+
+      outgoing.clear();
+      app.setVolume(0.4);
+      expect(outgoing.single.method, 'update');
+      expect((outgoing.single.arguments as Map)['volume'], 0.4);
+
+      outgoing.clear();
+      app.clearQueue();
+      expect(outgoing.single.method, 'clear');
+    },
+  );
+
+  test('linux commands map MPRIS loop status and volume', () async {
+    useLinuxSession();
+    session.attach();
+    app.playList([_track('1'), _track('2')]);
+    await pumpEventQueue();
+
+    app.pause();
+    await dispatch('next', false);
+    expect(app.track.ref?.id, '2');
+    expect(app.playing, isFalse);
+    await dispatch('previous', false);
+    expect(app.track.ref?.id, '1');
+    expect(app.playing, isFalse);
+    await dispatch('next');
+    expect(app.track.ref?.id, '2');
+    expect(app.playing, isTrue);
+
+    await dispatch('repeat', 'Track');
+    expect(app.repeatMode, LoopMode.one);
+    await dispatch('repeat', 'None');
+    expect(app.repeatMode, LoopMode.off);
+    await dispatch('repeat', 'Playlist');
+    expect(app.repeatMode, LoopMode.all);
+    await dispatch('repeat', 'invalid');
+    expect(app.repeatMode, LoopMode.all);
+
+    await dispatch('volume', 0);
+    expect(app.volume, 0);
+    expect(app.muted, isTrue);
+    await dispatch('volume', 0.5);
+    expect(app.volume, 0.5);
+    expect(app.muted, isFalse);
   });
 }

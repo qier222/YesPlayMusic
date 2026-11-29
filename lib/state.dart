@@ -3419,9 +3419,10 @@ class AppState extends ChangeNotifier {
     _sync();
   }
 
-  void prev() {
+  void prev({bool play = true}) {
     if (queue.isEmpty) return;
-    // Pressing prev while paused also starts playing right away
+    // Pressing prev while paused in the app also starts playing right away;
+    // MPRIS passes play=false because its Previous method preserves paused state.
     if (position > 3 || index == 0) {
       seek(0);
     } else {
@@ -3429,7 +3430,7 @@ class AppState extends ChangeNotifier {
       position = 0;
       _cameBackTo = track.key;
     }
-    playing = true;
+    playing = play;
     notifyListeners();
     _sync();
   }
