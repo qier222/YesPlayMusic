@@ -2951,6 +2951,7 @@ class AppState extends ChangeNotifier {
     }
     // Pressing next while paused also starts playing right away
     _cameBackTo = null;
+    final previous = index;
     if (index + 1 < queue.length) {
       index++;
       playing = play;
@@ -2968,6 +2969,7 @@ class AppState extends ChangeNotifier {
       }
     }
     position = 0;
+    if (!completed && index != previous) _restartLoadedTrack();
     notifyListeners();
     _sync();
   }
@@ -3120,7 +3122,10 @@ class AppState extends ChangeNotifier {
     } else if (index >= queue.length) {
       index = queue.length - 1;
     }
-    if (removingCurrent) position = 0;
+    if (removingCurrent) {
+      position = 0;
+      _restartLoadedTrack();
+    }
     notifyListeners();
     if (removingCurrent) {
       _sync();
