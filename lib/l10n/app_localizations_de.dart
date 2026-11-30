@@ -2046,4 +2046,202 @@ class AppLocalizationsDe extends AppLocalizations {
   String shortcutConflictUsedBy(String action) {
     return 'Belegt durch „$action“';
   }
+
+  @override
+  String pluginErrManifestKind(String kind) {
+    return 'Nicht unterstützter Plugin-Typ \"$kind\"';
+  }
+
+  @override
+  String appearanceErrField(String field) {
+    return 'Erscheinungsbild-Plugins dürfen \"$field\" nicht angeben';
+  }
+
+  @override
+  String get appearanceErrPermissions =>
+      'Erscheinungsbild-Plugins dürfen keine Berechtigungen anfordern';
+
+  @override
+  String appearanceErrManifestPath(String file) {
+    return 'appearance \"$file\" muss eine .json-Datei im Plugin-Ordner sein';
+  }
+
+  @override
+  String appearanceErrFile(String file) {
+    return 'Unzulässige oder fehlende Datei im Paket: $file';
+  }
+
+  @override
+  String appearanceErrSymlink(String file) {
+    return 'Symbolische Links sind nicht erlaubt: $file';
+  }
+
+  @override
+  String get appearanceErrTooLarge =>
+      'Paket überschreitet Größen-, Datei- oder Tiefenlimits';
+
+  @override
+  String appearanceErrSvg(String file) {
+    return 'SVG \"$file\" enthält unzulässige Inhalte (Skripte, Entitäten oder externe Links)';
+  }
+
+  @override
+  String appearanceErrFont(String file) {
+    return 'Schriftart \"$file\" ist ungültig oder überschreitet Limits';
+  }
+
+  @override
+  String appearanceErrImage(String file) {
+    return 'Bild \"$file\" ist ungültig oder größer als 4096×4096';
+  }
+
+  @override
+  String appearanceErrSurface(String surface, String reason) {
+    return 'Layout-Vorlage \"$surface\" ungültig: $reason';
+  }
+
+  @override
+  String appearanceErrJson(String file, String error) {
+    return '$file ist kein gültiges JSON: $error';
+  }
+
+  @override
+  String get appearanceKind => 'Design';
+
+  @override
+  String get appearanceCodeKind => 'Code-Plugin';
+
+  @override
+  String get appearanceNoCodeNoNetwork => 'Design · Kein Code · Kein Netzwerk';
+
+  @override
+  String get appearanceNoCodeDetail =>
+      'Ändert nur Farben, Schriften, Symbole und Layout. Kein Code, kein Netzwerk, kein Datenzugriff.';
+
+  @override
+  String appearanceKindChangeWarning(String from, String to) {
+    return 'Warnung: Dieses Update ändert den Typ von „$from“ zu „$to“. Nur fortfahren, wenn Sie der Quelle vertrauen.';
+  }
+
+  @override
+  String appearanceFontsWarning(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Enthält $count Schriftdateien, die erst beim Aktivieren vom System geladen werden.',
+      one: 'Enthält 1 Schriftdatei, die erst beim Aktivieren vom System geladen wird.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String appearanceSummaryVariants(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Varianten',
+      one: '1 Variante',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String appearanceSummaryFonts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Schriften',
+      one: '1 Schrift',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String appearanceSummaryIcons(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Symbole',
+      one: '1 Symbol',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String appearanceSummaryImages(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Bilder',
+      one: '1 Bild',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String appearanceSummarySurfaces(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Layouts',
+      one: '1 Layout',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get appearanceSectionTitle => 'Erscheinungsbilder';
+
+  @override
+  String get appearanceInstall => 'Design installieren';
+
+  @override
+  String get appearanceDefault => 'Standard';
+
+  @override
+  String get appearanceVariant => 'Variante';
+
+  @override
+  String get appearanceFollowSystem => 'System folgen';
+
+  @override
+  String get appearanceManage => 'Anwenden';
+
+  @override
+  String get appearanceInUse => 'Aktiv';
+
+  @override
+  String get appearanceNoCustomHint =>
+      'Installiere Design-Pakete, um Farben, Schriften, Symbole und Layout anzupassen.';
+
+  @override
+  String get appearanceSafeModeBanner =>
+      'Abgesicherter Modus: Benutzerdefiniertes Design für diese Sitzung deaktiviert.';
+
+  @override
+  String get appearanceKeepTitle => 'Dieses Design behalten?';
+
+  @override
+  String appearanceKeepMessage(int seconds) {
+    return 'Wird in $seconds s beibehalten. Zum Zurücksetzen auf Zurücksetzen klicken.';
+  }
+
+  @override
+  String get appearanceKeepAction => 'Behalten';
+
+  @override
+  String get appearanceRevertAction => 'Zurücksetzen';
+
+  @override
+  String get appearanceRevertedToast => 'Vorheriges Design wiederhergestellt';
+
+  @override
+  String get appearanceDisabledFallbackToast =>
+      'Design nach wiederholten Layoutfehlern deaktiviert';
+
+  @override
+  String appearanceSurfaceFallback(String surfaces) {
+    return 'Fallback aktiv für: $surfaces';
+  }
 }

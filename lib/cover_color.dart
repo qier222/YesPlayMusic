@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import 'cache/image_cache.dart';
+import 'theme.dart';
 
 /// A set of colors extracted from a cover.
 ///
@@ -425,24 +426,63 @@ class _CoverToneState extends State<CoverTone> {
     return ListenableBuilder(
       listenable: CoverColors.instance,
       builder: (context, _) {
-        final CoverPalette target;
+        final CoverPalette rawTarget;
         if (widget.coverId.isEmpty) {
           _lastValid = null;
-          target = CoverPalette.fallback;
+          rawTarget = CoverPalette.fallback;
         } else {
           final hit = CoverColors.instance.peek(widget.coverId);
           if (hit != null) {
             _lastValid = hit;
           }
-          target = hit ?? _lastValid ?? CoverPalette.fallback;
+          rawTarget = hit ?? _lastValid ?? CoverPalette.fallback;
         }
+        final target = _applyCoverTint(rawTarget);
         return TweenAnimationBuilder<CoverPalette>(
           tween: _PaletteTween(end: target),
-          duration: widget.duration,
+          duration: scaleDuration(widget.duration),
           curve: widget.curve,
           builder: (context, v, _) => widget.builder(context, v),
         );
       },
+    );
+  }
+
+  static CoverPalette _applyCoverTint(CoverPalette raw) {
+    final ct = activeLook.tokens.cover;
+    if (!ct.enabled || ct.strength <= 0) {
+      return CoverPalette(
+        dominant: P.surface,
+        deep: P.ground,
+        card: P.surface,
+        onCard: P.ink,
+      );
+    }
+    if (ct.saturation >= 0.999 && ct.strength >= 0.999) return raw;
+    Color adjust(Color c, Color base) {
+      var out = c;
+      if (ct.saturation < 0.999) {
+        final hsl = HSLColor.fromColor(c);
+        out = hsl
+            .withSaturation((hsl.saturation * ct.saturation).clamp(0, 1))
+            .toColor();
+      }
+      if (ct.strength < 0.999) {
+        out = Color.lerp(base, out, ct.strength)!;
+      }
+      return out;
+    }
+
+    final deep = adjust(raw.deep, P.ground);
+    final card = adjust(raw.card, P.surface);
+    final onCard = card.computeLuminance() > 0.42
+        ? const Color(0xFF0B0B0D)
+        : const Color(0xFFFFFFFF);
+    return CoverPalette(
+      dominant: adjust(raw.dominant, P.surface),
+      deep: deep,
+      card: card,
+      onCard: onCard,
     );
   }
 }

@@ -183,6 +183,35 @@ void main() {
     expect(failed.keys.map(p.basename), ['a-odd']);
   });
 
+  test('startPlugins never spawns an isolate for kind: appearance and PluginSource.start throws', () async {
+    final skinDir = p.join(plugins, 'alice.skin');
+    Directory(skinDir).createSync(recursive: true);
+    File(p.join(skinDir, 'plugin.json')).writeAsStringSync(
+      '{"id":"alice.skin","kind":"appearance","name":"Skin","version":"1.0.0"}',
+    );
+    File(p.join(skinDir, 'appearance.json')).writeAsStringSync('{}');
+
+    final appearanceDirs = <String>[];
+    final failed = <String, String>{};
+    final ss = await startPlugins(
+      plugins,
+      dataRoot: data,
+      failed: failed,
+      appearanceDirs: appearanceDirs,
+    );
+    for (final s in ss) {
+      addTearDown(s.close);
+    }
+    expect(ss, isEmpty);
+    expect(failed, isEmpty);
+    expect(appearanceDirs, [skinDir]);
+
+    await expectLater(
+      PluginSource.start(skinDir, dataRoot: data),
+      throwsA(isA<SourceError>()),
+    );
+  });
+
   // A plugin disabled for an infinite loop: the caller gets the reason, onStopped tells the app, and later calls all fail.
   test('runaway plugin reports why it stopped', () async {
     final s = await PluginSource.start(writeFixture(plugins), dataRoot: data);

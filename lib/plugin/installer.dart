@@ -20,6 +20,8 @@ import 'dart:typed_data';
 import 'package:archive/archive.dart';
 import 'package:path/path.dart' as p;
 
+import '../appearance/spec.dart';
+import '../appearance/validator.dart';
 import '../l10n/l10n.dart';
 import '../net/proxy.dart';
 import '../version.dart';
@@ -37,6 +39,7 @@ class PluginPackage {
     required this.source,
     this.release = '',
     this.published,
+    this.appearance,
   });
 
   /// The directory containing plugin.json (inside the staging directory).
@@ -46,8 +49,11 @@ class PluginPackage {
   final String stage;
   final PluginManifest manifest;
 
-  /// Features (Ops) exported in the source that the app recognises.
+  /// Features (Ops) exported in the source that the app recognises (empty for appearance packages).
   final Set<String> ops;
+
+  /// Summary extracted by [AppearanceValidator.check] for `kind: appearance` packages.
+  final AppearanceSummary? appearance;
 
   /// The (normalised) link remembered for update checks; empty when installed from a local folder.
   final String origin;
@@ -155,6 +161,28 @@ bool permissionsGrow(PluginManifest current, PluginManifest next) {
       !programs.contains('*') && next.process.any((x) => !programs.contains(x));
   final localIpc = next.ipc.any((x) => !ipc.contains(x));
   return net || proc || localIpc;
+}
+
+/// Whether updating from [current] to [next] requires explicit human confirmation.
+/// Any change of plugin kind (appearance <-> code) or permission expansion blocks auto-update.
+bool needsReview(PluginManifest current, PluginManifest next) =>
+    current.kind != next.kind || permissionsGrow(current, next);
+
+/// Whether an appearance auto-update introduces new high-risk surface area
+/// (additional bundled fonts or a newly added `shell` template) requiring manual confirmation.
+bool appearanceCapabilitiesGrow(
+  AppearanceSummary? current,
+  AppearanceSummary? next,
+) {
+  if (next == null) return false;
+  if (current == null) {
+    return next.fontCount > 0 || next.surfaceNames.contains('shell');
+  }
+  final addsFonts = next.fontCount > current.fontCount;
+  final addsShell =
+      next.surfaceNames.contains('shell') &&
+      !current.surfaceNames.contains('shell');
+  return addsFonts || addsShell;
 }
 
 const _maxBytes = 50 * 1024 * 1024;
@@ -363,21 +391,25 @@ Future<void> _fetchLoose(HttpClient http, Uri manifestUrl, String dir) async {
   }
   await Directory(dir).create(recursive: true);
   await File(p.join(dir, 'plugin.json')).writeAsString(text);
-  // The entry and files it imports relatively; only inside the plugin directory
-  final todo = [m.main], done = <String>{};
-  while (todo.isNotEmpty && done.length < 200) {
-    final rel = p.posix.normalize(todo.removeLast().replaceAll(r'\', '/'));
-    if (!done.add(rel)) continue;
-    final path = _inside(dir, rel);
-    if (path == null) continue;
-    final bytes = await _get(http, manifestUrl.resolve(rel));
-    final out = File(path);
-    await out.parent.create(recursive: true);
-    await out.writeAsBytes(bytes);
-    for (final mm in _importRe.allMatches(
-      utf8.decode(bytes, allowMalformed: true),
-    )) {
-      todo.add(p.posix.join(p.posix.dirname(rel), mm[1]!));
+  if (m.isAppearance) {
+    await _fetchLooseAppearance(http, manifestUrl, m, dir);
+  } else {
+    // The entry and files it imports relatively; only inside the plugin directory
+    final todo = [m.main], done = <String>{};
+    while (todo.isNotEmpty && done.length < 200) {
+      final rel = p.posix.normalize(todo.removeLast().replaceAll(r'\', '/'));
+      if (!done.add(rel)) continue;
+      final path = _inside(dir, rel);
+      if (path == null) continue;
+      final bytes = await _get(http, manifestUrl.resolve(rel));
+      final out = File(path);
+      await out.parent.create(recursive: true);
+      await out.writeAsBytes(bytes);
+      for (final mm in _importRe.allMatches(
+        utf8.decode(bytes, allowMalformed: true),
+      )) {
+        todo.add(p.posix.join(p.posix.dirname(rel), mm[1]!));
+      }
     }
   }
   // The icon is optional; never mind if it fails to download
@@ -391,6 +423,75 @@ Future<void> _fetchLoose(HttpClient http, Uri manifestUrl, String dir) async {
       final out = File(path);
       await out.parent.create(recursive: true);
       await out.writeAsBytes(bytes);
+    }
+  }
+}
+
+/// Downloads `appearance.json` and safe relative file paths it references (tokens, components,
+/// surfaces, fonts, images) for loose `plugin.json` links.
+Future<void> _fetchLooseAppearance(
+  HttpClient http,
+  Uri manifestUrl,
+  PluginManifest m,
+  String dir,
+) async {
+  final todo = <String>[m.appearance];
+  final done = <String>{};
+  void enqueue(Object? v) {
+    if (v is String && PluginManifest.safeRelative(v)) {
+      todo.add(v);
+    }
+  }
+
+  while (todo.isNotEmpty && done.length < 200) {
+    final rel = p.posix.normalize(todo.removeLast().replaceAll(r'\', '/'));
+    if (!done.add(rel)) continue;
+    final path = _inside(dir, rel);
+    if (path == null) continue;
+    final bytes = await _tryGet(http, manifestUrl.resolve(rel));
+    if (bytes == null) continue;
+    final out = File(path);
+    await out.parent.create(recursive: true);
+    await out.writeAsBytes(bytes);
+    if (rel == m.appearance) {
+      try {
+        final raw = jsonDecode(utf8.decode(bytes));
+        if (raw is Map) {
+          enqueue(raw['tokens']);
+          enqueue(raw['components']);
+          if (raw['variants'] is List) {
+            for (final v in raw['variants'] as List) {
+              if (v is Map) enqueue(v['tokens']);
+            }
+          }
+          if (raw['surfaces'] is Map) {
+            for (final v in (raw['surfaces'] as Map).values) {
+              enqueue(v);
+            }
+          }
+          if (raw['images'] is Map) {
+            for (final v in (raw['images'] as Map).values) {
+              enqueue(v);
+            }
+          }
+          if (raw['fonts'] is Map) {
+            for (final slot in (raw['fonts'] as Map).values) {
+              if (slot is Map) {
+                enqueue(slot['file']);
+                for (final e in slot.entries) {
+                  if (e.key == 'weights' && e.value is Map) {
+                    for (final w in (e.value as Map).values) {
+                      enqueue(w);
+                    }
+                  } else if (int.tryParse('${e.key}') != null) {
+                    enqueue(e.value);
+                  }
+                }
+              }
+            }
+          }
+        }
+      } catch (_) {}
     }
   }
 }
@@ -427,6 +528,26 @@ Future<PluginPackage> _package(
     );
   } on FormatException catch (e) {
     throw InstallError(e.message);
+  }
+  if (m.isAppearance) {
+    final AppearanceSummary summary;
+    try {
+      summary = AppearanceValidator.check(dir, m);
+      AppearanceSpec.parseFromDir(dir, m);
+    } on AppearanceError catch (e) {
+      throw InstallError(e.message);
+    }
+    return PluginPackage._(
+      dir: dir,
+      stage: stage,
+      manifest: m,
+      ops: const {},
+      origin: origin,
+      source: source,
+      release: release,
+      published: published,
+      appearance: summary,
+    );
   }
   if (!File(p.join(dir, m.main)).existsSync()) {
     throw InstallError(L.pluginErrMissingEntry(m.main));
@@ -577,35 +698,36 @@ Future<void> _unzip(Uint8List bytes, String dest) async {
     throw InstallError(L.pluginErrTooLarge);
   }
   for (final f in a.files) {
+    if (f.isSymbolicLink) continue;
     final name = p.posix.normalize(f.name.replaceAll('\\', '/'));
     if (name.startsWith('/') || name.split('/').contains('..')) continue;
     final path = _inside(dest, name);
     if (path == null) continue;
     if (f.isFile) {
-      total += f.size;
+      final content = f.content as List<int>;
+      total += content.length;
       if (total > _maxUnzippedBytes) throw InstallError(L.pluginErrTooLarge);
       await File(path).parent.create(recursive: true);
-      await File(path).writeAsBytes(f.content);
+      await File(path).writeAsBytes(content);
     } else {
       await Directory(path).create(recursive: true);
     }
   }
 }
 
-/// Copies regular files and directories only. Symlinks are skipped: a plugin folder
-/// with a link like `data -> ~/.ssh` would otherwise copy files from outside it
-/// into the plugin directory, where the plugin can read them.
+/// Copies regular files and directories only. Symlinks and `.git` directories are skipped:
+/// a plugin folder with a link like `data -> ~/.ssh` would otherwise copy files from outside it
+/// into the plugin directory, and `.git` metadata/hooks do not belong in an installed plugin.
 Future<void> _copyDir(String from, String to) async {
   await Directory(to).create(recursive: true);
-  await for (final e in Directory(
-    from,
-  ).list(recursive: true, followLinks: false)) {
-    final rel = p.relative(e.path, from: from);
+  await for (final e in Directory(from).list(followLinks: false)) {
+    final name = p.basename(e.path);
+    if (name == '.git' || name == '.DS_Store' || name == 'Thumbs.db') continue;
+    final dest = p.join(to, name);
     if (e is Directory) {
-      await Directory(p.join(to, rel)).create(recursive: true);
+      await _copyDir(e.path, dest);
     } else if (e is File) {
-      await File(p.join(to, rel)).parent.create(recursive: true);
-      await e.copy(p.join(to, rel));
+      await e.copy(dest);
     }
   }
 }

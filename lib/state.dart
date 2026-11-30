@@ -9,6 +9,8 @@ import 'package:flutter/widgets.dart';
 import 'package:path/path.dart' as p;
 
 import 'analytics.dart';
+import 'appearance/loader.dart';
+import 'appearance/validator.dart';
 import 'cover_color.dart';
 import 'data.dart';
 import 'l10n/l10n.dart';
@@ -51,7 +53,7 @@ enum LibraryDefaultTab { songs, albums, playlists }
 
 /// State for the whole UI: routing, music sources, player, settings.
 class AppState extends ChangeNotifier {
-  AppState() {
+  AppState({this.safeMode = false}) {
     ImageDiskCache.instance.dir = p.join(supportDir(), 'cache', 'images');
     // Shortly after launch, check whether the three disk caches are over their caps or expired
     _trimTimer = Timer(const Duration(seconds: 20), () {
@@ -72,6 +74,12 @@ class AppState extends ChangeNotifier {
 
   @override
   void notifyListeners() {
+    final now = inTrustedChrome || _settingsNeedsFallback;
+    if (now != _lastTrusted) {
+      _lastTrusted = now;
+      appearanceRevision++;
+      applyTheme();
+    }
     super.notifyListeners();
     _savePlayerSoon();
     _trackPage();
@@ -106,13 +114,17 @@ class AppState extends ChangeNotifier {
         'music_source': sourceId,
         'theme_mode': isDark ? 'dark' : 'light',
         'accent_swatch': swatchKeys[swatch.clamp(0, swatchKeys.length - 1)],
+        'appearance_id': activeAppearance?.id ?? 'default',
+        'appearance_version':
+            activeAppearance?.installed.manifest.info.version ?? '',
         'local_library_size': Analytics.librarySizeBucket(
           local?.trackCount ?? 0,
         ),
         'mini_lyric': '$miniLyric',
         'minimize_to_tray': '$keepRunning',
         'mcp_enabled': '${mcpConfig.enabled}',
-        'plugin_count': plugins.length + disabledPlugins.length,
+        'plugin_count':
+            plugins.length + appearances.length + disabledPlugins.length,
       },
     ),
     for (final s in plugins)
@@ -121,6 +133,15 @@ class AppState extends ChangeNotifier {
         {
           'plugin_id': s.id,
           'plugin_version': s.info.version,
+          'plugin_enabled': 'true',
+        },
+      ),
+    for (final a in appearances)
+      (
+        'plugin_state',
+        {
+          'plugin_id': a.id,
+          'plugin_version': a.manifest.info.version,
           'plugin_enabled': 'true',
         },
       ),
@@ -671,6 +692,7 @@ class AppState extends ChangeNotifier {
     };
     final failed = <String, String>{};
     final skipped = <String, PluginManifest>{};
+    final appearanceDirs = <String>[];
     final list = await startPlugins(
       pluginsDir(),
       dataRoot: p.join(supportDir(), 'plugin-data'),
@@ -678,8 +700,20 @@ class AppState extends ChangeNotifier {
       disabled: _disabledIds,
       skipped: skipped,
       failed: failed,
+      appearanceDirs: appearanceDirs,
       onLog: (id, level, msg) => debugPrint('[plugin $id] $level: $msg'),
     );
+    final takenIds = <String>{
+      for (final s in list) s.id,
+      for (final m in skipped.values) m.id,
+    };
+    final scanned = scanAppearances(
+      appearanceDirs,
+      disabled: _disabledIds,
+      skipped: skipped,
+      takenIds: takenIds,
+    );
+    failed.addAll(scanned.failed);
     for (final s in list.toList()) {
       s.onStopped = _pluginStopped;
       try {
@@ -691,12 +725,15 @@ class AppState extends ChangeNotifier {
       }
     }
     plugins = list;
+    appearances = scanned.loaded;
+    appearanceErrors = scanned.failed;
     // The UI language may have just synced during startup, so send it again (plugins ignore it if unchanged)
     for (final s in list) {
       s.setLanguage(PluginSource.language);
     }
     pluginErrors = failed;
     disabledPlugins = skipped;
+    await _syncActiveAppearance();
     if (!pluginsLoaded) {
       pluginsLoaded = true;
       _pickStart();
@@ -824,6 +861,9 @@ class AppState extends ChangeNotifier {
       'plugin_id': id,
     });
     if (!on && _sourceId == id) setSource('local');
+    if (!on && activeAppearance?.id == id) {
+      _clearActiveAppearancePref();
+    }
     await loadPlugins();
   }
 
@@ -866,9 +906,10 @@ class AppState extends ChangeNotifier {
     return gh != null && gh.ref == null;
   }
 
-  /// Manifest of the installed plugin with [id] (enabled or disabled).
+  /// Manifest of the installed plugin with [id] (enabled or disabled, code or appearance).
   PluginManifest? _manifestOf(String id) =>
       plugins.where((s) => s.id == id).firstOrNull?.manifest ??
+      appearances.where((a) => a.id == id).firstOrNull?.manifest ??
       disabledPlugins.values.where((m) => m.id == id).firstOrNull;
 
   /// Checks one plugin for a new Release. Returns the new version, or null when it's up to date.
@@ -894,6 +935,7 @@ class AppState extends ChangeNotifier {
     _pluginUpdatesChecked = true;
     final ids = {
       for (final s in plugins) s.id,
+      for (final a in appearances) a.id,
       for (final m in disabledPlugins.values) m.id,
     };
     for (final id in ids) {
@@ -944,9 +986,28 @@ class AppState extends ChangeNotifier {
           if (pkg.blocked != null ||
               pkg.manifest.id != id ||
               pluginIdConflict(pkg) != null ||
-              permissionsGrow(current, pkg.manifest)) {
+              needsReview(current, pkg.manifest)) {
             await pkg.discard();
             continue;
+          }
+          if (pkg.manifest.isAppearance) {
+            try {
+              final nextSummary = AppearanceValidator.check(
+                pkg.dir,
+                pkg.manifest,
+              );
+              final curSummary = appearances
+                  .where((a) => a.id == id)
+                  .firstOrNull
+                  ?.summary;
+              if (appearanceCapabilitiesGrow(curSummary, nextSummary)) {
+                await pkg.discard();
+                continue;
+              }
+            } catch (_) {
+              await pkg.discard();
+              continue;
+            }
           }
           final version = pkg.manifest.info.version;
           await installPluginPackage(pkg);
@@ -974,13 +1035,18 @@ class AppState extends ChangeNotifier {
   Future<PluginPackage> fetchPluginFolder(String folder) =>
       fetchPluginFromFolder(folder, pluginsRoot: pluginsDir());
 
-  /// Directory of the installed plugin with [id] (enabled or disabled); null when not installed.
+  /// Directory of the installed plugin with [id] (enabled or disabled, code or appearance); null when not installed.
   String? _installedDir(String id) => [
     for (final s in plugins)
       if (s.id == id) s.dir,
+    for (final a in appearances)
+      if (a.id == id) a.dir,
     for (final e in disabledPlugins.entries)
       if (e.value.id == id) e.key,
   ].firstOrNull;
+
+  /// Installed plugin manifest with [id], if any (for kind-change checks in the install dialog).
+  PluginManifest? installedManifest(String id) => _manifestOf(id);
 
   /// When a plugin with the same id but from a different origin is installed, where that one came from
   /// (the link as shown to the user; empty when unknown, e.g. a local folder or placed manually).
@@ -1031,6 +1097,9 @@ class AppState extends ChangeNotifier {
   /// Uninstalls a plugin: deletes the plugin directory and its data (settings, sign-in state, cache).
   Future<void> uninstallPlugin(String id, String dir) async {
     if (_sourceId == id) setSource('local');
+    if (activeAppearance?.id == id) {
+      _clearActiveAppearancePref();
+    }
     if (id.isNotEmpty) {
       Analytics.instance.event('plugin_uninstall', {'plugin_id': id});
     }
@@ -3864,19 +3933,37 @@ class AppState extends ChangeNotifier {
   int get swatch => _swatch;
   Locale? get locale => AppLanguage.byCode(lang).locale;
 
-  static bool _validSwatch(int index) =>
-      index >= 0 && index < swatchKeys.length;
+  /// Accent swatches available to pick in Settings: the active appearance's custom `swatches`
+  /// when it provides them, otherwise the built-in dark/light swatches.
+  List<Color> get activeSwatches {
+    final custom = activeAppearance?.tokens.swatches;
+    if (custom != null && custom.isNotEmpty) return custom;
+    return isDark ? swatchesDark : swatchesLight;
+  }
 
-  /// Prefs store the swatch by key (e.g. 'mint'); anything unknown falls back to 0.
+  bool _validSwatch(int index) => index >= 0 && index < activeSwatches.length;
+
+  /// Prefs store the swatch by key (e.g. 'mint' or 'custom:7'); anything unknown falls back to 0.
   static int _swatchIndexOf(Object? key) {
-    final i = key is String ? swatchKeys.indexOf(key) : -1;
-    return i < 0 ? 0 : i;
+    if (key is String) {
+      if (key.startsWith('custom:')) {
+        final idx = int.tryParse(key.substring('custom:'.length));
+        if (idx != null && idx >= 0 && idx < 12) return idx;
+      }
+      final i = swatchKeys.indexOf(key);
+      if (i >= 0) return i;
+    }
+    return 0;
   }
 
   void setSwatch(int index) {
     if (!_validSwatch(index) || _swatch == index) return;
     _swatch = index;
-    _savePrefs({'swatch': swatchKeys[index]});
+    final stored = index < swatchKeys.length
+        ? swatchKeys[index]
+        : 'custom:$index';
+    _savePrefs({'swatch': stored});
+    applyTheme();
     notifyListeners();
   }
 
@@ -3908,12 +3995,327 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Only the dark theme is offered (Settings no longer has a light/dark switch).
-  bool get isDark => true;
+  // ───── Appearance plugins & trusted chrome ─────
+
+  /// Launched with `--safe-mode`: custom appearance is skipped for this session without clearing prefs.
+  final bool safeMode;
+
+  /// Validated, enabled appearance packages (no binary assets decoded until activated).
+  List<InstalledAppearance> appearances = const [];
+
+  /// Appearance packages that failed validation (also surfaced in [pluginErrors]).
+  Map<String, String> appearanceErrors = const {};
+
+  /// Currently activated appearance, or null when using the built-in default look.
+  ActiveAppearance? activeAppearance;
+
+  /// Incremented whenever the active look or trusted-chrome state changes so the tree rebuilds.
+  int appearanceRevision = 0;
+
+  /// Surfaces that threw during rendering this session and fell back to built-in widgets.
+  final Set<String> brokenSurfaces = {};
+  int _surfaceFailureCount = 0;
+
+  int _trustedDepth = 0;
+  bool _systemDark = true;
+  bool _lastTrusted = false;
+
+  String? _pendingAppearancePrev;
+  int pendingKeepSeconds = 0;
+  Timer? _keepTimer;
+
+  bool get confirmingAppearance => pendingKeepSeconds > 0;
+
+  /// True while a security-boundary modal overlay has requested built-in chrome.
+  bool get inTrustedChrome => _trustedDepth > 0 || signInPrompt != null;
+
+  /// True when any critical text/surface pair of the active appearance has unreadable contrast,
+  /// triggering a readable built-in fallback on Settings and non-security dialogs.
+  bool get activeAppearanceNeedsContrastFallback {
+    final act = activeAppearance;
+    if (act == null) return false;
+    final pal = act.tokens.palette;
+    return _contrastRatio(pal.ink, pal.ground) < 3.0 ||
+        _contrastRatio(pal.ink, pal.surface) < 3.0 ||
+        _contrastRatio(pal.ink, pal.raised) < 3.0 ||
+        _contrastRatio(pal.ink, pal.floating) < 3.0 ||
+        _contrastRatio(pal.muted, pal.surface) < 2.0;
+  }
+
+  /// True when `/settings` is open and the active appearance's ink/ground contrast is too low
+  /// to guarantee readable recovery controls.
+  bool get _settingsNeedsFallback =>
+      path.startsWith('/settings') && activeAppearanceNeedsContrastFallback;
+
+  static double _contrastRatio(Color a, Color b) {
+    final la = a.computeLuminance();
+    final lb = b.computeLuminance();
+    final hi = la > lb ? la : lb;
+    final lo = la > lb ? lb : la;
+    return (hi + 0.05) / (lo + 0.05);
+  }
+
+  void pushTrusted() {
+    _trustedDepth++;
+    _checkTrustedTransition();
+  }
+
+  void popTrusted() {
+    if (_trustedDepth > 0) _trustedDepth--;
+    _checkTrustedTransition();
+  }
+
+  void _checkTrustedTransition() {
+    final now = inTrustedChrome || _settingsNeedsFallback;
+    if (now == _lastTrusted) return;
+    _lastTrusted = now;
+    appearanceRevision++;
+    applyTheme();
+    notifyListeners();
+  }
+
+  void setSystemBrightness(bool dark) {
+    if (_systemDark == dark) return;
+    _systemDark = dark;
+    if (appearanceFollowSystem && activeAppearance != null) {
+      _syncActiveAppearance().ignore();
+    }
+  }
+
+  /// Persisted appearance selection: `""` (built-in) or `"<id>"` or `"<id>:<variant>"`.
+  String get appearancePref => _prefs()['appearance'] as String? ?? '';
+
+  /// True on cold launch while a persisted custom appearance is still loading,
+  /// so the UI can show a brief splash instead of flashing the built-in look.
+  bool get awaitingInitialAppearance =>
+      !pluginsLoaded && !safeMode && appearancePref.isNotEmpty;
+
+  bool get appearanceFollowSystem => _prefs()['appearanceFollowSystem'] == true;
+
+  void setAppearanceFollowSystem(bool on) {
+    if (appearanceFollowSystem == on) return;
+    _savePrefs({'appearanceFollowSystem': on});
+    _syncActiveAppearance().ignore();
+  }
+
+  /// Whether switching between variants of the same appearance (e.g. Light ↔ Dark)
+  /// smoothly cross-fades colors instead of snapping immediately.
+  bool get appearanceSmoothTransition =>
+      _prefs()['appearanceSmoothTransition'] != false;
+
+  void setAppearanceSmoothTransition(bool on) {
+    if (appearanceSmoothTransition == on) return;
+    _savePrefs({'appearanceSmoothTransition': on});
+    notifyListeners();
+  }
+
+  /// Whether the app brand logo is shown at the top of the sidebar.
+  bool get showSidebarLogo => _prefs()['showSidebarLogo'] != false;
+
+  void setShowSidebarLogo(bool on) {
+    if (showSidebarLogo == on) return;
+    _savePrefs({'showSidebarLogo': on});
+    notifyListeners();
+  }
+
+  void _clearActiveAppearancePref() {
+    _cancelKeepTimer();
+    activeAppearance = null;
+    brokenSurfaces.clear();
+    _surfaceFailureCount = 0;
+    _savePrefs({'appearance': ''});
+    appearanceRevision++;
+    applyTheme();
+  }
+
+  Future<void> _syncActiveAppearance({bool loadFonts = true}) async {
+    if (safeMode) {
+      activeAppearance = null;
+      appearanceRevision++;
+      applyTheme();
+      notifyListeners();
+      return;
+    }
+    final raw = appearancePref;
+    if (raw.isEmpty) {
+      activeAppearance = null;
+      brokenSurfaces.clear();
+      _surfaceFailureCount = 0;
+      appearanceRevision++;
+      applyTheme();
+      notifyListeners();
+      return;
+    }
+    final sep = raw.indexOf(':');
+    final id = sep < 0 ? raw : raw.substring(0, sep);
+    final variant = sep < 0 ? null : raw.substring(sep + 1);
+    final found = appearances.where((a) => a.id == id).firstOrNull;
+    if (found == null) {
+      final hadActive = activeAppearance != null;
+      activeAppearance = null;
+      brokenSurfaces.clear();
+      _surfaceFailureCount = 0;
+      appearanceRevision++;
+      applyTheme();
+      if (hadActive ||
+          appearanceErrors.isNotEmpty ||
+          _disabledIds.contains(id)) {
+        showToast(L.appearanceRevertedToast);
+      }
+      notifyListeners();
+      return;
+    }
+    try {
+      activeAppearance = await activateAppearance(
+        found,
+        variantId: appearanceFollowSystem ? null : variant,
+        preferDark: appearanceFollowSystem ? _systemDark : null,
+        loadFonts: loadFonts,
+      );
+      brokenSurfaces.clear();
+      _surfaceFailureCount = 0;
+    } catch (e) {
+      debugPrint('[appearance $id] activation failed: $e');
+      activeAppearance = null;
+      showToast(L.appearanceRevertedToast);
+    }
+    appearanceRevision++;
+    applyTheme();
+    notifyListeners();
+  }
+
+  /// Selects an appearance (empty [id] resets to built-in default).
+  /// When [confirm] is true and activating a custom appearance, starts a 15-second auto-revert timer.
+  Future<void> setAppearance(
+    String id, {
+    String? variant,
+    bool confirm = true,
+    Duration timeout = const Duration(seconds: 15),
+    bool loadFonts = true,
+  }) async {
+    _cancelKeepTimer();
+    final prev = appearancePref;
+    if (id.isEmpty) {
+      _savePrefs({'appearance': ''});
+      activeAppearance = null;
+      brokenSurfaces.clear();
+      _surfaceFailureCount = 0;
+      appearanceRevision++;
+      applyTheme();
+      notifyListeners();
+      return;
+    }
+    final found = appearances.where((a) => a.id == id).firstOrNull;
+    if (found == null) return;
+    if (variant != null && appearanceFollowSystem) {
+      _savePrefs({'appearanceFollowSystem': false});
+    }
+    final follow = appearanceFollowSystem;
+    final resolvedVariant = found.spec
+        .variantById(variant, preferDark: follow ? _systemDark : null)
+        .id;
+    final nextPref = '$id:$resolvedVariant';
+    final activated = await activateAppearance(
+      found,
+      variantId: follow ? null : resolvedVariant,
+      preferDark: follow ? _systemDark : null,
+      loadFonts: loadFonts,
+    );
+    activeAppearance = activated;
+    brokenSurfaces.clear();
+    _surfaceFailureCount = 0;
+    _savePrefs({'appearance': nextPref});
+    appearanceRevision++;
+    applyTheme();
+
+    final isNewSkin = prev != nextPref && !prev.startsWith('$id:');
+    if (confirm && isNewSkin && timeout > Duration.zero) {
+      _pendingAppearancePrev = prev;
+      pendingKeepSeconds = timeout.inSeconds.clamp(1, 60);
+      _keepTimer = Timer.periodic(const Duration(seconds: 1), (t) {
+        pendingKeepSeconds--;
+        if (pendingKeepSeconds <= 0) {
+          t.cancel();
+          _keepTimer = null;
+          keepAppearance();
+        } else {
+          notifyListeners();
+        }
+      });
+    }
+    notifyListeners();
+  }
+
+  /// Confirms the newly activated appearance and cancels auto-revert.
+  void keepAppearance() {
+    _cancelKeepTimer();
+    notifyListeners();
+  }
+
+  /// Reverts to the appearance active before the last [setAppearance] call.
+  Future<void> revertAppearance({bool loadFonts = true}) async {
+    final prev = _pendingAppearancePrev ?? '';
+    _cancelKeepTimer();
+    _savePrefs({'appearance': prev});
+    await _syncActiveAppearance(loadFonts: loadFonts);
+    showToast(L.appearanceRevertedToast);
+  }
+
+  void _cancelKeepTimer() {
+    _keepTimer?.cancel();
+    _keepTimer = null;
+    _pendingAppearancePrev = null;
+    pendingKeepSeconds = 0;
+  }
+
+  /// Records a template build/layout error on [surface]. Falls back for that surface immediately;
+  /// after 3 failures in one session, turns off the custom appearance entirely.
+  void reportSurfaceError(String surface, Object error) {
+    debugPrint('[appearance] surface "$surface" failed: $error');
+    if (brokenSurfaces.add(surface)) {
+      _surfaceFailureCount++;
+    }
+    if (_surfaceFailureCount >= 3 && activeAppearance != null) {
+      _clearActiveAppearancePref();
+      showToast(L.appearanceDisabledFallbackToast);
+    } else {
+      appearanceRevision++;
+    }
+    notifyListeners();
+  }
+
+  /// Whether the active look uses a dark palette (unlocks light mode when an appearance uses `base: "light"`).
+  bool get isDark => activeLook.tokens.palette.dark;
 
   void applyTheme() {
-    P = isDark ? Palette.darkPalette : Palette.lightPalette;
-    accent = (isDark ? swatchesDark : swatchesLight)[swatch];
+    final forceBuiltIn = inTrustedChrome || _settingsNeedsFallback;
+    _lastTrusted = forceBuiltIn;
+    if (forceBuiltIn || safeMode || activeAppearance == null) {
+      setActiveLook(
+        ActiveLook.builtIn(dark: true, swatch: swatch, trusted: forceBuiltIn),
+      );
+      return;
+    }
+    final act = activeAppearance!;
+    final toks = act.tokens;
+    final sw =
+        toks.swatches ?? (toks.palette.dark ? swatchesDark : swatchesLight);
+    final effAccent = toks.swatches != null
+        ? sw[swatch.clamp(0, sw.length - 1)]
+        : (toks.accent ?? sw[swatch.clamp(0, sw.length - 1)]);
+    final darkVariant = act.installed.spec.variants
+        .where((v) => v.darkBase)
+        .firstOrNull;
+    setActiveLook(
+      ActiveLook(
+        tokens: toks,
+        accent: effAccent,
+        swatches: sw,
+        darkPalette: darkVariant?.tokens.palette ?? Palette.darkPalette,
+        components: act.components,
+        appearance: act,
+      ),
+    );
   }
 
   void update(void Function() f) {
@@ -4062,6 +4464,7 @@ class AppState extends ChangeNotifier {
     _pluginUpdateTimer?.cancel();
     _preloadTimer?.cancel();
     _sleepTick?.cancel();
+    _keepTimer?.cancel();
     if (_eqSave?.isActive ?? false) {
       _eqSave!.cancel();
       _savePrefs({'eq': eq.toJson()});

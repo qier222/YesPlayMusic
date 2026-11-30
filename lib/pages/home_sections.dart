@@ -7,6 +7,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 
+import '../appearance/render.dart';
 import '../data.dart';
 import '../l10n/l10n.dart';
 import '../menus.dart';
@@ -621,6 +622,7 @@ class _ShelfState extends State<Shelf> {
       for (final p in s.playlists)
         _ShelfCard(
           w: w,
+          surface: 'playlistCard',
           image: p.imageUrl,
           title: p.name,
           sub: p.subtitle.isNotEmpty
@@ -634,6 +636,7 @@ class _ShelfState extends State<Shelf> {
       for (final a in s.albums)
         _ShelfCard(
           w: w,
+          surface: 'albumCard',
           image: a.imageUrl,
           title: a.name,
           sub: a.artists.map((x) => x.name).join('、'),
@@ -642,6 +645,7 @@ class _ShelfState extends State<Shelf> {
       for (var i = 0; i < ts.length; i++)
         _ShelfCard(
           w: w,
+          surface: 'albumCard',
           image: ts[i].cover,
           title: ts[i].title,
           sub: ts[i].artist,
@@ -651,6 +655,7 @@ class _ShelfState extends State<Shelf> {
       for (final a in s.artists)
         _ShelfCard(
           w: w,
+          surface: 'artistBubble',
           round: true,
           image: a.imageUrl,
           title: a.name,
@@ -749,11 +754,13 @@ class _ShelfCard extends StatelessWidget {
     required this.title,
     required this.sub,
     required this.onTap,
+    this.surface = 'albumCard',
     this.onMenu,
     this.plays = 0,
     this.round = false,
   });
   final double w;
+  final String surface;
 
   /// Artist: round avatar, name centered.
   final bool round;
@@ -765,39 +772,78 @@ class _ShelfCard extends StatelessWidget {
   final int plays;
 
   @override
-  Widget build(BuildContext context) => Tap(
-    onTap: onTap,
-    onMenu: onMenu,
-    builder: (_, h, _) => SizedBox(
-      width: w,
-      child: Column(
-        crossAxisAlignment: round
-            ? CrossAxisAlignment.center
-            : CrossAxisAlignment.start,
-        children: [
-          AnimatedScale(
-            duration: fast,
-            scale: h ? 1.03 : 1,
-            child: Stack(
-              children: [
-                image.isEmpty
-                    ? Art('', size: w, round: round)
-                    : Cover(image, w: w, h: w, r: round ? w / 2 : 14),
-                if (plays > 0)
-                  Positioned(top: 8, right: 8, child: PlaysPill(plays)),
-              ],
+  Widget build(BuildContext context) {
+    final cardsCfg = C.cards;
+    final coverR = round ? w / 2 : (cardsCfg.coverRadius ?? 14.0);
+    final shadowList = switch (cardsCfg.shadow) {
+      CardShadow.none => const <BoxShadow>[],
+      CardShadow.soft => [
+        BoxShadow(
+          color: ba(P.dark ? 0.24 : 0.08),
+          blurRadius: 16,
+          offset: const Offset(0, 6),
+        ),
+      ],
+      CardShadow.strong => [
+        BoxShadow(color: ba(0.45), blurRadius: 24, offset: const Offset(0, 10)),
+      ],
+    };
+    final builtIn = Tap(
+      onTap: onTap,
+      onMenu: onMenu,
+      builder: (_, h, _) => SizedBox(
+        width: w,
+        child: Column(
+          crossAxisAlignment: round
+              ? CrossAxisAlignment.center
+              : CrossAxisAlignment.start,
+          children: [
+            AnimatedScale(
+              duration: fast,
+              scale: h ? 1.03 : 1,
+              child: Container(
+                decoration: shadowList.isEmpty
+                    ? null
+                    : squircle(coverR, shadows: shadowList),
+                child: Stack(
+                  children: [
+                    image.isEmpty
+                        ? Art('', size: w, round: round)
+                        : Cover(image, w: w, h: w, r: coverR, circular: round),
+                    if (plays > 0)
+                      Positioned(top: 8, right: 8, child: PlaysPill(plays)),
+                  ],
+                ),
+              ),
             ),
-          ),
-          const SizedBox(height: 12),
-          tx(title, 15, w: w700, c: h ? accent : P.ink, lines: 2),
-          if (sub.isNotEmpty) ...[
-            const SizedBox(height: 4),
-            tx(sub, 13, w: w500, c: P.faint),
+            const SizedBox(height: 12),
+            tx(
+              title,
+              15,
+              w: w700,
+              c: h ? accent : P.ink,
+              lines: cardsCfg.titleLines == 1 ? 2 : cardsCfg.titleLines,
+            ),
+            if (sub.isNotEmpty) ...[
+              const SizedBox(height: 4),
+              tx(sub, 13, w: w500, c: P.faint),
+            ],
           ],
-        ],
+        ),
       ),
-    ),
-  );
+    );
+    return SkinSurface(
+      surface: surface,
+      item: SkinItemData(
+        title: title,
+        subtitle: sub,
+        cover: image,
+        onTap: onTap,
+        onMenu: onMenu,
+      ),
+      fallback: builtIn,
+    );
+  }
 }
 
 // ───── Categories: top of the Discover page ─────
@@ -1166,6 +1212,7 @@ class CardGrid extends StatelessWidget {
               for (final p in s.playlists)
                 _ShelfCard(
                   w: w,
+                  surface: 'playlistCard',
                   image: p.imageUrl,
                   title: p.name,
                   sub: p.subtitle.isNotEmpty
@@ -1182,6 +1229,7 @@ class CardGrid extends StatelessWidget {
               for (final a in s.albums)
                 _ShelfCard(
                   w: w,
+                  surface: 'albumCard',
                   image: a.imageUrl,
                   title: a.name,
                   sub: a.artists.map((x) => x.name).join('、'),
@@ -1190,6 +1238,7 @@ class CardGrid extends StatelessWidget {
               for (final a in s.artists)
                 _ShelfCard(
                   w: w,
+                  surface: 'artistBubble',
                   round: true,
                   image: a.imageUrl,
                   title: a.name,
@@ -1327,44 +1376,49 @@ class _SongCell extends StatelessWidget {
     final off = t.ref?.unavailable ?? false;
     final current = app.track.key == t.key;
     final liked = app.liked.contains(t.key);
-    return Tap(
+    final tr = C.trackRow;
+    final rowH = (tr.height * C.densityScale).clamp(42.0, 84.0);
+    final builtIn = Tap(
       onDoubleTap: off ? null : onPlay,
       onMenu: (p) => showMenu(context, p, trackMenu(context, t)),
       builder: (_, h, _) => Opacity(
         opacity: off ? 0.4 : 1,
         child: AnimatedContainer(
           duration: fast,
-          height: 56,
+          height: rowH,
           padding: const EdgeInsets.symmetric(horizontal: 8),
           decoration: squircle(
             12,
             color: h && !off ? _card : const Color(0x00000000),
+            side: tr.divider ? BorderSide(color: P.line, width: 0.5) : null,
           ),
           child: Row(
             children: [
-              Tap(
-                onTap: off ? null : onPlay,
-                builder: (_, _, _) => Stack(
-                  children: [
-                    Cover(t.cover, w: 40, h: 40, r: 6),
-                    if ((h && !off) || current)
-                      Container(
-                        width: 40,
-                        height: 40,
-                        alignment: Alignment.center,
-                        decoration: squircle(6, color: ba(0.4)),
-                        child: current && !h
-                            ? PlayingBars(playing: app.playing, color: white)
-                            : Ico(
-                                current && app.playing ? 'pause' : 'play',
-                                size: 20,
-                                color: white,
-                              ),
-                      ),
-                  ],
+              if (tr.showCover) ...[
+                Tap(
+                  onTap: off ? null : onPlay,
+                  builder: (_, _, _) => Stack(
+                    children: [
+                      Cover(t.cover, w: 40, h: 40, r: 6),
+                      if ((h && !off) || current)
+                        Container(
+                          width: 40,
+                          height: 40,
+                          alignment: Alignment.center,
+                          decoration: squircle(6, color: ba(0.4)),
+                          child: current && !h
+                              ? PlayingBars(playing: app.playing, color: white)
+                              : Ico(
+                                  current && app.playing ? 'pause' : 'play',
+                                  size: 20,
+                                  color: white,
+                                ),
+                        ),
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(width: 12),
+                const SizedBox(width: 12),
+              ],
               Expanded(
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -1407,6 +1461,22 @@ class _SongCell extends StatelessWidget {
           ),
         ),
       ),
+    );
+    return SkinSurface(
+      surface: 'trackRow',
+      item: SkinItemData(
+        title: t.title,
+        subtitle: t.artist,
+        album: t.album,
+        cover: t.cover,
+        duration: t.dur,
+        source: t.ref?.source ?? 'local',
+        liked: liked,
+        onDoubleTap: off ? null : onPlay,
+        onMenu: (p) => showMenu(context, p, trackMenu(context, t)),
+        onToggleLike: () => app.toggleLike(t),
+      ),
+      fallback: builtIn,
     );
   }
 }

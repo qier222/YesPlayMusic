@@ -111,7 +111,7 @@ A plugin is a `plugin.json` plus a JavaScript module; the app shows whatever fea
 
 Plugins lay out their own Home and Explore pages: the app has several built-in components (special-mode cards, horizontal card shelves, paged song grids, charts, card grids) that plugins can combine freely. If you need a different kind of component, please [open an issue](https://github.com/qier222/YesPlayMusic/issues/new/choose).
 
-See the [plugin development guide](docs/plugins.md) for the full API.
+See the [plugin development guide](docs/plugins.md) for the full API, or the [appearance plugin guide](docs/appearance.md) for data-only skins (no code, no network).
 
 ## AI assistants (MCP)
 

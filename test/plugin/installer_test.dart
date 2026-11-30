@@ -389,6 +389,109 @@ export * from '../outside.js';
     });
   });
 
+  group('appearance packages & kind-change review', () {
+    test('needsReview blocks silent update when plugin kind changes', () {
+      final appMf = PluginManifest.parse(
+        jsonEncode({'id': 'a.skin', 'kind': 'appearance', 'name': 'Skin'}),
+      );
+      final codeNoPerms = PluginManifest.parse(
+        jsonEncode({'id': 'a.skin', 'name': 'Skin', 'main': 'index.js'}),
+      );
+      // Permission-less code plugin has no growing permissions, yet kind changed -> MUST review
+      expect(permissionsGrow(appMf, codeNoPerms), isFalse);
+      expect(needsReview(appMf, codeNoPerms), isTrue);
+      expect(needsReview(codeNoPerms, appMf), isTrue);
+      expect(needsReview(appMf, appMf), isFalse);
+    });
+
+    test(
+      'local folder install of appearance needs no main and rejects JS files',
+      () async {
+        final root = Directory.systemTemp.createTempSync('ypm-inst-app-');
+        addTearDown(() => root.deleteSync(recursive: true));
+        final src = Directory(p.join(root.path, 'src'))..createSync();
+        final pluginsRoot = Directory(p.join(root.path, 'plugins'))
+          ..createSync();
+
+        File(p.join(src.path, 'plugin.json')).writeAsStringSync(
+          jsonEncode({
+            'id': 'alice.clean',
+            'kind': 'appearance',
+            'name': 'Clean',
+            'version': '1.0.0',
+          }),
+        );
+        File(p.join(src.path, 'appearance.json')).writeAsStringSync(
+          jsonEncode({
+            'variants': [
+              {'id': 'dark', 'name': 'Dark', 'base': 'dark'},
+            ],
+          }),
+        );
+
+        final pkg = await fetchPluginFromFolder(
+          src.path,
+          pluginsRoot: pluginsRoot.path,
+        );
+        addTearDown(pkg.discard);
+        expect(pkg.manifest.isAppearance, isTrue);
+        expect(pkg.ops, isEmpty);
+        expect(pkg.appearance, isNotNull);
+        expect(pkg.appearance!.variantNames, ['Dark']);
+
+        // Adding a JS file to an appearance folder must reject installation
+        File(p.join(src.path, 'index.js'))
+            .writeAsStringSync('export function home(){}');
+        await expectLater(
+          fetchPluginFromFolder(src.path, pluginsRoot: pluginsRoot.path),
+          throwsA(isA<InstallError>()),
+        );
+      },
+    );
+
+    test('zip containing index.js with kind: appearance is rejected', () async {
+      final root = Directory.systemTemp.createTempSync('ypm-inst-zip-');
+      addTearDown(() => root.deleteSync(recursive: true));
+      final pluginsRoot = Directory(p.join(root.path, 'plugins'))..createSync();
+
+      final archive = Archive();
+      void addFile(String name, String text) {
+        final bytes = utf8.encode(text);
+        archive.addFile(ArchiveFile(name, bytes.length, bytes));
+      }
+
+      addFile(
+        'skin/plugin.json',
+        jsonEncode({
+          'id': 'alice.zipbad',
+          'kind': 'appearance',
+          'name': 'Bad Zip',
+          'version': '1.0.0',
+        }),
+      );
+      addFile('skin/appearance.json', '{}');
+      addFile('skin/index.js', 'export function home() {}');
+      final zipBytes = ZipEncoder().encode(archive);
+
+      final srv = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(srv.close);
+      srv.listen((req) {
+        req.response
+          ..statusCode = 200
+          ..add(zipBytes)
+          ..close();
+      });
+
+      await expectLater(
+        fetchPlugin(
+          'http://127.0.0.1:${srv.port}/skin.zip',
+          pluginsRoot: pluginsRoot.path,
+        ),
+        throwsA(isA<InstallError>()),
+      );
+    });
+  });
+
   group('manifest repository', () {
     test('parses string and object repository', () {
       final a = PluginManifest.parse(

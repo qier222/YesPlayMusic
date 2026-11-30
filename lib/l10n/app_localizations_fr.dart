@@ -2048,4 +2048,202 @@ class AppLocalizationsFr extends AppLocalizations {
   String shortcutConflictUsedBy(String action) {
     return 'Utilisé par « $action »';
   }
+
+  @override
+  String pluginErrManifestKind(String kind) {
+    return 'Type d\'extension non pris en charge \"$kind\"';
+  }
+
+  @override
+  String appearanceErrField(String field) {
+    return 'Une apparence ne peut pas déclarer \"$field\"';
+  }
+
+  @override
+  String get appearanceErrPermissions =>
+      'Une apparence ne peut pas demander d\'autorisations';
+
+  @override
+  String appearanceErrManifestPath(String file) {
+    return 'appearance \"$file\" doit être un fichier .json dans le dossier de l\'extension';
+  }
+
+  @override
+  String appearanceErrFile(String file) {
+    return 'Fichier interdit ou manquant dans le pack d\'apparence : $file';
+  }
+
+  @override
+  String appearanceErrSymlink(String file) {
+    return 'Les liens symboliques sont interdits dans les apparences : $file';
+  }
+
+  @override
+  String get appearanceErrTooLarge =>
+      'Le pack d\'apparence dépasse les limites de taille, de fichiers ou de profondeur';
+
+  @override
+  String appearanceErrSvg(String file) {
+    return 'Le SVG \"$file\" contient des éléments interdits (scripts, entités ou liens externes)';
+  }
+
+  @override
+  String appearanceErrFont(String file) {
+    return 'La police \"$file\" est invalide ou dépasse les limites';
+  }
+
+  @override
+  String appearanceErrImage(String file) {
+    return 'L\'image \"$file\" est invalide ou dépasse 4096×4096';
+  }
+
+  @override
+  String appearanceErrSurface(String surface, String reason) {
+    return 'Modèle d\'interface \"$surface\" invalide : $reason';
+  }
+
+  @override
+  String appearanceErrJson(String file, String error) {
+    return '$file n\'est pas un JSON valide : $error';
+  }
+
+  @override
+  String get appearanceKind => 'Apparence';
+
+  @override
+  String get appearanceCodeKind => 'Extension de code';
+
+  @override
+  String get appearanceNoCodeNoNetwork => 'Apparence · Sans code · Sans réseau';
+
+  @override
+  String get appearanceNoCodeDetail =>
+      'Modifie uniquement les couleurs, polices, icônes et la mise en page. Aucun code ni accès réseau.';
+
+  @override
+  String appearanceKindChangeWarning(String from, String to) {
+    return 'Attention : cette mise à jour change le type d\'extension de « $from » en « $to ». Vérifiez la source.';
+  }
+
+  @override
+  String appearanceFontsWarning(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Inclut $count fichiers de police, chargés par le système uniquement lors de l\'activation.',
+      one: 'Inclut 1 fichier de police, chargé par le système uniquement lors de l\'activation.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String appearanceSummaryVariants(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count variantes',
+      one: '1 variante',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String appearanceSummaryFonts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count polices',
+      one: '1 police',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String appearanceSummaryIcons(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count icônes',
+      one: '1 icône',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String appearanceSummaryImages(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count images',
+      one: '1 image',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String appearanceSummarySurfaces(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count surfaces',
+      one: '1 surface',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get appearanceSectionTitle => 'Apparences';
+
+  @override
+  String get appearanceInstall => 'Installer une apparence';
+
+  @override
+  String get appearanceDefault => 'Par défaut';
+
+  @override
+  String get appearanceVariant => 'Variante';
+
+  @override
+  String get appearanceFollowSystem => 'Suivre le système';
+
+  @override
+  String get appearanceManage => 'Appliquer';
+
+  @override
+  String get appearanceInUse => 'Actif';
+
+  @override
+  String get appearanceNoCustomHint =>
+      'Installez des packs d\'apparence pour personnaliser couleurs, polices, icônes et mise en page.';
+
+  @override
+  String get appearanceSafeModeBanner =>
+      'Mode sans échec : l\'apparence personnalisée est désactivée pour cette session.';
+
+  @override
+  String get appearanceKeepTitle => 'Conserver cette apparence ?';
+
+  @override
+  String appearanceKeepMessage(int seconds) {
+    return 'Conservée dans $seconds s. Cliquez sur Rétablir pour revenir en arrière.';
+  }
+
+  @override
+  String get appearanceKeepAction => 'Conserver';
+
+  @override
+  String get appearanceRevertAction => 'Rétablir';
+
+  @override
+  String get appearanceRevertedToast => 'Apparence précédente rétablie';
+
+  @override
+  String get appearanceDisabledFallbackToast =>
+      'Apparence désactivée après plusieurs erreurs de mise en page';
+
+  @override
+  String appearanceSurfaceFallback(String surfaces) {
+    return 'Repli actif pour : $surfaces';
+  }
 }

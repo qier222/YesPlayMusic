@@ -1993,4 +1993,191 @@ class AppLocalizationsKo extends AppLocalizations {
   String shortcutConflictUsedBy(String action) {
     return '「$action」에서 사용 중';
   }
+
+  @override
+  String pluginErrManifestKind(String kind) {
+    return '지원하지 않는 플러그인 종류 \"$kind\"';
+  }
+
+  @override
+  String appearanceErrField(String field) {
+    return '외관 플러그인은 $field 필드를 선언할 수 없습니다';
+  }
+
+  @override
+  String get appearanceErrPermissions => '외관 플러그인은 권한을 요청할 수 없습니다';
+
+  @override
+  String appearanceErrManifestPath(String file) {
+    return 'appearance \"$file\"은(는) 플러그인 폴더 안의 .json 파일이어야 합니다';
+  }
+
+  @override
+  String appearanceErrFile(String file) {
+    return '외관 패키지에 허용되지 않거나 누락된 파일이 있습니다: $file';
+  }
+
+  @override
+  String appearanceErrSymlink(String file) {
+    return '외관 패키지에는 심볼릭 링크를 포함할 수 없습니다: $file';
+  }
+
+  @override
+  String get appearanceErrTooLarge => '외관 패키지가 크기, 파일 수 또는 깊이 제한을 초과했습니다';
+
+  @override
+  String appearanceErrSvg(String file) {
+    return 'SVG $file에 허용되지 않은 요소(스크립트, 엔티티 또는 외부 링크)가 포함되어 있습니다';
+  }
+
+  @override
+  String appearanceErrFont(String file) {
+    return '글꼴 $file이(가) 잘못되었거나 제한을 초과했습니다';
+  }
+
+  @override
+  String appearanceErrImage(String file) {
+    return '이미지 $file이(가) 잘못되었거나 4096×4096을 초과합니다';
+  }
+
+  @override
+  String appearanceErrSurface(String surface, String reason) {
+    return '레이아웃 템플릿 $surface이(가) 잘못되었습니다: $reason';
+  }
+
+  @override
+  String appearanceErrJson(String file, String error) {
+    return '$file은(는) 유효한 JSON이 아닙니다: $error';
+  }
+
+  @override
+  String get appearanceKind => '외관';
+
+  @override
+  String get appearanceCodeKind => '코드 플러그인';
+
+  @override
+  String get appearanceNoCodeNoNetwork => '외관 전용 · 코드 없음 · 네트워크 없음';
+
+  @override
+  String get appearanceNoCodeDetail =>
+      '색상, 글꼴, 아이콘 및 레이아웃만 변경합니다. 코드를 실행하거나 네트워크에 접속하거나 데이터를 읽지 않습니다.';
+
+  @override
+  String appearanceKindChangeWarning(String from, String to) {
+    return '주의: 이 업데이트는 플러그인 유형을 \"$from\"에서 \"$to\"(으)로 변경합니다. 신뢰할 수 있는 출처인지 확인하세요.';
+  }
+
+  @override
+  String appearanceFontsWarning(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '번들 글꼴 $count개가 포함되어 있으며, 이 외관을 활성화할 때만 시스템에서 로드됩니다.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String appearanceSummaryVariants(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '테마 $count종',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String appearanceSummaryFonts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '글꼴 $count개',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String appearanceSummaryIcons(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '아이콘 $count개',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String appearanceSummaryImages(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '이미지 $count개',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String appearanceSummarySurfaces(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '레이아웃 $count개',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get appearanceSectionTitle => '테마 목록';
+
+  @override
+  String get appearanceInstall => '외관 설치';
+
+  @override
+  String get appearanceDefault => '기본값';
+
+  @override
+  String get appearanceVariant => '변형';
+
+  @override
+  String get appearanceFollowSystem => '시스템 설정 따르기';
+
+  @override
+  String get appearanceManage => '적용';
+
+  @override
+  String get appearanceInUse => '사용 중';
+
+  @override
+  String get appearanceNoCustomHint =>
+      '외관 패키지를 설치하여 색상, 글꼴, 아이콘 및 레이아웃을 맞춤 설정하세요.';
+
+  @override
+  String get appearanceSafeModeBanner => '안전 모드: 이번 세션에서는 사용자 지정 외관이 비활성화됩니다.';
+
+  @override
+  String get appearanceKeepTitle => '이 외관을 유지할까요?';
+
+  @override
+  String appearanceKeepMessage(int seconds) {
+    return '$seconds초 후 이 테마가 유지됩니다. 되돌리려면 되돌리기를 누르세요.';
+  }
+
+  @override
+  String get appearanceKeepAction => '유지';
+
+  @override
+  String get appearanceRevertAction => '되돌리기';
+
+  @override
+  String get appearanceRevertedToast => '이전 외관으로 되돌렸습니다';
+
+  @override
+  String get appearanceDisabledFallbackToast => '반복된 레이아웃 오류로 사용자 지정 외관이 꺼졌습니다';
+
+  @override
+  String appearanceSurfaceFallback(String surfaces) {
+    return '기본 UI로 폴백됨: $surfaces';
+  }
 }

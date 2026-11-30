@@ -530,8 +530,8 @@ class _SearchResultsState extends State<SearchResults> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    ClipRSuperellipse(
-                      borderRadius: BorderRadius.circular(12),
+                    clipShape(
+                      12,
                       child: AnimatedScale(
                         scale: h ? 1.06 : 1,
                         duration: const Duration(milliseconds: 400),

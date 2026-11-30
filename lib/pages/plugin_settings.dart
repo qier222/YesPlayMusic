@@ -34,6 +34,7 @@ void showPluginSettings(
   showPluginDialog(
     context,
     width: 560,
+    trusted: manifest.process.isNotEmpty,
     builder: (close) => _PluginSettings(
       manifest: manifest,
       dir: dir,

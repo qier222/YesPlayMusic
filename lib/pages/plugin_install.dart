@@ -21,6 +21,7 @@ import 'plugin_ui.dart';
 void showInstallPlugin(BuildContext context, {String? link}) {
   showPluginDialog(
     context,
+    trusted: true,
     builder: (close) => _InstallFlow(link: link, onClose: close),
   );
 }
@@ -131,6 +132,9 @@ class _InstallFlowState extends State<_InstallFlow> {
     for (final s in app.plugins) {
       if (s.id == mf.id) return s.tr(s.info.name);
     }
+    for (final a in app.appearances) {
+      if (a.id == mf.id) return pluginTr(a.dir, a.manifest.info.name);
+    }
     for (final e in app.disabledPlugins.entries) {
       if (e.value.id == mf.id) return pluginTr(e.key, e.value.info.name);
     }
@@ -140,6 +144,9 @@ class _InstallFlowState extends State<_InstallFlow> {
   static String? _installedVersion(AppState app, PluginManifest mf) {
     for (final s in app.plugins) {
       if (s.id == mf.id) return s.info.version;
+    }
+    for (final a in app.appearances) {
+      if (a.id == mf.id) return a.manifest.info.version;
     }
     for (final d in app.disabledPlugins.values) {
       if (d.id == mf.id) return d.info.version;
@@ -283,8 +290,10 @@ class _InstallFlowState extends State<_InstallFlow> {
     final app = context.app;
     final l = context.l10n;
     final mf = pkg.manifest;
+    final installedMf = app.installedManifest(mf.id);
     final installed = _installedVersion(app, mf);
     final conflict = app.pluginIdConflict(pkg);
+    final kindChanged = installedMf != null && installedMf.kind != mf.kind;
     final blocked = pkg.blocked;
     final caps = capabilityLabels(pkg.ops, l);
     final nav = navTitles(mf, dir: pkg.dir);
@@ -297,6 +306,7 @@ class _InstallFlowState extends State<_InstallFlow> {
         ? l.pluginLatestCode
         : '';
     final hs = mf.network;
+    final appSummary = pkg.appearance;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -308,6 +318,7 @@ class _InstallFlowState extends State<_InstallFlow> {
             dir: pkg.dir,
             onClose: widget.onClose,
             badges: [
+              if (mf.isAppearance) UiBadge(l.appearanceKind, accented: true),
               if (installed != null)
                 UiBadge(
                   l.pluginInstalledVersion(versionLabel(installed)).trim(),
@@ -370,6 +381,32 @@ class _InstallFlowState extends State<_InstallFlow> {
                       ],
                     ),
                   ],
+                  if (kindChanged) ...[
+                    const SizedBox(height: 16),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.only(top: 2),
+                          child: Ico('warning', size: 16, color: errorColor),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: CjkText(
+                            l.appearanceKindChangeWarning(
+                              installedMf.isAppearance
+                                  ? l.appearanceKind
+                                  : l.appearanceCodeKind,
+                              mf.isAppearance
+                                  ? l.appearanceKind
+                                  : l.appearanceCodeKind,
+                            ),
+                            style: ts(13, w: w600, c: errorColor, h: 20 / 13),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                   if (conflict != null) ...[
                     const SizedBox(height: 16),
                     Row(
@@ -396,94 +433,147 @@ class _InstallFlowState extends State<_InstallFlow> {
                       ],
                     ),
                   ],
-                  const SizedBox(height: 28),
-                  sectionLabel(l.pluginPermissionsNeeded),
-                  const SizedBox(height: 14),
-                  if (hs.isEmpty)
+                  if (mf.isAppearance) ...[
+                    const SizedBox(height: 28),
                     PermRow(
-                      icon: 'globe',
-                      title: l.pluginPermNoNetwork,
-                      detail: l.pluginPermNoNetworkDetail,
-                    )
-                  else if (hs.contains('*'))
-                    PermRow(
-                      icon: 'globe',
-                      title: l.pluginPermAnyWebsite,
-                      detail: l.pluginPermAnyWebsiteDetail,
-                      iconColor: warnColor,
-                    )
-                  else
-                    PermRow(
-                      icon: 'globe',
-                      title: l.pluginPermNetwork,
-                      detail: hostsText(mf, l10n: l),
+                      icon: 'check-circle',
+                      title: l.appearanceNoCodeNoNetwork,
+                      detail: l.appearanceNoCodeDetail,
                     ),
-                  if (pkg.ops.contains(Op.signIn)) ...[
-                    const SizedBox(height: 18),
-                    PermRow(
-                      icon: 'sign-in',
-                      title: l.pluginSignInAccount,
-                      detail: l.pluginPermSignInDetail,
-                    ),
-                  ],
-                  if (mf.process.isNotEmpty) ...[
-                    const SizedBox(height: 18),
-                    PermRow(
-                      icon: 'terminal',
-                      title: l.pluginPermProcess,
-                      badge: l.pluginPermProcessBadge,
-                      iconColor: warnColor,
-                      detail: l.pluginPermProcessDetail(
-                        programsText(mf.process, l),
+                    if (appSummary != null && appSummary.fontCount > 0) ...[
+                      const SizedBox(height: 18),
+                      PermRow(
+                        icon: 'warning',
+                        iconColor: warnColor,
+                        title: l.appearanceSummaryFonts(appSummary.fontCount),
+                        detail: l.appearanceFontsWarning(appSummary.fontCount),
                       ),
-                    ),
-                  ],
-                  if (mf.ipc.isNotEmpty) ...[
+                    ],
+                    if (appSummary != null) ...[
+                      const SizedBox(height: 28),
+                      sectionLabel(l.pluginCapabilitiesProvided),
+                      const SizedBox(height: 14),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          if (appSummary.variantNames.isNotEmpty)
+                            InfoChip(
+                              l.appearanceSummaryVariants(
+                                appSummary.variantNames.length,
+                              ),
+                            ),
+                          if (appSummary.fontCount > 0)
+                            InfoChip(
+                              l.appearanceSummaryFonts(appSummary.fontCount),
+                            ),
+                          if (appSummary.iconCount > 0)
+                            InfoChip(
+                              l.appearanceSummaryIcons(appSummary.iconCount),
+                            ),
+                          if (appSummary.imageCount > 0)
+                            InfoChip(
+                              l.appearanceSummaryImages(appSummary.imageCount),
+                            ),
+                          if (appSummary.surfaceNames.isNotEmpty)
+                            InfoChip(
+                              l.appearanceSummarySurfaces(
+                                appSummary.surfaceNames.length,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ] else ...[
+                    const SizedBox(height: 28),
+                    sectionLabel(l.pluginPermissionsNeeded),
+                    const SizedBox(height: 14),
+                    if (hs.isEmpty)
+                      PermRow(
+                        icon: 'globe',
+                        title: l.pluginPermNoNetwork,
+                        detail: l.pluginPermNoNetworkDetail,
+                      )
+                    else if (hs.contains('*'))
+                      PermRow(
+                        icon: 'globe',
+                        title: l.pluginPermAnyWebsite,
+                        detail: l.pluginPermAnyWebsiteDetail,
+                        iconColor: warnColor,
+                      )
+                    else
+                      PermRow(
+                        icon: 'globe',
+                        title: l.pluginPermNetwork,
+                        detail: hostsText(mf, l10n: l),
+                      ),
+                    if (pkg.ops.contains(Op.signIn)) ...[
+                      const SizedBox(height: 18),
+                      PermRow(
+                        icon: 'sign-in',
+                        title: l.pluginSignInAccount,
+                        detail: l.pluginPermSignInDetail,
+                      ),
+                    ],
+                    if (mf.process.isNotEmpty) ...[
+                      const SizedBox(height: 18),
+                      PermRow(
+                        icon: 'terminal',
+                        title: l.pluginPermProcess,
+                        badge: l.pluginPermProcessBadge,
+                        iconColor: warnColor,
+                        detail: l.pluginPermProcessDetail(
+                          programsText(mf.process, l),
+                        ),
+                      ),
+                    ],
+                    if (mf.ipc.isNotEmpty) ...[
+                      const SizedBox(height: 18),
+                      PermRow(
+                        icon: 'plugin',
+                        title: l.pluginPermIpc,
+                        detail: l.pluginPermIpcDetail(
+                          mf.ipc.join(listJoiner(currentLocale)),
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 18),
                     PermRow(
-                      icon: 'plugin',
-                      title: l.pluginPermIpc,
-                      detail: l.pluginPermIpcDetail(
-                        mf.ipc.join(listJoiner(currentLocale)),
+                      icon: 'database',
+                      title: l.pluginPermStorage,
+                      detail: l.pluginPermStorageDetail,
+                    ),
+                    const SizedBox(height: 28),
+                    sectionLabel(l.pluginCapabilitiesProvided),
+                    const SizedBox(height: 14),
+                    if (caps.isEmpty && nav.isEmpty)
+                      tx(l.stateNone, 13, w: w500, c: P.faint)
+                    else
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          for (final c in caps) InfoChip(c),
+                          for (final n in nav) InfoChip(n, icon: 'sidebar'),
+                        ],
                       ),
-                    ),
-                  ],
-                  const SizedBox(height: 18),
-                  PermRow(
-                    icon: 'database',
-                    title: l.pluginPermStorage,
-                    detail: l.pluginPermStorageDetail,
-                  ),
-                  const SizedBox(height: 28),
-                  sectionLabel(l.pluginCapabilitiesProvided),
-                  const SizedBox(height: 14),
-                  if (caps.isEmpty && nav.isEmpty)
-                    tx(l.stateNone, 13, w: w500, c: P.faint)
-                  else
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        for (final c in caps) InfoChip(c),
-                        for (final n in nav) InfoChip(n, icon: 'sidebar'),
-                      ],
-                    ),
-                  if (nav.isNotEmpty) ...[
-                    const SizedBox(height: 10),
+                    if (nav.isNotEmpty) ...[
+                      const SizedBox(height: 10),
+                      tx(
+                        l.pluginNavIconHint,
+                        12,
+                        w: w500,
+                        c: P.dark ? wa(0.4) : P.faint,
+                      ),
+                    ],
+                    const SizedBox(height: 28),
                     tx(
-                      l.pluginNavIconHint,
+                      l.pluginTrustHint,
                       12,
                       w: w500,
                       c: P.dark ? wa(0.4) : P.faint,
                     ),
                   ],
-                  const SizedBox(height: 28),
-                  tx(
-                    l.pluginTrustHint,
-                    12,
-                    w: w500,
-                    c: P.dark ? wa(0.4) : P.faint,
-                  ),
                 ],
               ),
             ),

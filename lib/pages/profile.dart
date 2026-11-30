@@ -505,8 +505,8 @@ class _Playlists extends StatelessWidget {
                     children: [
                       AspectRatio(
                         aspectRatio: 1,
-                        child: ClipRSuperellipse(
-                          borderRadius: BorderRadius.circular(12),
+                        child: clipShape(
+                          12,
                           child: AnimatedScale(
                             scale: h ? 1.06 : 1,
                             duration: const Duration(milliseconds: 400),

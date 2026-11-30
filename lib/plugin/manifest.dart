@@ -22,10 +22,15 @@ import 'package:path/path.dart' as p;
 import '../l10n/l10n.dart';
 import '../music/models.dart';
 
+/// Plugin category: executable JS plugin (`code`) or data-only visual skin (`appearance`).
+enum PluginKind { code, appearance }
+
 class PluginManifest {
   const PluginManifest({
     required this.info,
     required this.main,
+    this.kind = PluginKind.code,
+    this.appearance = '',
     this.minAppVersion = '',
     this.network = const [],
     this.process = const [],
@@ -39,7 +44,15 @@ class PluginManifest {
 
   final SourceInfo info;
   String get id => info.id;
-  final String main, minAppVersion;
+  final PluginKind kind;
+  bool get isAppearance => kind == PluginKind.appearance;
+
+  /// Entry JS module for [PluginKind.code]; empty for [PluginKind.appearance].
+  final String main;
+
+  /// Relative path to `appearance.json` for [PluginKind.appearance]; empty for [PluginKind.code].
+  final String appearance;
+  final String minAppVersion;
   final List<String> network, process, ipc;
 
   /// A sentence or two of description and the author, shown on the plugin card; both optional.
@@ -59,7 +72,8 @@ class PluginManifest {
   /// A relative path inside the plugin directory: not absolute, no drive letter, no segment is `..`.
   /// Both `/` and `\` count as separators, otherwise `..\x` on macOS would escape the plugin directory
   /// on Windows (or once the installer converts it to `/`).
-  static bool _safeRelative(String path) {
+  static bool safeRelative(String path) {
+    if (path.isEmpty) return false;
     final unified = path.replaceAll(r'\', '/');
     if (unified.startsWith('/') || p.isAbsolute(path)) return false;
     final segs = unified.split('/');
@@ -77,6 +91,11 @@ class PluginManifest {
     if (j is! Map<String, Object?>) {
       throw FormatException(L.pluginErrManifestObject);
     }
+    final kind = switch (j['kind']) {
+      null || 'code' => PluginKind.code,
+      'appearance' => PluginKind.appearance,
+      final k => throw FormatException(L.pluginErrManifestKind('$k')),
+    };
     final info = SourceInfo.fromJson(j);
     if (!_id.hasMatch(info.id)) {
       throw FormatException(L.pluginErrManifestIdChars(info.id));
@@ -85,20 +104,44 @@ class PluginManifest {
       throw FormatException(L.pluginErrManifestIdLocal);
     }
     if (info.name.isEmpty) throw FormatException(L.pluginErrManifestNoName);
-    final main = j['main'] is String ? j['main'] as String : 'index.js';
-    if (!_safeRelative(main) || !RegExp(r'\.(m?js)$').hasMatch(main)) {
-      throw FormatException(L.pluginErrManifestMain(main));
+
+    final perms = j['permissions'] is Map ? j['permissions'] as Map : const {};
+    var main = '';
+    var appearance = '';
+    if (kind == PluginKind.appearance) {
+      for (final f in const ['main', 'settings', 'navigation', 'playback']) {
+        if (j.containsKey(f)) {
+          throw FormatException(L.appearanceErrField(f));
+        }
+      }
+      if (j.containsKey('permissions')) {
+        throw FormatException(L.appearanceErrPermissions);
+      }
+      final rawApp = j['appearance'] is String
+          ? (j['appearance'] as String).trim()
+          : 'appearance.json';
+      if (!safeRelative(rawApp) ||
+          !RegExp(r'\.json$', caseSensitive: false).hasMatch(rawApp)) {
+        throw FormatException(L.appearanceErrManifestPath(rawApp));
+      }
+      appearance = p.posix.normalize(rawApp.replaceAll(r'\', '/'));
+    } else {
+      final rawMain = j['main'] is String ? j['main'] as String : 'index.js';
+      if (!safeRelative(rawMain) || !RegExp(r'\.(m?js)$').hasMatch(rawMain)) {
+        throw FormatException(L.pluginErrManifestMain(rawMain));
+      }
+      main = p.normalize(rawMain);
     }
+
     final icon = j['icon'] is String ? (j['icon'] as String).trim() : '';
     if (icon.isNotEmpty &&
-        (!_safeRelative(icon) ||
+        (!safeRelative(icon) ||
             !RegExp(
               r'\.(png|jpe?g|webp)$',
               caseSensitive: false,
             ).hasMatch(icon))) {
       throw FormatException(L.pluginErrManifestIcon(icon));
     }
-    final perms = j['permissions'] is Map ? j['permissions'] as Map : const {};
     List<String> strings(Object? v) => v is List
         ? [
             for (final x in v)
@@ -107,15 +150,21 @@ class PluginManifest {
         : const [];
     return PluginManifest(
       info: info,
-      main: p.normalize(main),
+      kind: kind,
+      main: main,
+      appearance: appearance,
       minAppVersion: j['minAppVersion'] is String
           ? j['minAppVersion'] as String
           : '',
-      network: strings(perms['network']),
-      process: perms['process'] == true
+      network: kind == PluginKind.appearance
+          ? const []
+          : strings(perms['network']),
+      process: kind == PluginKind.appearance
+          ? const []
+          : perms['process'] == true
           ? const ['*']
           : strings(perms['process']),
-      ipc: strings(perms['ipc']),
+      ipc: kind == PluginKind.appearance ? const [] : strings(perms['ipc']),
       description: j['description'] is String
           ? (j['description'] as String).trim()
           : '',

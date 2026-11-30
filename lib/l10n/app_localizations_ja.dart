@@ -1993,4 +1993,192 @@ class AppLocalizationsJa extends AppLocalizations {
   String shortcutConflictUsedBy(String action) {
     return '「$action」で使用中';
   }
+
+  @override
+  String pluginErrManifestKind(String kind) {
+    return '未対応のプラグイン種別 \"$kind\"';
+  }
+
+  @override
+  String appearanceErrField(String field) {
+    return '外観プラグインでは $field を指定できません';
+  }
+
+  @override
+  String get appearanceErrPermissions => '外観プラグインは権限を要求できません';
+
+  @override
+  String appearanceErrManifestPath(String file) {
+    return 'appearance \"$file\" はプラグインフォルダ内の .json ファイルである必要があります';
+  }
+
+  @override
+  String appearanceErrFile(String file) {
+    return '外観パッケージに許可されていない、または不足しているファイルがあります：$file';
+  }
+
+  @override
+  String appearanceErrSymlink(String file) {
+    return '外観パッケージではシンボリックリンクを使用できません：$file';
+  }
+
+  @override
+  String get appearanceErrTooLarge => '外観パッケージがサイズ・ファイル数・階層の上限を超えています';
+
+  @override
+  String appearanceErrSvg(String file) {
+    return 'SVG $file に許可されていない要素（スクリプト・実体参照・外部リンク）が含まれています';
+  }
+
+  @override
+  String appearanceErrFont(String file) {
+    return 'フォント $file が無効か上限を超えています';
+  }
+
+  @override
+  String appearanceErrImage(String file) {
+    return '画像 $file が無効か 4096×4096 を超えています';
+  }
+
+  @override
+  String appearanceErrSurface(String surface, String reason) {
+    return 'レイアウトテンプレート $surface が無効です：$reason';
+  }
+
+  @override
+  String appearanceErrJson(String file, String error) {
+    return '$file は有効な JSON ではありません：$error';
+  }
+
+  @override
+  String get appearanceKind => '外観';
+
+  @override
+  String get appearanceCodeKind => 'コードプラグイン';
+
+  @override
+  String get appearanceNoCodeNoNetwork => '外観のみ · コードなし · ネットワークなし';
+
+  @override
+  String get appearanceNoCodeDetail =>
+      '配色・フォント・アイコン・レイアウトのみを変更します。コードの実行やネットワーク通信、データ読み取りは行いません。';
+
+  @override
+  String appearanceKindChangeWarning(String from, String to) {
+    return '警告：このアップデートはプラグイン種別を「$from」から「$to」へ変更します。信頼できる提供元か確認してください。';
+  }
+
+  @override
+  String appearanceFontsWarning(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 個のフォントファイルを含みます。フォントはこの外観を有効にしたときのみシステムで読み込まれます。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String appearanceSummaryVariants(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count バリエーション',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String appearanceSummaryFonts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count フォント',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String appearanceSummaryIcons(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count アイコン',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String appearanceSummaryImages(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 画像',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String appearanceSummarySurfaces(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count レイアウト',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get appearanceSectionTitle => '外観一覧';
+
+  @override
+  String get appearanceInstall => '外観をインストール';
+
+  @override
+  String get appearanceDefault => 'デフォルト';
+
+  @override
+  String get appearanceVariant => 'バリエーション';
+
+  @override
+  String get appearanceFollowSystem => 'システムに合わせる';
+
+  @override
+  String get appearanceManage => '適用';
+
+  @override
+  String get appearanceInUse => '使用中';
+
+  @override
+  String get appearanceNoCustomHint =>
+      '外観パッケージをインストールすると、配色・フォント・アイコン・レイアウトを変更できます。';
+
+  @override
+  String get appearanceSafeModeBanner => 'セーフモード：このセッションではカスタム外観が無効です。';
+
+  @override
+  String get appearanceKeepTitle => 'この外観を維持しますか？';
+
+  @override
+  String appearanceKeepMessage(int seconds) {
+    return '$seconds秒後にこの外観を保持します。元に戻す場合は「元に戻す」をクリックしてください。';
+  }
+
+  @override
+  String get appearanceKeepAction => '維持';
+
+  @override
+  String get appearanceRevertAction => '元に戻す';
+
+  @override
+  String get appearanceRevertedToast => '元の外観に戻しました';
+
+  @override
+  String get appearanceDisabledFallbackToast =>
+      'レイアウトエラーが繰り返されたためカスタム外観を無効にしました';
+
+  @override
+  String appearanceSurfaceFallback(String surfaces) {
+    return '組み込みUIへフォールバック中：$surfaces';
+  }
 }

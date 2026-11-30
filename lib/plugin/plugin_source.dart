@@ -244,6 +244,12 @@ class PluginSource extends Source {
         L.pluginErrNoManifestDir(p.basename(dir)),
       );
     }
+    if (m.isAppearance) {
+      throw SourceError(
+        SourceErrorKind.setup,
+        L.pluginErrManifestKind(m.kind.name),
+      );
+    }
     if (m.minAppVersion.isNotEmpty &&
         compareVersions(appVersion, m.minAppVersion) < 0) {
       throw SourceError(
@@ -761,6 +767,8 @@ class PluginSource extends Source {
 }
 
 /// Starts the plugin in each subdirectory of [root]. Failures go into [failed] (directory → reason).
+/// Directories whose manifest declares `kind: "appearance"` are never started in an isolate;
+/// they are collected into [appearanceDirs] for the data-only appearance loader instead.
 Future<List<PluginSource>> startPlugins(
   String root, {
   required String dataRoot,
@@ -769,6 +777,7 @@ Future<List<PluginSource>> startPlugins(
   Set<String> allowPrograms = const {},
   Set<String> disabled = const {},
   Map<String, PluginManifest>? skipped,
+  List<String>? appearanceDirs,
 }) async {
   final d = Directory(root);
   if (!d.existsSync()) return [];
@@ -779,6 +788,11 @@ Future<List<PluginSource>> startPlugins(
   final out = <PluginSource>[];
   final ids = <String>{};
   for (final dir in dirs) {
+    // Structural guarantee: appearance packages never enter PluginSource.start or spawn an isolate.
+    if (_kindIn(dir) == 'appearance') {
+      appearanceDirs?.add(dir);
+      continue;
+    }
     // Plugins the user disabled aren't started; only plugin.json is read for the settings page
     if (disabled.contains(_idIn(dir))) {
       try {
@@ -812,6 +826,15 @@ Future<List<PluginSource>> startPlugins(
     }
   }
   return out;
+}
+
+/// The `kind` field in a directory's plugin.json, or empty if absent/unreadable.
+String _kindIn(String dir) {
+  try {
+    final j = jsonDecode(File(p.join(dir, 'plugin.json')).readAsStringSync());
+    if (j is Map && j['kind'] is String) return j['kind'] as String;
+  } catch (_) {}
+  return '';
 }
 
 /// The id of the plugin in a directory (the directory name if unreadable), used to look up permissions the user granted.

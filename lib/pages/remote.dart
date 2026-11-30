@@ -7,6 +7,7 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 
+import '../appearance/render.dart';
 import '../data.dart';
 import '../l10n/l10n.dart';
 import '../menus.dart';
@@ -183,14 +184,21 @@ List<Track> _tracks(List<m.Track> ts, String source) => [
 
 /// The cover; a plain background when the plugin gives no image.
 class Art extends StatelessWidget {
-  const Art(this.url, {super.key, required this.size, this.round = false});
+  const Art(
+    this.url, {
+    super.key,
+    required this.size,
+    this.round = false,
+    this.radius,
+  });
   final String url;
   final double size;
   final bool round;
+  final double? radius;
 
   @override
   Widget build(BuildContext context) {
-    final r = round ? size / 2 : size * 0.06 + 4;
+    final r = round ? size / 2 : (radius ?? size * 0.06 + 4);
     if (url.isEmpty) {
       return Container(
         width: size,
@@ -378,39 +386,86 @@ class _Card extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.onTap,
+    this.surface = 'albumCard',
     this.round = false,
   });
-  final String image, title, subtitle;
+  final String image, title, subtitle, surface;
   final VoidCallback onTap;
   final bool round;
 
   static const width = 168.0;
 
   @override
-  Widget build(BuildContext context) => Tap(
-    onTap: onTap,
-    builder: (_, h, _) => SizedBox(
-      width: width,
-      child: Column(
-        crossAxisAlignment: round
-            ? CrossAxisAlignment.center
-            : CrossAxisAlignment.start,
-        children: [
-          AnimatedScale(
-            duration: fast,
-            scale: h ? 1.03 : 1,
-            child: Art(image, size: width, round: round),
-          ),
-          const SizedBox(height: 10),
-          tx(title, 14, w: w700, lines: 2, h: 1.3, c: h ? accent : P.ink),
-          if (subtitle.isNotEmpty) ...[
-            const SizedBox(height: 3),
-            tx(subtitle, 12, w: w500, c: P.muted),
+  Widget build(BuildContext context) {
+    final cardsCfg = C.cards;
+    final radius = round ? width / 2 : (cardsCfg.coverRadius ?? 12.0);
+    final shadows = switch (cardsCfg.shadow) {
+      CardShadow.none => const <BoxShadow>[],
+      CardShadow.soft => [
+        BoxShadow(
+          color: ba(P.dark ? 0.24 : 0.08),
+          blurRadius: 16,
+          offset: const Offset(0, 6),
+        ),
+      ],
+      CardShadow.strong => [
+        BoxShadow(color: ba(0.45), blurRadius: 24, offset: const Offset(0, 10)),
+      ],
+    };
+    final builtIn = Tap(
+      onTap: onTap,
+      builder: (_, h, _) => SizedBox(
+        width: width,
+        child: Column(
+          crossAxisAlignment: round
+              ? CrossAxisAlignment.center
+              : CrossAxisAlignment.start,
+          children: [
+            AnimatedScale(
+              duration: fast,
+              scale: h ? 1.03 : 1,
+              child: Container(
+                width: width,
+                height: width,
+                decoration: shadows.isEmpty
+                    ? null
+                    : (round
+                          ? BoxDecoration(
+                              shape: BoxShape.circle,
+                              boxShadow: shadows,
+                            )
+                          : squircle(radius, shadows: shadows)),
+                child: Art(image, size: width, round: round, radius: radius),
+              ),
+            ),
+            const SizedBox(height: 10),
+            tx(
+              title,
+              14,
+              w: w700,
+              lines: cardsCfg.titleLines.clamp(1, 3),
+              h: 1.3,
+              c: h ? accent : P.ink,
+            ),
+            if (subtitle.isNotEmpty) ...[
+              const SizedBox(height: 3),
+              tx(subtitle, 12, w: w500, c: P.muted),
+            ],
           ],
-        ],
+        ),
       ),
-    ),
-  );
+    );
+    return SkinSurface(
+      surface: surface,
+      item: SkinItemData(
+        title: title,
+        subtitle: subtitle,
+        cover: image,
+        onTap: onTap,
+      ),
+      fallback: builtIn,
+    );
+  }
 }
 
 Widget _cards(List<Widget> cards) =>
@@ -454,6 +509,7 @@ List<Widget> _artistCards(
       image: a.imageUrl,
       title: a.name,
       subtitle: '',
+      surface: 'artistBubble',
       round: true,
       onTap: () {
         hit?.call(
@@ -480,6 +536,7 @@ List<Widget> _playlistCards(
     _Card(
       image: p.imageUrl,
       title: p.name,
+      surface: 'playlistCard',
       subtitle: p.owner.isNotEmpty
           ? p.owner
           : (p.trackCount > 0 ? context.l10n.countTracks(p.trackCount) : ''),
@@ -575,18 +632,33 @@ class RemoteHomePage extends StatelessWidget {
     final sep = (locale.languageCode == 'zh' || locale.languageCode == 'ja')
         ? '，'
         : ', ';
-    final head = [
-      const SizedBox(height: 20),
-      if (greeting) ...[
-        tx(dateLine(now, locale), 15, w: w700, c: P.faint),
-        const SizedBox(height: 4),
-        tx(name.isEmpty ? g : '$g$sep$name', 44, w: w900, f: F.wide),
-      ] else
-        tx(title ?? s?.info.name ?? source, 44, w: w900, f: F.wide),
-      if (title == null && !greeting) ...[
-        const SizedBox(height: 6),
-        tx(l.remoteSwitchToLocalHint, 13, w: w600, c: P.faint),
-      ],
+    final headTitle = greeting
+        ? (name.isEmpty ? g : '$g$sep$name')
+        : (title ?? s?.info.name ?? source);
+    final headSub = greeting
+        ? dateLine(now, locale)
+        : (title == null ? l.remoteSwitchToLocalHint : '');
+    final head = <Widget>[
+      SkinSurface(
+        surface: 'pageHeader',
+        item: SkinItemData(title: headTitle, subtitle: headSub),
+        fallback: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const SizedBox(height: 20),
+            if (greeting) ...[
+              tx(dateLine(now, locale), 15, w: w700, c: P.faint),
+              const SizedBox(height: 4),
+              tx(headTitle, 44, w: w900, f: F.wide),
+            ] else
+              tx(headTitle, 44, w: w900, f: F.wide),
+            if (title == null && !greeting) ...[
+              const SizedBox(height: 6),
+              tx(l.remoteSwitchToLocalHint, 13, w: w600, c: P.faint),
+            ],
+          ],
+        ),
+      ),
     ];
     // Plugin not loaded yet: show the skeleton first
     if (s == null && !app.pluginsLoaded) {

@@ -3542,6 +3542,240 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'已用于「{action}」'**
   String shortcutConflictUsedBy(String action);
+
+  /// Manifest error when kind is neither code nor appearance
+  ///
+  /// In zh, this message translates to:
+  /// **'不支持的插件类型 \"{kind}\"'**
+  String pluginErrManifestKind(String kind);
+
+  /// Manifest error when an appearance plugin declares a code-only field
+  ///
+  /// In zh, this message translates to:
+  /// **'外观插件不允许声明 {field}'**
+  String appearanceErrField(String field);
+
+  /// Manifest error when an appearance plugin requests permissions
+  ///
+  /// In zh, this message translates to:
+  /// **'外观插件不能申请权限'**
+  String get appearanceErrPermissions;
+
+  /// Manifest error when the appearance path is not a safe relative .json file
+  ///
+  /// In zh, this message translates to:
+  /// **'appearance \"{file}\" 必须是插件目录里的 .json 文件'**
+  String appearanceErrManifestPath(String file);
+
+  /// Validator error when an appearance package contains a disallowed or missing file
+  ///
+  /// In zh, this message translates to:
+  /// **'外观包包含不允许或缺失的文件：{file}'**
+  String appearanceErrFile(String file);
+
+  /// Validator error when an appearance package contains a symbolic link
+  ///
+  /// In zh, this message translates to:
+  /// **'外观包不允许包含符号链接：{file}'**
+  String appearanceErrSymlink(String file);
+
+  /// Validator error when an appearance package exceeds size, file count, or depth limits
+  ///
+  /// In zh, this message translates to:
+  /// **'外观包超过大小、文件数或目录深度限制'**
+  String get appearanceErrTooLarge;
+
+  /// Validator error when an SVG contains scripts, entities, or external references
+  ///
+  /// In zh, this message translates to:
+  /// **'SVG 文件 {file} 包含不允许的内容（脚本、实体或外部引用）'**
+  String appearanceErrSvg(String file);
+
+  /// Validator error when a bundled font fails structural validation or size limits
+  ///
+  /// In zh, this message translates to:
+  /// **'字体文件 {file} 无效或超过限制'**
+  String appearanceErrFont(String file);
+
+  /// Validator error when a raster image is invalid or exceeds 4096x4096
+  ///
+  /// In zh, this message translates to:
+  /// **'图片文件 {file} 无效或超过 4096×4096'**
+  String appearanceErrImage(String file);
+
+  /// Template validation error for a named UI surface
+  ///
+  /// In zh, this message translates to:
+  /// **'界面模板 {surface} 无效：{reason}'**
+  String appearanceErrSurface(String surface, String reason);
+
+  /// JSON parse error in an appearance file
+  ///
+  /// In zh, this message translates to:
+  /// **'{file} 不是合法 JSON：{error}'**
+  String appearanceErrJson(String file, String error);
+
+  /// Badge label for an Appearance plugin
+  ///
+  /// In zh, this message translates to:
+  /// **'外观'**
+  String get appearanceKind;
+
+  /// Label for a regular code plugin in kind-change warnings
+  ///
+  /// In zh, this message translates to:
+  /// **'代码插件'**
+  String get appearanceCodeKind;
+
+  /// Install review title confirming an appearance plugin runs no code and uses no network
+  ///
+  /// In zh, this message translates to:
+  /// **'仅外观 · 无代码 · 无网络'**
+  String get appearanceNoCodeNoNetwork;
+
+  /// Install review detail explaining what an appearance plugin can and cannot do
+  ///
+  /// In zh, this message translates to:
+  /// **'只修改配色、字体、图标和界面布局；不会运行代码、访问网络或读取你的数据。'**
+  String get appearanceNoCodeDetail;
+
+  /// Warning shown when an update changes a plugin between Appearance and Code
+  ///
+  /// In zh, this message translates to:
+  /// **'注意：此次更新会将插件类型从「{from}」更改为「{to}」，请确认你信任此来源。'**
+  String appearanceKindChangeWarning(String from, String to);
+
+  /// Notice in install dialog about bundled font files decoded only on activation
+  ///
+  /// In zh, this message translates to:
+  /// **'{count, plural, other{包含 {count} 个字体文件；字体仅在你启用此外观时由系统字体引擎解析。}}'**
+  String appearanceFontsWarning(int count);
+
+  /// Chip count of color variants in an appearance package
+  ///
+  /// In zh, this message translates to:
+  /// **'{count, plural, other{{count} 套配色}}'**
+  String appearanceSummaryVariants(int count);
+
+  /// Chip count of bundled font files in an appearance package
+  ///
+  /// In zh, this message translates to:
+  /// **'{count, plural, other{{count} 个字体}}'**
+  String appearanceSummaryFonts(int count);
+
+  /// Chip count of custom icons in an appearance package
+  ///
+  /// In zh, this message translates to:
+  /// **'{count, plural, other{{count} 个图标}}'**
+  String appearanceSummaryIcons(int count);
+
+  /// Chip count of bundled images in an appearance package
+  ///
+  /// In zh, this message translates to:
+  /// **'{count, plural, other{{count} 张图片}}'**
+  String appearanceSummaryImages(int count);
+
+  /// Chip count of custom layout surfaces in an appearance package
+  ///
+  /// In zh, this message translates to:
+  /// **'{count, plural, other{{count} 个界面布局}}'**
+  String appearanceSummarySurfaces(int count);
+
+  /// Settings Appearance picker section title
+  ///
+  /// In zh, this message translates to:
+  /// **'外观列表'**
+  String get appearanceSectionTitle;
+
+  /// Button to install an appearance package
+  ///
+  /// In zh, this message translates to:
+  /// **'安装外观'**
+  String get appearanceInstall;
+
+  /// Built-in default appearance name
+  ///
+  /// In zh, this message translates to:
+  /// **'默认'**
+  String get appearanceDefault;
+
+  /// Label for selecting a theme variant
+  ///
+  /// In zh, this message translates to:
+  /// **'配色变体'**
+  String get appearanceVariant;
+
+  /// Toggle to follow system dark/light mode for dual-variant appearances
+  ///
+  /// In zh, this message translates to:
+  /// **'跟随系统明暗'**
+  String get appearanceFollowSystem;
+
+  /// Button on an appearance plugin card to activate it
+  ///
+  /// In zh, this message translates to:
+  /// **'启用'**
+  String get appearanceManage;
+
+  /// Badge shown on the active appearance card
+  ///
+  /// In zh, this message translates to:
+  /// **'使用中'**
+  String get appearanceInUse;
+
+  /// Hint shown when no appearance packages are installed
+  ///
+  /// In zh, this message translates to:
+  /// **'可在设置中安装第三方外观包，自定义配色、字体、图标和界面布局。'**
+  String get appearanceNoCustomHint;
+
+  /// Banner shown when launched with --safe-mode
+  ///
+  /// In zh, this message translates to:
+  /// **'安全模式：本次会话已暂时停用自定义外观。'**
+  String get appearanceSafeModeBanner;
+
+  /// Confirmation banner title after activating a new appearance
+  ///
+  /// In zh, this message translates to:
+  /// **'保留这个外观吗？'**
+  String get appearanceKeepTitle;
+
+  /// Countdown message before auto-reverting a newly activated appearance
+  ///
+  /// In zh, this message translates to:
+  /// **'将在 {seconds} 秒后保持此外观，如有异常请点击还原。'**
+  String appearanceKeepMessage(int seconds);
+
+  /// Confirm button to keep the newly activated appearance
+  ///
+  /// In zh, this message translates to:
+  /// **'保留'**
+  String get appearanceKeepAction;
+
+  /// Button to revert to the previous appearance
+  ///
+  /// In zh, this message translates to:
+  /// **'恢复'**
+  String get appearanceRevertAction;
+
+  /// Toast shown after reverting to the previous appearance
+  ///
+  /// In zh, this message translates to:
+  /// **'已恢复上一个外观'**
+  String get appearanceRevertedToast;
+
+  /// Toast shown when a custom appearance is turned off after repeated surface errors
+  ///
+  /// In zh, this message translates to:
+  /// **'自定义外观多次渲染出错，已自动切回默认外观'**
+  String get appearanceDisabledFallbackToast;
+
+  /// Warning shown on an Appearance plugin card when one or more templated surfaces fell back to built-in widgets after a render error
+  ///
+  /// In zh, this message translates to:
+  /// **'以下界面已回退至内置样式：{surfaces}'**
+  String appearanceSurfaceFallback(String surfaces);
 }
 
 class _AppLocalizationsDelegate

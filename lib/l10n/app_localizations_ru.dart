@@ -2034,4 +2034,210 @@ class AppLocalizationsRu extends AppLocalizations {
   String shortcutConflictUsedBy(String action) {
     return 'Занято: «$action»';
   }
+
+  @override
+  String pluginErrManifestKind(String kind) {
+    return 'Неподдерживаемый тип плагина \"$kind\"';
+  }
+
+  @override
+  String appearanceErrField(String field) {
+    return 'Плагин оформления не может указывать поле \"$field\"';
+  }
+
+  @override
+  String get appearanceErrPermissions =>
+      'Плагин оформления не может запрашивать разрешения';
+
+  @override
+  String appearanceErrManifestPath(String file) {
+    return 'appearance \"$file\" должен быть .json файлом внутри папки плагина';
+  }
+
+  @override
+  String appearanceErrFile(String file) {
+    return 'Запрещённый или отсутствующий файл в пакете оформления: $file';
+  }
+
+  @override
+  String appearanceErrSymlink(String file) {
+    return 'Символические ссылки в пакетах оформления запрещены: $file';
+  }
+
+  @override
+  String get appearanceErrTooLarge =>
+      'Пакет оформления превышает ограничения по размеру, числу файлов или глубине';
+
+  @override
+  String appearanceErrSvg(String file) {
+    return 'SVG \"$file\" содержит запрещённые элементы (скрипты, сущности или внешние ссылки)';
+  }
+
+  @override
+  String appearanceErrFont(String file) {
+    return 'Шрифт \"$file\" повреждён или превышает ограничения';
+  }
+
+  @override
+  String appearanceErrImage(String file) {
+    return 'Изображение \"$file\" повреждено или больше 4096×4096';
+  }
+
+  @override
+  String appearanceErrSurface(String surface, String reason) {
+    return 'Шаблон \"$surface\" некорректен: $reason';
+  }
+
+  @override
+  String appearanceErrJson(String file, String error) {
+    return '$file не является корректным JSON: $error';
+  }
+
+  @override
+  String get appearanceKind => 'Оформление';
+
+  @override
+  String get appearanceCodeKind => 'Плагин с кодом';
+
+  @override
+  String get appearanceNoCodeNoNetwork => 'Оформление · Без кода · Без сети';
+
+  @override
+  String get appearanceNoCodeDetail =>
+      'Меняет только цвета, шрифты, значки и макет. Не выполняет код и не обращается к сети или данным.';
+
+  @override
+  String appearanceKindChangeWarning(String from, String to) {
+    return 'Внимание: обновление меняет тип плагина с «$from» на «$to». Продолжайте только если доверяете источнику.';
+  }
+
+  @override
+  String appearanceFontsWarning(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Содержит $count файлов шрифтов; загружаются системой только после активации.',
+      few:
+          'Содержит $count файла шрифтов; загружаются системой только после активации.',
+      one:
+          'Содержит $count файл шрифта; загружается системой только после активации.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String appearanceSummaryVariants(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count вариантов',
+      few: '$count варианта',
+      one: '$count вариант',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String appearanceSummaryFonts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count шрифтов',
+      few: '$count шрифта',
+      one: '$count шрифт',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String appearanceSummaryIcons(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count значков',
+      few: '$count значка',
+      one: '$count значок',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String appearanceSummaryImages(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count изображений',
+      few: '$count изображения',
+      one: '$count изображение',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String appearanceSummarySurfaces(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count макетов',
+      few: '$count макета',
+      one: '$count макет',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get appearanceSectionTitle => 'Оформления';
+
+  @override
+  String get appearanceInstall => 'Установить оформление';
+
+  @override
+  String get appearanceDefault => 'По умолчанию';
+
+  @override
+  String get appearanceVariant => 'Вариант';
+
+  @override
+  String get appearanceFollowSystem => 'Как в системе';
+
+  @override
+  String get appearanceManage => 'Применить';
+
+  @override
+  String get appearanceInUse => 'Активно';
+
+  @override
+  String get appearanceNoCustomHint =>
+      'Установите пакеты оформления, чтобы настроить цвета, шрифты, значки и макет.';
+
+  @override
+  String get appearanceSafeModeBanner =>
+      'Безопасный режим: пользовательское оформление отключено на этот сеанс.';
+
+  @override
+  String get appearanceKeepTitle => 'Сохранить это оформление?';
+
+  @override
+  String appearanceKeepMessage(int seconds) {
+    return 'Сохранится через $seconds с. Нажмите «Вернуть» для отмены.';
+  }
+
+  @override
+  String get appearanceKeepAction => 'Сохранить';
+
+  @override
+  String get appearanceRevertAction => 'Вернуть';
+
+  @override
+  String get appearanceRevertedToast => 'Возвращено прежнее оформление';
+
+  @override
+  String get appearanceDisabledFallbackToast =>
+      'Оформление отключено из-за повторяющихся ошибок макета';
+
+  @override
+  String appearanceSurfaceFallback(String surfaces) {
+    return 'Резервный вид для: $surfaces';
+  }
 }

@@ -30,6 +30,7 @@ dependencies:
   pinyin: ^3.3.0
   pointycastle: ^4.0.0
   qr_flutter: ^4.1.0
+  xml: ^7.0.1
 
 dev_dependencies:
   flutter_test:

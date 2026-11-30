@@ -1982,6 +1982,191 @@ class AppLocalizationsZh extends AppLocalizations {
   String shortcutConflictUsedBy(String action) {
     return '已用于「$action」';
   }
+
+  @override
+  String pluginErrManifestKind(String kind) {
+    return '不支持的插件类型 \"$kind\"';
+  }
+
+  @override
+  String appearanceErrField(String field) {
+    return '外观插件不允许声明 $field';
+  }
+
+  @override
+  String get appearanceErrPermissions => '外观插件不能申请权限';
+
+  @override
+  String appearanceErrManifestPath(String file) {
+    return 'appearance \"$file\" 必须是插件目录里的 .json 文件';
+  }
+
+  @override
+  String appearanceErrFile(String file) {
+    return '外观包包含不允许或缺失的文件：$file';
+  }
+
+  @override
+  String appearanceErrSymlink(String file) {
+    return '外观包不允许包含符号链接：$file';
+  }
+
+  @override
+  String get appearanceErrTooLarge => '外观包超过大小、文件数或目录深度限制';
+
+  @override
+  String appearanceErrSvg(String file) {
+    return 'SVG 文件 $file 包含不允许的内容（脚本、实体或外部引用）';
+  }
+
+  @override
+  String appearanceErrFont(String file) {
+    return '字体文件 $file 无效或超过限制';
+  }
+
+  @override
+  String appearanceErrImage(String file) {
+    return '图片文件 $file 无效或超过 4096×4096';
+  }
+
+  @override
+  String appearanceErrSurface(String surface, String reason) {
+    return '界面模板 $surface 无效：$reason';
+  }
+
+  @override
+  String appearanceErrJson(String file, String error) {
+    return '$file 不是合法 JSON：$error';
+  }
+
+  @override
+  String get appearanceKind => '外观';
+
+  @override
+  String get appearanceCodeKind => '代码插件';
+
+  @override
+  String get appearanceNoCodeNoNetwork => '仅外观 · 无代码 · 无网络';
+
+  @override
+  String get appearanceNoCodeDetail => '只修改配色、字体、图标和界面布局；不会运行代码、访问网络或读取你的数据。';
+
+  @override
+  String appearanceKindChangeWarning(String from, String to) {
+    return '注意：此次更新会将插件类型从「$from」更改为「$to」，请确认你信任此来源。';
+  }
+
+  @override
+  String appearanceFontsWarning(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '包含 $count 个字体文件；字体仅在你启用此外观时由系统字体引擎解析。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String appearanceSummaryVariants(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 套配色',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String appearanceSummaryFonts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 个字体',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String appearanceSummaryIcons(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 个图标',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String appearanceSummaryImages(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 张图片',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String appearanceSummarySurfaces(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 个界面布局',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get appearanceSectionTitle => '外观列表';
+
+  @override
+  String get appearanceInstall => '安装外观';
+
+  @override
+  String get appearanceDefault => '默认';
+
+  @override
+  String get appearanceVariant => '配色变体';
+
+  @override
+  String get appearanceFollowSystem => '跟随系统明暗';
+
+  @override
+  String get appearanceManage => '启用';
+
+  @override
+  String get appearanceInUse => '使用中';
+
+  @override
+  String get appearanceNoCustomHint => '可在设置中安装第三方外观包，自定义配色、字体、图标和界面布局。';
+
+  @override
+  String get appearanceSafeModeBanner => '安全模式：本次会话已暂时停用自定义外观。';
+
+  @override
+  String get appearanceKeepTitle => '保留这个外观吗？';
+
+  @override
+  String appearanceKeepMessage(int seconds) {
+    return '将在 $seconds 秒后保持此外观，如有异常请点击还原。';
+  }
+
+  @override
+  String get appearanceKeepAction => '保留';
+
+  @override
+  String get appearanceRevertAction => '恢复';
+
+  @override
+  String get appearanceRevertedToast => '已恢复上一个外观';
+
+  @override
+  String get appearanceDisabledFallbackToast => '自定义外观多次渲染出错，已自动切回默认外观';
+
+  @override
+  String appearanceSurfaceFallback(String surfaces) {
+    return '以下界面已回退至内置样式：$surfaces';
+  }
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -3960,5 +4145,190 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String shortcutConflictUsedBy(String action) {
     return '已用於「$action」';
+  }
+
+  @override
+  String pluginErrManifestKind(String kind) {
+    return '不支援的外掛類型 \"$kind\"';
+  }
+
+  @override
+  String appearanceErrField(String field) {
+    return '外觀外掛不可宣告 $field';
+  }
+
+  @override
+  String get appearanceErrPermissions => '外觀外掛無法要求權限';
+
+  @override
+  String appearanceErrManifestPath(String file) {
+    return 'appearance \"$file\" 必須是外掛資料夾內的 .json 檔案';
+  }
+
+  @override
+  String appearanceErrFile(String file) {
+    return '外觀套件包含不允許或遺失的檔案：$file';
+  }
+
+  @override
+  String appearanceErrSymlink(String file) {
+    return '外觀套件不可包含符號連結：$file';
+  }
+
+  @override
+  String get appearanceErrTooLarge => '外觀套件超過大小、檔案數或資料夾深度上限';
+
+  @override
+  String appearanceErrSvg(String file) {
+    return 'SVG 檔案 $file 包含不允許的內容（指令碼、實體或外部參照）';
+  }
+
+  @override
+  String appearanceErrFont(String file) {
+    return '字型檔案 $file 無效或超過限制';
+  }
+
+  @override
+  String appearanceErrImage(String file) {
+    return '圖片檔案 $file 無效或超過 4096×4096';
+  }
+
+  @override
+  String appearanceErrSurface(String surface, String reason) {
+    return '介面範本 $surface 無效：$reason';
+  }
+
+  @override
+  String appearanceErrJson(String file, String error) {
+    return '$file 不是有效的 JSON：$error';
+  }
+
+  @override
+  String get appearanceKind => '外觀';
+
+  @override
+  String get appearanceCodeKind => '程式碼外掛';
+
+  @override
+  String get appearanceNoCodeNoNetwork => '僅外觀 · 無程式碼 · 無網路';
+
+  @override
+  String get appearanceNoCodeDetail => '只變更配色、字型、圖示與介面版面；不會執行程式碼、存取網路或讀取你的資料。';
+
+  @override
+  String appearanceKindChangeWarning(String from, String to) {
+    return '注意：這次更新會將外掛類型從「$from」變更為「$to」，請確認你信任此來源。';
+  }
+
+  @override
+  String appearanceFontsWarning(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '包含 $count 個字型檔案；字型只會在你啟用此外觀時由系統字型引擎解析。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String appearanceSummaryVariants(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 款配色',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String appearanceSummaryFonts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 個字型',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String appearanceSummaryIcons(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 個圖示',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String appearanceSummaryImages(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 張圖片',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String appearanceSummarySurfaces(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 個介面版面',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get appearanceSectionTitle => '外觀列表';
+
+  @override
+  String get appearanceInstall => '安裝外觀';
+
+  @override
+  String get appearanceDefault => '預設';
+
+  @override
+  String get appearanceVariant => '配色樣式';
+
+  @override
+  String get appearanceFollowSystem => '跟隨系統深淺色';
+
+  @override
+  String get appearanceManage => '套用';
+
+  @override
+  String get appearanceInUse => '使用中';
+
+  @override
+  String get appearanceNoCustomHint => '可在設定中安裝第三方外觀套件，自訂配色、字型、圖示與介面版面。';
+
+  @override
+  String get appearanceSafeModeBanner => '安全模式：本次啟動已暫時停用自訂外觀。';
+
+  @override
+  String get appearanceKeepTitle => '要保留這個外觀嗎？';
+
+  @override
+  String appearanceKeepMessage(int seconds) {
+    return '將在 $seconds 秒後保留此外觀，如有異常請點擊還原。';
+  }
+
+  @override
+  String get appearanceKeepAction => '保留';
+
+  @override
+  String get appearanceRevertAction => '回復';
+
+  @override
+  String get appearanceRevertedToast => '已回復上一個外觀';
+
+  @override
+  String get appearanceDisabledFallbackToast => '自訂外觀多次算繪發生錯誤，已自動切回預設外觀';
+
+  @override
+  String appearanceSurfaceFallback(String surfaces) {
+    return '以下介面已回退至內建樣式：$surfaces';
   }
 }

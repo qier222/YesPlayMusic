@@ -622,6 +622,7 @@ class _BarsPainter extends CustomPainter {
 // cancel on the left, confirm on the right. For dangerous actions the icon circle and button are red. Esc cancels, Enter confirms.
 
 OverlayEntry? _actionEntry;
+VoidCallback? _closeActionEntry;
 
 void _openActionDialog(
   BuildContext context, {
@@ -638,16 +639,24 @@ void _openActionDialog(
   required void Function(VoidCallback close) bindClose,
 }) {
   final cancelLabel = cancel ?? context.l10n.actionCancel;
-  _actionEntry?.remove();
-  _actionEntry = null;
+  _closeActionEntry?.call();
+  final app = context.appRead;
+  final useTrusted = danger || app.activeAppearanceNeedsContrastFallback;
+  if (useTrusted) app.pushTrusted();
   late final OverlayEntry self;
   var closed = false;
   void close() {
     if (closed) return;
     closed = true;
-    if (identical(_actionEntry, self)) _actionEntry = null;
+    if (identical(_actionEntry, self)) {
+      _actionEntry = null;
+      _closeActionEntry = null;
+    }
     self.remove();
+    if (useTrusted) app.popTrusted();
   }
+
+  _closeActionEntry = close;
 
   bindClose(close);
   void cancelNow() {
@@ -739,17 +748,17 @@ void _openActionDialog(
                     padding: const EdgeInsets.all(32),
                     decoration: squircle(
                       28,
-                      color: const Color(0xFF1C1C1F),
-                      side: BorderSide(color: wa(0.08)),
+                      color: P.dark ? P.surface : P.ground,
+                      side: BorderSide(color: P.line),
                       shadows: [
                         BoxShadow(
-                          color: ba(0.6),
+                          color: ba(P.dark ? 0.6 : 0.2),
                           blurRadius: 64,
                           spreadRadius: -8,
                           offset: const Offset(0, 24),
                         ),
                         BoxShadow(
-                          color: ba(0.4),
+                          color: ba(P.dark ? 0.4 : 0.1),
                           blurRadius: 8,
                           offset: const Offset(0, 2),
                         ),
@@ -768,9 +777,9 @@ void _openActionDialog(
                               shape: BoxShape.circle,
                               color: danger
                                   ? const Color(0x29E5484D)
-                                  : wa(0.08),
+                                  : P.raised,
                             ),
-                            child: Ico(icon, size: 24),
+                            child: Ico(icon, size: 24, color: P.ink),
                           ),
                         ),
                         const SizedBox(height: 20),
@@ -784,7 +793,7 @@ void _openActionDialog(
                           CjkText(
                             message,
                             textAlign: TextAlign.center,
-                            style: ts(14, w: w500, c: wa(0.6), h: 22 / 14),
+                            style: ts(14, w: w500, c: P.muted, h: 22 / 14),
                           ),
                         ],
                         if (content != null) ...[

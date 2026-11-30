@@ -1,76 +1,130 @@
+import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+import 'appearance/components.dart';
+import 'appearance/loader.dart';
+import 'appearance/spec.dart';
+import 'appearance/template.dart';
 import 'l10n/l10n.dart';
 
-/// The design's "Color Tokens · dark / light".
-class Palette {
-  const Palette({
-    required this.dark,
-    required this.ground,
-    required this.surface,
-    required this.raised,
-    required this.hover,
-    required this.line,
-    required this.ink,
-    required this.muted,
-    required this.faint,
-    required this.thumb,
-    required this.floating,
-    required this.tip,
+export 'appearance/components.dart';
+export 'appearance/spec.dart'
+    show
+        AppearanceTokens,
+        CjkWeightMode,
+        CornerStyle,
+        CoverTintTokens,
+        MotionTokens,
+        PageTransitionStyle,
+        Palette,
+        ShapeTokens,
+        TypeTokens;
+
+/// Resolved visual state currently applied to the app.
+/// When [trusted] is true (Settings or a security dialog is open), this is always built-in.
+@immutable
+class ActiveLook {
+  const ActiveLook({
+    required this.tokens,
+    required this.accent,
+    required this.swatches,
+    this.darkPalette = Palette.darkPalette,
+    this.components = ComponentsConfig.defaults,
+    this.appearance,
+    this.trusted = false,
   });
 
-  final bool dark;
-  final Color ground; // page background
-  final Color surface; // cards, list hover
-  final Color raised; // buttons, inputs, tracks
-  final Color hover; // button hover
-  final Color line; // dividers
-  final Color ink; // primary text, icons
-  final Color muted; // secondary text
-  final Color faint; // tertiary text
-  final Color thumb; // segment selection / switch knob
-  final Color floating; // mini player bar
-  final Color tip; // tooltip pill
+  final AppearanceTokens tokens;
+  final Color accent;
+  final List<Color> swatches;
+  final Palette darkPalette;
+  final ComponentsConfig components;
+  final ActiveAppearance? appearance;
+  final bool trusted;
 
-  static const darkPalette = Palette(
-    dark: true,
-    ground: Color(0xFF0B0B0D),
-    surface: Color(0xFF18181B),
-    raised: Color(0xFF242428),
-    hover: Color(0xFF303036),
-    line: Color(0x0FFFFFFF),
-    ink: Color(0xFFF7F7F8),
-    muted: Color(0xFFA1A1AA),
-    faint: Color(0xFF85858F),
-    thumb: Color(0xFFF7F7F8),
-    floating: Color(0xFF18181B),
-    tip: Color(0xFF2E2E33),
-  );
+  Map<String, String> get fontFamilies =>
+      trusted ? const {} : (appearance?.fontFamilies ?? const {});
+  Map<String, File> get iconFiles =>
+      trusted ? const {} : (appearance?.iconFiles ?? const {});
+  bool get iconTint => trusted ? true : (appearance?.iconTint ?? true);
+  Map<String, File> get imageFiles =>
+      trusted ? const {} : (appearance?.imageFiles ?? const {});
+  Map<String, SurfaceTemplate> get surfaces =>
+      trusted ? const {} : (appearance?.surfaces ?? const {});
 
-  static const lightPalette = Palette(
-    dark: false,
-    ground: Color(0xFFFFFFFF),
-    surface: Color(0xFFF4F4F5),
-    raised: Color(0xFFE4E4E7),
-    hover: Color(0xFFD9D9DE),
-    line: Color(0x0A0B0B0D),
-    ink: Color(0xFF0B0B0D),
-    muted: Color(0xFF52525B),
-    faint: Color(0xFF71717A),
-    thumb: Color(0xFFFFFFFF),
-    floating: Color(0xFFFFFFFF),
-    tip: Color(0xFF2E2E33),
-  );
+  static ActiveLook builtIn({
+    bool dark = true,
+    int swatch = 0,
+    bool trusted = false,
+  }) {
+    final sw = dark ? swatchesDark : swatchesLight;
+    final idx = swatch.clamp(0, sw.length - 1);
+    return ActiveLook(
+      tokens: dark
+          ? AppearanceTokens.builtInDark
+          : AppearanceTokens.builtInLight,
+      accent: sw[idx],
+      swatches: sw,
+      darkPalette: Palette.darkPalette,
+      components: ComponentsConfig.defaults,
+      trusted: trusted,
+    );
+  }
+
+  static ActiveLook lerp(ActiveLook a, ActiveLook b, double t) {
+    if (t <= 0) return a;
+    if (t >= 1) return b;
+    final pal = Palette.lerp(a.tokens.palette, b.tokens.palette, t);
+    final hr = Color.lerp(a.tokens.heart, b.tokens.heart, t) ?? b.tokens.heart;
+    final ac = Color.lerp(a.accent, b.accent, t) ?? b.accent;
+    final dp = Palette.lerp(a.darkPalette, b.darkPalette, t);
+    return ActiveLook(
+      tokens: AppearanceTokens(
+        palette: pal,
+        accent: ac,
+        heart: hr,
+        swatches: b.tokens.swatches,
+        cover: b.tokens.cover,
+        type: b.tokens.type,
+        shape: b.tokens.shape,
+        motion: b.tokens.motion,
+      ),
+      accent: ac,
+      swatches: b.swatches,
+      darkPalette: dp,
+      components: b.components,
+      appearance: b.appearance,
+      trusted: b.trusted,
+    );
+  }
 }
+
+/// Active look applied globally. The whole tree rebuilds when [setActiveLook] runs.
+ActiveLook activeLook = ActiveLook.builtIn();
 
 /// The global current palette. The whole tree rebuilds when the theme changes.
 Palette P = Palette.darkPalette;
 
-/// Theme colors (changeable in Settings), dark and light sets.
+/// Active dark palette for overlays that always sit on a dark background (e.g. Coverflow).
+Palette darkP = Palette.darkPalette;
+
+/// Theme accent color (changeable in Settings or supplied by the active appearance).
 Color accent = const Color(0xFFD6B0FA);
+
+/// Active component options (Phase 2).
+ComponentsConfig get C => activeLook.components;
+
+/// Applies [look] to all global visual tokens.
+void setActiveLook(ActiveLook look) {
+  activeLook = look;
+  P = look.tokens.palette;
+  darkP = look.darkPalette;
+  accent = look.accent;
+  heart = look.tokens.heart;
+}
 
 const swatchesDark = [
   Color(0xFFD6B0FA),
@@ -99,7 +153,7 @@ List<String> swatchNamesOf(AppLocalizations l) => [
   l.swatchFlame,
 ];
 
-const heart = Color(0xFFFF5C7A);
+Color heart = const Color(0xFFFF5C7A);
 const wine = Color(0xFF7B1D2E); // Moon River cover color
 const white = Color(0xFFFFFFFF);
 const black = Color(0xFF000000);
@@ -127,7 +181,14 @@ Color glass(Color solid) {
 Color wa(double a) => Color.fromRGBO(255, 255, 255, a);
 Color ba(double a) => Color.fromRGBO(0, 0, 0, a);
 
-/// Continuous-corner (superellipse) decoration, used everywhere instead of a rounded [BoxDecoration].
+double scaledRadius(double radius) {
+  final sh = activeLook.tokens.shape;
+  if (sh.corner == CornerStyle.sharp) return 0;
+  return (radius * sh.radiusScale).clamp(0.0, 512.0);
+}
+
+/// Corner-aware shape decoration used across the app; honors active appearance `corner`,
+/// `radiusScale`, and optional hairline `borderWidth` on surfaces.
 ShapeDecoration squircle(
   double radius, {
   Color? color,
@@ -136,26 +197,77 @@ ShapeDecoration squircle(
   BorderSide? side,
   List<BoxShadow>? shadows,
 }) {
+  final sh = activeLook.tokens.shape;
+  final r = scaledRadius(radius);
+  final effectiveSide =
+      side ??
+      (sh.borderWidth > 0 && (color == P.surface || color == P.floating)
+          ? BorderSide(color: P.line, width: sh.borderWidth)
+          : BorderSide.none);
+  final OutlinedBorder shape = switch (sh.corner) {
+    CornerStyle.sharp => RoundedRectangleBorder(
+      borderRadius: BorderRadius.zero,
+      side: effectiveSide,
+    ),
+    CornerStyle.rounded => RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(r),
+      side: effectiveSide,
+    ),
+    CornerStyle.squircle => RoundedSuperellipseBorder(
+      borderRadius: BorderRadius.circular(r),
+      side: effectiveSide,
+    ),
+  };
   return ShapeDecoration(
     color: color,
     gradient: gradient,
     image: image,
     shadows: shadows,
-    shape: RoundedSuperellipseBorder(
-      borderRadius: BorderRadius.circular(radius),
-      side: side ?? BorderSide.none,
-    ),
+    shape: shape,
   );
 }
 
-/// Fonts: Archivo's three widths split into three families.
+/// Corner-aware clipper replacing raw [ClipRSuperellipse] calls so skins control corner style.
+Widget clipShape(
+  double radius, {
+  required Widget child,
+  bool circular = false,
+}) {
+  if (circular) {
+    return ClipOval(child: child);
+  }
+  final sh = activeLook.tokens.shape;
+  final r = scaledRadius(radius);
+  if (r <= 0 || sh.corner == CornerStyle.sharp) {
+    return ClipRect(child: child);
+  }
+  if (sh.corner == CornerStyle.rounded) {
+    return ClipRRect(borderRadius: BorderRadius.circular(r), child: child);
+  }
+  return ClipRSuperellipse(
+    borderRadius: BorderRadius.circular(r),
+    child: child,
+  );
+}
+
+/// Fonts: Archivo's three widths split into three families, overridable by active appearance.
 enum F { body, semi, wide }
 
-const _families = {
+const _defaultFamilies = {
   F.body: 'Archivo',
   F.semi: 'ArchivoSemi',
   F.wide: 'ArchivoWide',
 };
+
+String fontFamilyOf(F f) {
+  final key = switch (f) {
+    F.body => 'body',
+    F.semi => 'semi',
+    F.wide => 'wide',
+  };
+  return activeLook.fontFamilies[key] ?? _defaultFamilies[f]!;
+}
+
 const _fallback = [
   'PingFang SC',
   'PingFang TC',
@@ -167,6 +279,23 @@ const _fallback = [
   'Noto Sans CJK SC',
 ];
 
+FontWeight _adjustWeight(FontWeight w, int delta) {
+  if (delta == 0) return w;
+  final v = (w.value + delta).clamp(100, 900);
+  const table = [
+    FontWeight.w100,
+    FontWeight.w200,
+    FontWeight.w300,
+    FontWeight.w400,
+    FontWeight.w500,
+    FontWeight.w600,
+    FontWeight.w700,
+    FontWeight.w800,
+    FontWeight.w900,
+  ];
+  return table[((v - 100) / 100).round().clamp(0, 8)];
+}
+
 TextStyle ts(
   double size, {
   FontWeight w = FontWeight.w600,
@@ -176,14 +305,20 @@ TextStyle ts(
   bool tnum = false,
   double? ls,
 }) {
+  final ty = activeLook.tokens.type;
+  final effSize = size * ty.sizeScale;
+  final effW = _adjustWeight(w, ty.weightDelta);
+  final effLs = ls == null
+      ? (ty.letterSpacing == 0 ? null : ty.letterSpacing)
+      : ls + ty.letterSpacing;
   return TextStyle(
-    fontFamily: _families[f],
+    fontFamily: fontFamilyOf(f),
     fontFamilyFallback: _fallback,
-    fontSize: size,
-    fontWeight: w,
+    fontSize: effSize,
+    fontWeight: effW,
     color: c ?? P.ink,
     height: h,
-    letterSpacing: ls,
+    letterSpacing: effLs,
     fontFeatures: tnum ? const [FontFeature.tabularFigures()] : null,
     decoration: TextDecoration.none,
   );
@@ -220,6 +355,7 @@ Widget tx(
 /// real Semibold fills in the gaps of dense characters (粤, 霄). So on macOS
 /// CJK runs are capped at Semibold, and small text drops one step.
 FontWeight cjkWeight(FontWeight w, double size) {
+  if (activeLook.tokens.type.cjkWeight == CjkWeightMode.off) return w;
   if (defaultTargetPlatform != TargetPlatform.macOS) return w;
   if (size <= 16) {
     if (w.value >= 600) return FontWeight.w500;
@@ -352,9 +488,17 @@ const w700 = FontWeight.w700;
 const w800 = FontWeight.w800;
 const w900 = FontWeight.w900;
 
-/// Common animation durations and curves.
-const fast = Duration(milliseconds: 120);
-const medium = Duration(milliseconds: 200);
+/// Scales a duration by the active appearance's motion `durationScale`.
+Duration scaleDuration(Duration d) {
+  final s = activeLook.tokens.motion.durationScale;
+  if (s <= 0) return Duration.zero;
+  if (s == 1.0) return d;
+  return Duration(microseconds: (d.inMicroseconds * s).round());
+}
+
+/// Common animation durations and curves (respecting active appearance motion tokens).
+Duration get fast => scaleDuration(const Duration(milliseconds: 120));
+Duration get medium => scaleDuration(const Duration(milliseconds: 200));
 
 /// A spring curve with a little bounce (approximating the spring in the Sketch prototype).
 class SpringCurve extends Curve {
@@ -376,6 +520,10 @@ class SpringCurve extends Curve {
   }
 }
 
-const bouncy = SpringCurve(bounce: 0.3);
+Curve get bouncy {
+  final b = activeLook.tokens.motion.bounce;
+  return b <= 0.001 ? Curves.easeOutCubic : SpringCurve(bounce: b);
+}
+
 const snappy = Curves.easeOutCubic;
 const smooth = Curves.easeOutQuart;

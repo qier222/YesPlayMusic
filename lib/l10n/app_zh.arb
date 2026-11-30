@@ -1372,5 +1372,266 @@
   "@shortcutConflictUsedBy": {
     "description": "Inline conflict notice in shortcut editor showing which action already uses the key",
     "placeholders": { "action": { "type": "String" } }
+  },
+
+  "pluginErrManifestKind": "不支持的插件类型 \"{kind}\"",
+  "@pluginErrManifestKind": {
+    "description": "Manifest error when kind is neither code nor appearance",
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "appearanceErrField": "外观插件不允许声明 {field}",
+  "@appearanceErrField": {
+    "description": "Manifest error when an appearance plugin declares a code-only field",
+    "placeholders": {
+      "field": {
+        "type": "String"
+      }
+    }
+  },
+  "appearanceErrPermissions": "外观插件不能申请权限",
+  "@appearanceErrPermissions": {
+    "description": "Manifest error when an appearance plugin requests permissions"
+  },
+  "appearanceErrManifestPath": "appearance \"{file}\" 必须是插件目录里的 .json 文件",
+  "@appearanceErrManifestPath": {
+    "description": "Manifest error when the appearance path is not a safe relative .json file",
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "appearanceErrFile": "外观包包含不允许或缺失的文件：{file}",
+  "@appearanceErrFile": {
+    "description": "Validator error when an appearance package contains a disallowed or missing file",
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "appearanceErrSymlink": "外观包不允许包含符号链接：{file}",
+  "@appearanceErrSymlink": {
+    "description": "Validator error when an appearance package contains a symbolic link",
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "appearanceErrTooLarge": "外观包超过大小、文件数或目录深度限制",
+  "@appearanceErrTooLarge": {
+    "description": "Validator error when an appearance package exceeds size, file count, or depth limits"
+  },
+  "appearanceErrSvg": "SVG 文件 {file} 包含不允许的内容（脚本、实体或外部引用）",
+  "@appearanceErrSvg": {
+    "description": "Validator error when an SVG contains scripts, entities, or external references",
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "appearanceErrFont": "字体文件 {file} 无效或超过限制",
+  "@appearanceErrFont": {
+    "description": "Validator error when a bundled font fails structural validation or size limits",
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "appearanceErrImage": "图片文件 {file} 无效或超过 4096×4096",
+  "@appearanceErrImage": {
+    "description": "Validator error when a raster image is invalid or exceeds 4096x4096",
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "appearanceErrSurface": "界面模板 {surface} 无效：{reason}",
+  "@appearanceErrSurface": {
+    "description": "Template validation error for a named UI surface",
+    "placeholders": {
+      "surface": {
+        "type": "String"
+      },
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "appearanceErrJson": "{file} 不是合法 JSON：{error}",
+  "@appearanceErrJson": {
+    "description": "JSON parse error in an appearance file",
+    "placeholders": {
+      "file": {
+        "type": "String"
+      },
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "appearanceKind": "外观",
+  "@appearanceKind": {
+    "description": "Badge label for an Appearance plugin"
+  },
+  "appearanceCodeKind": "代码插件",
+  "@appearanceCodeKind": {
+    "description": "Label for a regular code plugin in kind-change warnings"
+  },
+  "appearanceNoCodeNoNetwork": "仅外观 · 无代码 · 无网络",
+  "@appearanceNoCodeNoNetwork": {
+    "description": "Install review title confirming an appearance plugin runs no code and uses no network"
+  },
+  "appearanceNoCodeDetail": "只修改配色、字体、图标和界面布局；不会运行代码、访问网络或读取你的数据。",
+  "@appearanceNoCodeDetail": {
+    "description": "Install review detail explaining what an appearance plugin can and cannot do"
+  },
+  "appearanceKindChangeWarning": "注意：此次更新会将插件类型从「{from}」更改为「{to}」，请确认你信任此来源。",
+  "@appearanceKindChangeWarning": {
+    "description": "Warning shown when an update changes a plugin between Appearance and Code",
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "appearanceFontsWarning": "{count, plural, other{包含 {count} 个字体文件；字体仅在你启用此外观时由系统字体引擎解析。}}",
+  "@appearanceFontsWarning": {
+    "description": "Notice in install dialog about bundled font files decoded only on activation",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "appearanceSummaryVariants": "{count, plural, other{{count} 套配色}}",
+  "@appearanceSummaryVariants": {
+    "description": "Chip count of color variants in an appearance package",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "appearanceSummaryFonts": "{count, plural, other{{count} 个字体}}",
+  "@appearanceSummaryFonts": {
+    "description": "Chip count of bundled font files in an appearance package",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "appearanceSummaryIcons": "{count, plural, other{{count} 个图标}}",
+  "@appearanceSummaryIcons": {
+    "description": "Chip count of custom icons in an appearance package",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "appearanceSummaryImages": "{count, plural, other{{count} 张图片}}",
+  "@appearanceSummaryImages": {
+    "description": "Chip count of bundled images in an appearance package",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "appearanceSummarySurfaces": "{count, plural, other{{count} 个界面布局}}",
+  "@appearanceSummarySurfaces": {
+    "description": "Chip count of custom layout surfaces in an appearance package",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "appearanceSectionTitle": "外观列表",
+  "@appearanceSectionTitle": {
+    "description": "Settings Appearance picker section title"
+  },
+  "appearanceInstall": "安装外观",
+  "@appearanceInstall": {
+    "description": "Button to install an appearance package"
+  },
+  "appearanceDefault": "默认",
+  "@appearanceDefault": {
+    "description": "Built-in default appearance name"
+  },
+  "appearanceVariant": "配色变体",
+  "@appearanceVariant": {
+    "description": "Label for selecting a theme variant"
+  },
+  "appearanceFollowSystem": "跟随系统明暗",
+  "@appearanceFollowSystem": {
+    "description": "Toggle to follow system dark/light mode for dual-variant appearances"
+  },
+  "appearanceManage": "启用",
+  "@appearanceManage": {
+    "description": "Button on an appearance plugin card to activate it"
+  },
+  "appearanceInUse": "使用中",
+  "@appearanceInUse": {
+    "description": "Badge shown on the active appearance card"
+  },
+  "appearanceNoCustomHint": "可在设置中安装第三方外观包，自定义配色、字体、图标和界面布局。",
+  "@appearanceNoCustomHint": {
+    "description": "Hint shown when no appearance packages are installed"
+  },
+  "appearanceSafeModeBanner": "安全模式：本次会话已暂时停用自定义外观。",
+  "@appearanceSafeModeBanner": {
+    "description": "Banner shown when launched with --safe-mode"
+  },
+  "appearanceKeepTitle": "保留这个外观吗？",
+  "@appearanceKeepTitle": {
+    "description": "Confirmation banner title after activating a new appearance"
+  },
+  "appearanceKeepMessage": "将在 {seconds} 秒后保持此外观，如有异常请点击还原。",
+  "@appearanceKeepMessage": {
+    "description": "Countdown message before auto-reverting a newly activated appearance",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "appearanceKeepAction": "保留",
+  "@appearanceKeepAction": {
+    "description": "Confirm button to keep the newly activated appearance"
+  },
+  "appearanceRevertAction": "恢复",
+  "@appearanceRevertAction": {
+    "description": "Button to revert to the previous appearance"
+  },
+  "appearanceRevertedToast": "已恢复上一个外观",
+  "@appearanceRevertedToast": {
+    "description": "Toast shown after reverting to the previous appearance"
+  },
+  "appearanceDisabledFallbackToast": "自定义外观多次渲染出错，已自动切回默认外观",
+  "@appearanceDisabledFallbackToast": {
+    "description": "Toast shown when a custom appearance is turned off after repeated surface errors"
+  },
+  "appearanceSurfaceFallback": "以下界面已回退至内置样式：{surfaces}",
+  "@appearanceSurfaceFallback": {
+    "description": "Warning shown on an Appearance plugin card when one or more templated surfaces fell back to built-in widgets after a render error",
+    "placeholders": {
+      "surfaces": {
+        "type": "String"
+      }
+    }
   }
 }

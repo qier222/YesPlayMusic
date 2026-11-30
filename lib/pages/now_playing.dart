@@ -1,11 +1,13 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/scheduler.dart' show Ticker;
 import 'package:flutter/widgets.dart';
 
+import '../appearance/render.dart';
 import '../cover_color.dart';
 import '../data.dart';
 import '../l10n/l10n.dart';
@@ -35,14 +37,16 @@ class NowPlayingPage extends StatelessWidget {
     final big = tab == NpTab.lyrics && noLyrics;
 
     // Only switch the content below; the song info above isn't part of the switch, so two copies don't overlap and flicker
+    final builtInLight =
+        C.nowPlaying.background == NowPlayingBackground.solid && !P.dark;
     final Widget body;
     if (big) {
       body = _BigInfo(key: ValueKey('big-${t.key}'), track: t);
     } else if (tab == NpTab.lyrics) {
-      body = const Padding(
-        key: ValueKey('lyrics'),
-        padding: EdgeInsets.only(top: 232),
-        child: _Lyrics(),
+      body = Padding(
+        key: const ValueKey('lyrics'),
+        padding: const EdgeInsets.only(top: 232),
+        child: _Lyrics(onLight: builtInLight),
       );
     } else if (tab == NpTab.comments) {
       body = Padding(
@@ -62,6 +66,7 @@ class NowPlayingPage extends StatelessWidget {
               ? context.l10n.stateLoading
               : context.l10n.npNoSimilar,
           showDur: true,
+          onLight: builtInLight,
           onTap: (i) => app.playTrack(list![i]),
         ),
       );
@@ -74,6 +79,7 @@ class NowPlayingPage extends StatelessWidget {
           items: app.upNext,
           empty: context.l10n.npQueueEmpty,
           showDur: !mv,
+          onLight: builtInLight,
           onTap: (i) => app.playQueueAt(app.index + 1 + i),
         ),
       );
@@ -110,47 +116,153 @@ class NowPlayingPage extends StatelessWidget {
       // same cubic as CAMediaTimingFunction.easeInEaseOut)
       duration: const Duration(milliseconds: 1200),
       curve: Curves.easeInOut,
-      builder: (context, pal) => ColoredBox(
-        color: pal.deep,
-        child: ClipRect(
-          child: LayoutBuilder(
-            builder: (context, box) => Stack(
-              children: [
-                // Tilted cover / MV on the right (scales with the window, stays out of the lyrics area on the left, vertically centered)
-                _Art(
-                  track: t,
-                  playing: app.playing,
-                  back: app.skippedBack,
-                  stageSize: box.biggest,
-                ),
-                // The title bar area at the top can drag the window (beneath _TopBar so buttons stay clickable)
-                const Positioned(
-                  left: 0,
-                  right: 0,
-                  top: 0,
-                  height: 80,
-                  child: DragWindow(),
-                ),
-                Positioned(
-                  left: 40,
-                  top: 0,
-                  bottom: 110,
-                  width: 780,
-                  child: left,
-                ),
-                const _TopBar(),
-                const Positioned(
-                  left: 40,
-                  right: 40,
-                  bottom: 32,
-                  height: 240,
-                  child: TipScope(child: _BottomBar()),
-                ),
-              ],
+      builder: (context, pal) {
+        final npCfg = C.nowPlaying;
+        final bg = npCfg.background == NowPlayingBackground.solid
+            ? P.ground
+            : pal.deep;
+        final builtIn = ColoredBox(
+          color: bg,
+          child: ClipRect(
+            child: LayoutBuilder(
+              builder: (context, box) {
+                final centered = npCfg.layout == NowPlayingLayout.centered;
+                final lyricsFirst =
+                    npCfg.layout == NowPlayingLayout.lyricsFirst;
+                return Stack(
+                  children: [
+                    if (npCfg.background == NowPlayingBackground.coverBlur &&
+                        t.cover.isNotEmpty)
+                      Positioned.fill(
+                        child: ImageFiltered(
+                          imageFilter: ImageFilter.blur(sigmaX: 48, sigmaY: 48),
+                          child: ColorFiltered(
+                            colorFilter: ColorFilter.mode(
+                              ba(0.45),
+                              BlendMode.darken,
+                            ),
+                            child: Cover(t.cover, r: 0, scale: 1.15),
+                          ),
+                        ),
+                      ),
+                    // Tilted cover / MV on the right (hidden in centered layout, toned down in lyricsFirst)
+                    if (!centered)
+                      if (lyricsFirst)
+                        Positioned.fill(
+                          child: Opacity(
+                            opacity: 0.35,
+                            child: Stack(
+                              children: [
+                                _Art(
+                                  track: t,
+                                  playing: app.playing,
+                                  back: app.skippedBack,
+                                  stageSize: box.biggest,
+                                ),
+                              ],
+                            ),
+                          ),
+                        )
+                      else
+                        _Art(
+                          track: t,
+                          playing: app.playing,
+                          back: app.skippedBack,
+                          stageSize: box.biggest,
+                        ),
+                    // The title bar area at the top can drag the window (beneath _TopBar so buttons stay clickable)
+                    const Positioned(
+                      left: 0,
+                      right: 0,
+                      top: 0,
+                      height: 80,
+                      child: DragWindow(),
+                    ),
+                    if (centered)
+                      Positioned.fill(
+                        bottom: 110,
+                        child: Center(
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 780),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 40,
+                              ),
+                              child: left,
+                            ),
+                          ),
+                        ),
+                      )
+                    else
+                      Positioned(
+                        left: 40,
+                        top: 0,
+                        bottom: 110,
+                        width: lyricsFirst
+                            ? (box.maxWidth - 80).clamp(520, 960)
+                            : 780,
+                        child: left,
+                      ),
+                    const _TopBar(),
+                    const Positioned(
+                      left: 40,
+                      right: 40,
+                      bottom: 32,
+                      height: 240,
+                      child: TipScope(child: _BottomBar()),
+                    ),
+                  ],
+                );
+              },
             ),
           ),
-        ),
-      ),
+        );
+        final onLightSlot = !P.dark;
+        return SkinSurface(
+          surface: 'nowPlaying',
+          onDark: false,
+          slots: {
+            'slot.art': (ctx) => LayoutBuilder(
+              builder: (_, box) => Stack(
+                children: [
+                  _Art(
+                    track: t,
+                    playing: app.playing,
+                    back: app.skippedBack,
+                    stageSize: box.biggest,
+                  ),
+                ],
+              ),
+            ),
+            'slot.lyrics': (_) => _Lyrics(onLight: onLightSlot),
+            'slot.queue': (ctx) => _NpList(
+              label: ctx.l10n.npUpNext,
+              items: app.upNext,
+              empty: ctx.l10n.npQueueEmpty,
+              showDur: !mv,
+              onLight: onLightSlot,
+              flexibleWidth: true,
+              onTap: (i) => app.playQueueAt(app.index + 1 + i),
+            ),
+            'slot.comments': (_) => CommentsPanel(track: t),
+            'slot.similar': (ctx) {
+              final list = app.similarTo(t);
+              return _NpList(
+                label: ctx.l10n.npSimilarTo(t.title),
+                items: list ?? const [],
+                empty: list == null
+                    ? ctx.l10n.stateLoading
+                    : ctx.l10n.npNoSimilar,
+                showDur: true,
+                onLight: onLightSlot,
+                flexibleWidth: true,
+                onTap: (i) => app.playTrack(list![i]),
+              );
+            },
+          },
+          fallback: builtIn,
+        );
+      },
     );
   }
 }
@@ -614,7 +726,8 @@ class _BoundedCache<K, V> {
 
 /// The current line is largest, fading above and below; on line change the column slides up smoothly and the font size follows.
 class _Lyrics extends StatefulWidget {
-  const _Lyrics();
+  const _Lyrics({this.onLight = false});
+  final bool onLight;
 
   @override
   State<_Lyrics> createState() => _LyricsState();
@@ -727,7 +840,7 @@ class _LyricsState extends State<_Lyrics> with SingleTickerProviderStateMixin {
         final playing = app.lyricIndex;
         return LayoutBuilder(
           builder: (context, box) {
-            const maxW = 760.0;
+            final maxW = math.min(760.0, box.maxWidth);
             // Every line is laid out at the current line's font, so line breaks are fixed; other lines are just scaled down
             // (scaling doesn't re-layout), so lines don't jump when switching.
             const big = 40.0, subBig = 18.0;
@@ -751,15 +864,18 @@ class _LyricsState extends State<_Lyrics> with SingleTickerProviderStateMixin {
               FontWeight w,
               F f,
               double h,
-            ) => _heights.putIfAbsent('$size|${w.value}|$f|$h|$s', () {
-              final tp = TextPainter(
-                text: cjkSpan(s, ts(size, w: w, f: f, h: h)),
-                textDirection: TextDirection.ltr,
-              )..layout(maxWidth: maxW);
-              final height = tp.height;
-              tp.dispose();
-              return height;
-            });
+            ) => _heights.putIfAbsent(
+              '${maxW.round()}|$size|${w.value}|$f|$h|$s',
+              () {
+                final tp = TextPainter(
+                  text: cjkSpan(s, ts(size, w: w, f: f, h: h)),
+                  textDirection: TextDirection.ltr,
+                )..layout(maxWidth: maxW);
+                final height = tp.height;
+                tp.dispose();
+                return height;
+              },
+            );
 
             double mainH(int i) => measure(main(i), big, w900, F.wide, 1.1);
             // [big] is the enlarged line; -1 means none is enlarged (while browsing)
@@ -855,6 +971,7 @@ class _LyricsState extends State<_Lyrics> with SingleTickerProviderStateMixin {
                             small: small,
                             subSmall: subSmall,
                             mainHeight: mainH(i),
+                            onLight: widget.onLight,
                             onTap: () {
                               _resume();
                               app.seekLyric(i);
@@ -885,6 +1002,7 @@ class _LyricRow extends StatelessWidget {
     required this.small,
     required this.subSmall,
     required this.mainHeight,
+    this.onLight = false,
     required this.onTap,
   });
 
@@ -901,27 +1019,34 @@ class _LyricRow extends StatelessWidget {
 
   /// Height of the lyrics laid out at [size], used to put the translation right below the scaled-down lyrics.
   final double mainHeight;
+  final bool onLight;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
+    final scale = C.nowPlaying.inactiveLyricOpacity / 0.35;
+    final centered = C.nowPlaying.lyricsAlign == LyricsAlign.center;
+    final align = centered ? TextAlign.center : TextAlign.start;
+    final scaleAlign = centered ? Alignment.topCenter : Alignment.topLeft;
+    final mainColor = onLight ? P.ink : white;
+    final subColor = onLight ? P.ink.withValues(alpha: 0.78) : wa(0.85);
     final base = browsing
-        ? (distance == 0 ? 1.0 : 0.45)
+        ? (distance == 0 ? 1.0 : (0.45 * scale).clamp(0.15, 0.9))
         : switch (distance) {
             0 => 1.0,
-            1 => 0.5,
-            2 => 0.3,
-            _ => 0.18,
+            1 => (0.5 * scale).clamp(0.15, 0.9),
+            2 => (0.3 * scale).clamp(0.1, 0.75),
+            _ => (0.18 * scale).clamp(0.08, 0.6),
           };
     return Tap(
       onTap: onTap,
       builder: (_, h, _) => AnimatedOpacity(
-        duration: const Duration(milliseconds: 260),
+        duration: scaleDuration(const Duration(milliseconds: 260)),
         opacity: h && distance != 0 ? math.max(base, 0.75) : base,
         child: TweenAnimationBuilder<double>(
           // 0 = other lines, 1 = current line
           tween: Tween(end: current ? 1 : 0),
-          duration: const Duration(milliseconds: 520),
+          duration: scaleDuration(const Duration(milliseconds: 520)),
           curve: Curves.easeOutCubic,
           builder: (_, k, _) {
             // Scale only the painting, not the layout: line breaks always match the current line
@@ -929,10 +1054,11 @@ class _LyricRow extends StatelessWidget {
             final ks = subSmall + (1 - subSmall) * k;
             final lyric = Transform.scale(
               scale: km,
-              alignment: Alignment.topLeft,
+              alignment: scaleAlign,
               child: CjkText(
                 main,
-                style: ts(size, w: w900, f: F.wide, c: white, h: 1.1),
+                textAlign: align,
+                style: ts(size, w: w900, f: F.wide, c: mainColor, h: 1.1),
               ),
             );
             final s = sub;
@@ -947,10 +1073,11 @@ class _LyricRow extends StatelessWidget {
                   top: mainHeight * km + 8,
                   child: Transform.scale(
                     scale: ks,
-                    alignment: Alignment.topLeft,
+                    alignment: scaleAlign,
                     child: CjkText(
                       s,
-                      style: ts(subSize, w: w700, c: wa(0.85), h: 1.3),
+                      textAlign: align,
+                      style: ts(subSize, w: w700, c: subColor, h: 1.3),
                     ),
                   ),
                 ),
@@ -971,25 +1098,29 @@ class _NpList extends StatelessWidget {
     required this.items,
     required this.empty,
     required this.showDur,
+    this.onLight = false,
+    this.flexibleWidth = false,
     required this.onTap,
   });
   final String label, empty;
   final List<Track> items;
-  final bool showDur;
+  final bool showDur, onLight, flexibleWidth;
   final ValueChanged<int> onTap;
 
   @override
   Widget build(BuildContext context) {
+    final labelColor = onLight ? P.muted : wa(0.6);
+    final emptyColor = onLight ? P.muted : wa(0.5);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        tx(label, 13, w: w700, f: F.semi, c: wa(0.6)),
+        tx(label, 13, w: w700, f: F.semi, c: labelColor),
         const SizedBox(height: 14),
         Expanded(
           child: items.isEmpty
               ? Padding(
                   padding: const EdgeInsets.only(top: 12),
-                  child: tx(empty, 15, w: w600, c: wa(0.5)),
+                  child: tx(empty, 15, w: w600, c: emptyColor),
                 )
               // Shift the whole list left by 10 so the left edge of the hover background aligns with the title;
               // the list itself moves, so the clip boundary moves with it and the background isn't cut off
@@ -1008,6 +1139,8 @@ class _NpList extends StatelessWidget {
                             track: items[i],
                             wide: items.any((t) => t.mv),
                             showDur: showDur,
+                            onLight: onLight,
+                            flexibleWidth: flexibleWidth,
                             onTap: () => onTap(i),
                           ),
                         ),
@@ -1026,18 +1159,24 @@ class _NpRow extends StatelessWidget {
     required this.track,
     required this.wide,
     required this.showDur,
+    this.onLight = false,
+    this.flexibleWidth = false,
     required this.onTap,
   });
   final Track track;
 
   /// With MVs in the list the cover slot is 80 wide at 16:9, otherwise a 45 square cover, left-aligned with the title.
   final bool wide;
-  final bool showDur;
+  final bool showDur, onLight, flexibleWidth;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final t = track;
+    final hoverColor = onLight ? P.surface : ba(0.16);
+    final titleColor = onLight ? P.ink : white;
+    final subColor = onLight ? P.muted : wa(0.6);
+    final durColor = onLight ? P.faint : wa(0.55);
     return Tap(
       onDoubleTap: onTap,
       onMenu: (p) => showMenu(context, p, trackMenu(context, t)),
@@ -1045,9 +1184,9 @@ class _NpRow extends StatelessWidget {
         duration: fast,
         // 10 on every side of the cover: 45 + 10 × 2
         height: 65,
-        width: 792,
+        width: flexibleWidth ? null : 792,
         padding: const EdgeInsets.symmetric(horizontal: 10),
-        decoration: squircle(14, color: h ? ba(0.16) : ba(0)),
+        decoration: squircle(14, color: h ? hoverColor : ba(0)),
         child: Row(
           children: [
             // The play button sits on the cover: at the start of the row like other lists, with the duration shown as usual
@@ -1111,19 +1250,19 @@ class _NpRow extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  tx(t.title, 15, w: w700, c: white),
+                  tx(t.title, 15, w: w700, c: titleColor),
                   const SizedBox(height: 5),
                   LinkText(
                     [
                       ...joinLinks([artistLinks(context.app, t)]),
                     ],
-                    hover: white,
-                    style: ts(12, w: w600, c: wa(0.6)),
+                    hover: titleColor,
+                    style: ts(12, w: w600, c: subColor),
                   ),
                 ],
               ),
             ),
-            if (showDur) tx(t.dur, 13, w: w600, c: wa(0.55), tnum: true),
+            if (showDur) tx(t.dur, 13, w: w600, c: durColor, tnum: true),
           ],
         ),
       ),
@@ -1395,8 +1534,8 @@ class _Progress extends StatelessWidget {
                   show: at != null && !dragging,
                   onCover: true,
                   dx: (at ?? 0) * w,
-                  child: ClipRSuperellipse(
-                    borderRadius: BorderRadius.circular(24),
+                  child: clipShape(
+                    24,
                     child: Container(
                       color: ba(0.22),
                       child: Stack(

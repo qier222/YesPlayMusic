@@ -720,8 +720,8 @@ class _DiscCard extends StatelessWidget {
         children: [
           AspectRatio(
             aspectRatio: 1,
-            child: ClipRSuperellipse(
-              borderRadius: BorderRadius.circular(14),
+            child: clipShape(
+              14,
               child: Stack(
                 fit: StackFit.expand,
                 children: [

@@ -7,6 +7,7 @@ import 'package:file_selector/file_selector.dart';
 import 'package:path/path.dart' as p;
 
 import '../analytics.dart';
+import '../appearance/loader.dart';
 import '../cache/image_cache.dart';
 import '../l10n/l10n.dart';
 import '../log.dart';
@@ -25,6 +26,7 @@ import '../updater.dart';
 import '../version.dart';
 import '../theme.dart';
 import '../ui.dart';
+import 'appearance_picker.dart';
 import 'common.dart';
 import 'plugin_install.dart';
 import 'plugin_settings.dart';
@@ -91,8 +93,8 @@ class _SettingsPageState extends State<SettingsPage> {
             maxLines: 1,
             softWrap: false,
             style: ts(44, w: w800, f: F.wide),
-            strutStyle: const StrutStyle(
-              fontFamily: 'ArchivoWide',
+            strutStyle: StrutStyle(
+              fontFamily: fontFamilyOf(F.wide),
               fontSize: 44,
               forceStrutHeight: true,
             ),
@@ -353,6 +355,11 @@ class _Appearance extends StatelessWidget {
     final currentLang = AppLanguage.byCode(app.lang);
     return Column(
       children: [
+        const Padding(
+          padding: EdgeInsets.symmetric(vertical: 18),
+          child: AppearancePicker(),
+        ),
+        _rule(),
         Padding(
           padding: const EdgeInsets.only(top: 10, bottom: 10),
           child: _row(
@@ -360,11 +367,10 @@ class _Appearance extends StatelessWidget {
             l.settingsAccentColor,
             Row(
               children: [
-                for (final (i, col)
-                    in (app.isDark ? swatchesDark : swatchesLight).indexed) ...[
+                for (final (i, col) in app.activeSwatches.indexed) ...[
                   if (i > 0) const SizedBox(width: 6),
                   Tap(
-                    tip: swatchNames[i],
+                    tip: i < swatchNames.length ? swatchNames[i] : '',
                     onTap: () => app.setSwatch(i),
                     builder: (_, h, _) => AnimatedContainer(
                       duration: const Duration(milliseconds: 150),
@@ -375,7 +381,12 @@ class _Appearance extends StatelessWidget {
                         shape: BoxShape.circle,
                         border: Border.all(
                           width: 2,
-                          color: app.swatch == i
+                          color:
+                              app.swatch.clamp(
+                                    0,
+                                    app.activeSwatches.length - 1,
+                                  ) ==
+                                  i
                               ? P.ink
                               : P.ink.withValues(alpha: 0),
                         ),
@@ -1164,8 +1175,8 @@ class _StorageState extends State<_Storage> {
           ),
           const SizedBox(height: 20),
           // A plain progress bar: segments butt end to end, only the two ends of the whole bar are rounded
-          ClipRSuperellipse(
-            borderRadius: BorderRadius.circular(5),
+          clipShape(
+            5,
             child: Container(
               height: 10,
               color: P.raised,
@@ -1254,7 +1265,7 @@ Future<void> _checkPluginUpdate(AppState app, String id, String name) async {
 
 Future<void> _reloadPlugins(AppState app) async {
   await app.loadPlugins();
-  showToast(L.pluginsLoadedToast(app.plugins.length));
+  showToast(L.pluginsLoadedToast(app.plugins.length + app.appearances.length));
 }
 
 Future<void> _uninstall(
@@ -1303,11 +1314,13 @@ class _PluginsTabState extends State<_PluginsTab> {
     final cards = <Widget>[
       const _LocalCard(),
       for (final s in app.plugins) _RunningCard(plugin: s),
+      for (final a in app.appearances) _AppearanceCard(appearance: a),
       for (final e in app.disabledPlugins.entries)
         _DisabledCard(dir: e.key, manifest: e.value),
       for (final e in app.pluginErrors.entries)
         _FailedCard(dir: e.key, reason: e.value),
       if (app.plugins.isEmpty &&
+          app.appearances.isEmpty &&
           app.disabledPlugins.isEmpty &&
           app.pluginErrors.isEmpty)
         const _EmptyCard(),
@@ -1315,6 +1328,7 @@ class _PluginsTabState extends State<_PluginsTab> {
     final installed =
         1 +
         app.plugins.length +
+        app.appearances.length +
         app.disabledPlugins.length +
         app.pluginErrors.length;
     return ConstrainedBox(
@@ -2106,6 +2120,117 @@ class _RunningCard extends StatelessWidget {
               l.pluginUninstallEllipsis,
               danger: true,
               onTap: () => _uninstall(context, s.id, name, s.dir),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// An installed data-only Appearance plugin.
+class _AppearanceCard extends StatelessWidget {
+  const _AppearanceCard({required this.appearance});
+  final InstalledAppearance appearance;
+
+  @override
+  Widget build(BuildContext context) {
+    final app = context.app;
+    final l = context.l10n;
+    final a = appearance;
+    final mf = a.manifest;
+    final name = pluginTr(a.dir, mf.info.name);
+    final isCurrent = app.activeAppearance?.id == a.id;
+    final update = app.pluginUpdates[a.id];
+    final origin = app.pluginUpdateOrigin(a.id);
+    final ver = versionLabel(mf.info.version);
+    final broken = isCurrent && app.brokenSurfaces.isNotEmpty;
+    final _Status status = broken
+        ? (
+            icon: 'warning',
+            text: l.appearanceSurfaceFallback(app.brokenSurfaces.join(', ')),
+            color: warnColor,
+          )
+        : update != null
+        ? (
+            icon: 'download',
+            text: l.pluginUpdateAvailable(versionLabel(update)),
+            color: null,
+          )
+        : (
+            icon: 'check-circle',
+            text: l.appearanceNoCodeNoNetwork,
+            color: null,
+          );
+
+    Future<void> activate() async {
+      await app.setAppearance(a.id, confirm: true);
+    }
+
+    Future<void> disable() async {
+      await app.setPluginEnabled(a.id, false);
+      showToast(L.pluginDisabledToast(name));
+    }
+
+    return _PluginCard(
+      icon: PluginIcon(id: a.id, name: name, image: pluginIconPath(mf, a.dir)),
+      name: name,
+      badges: [
+        if (ver.isNotEmpty) UiBadge(ver),
+        UiBadge(l.appearanceKind),
+        if (isCurrent) UiBadge(l.appearanceInUse, accented: true),
+        if (update != null) UiBadge(l.pluginHasUpdate, accented: true),
+      ],
+      author: mf.author.isEmpty ? a.id : mf.author,
+      description: pluginTr(a.dir, mf.description),
+      status: status,
+      actions: [
+        if (update != null && origin != null)
+          Btn(
+            label: l.actionUpdate,
+            size: BtnSize.s,
+            onTap: () => showInstallPlugin(context, link: origin),
+          ),
+        if (!isCurrent)
+          Btn(label: l.appearanceManage, size: BtnSize.s, onTap: activate),
+      ],
+      menu: () => MenuSpec(
+        groups: [
+          [
+            MenuItem('pause', l.pluginDisable, onTap: disable),
+            MenuItem(
+              'download',
+              l.pluginCheckUpdate,
+              enabled: app.canCheckPluginUpdate(a.id),
+              onTap: () => _checkPluginUpdate(app, a.id, name),
+            ),
+            MenuItem(
+              'refresh',
+              l.pluginAutoUpdate,
+              checked: app.autoUpdatePlugins.contains(a.id),
+              enabled: app.canCheckPluginUpdate(a.id),
+              onTap: () => app.setAutoUpdatePlugin(
+                a.id,
+                !app.autoUpdatePlugins.contains(a.id),
+              ),
+            ),
+            MenuItem(
+              'folder',
+              l.sourceShowInFileManager,
+              onTap: () => openExternal(a.dir),
+            ),
+            MenuItem(
+              'refresh',
+              l.pluginReload,
+              onTap: () => _reloadPlugins(app),
+            ),
+          ],
+          [
+            MenuItem(
+              'trash',
+              l.pluginUninstallEllipsis,
+              danger: true,
+              onTap: () => _uninstall(context, a.id, name, a.dir),
             ),
           ],
         ],

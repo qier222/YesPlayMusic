@@ -111,7 +111,7 @@ macOS 和 Windows 正式版分别用 Sparkle 和 WinSparkle 更新；Linux 和�
 
 首页和发现页由插件自己组织：应用内置了多种组件（特殊模式卡片、横向卡片架、歌曲翻页网格、排行榜、卡片网格），插件可以自由组合。需要其他形态的组件，请[提 Issue](https://github.com/qier222/YesPlayMusic/issues/new/choose)。
 
-完整接口见 [插件开发指南](docs/plugins.zh-CN.md)。
+完整接口见 [插件开发指南](docs/plugins.zh-CN.md)；不运行代码、不访问网络的纯数据外观包见 [外观插件开发指南](docs/appearance.zh-CN.md)。
 
 ## AI 助手（MCP）
 

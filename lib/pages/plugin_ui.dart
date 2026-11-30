@@ -52,9 +52,6 @@ class PluginIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final radius = round
-        ? BorderRadius.circular(size / 2)
-        : BorderRadius.circular(size * 0.28);
     final letter = _letter();
     final img = image;
     return Opacity(
@@ -62,14 +59,16 @@ class PluginIcon extends StatelessWidget {
       child: SizedBox(
         width: size,
         height: size,
-        child: ClipRSuperellipse(
-          borderRadius: radius,
+        child: clipShape(
+          round ? size / 2 : size * 0.28,
+          circular: round,
           child: img == null
               ? (bundled
                     ? Image.asset(
                         'assets/plugins/$id.png',
                         fit: BoxFit.cover,
                         cacheWidth: (size * 3).round(),
+                        errorBuilder: (_, _, _) => letter,
                       )
                     : letter)
               : Image(
@@ -382,25 +381,36 @@ class PluginDialogHeader extends StatelessWidget {
 }
 
 OverlayEntry? _dialog;
+VoidCallback? _closeDialog;
 
 /// Opens a plugin dialog (scrim, Esc closes, fade in). Returns a close function. When [width] is null
 /// the content decides the width (the two install steps differ). [onDismiss] is called on scrim tap or Esc.
+/// Respects the active appearance unless [trusted] is true or contrast is unreadable.
 VoidCallback showPluginDialog(
   BuildContext context, {
   double? width,
+  bool trusted = false,
   VoidCallback? onDismiss,
   required Widget Function(VoidCallback close) builder,
 }) {
-  _dialog?.remove();
-  _dialog = null;
+  _closeDialog?.call();
+  final app = context.appRead;
+  final useTrusted = trusted || app.activeAppearanceNeedsContrastFallback;
+  if (useTrusted) app.pushTrusted();
   late final OverlayEntry self;
   var closed = false;
   void close() {
     if (closed) return;
     closed = true;
-    if (identical(_dialog, self)) _dialog = null;
+    if (identical(_dialog, self)) {
+      _dialog = null;
+      _closeDialog = null;
+    }
     self.remove();
+    if (useTrusted) app.popTrusted();
   }
+
+  _closeDialog = close;
 
   void dismiss() {
     onDismiss?.call();
@@ -451,8 +461,8 @@ VoidCallback showPluginDialog(
                       ),
                       decoration: squircle(
                         28,
-                        color: P.dark ? const Color(0xFF1C1C1F) : P.floating,
-                        side: BorderSide(color: P.dark ? wa(0.08) : ba(0.08)),
+                        color: P.dark ? P.surface : P.ground,
+                        side: BorderSide(color: P.line),
                         shadows: [
                           BoxShadow(
                             color: ba(P.dark ? 0.6 : 0.2),

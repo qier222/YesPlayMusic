@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 
+import '../appearance/render.dart';
 import '../cover_color.dart';
 import '../data.dart';
 import '../l10n/l10n.dart';
@@ -541,8 +542,10 @@ class _PlRowView extends StatelessWidget {
     final off = track.ref?.unavailable ?? false;
     final current = app.track.key == track.key;
     final liked = app.liked.contains(track.key);
+    final tr = C.trackRow;
+    final rowH = (tr.height * C.densityScale).clamp(40.0, 84.0);
     void play() => current ? app.togglePlay() : onPlay();
-    return Tap(
+    final builtIn = Tap(
       onDoubleTap: off ? null : play,
       onMenu: (p) => showMenu(
         context,
@@ -551,11 +554,16 @@ class _PlRowView extends StatelessWidget {
       ),
       builder: (_, h, _) => AnimatedContainer(
         duration: fast,
-        height: 52,
+        height: rowH,
         padding: const EdgeInsets.symmetric(horizontal: 20),
         decoration: squircle(
           12,
-          color: current || h ? P.surface : P.surface.withValues(alpha: 0),
+          color: current || h
+              ? P.surface
+              : (tr.zebra && i.isOdd
+                    ? P.surface.withValues(alpha: 0.45)
+                    : P.surface.withValues(alpha: 0)),
+          side: tr.divider ? BorderSide(color: P.line, width: 0.5) : null,
         ),
         child: Row(
           children: [
@@ -566,8 +574,10 @@ class _PlRowView extends StatelessWidget {
               playing: app.playing,
               onTap: off ? null : play,
             ),
-            Cover(r.cover, w: 40, h: 40, r: 6),
-            const SizedBox(width: 12),
+            if (tr.showCover) ...[
+              Cover(r.cover, w: 40, h: 40, r: 6),
+              const SizedBox(width: 12),
+            ],
             SizedBox(
               width: 272,
               child: Column(
@@ -608,6 +618,26 @@ class _PlRowView extends StatelessWidget {
           ],
         ),
       ),
+    );
+    return SkinSurface(
+      surface: 'trackRow',
+      item: SkinItemData(
+        title: r.title,
+        subtitle: r.artist,
+        album: r.album,
+        cover: r.cover,
+        duration: r.dur,
+        source: r.ref?.source ?? 'local',
+        liked: liked,
+        onDoubleTap: off ? null : play,
+        onMenu: (p) => showMenu(
+          context,
+          p,
+          trackMenu(context, track, playlist: playlist, onRemoved: onRemoved),
+        ),
+        onToggleLike: () => app.toggleLike(track),
+      ),
+      fallback: builtIn,
     );
   }
 }

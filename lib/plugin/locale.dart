@@ -13,8 +13,13 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 
 /// Reads the translation table matching [language] (BCP-47) in plugin directory [dir]; returns an empty table if missing or malformed.
-Map<String, String> loadPluginLocale(String dir, String language) {
-  final localesDir = Directory(p.join(dir, 'locales'));
+Map<String, String> loadPluginLocale(
+  String dir,
+  String language, {
+  String subDir = 'locales',
+}) {
+  final folder = subDir.isEmpty ? 'locales' : subDir;
+  final localesDir = Directory(p.join(dir, folder));
   if (!localesDir.existsSync()) return const {};
 
   for (final tag in _candidates(language)) {
@@ -96,15 +101,22 @@ Map<String, String>? _readJsonMap(String path) {
   return null;
 }
 
-final Map<(String, String), Map<String, String>> _cache = {};
+final Map<(String, String, String), Map<String, String>> _cache = {};
 
 /// Translates a plugin's static text (name, description, settings, navigation etc. in plugin.json) on the main (UI) isolate.
-String pluginTranslate(String dir, String language, String text) {
+String pluginTranslate(
+  String dir,
+  String language,
+  String text, {
+  String subDir = 'locales',
+}) {
   if (text.isEmpty || dir.isEmpty) return text;
+  final folder = subDir.isEmpty ? 'locales' : subDir;
   final map = _cache.putIfAbsent((
     dir,
+    folder,
     language,
-  ), () => loadPluginLocale(dir, language));
+  ), () => loadPluginLocale(dir, language, subDir: folder));
   return map[text] ?? text;
 }
 

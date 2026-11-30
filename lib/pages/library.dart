@@ -6,6 +6,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import '../appearance/render.dart';
 import '../cover_color.dart';
 import '../data.dart';
 import '../l10n/l10n.dart';
@@ -1471,16 +1472,23 @@ class _SongRowView extends StatelessWidget {
     final s = row;
     final playing = app.track.key == track.key;
     final liked = app.liked.contains(track.key);
+    final tr = C.trackRow;
+    final rowH = (tr.height * C.densityScale).clamp(40.0, 84.0);
     void play() => playing ? app.togglePlay() : onPlay();
-    return Tap(
+    final builtIn = Tap(
       onDoubleTap: play,
       onMenu: (p) => showMenu(context, p, trackMenu(context, track)),
       builder: (_, h, _) => AnimatedContainer(
         duration: fast,
-        height: 52,
+        height: rowH,
         decoration: squircle(
           14,
-          color: playing || h ? P.surface : P.surface.withValues(alpha: 0),
+          color: playing || h
+              ? P.surface
+              : (tr.zebra && s.n.isEven
+                    ? P.surface.withValues(alpha: 0.45)
+                    : P.surface.withValues(alpha: 0)),
+          side: tr.divider ? BorderSide(color: P.line, width: 0.5) : null,
         ),
         child: Row(
           children: [
@@ -1493,8 +1501,10 @@ class _SongRowView extends StatelessWidget {
               align: Alignment.center,
               onTap: play,
             ),
-            Cover(s.cover, w: 40, h: 40, r: 8),
-            const SizedBox(width: 12),
+            if (tr.showCover) ...[
+              Cover(s.cover, w: 40, h: 40, r: 8),
+              const SizedBox(width: 12),
+            ],
             SizedBox(
               width: 456,
               child: Column(
@@ -1551,6 +1561,22 @@ class _SongRowView extends StatelessWidget {
           ],
         ),
       ),
+    );
+    return SkinSurface(
+      surface: 'trackRow',
+      item: SkinItemData(
+        title: s.title,
+        subtitle: track.artist,
+        album: track.album,
+        cover: s.cover,
+        duration: s.dur,
+        source: track.ref?.source ?? 'local',
+        liked: liked,
+        onDoubleTap: play,
+        onMenu: (p) => showMenu(context, p, trackMenu(context, track)),
+        onToggleLike: () => app.toggleLike(track),
+      ),
+      fallback: builtIn,
     );
   }
 }
@@ -1944,19 +1970,21 @@ class _PlaylistCardView extends StatelessWidget {
         // Card background and text color are both extracted from the cover
         final pal = CoverColors.instance.peek(p.cover) ?? CoverPalette.fallback;
         final fg = pal.onCard;
-        return Tap(
-          onTap: () => app.go(route),
-          onMenu: (pos) => showMenu(
+        void openMenu(Offset pos) => showMenu(
+          context,
+          pos,
+          playlistMenu(
             context,
-            pos,
-            playlistMenu(
-              context,
-              title: p.title,
-              meta: p.meta,
-              cover: p.cover,
-              onPlay: onPlay,
-            ),
+            title: p.title,
+            meta: p.meta,
+            cover: p.cover,
+            onPlay: onPlay,
           ),
+        );
+        final cardsCfg = C.cards;
+        final builtIn = Tap(
+          onTap: () => app.go(route),
+          onMenu: openMenu,
           builder: (_, h, _) => AnimatedSlide(
             duration: const Duration(milliseconds: 240),
             curve: Curves.easeOutCubic,
@@ -1981,8 +2009,8 @@ class _PlaylistCardView extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  ClipRSuperellipse(
-                    borderRadius: BorderRadius.circular(18),
+                  clipShape(
+                    cardsCfg.coverRadius ?? 18,
                     child: SizedBox(
                       height: 206,
                       width: double.infinity,
@@ -2004,7 +2032,14 @@ class _PlaylistCardView extends StatelessWidget {
                               mainAxisAlignment: MainAxisAlignment.center,
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                tx(p.title, 20, w: w800, f: F.semi, c: fg),
+                                tx(
+                                  p.title,
+                                  20,
+                                  w: w800,
+                                  f: F.semi,
+                                  c: fg,
+                                  lines: cardsCfg.titleLines.clamp(1, 3),
+                                ),
                                 const SizedBox(height: 6),
                                 tx(
                                   p.meta,
@@ -2046,6 +2081,17 @@ class _PlaylistCardView extends StatelessWidget {
               ),
             ),
           ),
+        );
+        return SkinSurface(
+          surface: 'playlistCard',
+          item: SkinItemData(
+            title: p.title,
+            subtitle: p.meta,
+            cover: p.cover,
+            onTap: () => app.go(route),
+            onMenu: openMenu,
+          ),
+          fallback: builtIn,
         );
       },
     );

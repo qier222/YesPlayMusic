@@ -24,8 +24,9 @@ import 'updater.dart';
 import 'version.dart';
 import 'theme.dart';
 
-Future<void> main() async {
+Future<void> main(List<String> args) async {
   AppBinding.init();
+  final safeMode = args.contains('--safe-mode');
   // Open the log first so errors during later initialization are recorded too
   AppLog.init(p.join(AppState.supportDir(), 'logs'));
   AppLog.captureErrors();
@@ -51,7 +52,7 @@ Future<void> main() async {
         .where((a) => a.startsWith('assets/covers/') && a.endsWith('.jpg'))
         .map((a) => a.substring('assets/covers/'.length, a.length - 4)),
   );
-  runApp(const YesPlayMusic());
+  runApp(YesPlayMusic(safeMode: safeMode));
 }
 
 class _AppHttpOverrides extends HttpOverrides {
@@ -69,25 +70,36 @@ class _AppHttpOverrides extends HttpOverrides {
 }
 
 class YesPlayMusic extends StatefulWidget {
-  const YesPlayMusic({super.key});
+  const YesPlayMusic({super.key, this.safeMode = false});
+  final bool safeMode;
 
   @override
   State<YesPlayMusic> createState() => _YesPlayMusicState();
 }
 
-class _YesPlayMusicState extends State<YesPlayMusic> {
-  final state = AppState();
+class _YesPlayMusicState extends State<YesPlayMusic>
+    with WidgetsBindingObserver, SingleTickerProviderStateMixin {
+  late final state = AppState(safeMode: widget.safeMode);
   late int _swatch = state.swatch;
   late String _lang = state.lang;
+  late int _appearanceRev = state.appearanceRevision;
   late final _keys = ShortcutHandler(state);
   late final _globalKeys = GlobalShortcutService(state);
   late final _media = MediaSession(state);
   late final _notifications = TrackNotificationService(state);
   late final AppLifecycleListener _lifecycle;
+  late final AnimationController _themeAnim = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 360),
+  )..addListener(_onThemeTick);
+  ActiveLook? _animFrom, _animTo;
+  ActiveLook _lastLook = activeLook;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _syncBrightness();
     state.addListener(_onState);
     _keys.attach();
     _globalKeys.attach();
@@ -109,17 +121,18 @@ class _YesPlayMusicState extends State<YesPlayMusic> {
     Analytics.instance.start(snapshot: state.analyticsSnapshot);
   }
 
-  /// Theme colors are globals; const widgets don't rebuild on their own.
-  /// We used to remount the whole tree with a key, which replayed the pages' entrance animations;
-  /// now every element is marked for rebuild in place, keeping state and animations.
-  void _onState() {
-    final swatchChanged = state.swatch != _swatch;
-    final langChanged = state.lang != _lang;
-    if (!swatchChanged && !langChanged) return;
-    _swatch = state.swatch;
-    _lang = state.lang;
-    if (swatchChanged) state.applyTheme();
-    if (langChanged) setState(() {});
+  void _syncBrightness() {
+    final b = WidgetsBinding.instance.platformDispatcher.platformBrightness;
+    state.setSystemBrightness(b == Brightness.dark);
+  }
+
+  @override
+  void didChangePlatformBrightness() {
+    _syncBrightness();
+  }
+
+  void _markAllNeedsBuild() {
+    if (!mounted) return;
     void mark(Element e) {
       e.markNeedsBuild();
       e.visitChildren(mark);
@@ -128,8 +141,63 @@ class _YesPlayMusicState extends State<YesPlayMusic> {
     (context as Element).visitChildren(mark);
   }
 
+  void _onThemeTick() {
+    final from = _animFrom;
+    final to = _animTo;
+    if (from == null || to == null) return;
+    final t = Curves.easeInOutCubic.transform(_themeAnim.value);
+    setActiveLook(ActiveLook.lerp(from, to, t));
+    if (_themeAnim.isCompleted) {
+      _animFrom = null;
+      _animTo = null;
+    }
+    _markAllNeedsBuild();
+  }
+
+  /// Theme colors are globals; const widgets don't rebuild on their own.
+  /// We used to remount the whole tree with a key, which replayed the pages' entrance animations;
+  /// now every element is marked for rebuild in place, keeping state and animations.
+  void _onState() {
+    final swatchChanged = state.swatch != _swatch;
+    final langChanged = state.lang != _lang;
+    final appearanceChanged = state.appearanceRevision != _appearanceRev;
+    if (!swatchChanged && !langChanged && !appearanceChanged) return;
+    _swatch = state.swatch;
+    _lang = state.lang;
+    _appearanceRev = state.appearanceRevision;
+    if (swatchChanged || appearanceChanged) {
+      final prev = _themeAnim.isAnimating ? activeLook : _lastLook;
+      state.applyTheme();
+      final next = activeLook;
+      _lastLook = next;
+      final sameSkinVariantSwap =
+          appearanceChanged &&
+          state.appearanceSmoothTransition &&
+          !prev.trusted &&
+          !next.trusted &&
+          prev.appearance != null &&
+          next.appearance != null &&
+          prev.appearance!.id == next.appearance!.id &&
+          prev.appearance!.variantId != next.appearance!.variantId;
+      if (sameSkinVariantSwap) {
+        _animFrom = prev;
+        _animTo = next;
+        setActiveLook(prev);
+        _themeAnim.forward(from: 0);
+      } else {
+        _themeAnim.stop();
+        _animFrom = null;
+        _animTo = null;
+      }
+    }
+    if (langChanged) setState(() {});
+    _markAllNeedsBuild();
+  }
+
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _themeAnim.dispose();
     state.removeListener(_onState);
     _keys.detach();
     _globalKeys.detach();
@@ -158,7 +226,7 @@ class _YesPlayMusicState extends State<YesPlayMusic> {
         return ListenableBuilder(
           listenable: state,
           builder: (context, _) {
-            state.applyTheme();
+            if (!_themeAnim.isAnimating) state.applyTheme();
             return KeyedSubtree(
               child: AppScope(
                 state: state,
@@ -168,7 +236,7 @@ class _YesPlayMusicState extends State<YesPlayMusic> {
                     app: state,
                     child: Overlay(
                       initialEntries: [
-                        OverlayEntry(builder: (_) => const Shell()),
+                        OverlayEntry(builder: (_) => const _AppRoot()),
                       ],
                     ),
                   ),
@@ -178,6 +246,62 @@ class _YesPlayMusicState extends State<YesPlayMusic> {
           },
         );
       },
+    );
+  }
+}
+
+class _AppRoot extends StatelessWidget {
+  const _AppRoot();
+
+  @override
+  Widget build(BuildContext context) {
+    final loading = context.app.awaitingInitialAppearance;
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 220),
+      switchInCurve: Curves.easeOut,
+      switchOutCurve: Curves.easeIn,
+      child: loading
+          ? const _StartupSplash(key: ValueKey('startup-splash'))
+          : const Shell(key: ValueKey('shell')),
+    );
+  }
+}
+
+class _StartupSplash extends StatefulWidget {
+  const _StartupSplash({super.key});
+
+  @override
+  State<_StartupSplash> createState() => _StartupSplashState();
+}
+
+class _StartupSplashState extends State<_StartupSplash>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _pulse = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 900),
+    lowerBound: 0.55,
+    upperBound: 1.0,
+  )..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    _pulse.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ColoredBox(
+      color: P.ground,
+      child: Center(
+        child: FadeTransition(
+          opacity: _pulse,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(20),
+            child: Image.asset('assets/app_icon.png', width: 72, height: 72),
+          ),
+        ),
+      ),
     );
   }
 }

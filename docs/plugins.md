@@ -4,6 +4,8 @@ English | [简体中文](plugins.zh-CN.md)
 
 YesPlayMusic ships with no online music service. Apart from local music, all music sources come from plugins. A plugin is a folder with a `plugin.json` manifest and a JavaScript module. The app runs plugins in its built-in QuickJS engine and shows the features provided by their exported functions.
 
+For data-only skins that customize colors, fonts, icons, and layout without running code or accessing the network, see the [Appearance plugin guide](appearance.md).
+
 The plugin protocol uses MyGo Music's field names, so existing MyGo plugins need few changes to port.
 
 > Security: plugins can access declared websites and local app channels, read and write their own data directory, and start local programs if the user allows it. Only install plugins you trust. See [SECURITY.md](../SECURITY.md).
