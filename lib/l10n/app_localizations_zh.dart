@@ -2167,6 +2167,36 @@ class AppLocalizationsZh extends AppLocalizations {
   String appearanceSurfaceFallback(String surfaces) {
     return '以下界面已回退至内置样式：$surfaces';
   }
+
+  @override
+  String get settingsShowSidebarLogo => '侧边栏显示应用图标';
+
+  @override
+  String get pluginFilterAll => '全部';
+
+  @override
+  String get pluginFilterMusicProvider => '音乐源';
+
+  @override
+  String get pluginFilterAppearance => '外观';
+
+  @override
+  String get pluginFilterIntegration => '扩展工具';
+
+  @override
+  String get pluginFilterActive => '使用中';
+
+  @override
+  String get pluginFilterDisabled => '已停用';
+
+  @override
+  String get pluginFilterFailed => '加载失败';
+
+  @override
+  String get pluginFilterEmpty => '没有符合当前筛选条件的插件。';
+
+  @override
+  String get pluginFindMoreGithub => '在 GitHub 上发现更多';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -4331,4 +4361,34 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String appearanceSurfaceFallback(String surfaces) {
     return '以下介面已回退至內建樣式：$surfaces';
   }
+
+  @override
+  String get settingsShowSidebarLogo => '側邊欄顯示應用程式圖示';
+
+  @override
+  String get pluginFilterAll => '全部';
+
+  @override
+  String get pluginFilterMusicProvider => '音樂來源';
+
+  @override
+  String get pluginFilterAppearance => '外觀';
+
+  @override
+  String get pluginFilterIntegration => '擴充功能';
+
+  @override
+  String get pluginFilterActive => '使用中';
+
+  @override
+  String get pluginFilterDisabled => '已停用';
+
+  @override
+  String get pluginFilterFailed => '載入失敗';
+
+  @override
+  String get pluginFilterEmpty => '沒有符合目前篩選條件的外掛。';
+
+  @override
+  String get pluginFindMoreGithub => '在 GitHub 上探索更多';
 }

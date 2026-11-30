@@ -85,35 +85,171 @@ class _ShortcutsTabState extends State<ShortcutsTab> {
     final l = context.l10n;
     final cfg = app.shortcuts;
 
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SizedBox(
-          width: 664,
-          child: FadeIn(
+    final left = FadeIn(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Header: title + Reset Defaults button
+          Row(
+            children: [
+              Expanded(
+                child: tx(l.settingsShortcuts, 20, w: w700, f: F.semi),
+              ),
+              Btn(
+                key: const ValueKey('shortcuts-reset-defaults'),
+                label: l.shortcutResetDefaults,
+                size: BtnSize.s,
+                kind: BtnKind.secondary,
+                onTap: () {
+                  _closePopover();
+                  app.resetShortcuts();
+                },
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          // Global toggle card
+          Container(
+            width: double.infinity,
+            height: 68,
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+            decoration: squircle(24, color: P.surface),
+            child: Row(
+              children: [
+                Expanded(
+                  child: tx(l.shortcutEnableGlobal, 15, w: w600, c: P.ink),
+                ),
+                Toggle(
+                  key: const ValueKey('shortcuts-global-toggle'),
+                  value: cfg.globalEnabled,
+                  onChanged: (on) {
+                    if (!on && _editing?.$1 == ShortcutScope.global) {
+                      _closePopover();
+                    }
+                    app.setGlobalShortcutsEnabled(on);
+                  },
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          // Main 3-column shortcut table card
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.fromLTRB(24, 6, 24, 6),
+            decoration: squircle(24, color: P.surface),
+            child: Column(
+              children: [
+                SizedBox(
+                  height: 40,
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: tx(
+                          l.shortcutColumnAction,
+                          12,
+                          w: w600,
+                          c: P.faint,
+                        ),
+                      ),
+                      SizedBox(
+                        width: 196,
+                        child: tx(l.shortcutScopeApp, 12, w: w600, c: P.faint),
+                      ),
+                      SizedBox(
+                        width: 196,
+                        child: tx(
+                          l.shortcutScopeGlobal,
+                          12,
+                          w: w600,
+                          c: P.faint,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Container(height: 1, color: P.line),
+                for (final (i, action) in ShortcutAction.values.indexed) ...[
+                  if (i > 0) Container(height: 1, color: P.line),
+                  SizedBox(
+                    height: 56,
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: tx(action.label(l), 14, w: w600, c: P.ink),
+                        ),
+                        SizedBox(
+                          width: 196,
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: Builder(
+                              builder: (slotCtx) => _ShortcutSlot(
+                                key: ValueKey('slot-app-${action.id}'),
+                                binding: cfg.appBindings[action],
+                                isMac: _isMac,
+                                enabled: true,
+                                editing:
+                                    _editing == (ShortcutScope.app, action),
+                                onTap: () => _openEditor(
+                                  slotCtx,
+                                  app,
+                                  ShortcutScope.app,
+                                  action,
+                                ),
+                                onClear: () => app.setShortcutBinding(
+                                  ShortcutScope.app,
+                                  action,
+                                  null,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        SizedBox(
+                          width: 196,
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: Builder(
+                              builder: (slotCtx) => _ShortcutSlot(
+                                key: ValueKey('slot-global-${action.id}'),
+                                binding: cfg.globalBindings[action],
+                                isMac: _isMac,
+                                enabled: cfg.globalEnabled,
+                                editing:
+                                    _editing == (ShortcutScope.global, action),
+                                onTap: () => _openEditor(
+                                  slotCtx,
+                                  app,
+                                  ShortcutScope.global,
+                                  action,
+                                ),
+                                onClear: () => app.setShortcutBinding(
+                                  ShortcutScope.global,
+                                  action,
+                                  null,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+
+    final mediaKeys = widget.supportsMediaKeys
+        ? FadeIn(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Header: title + Reset Defaults button
-                Row(
-                  children: [
-                    Expanded(
-                      child: tx(l.settingsShortcuts, 20, w: w700, f: F.semi),
-                    ),
-                    Btn(
-                      key: const ValueKey('shortcuts-reset-defaults'),
-                      label: l.shortcutResetDefaults,
-                      size: BtnSize.s,
-                      kind: BtnKind.secondary,
-                      onTap: () {
-                        _closePopover();
-                        app.resetShortcuts();
-                      },
-                    ),
-                  ],
-                ),
+                tx(l.shortcutGroupMediaKeys, 20, w: w700, f: F.semi),
                 const SizedBox(height: 10),
-                // Global toggle card
                 Container(
                   width: double.infinity,
                   height: 68,
@@ -123,185 +259,45 @@ class _ShortcutsTabState extends State<ShortcutsTab> {
                     children: [
                       Expanded(
                         child: tx(
-                          l.shortcutEnableGlobal,
-                          15,
+                          l.shortcutMediaKeysLabel,
+                          14,
                           w: w600,
                           c: P.ink,
                         ),
                       ),
-                      Toggle(
-                        key: const ValueKey('shortcuts-global-toggle'),
-                        value: cfg.globalEnabled,
-                        onChanged: (on) {
-                          if (!on && _editing?.$1 == ShortcutScope.global) {
-                            _closePopover();
-                          }
-                          app.setGlobalShortcutsEnabled(on);
-                        },
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 16),
-                // Main 3-column shortcut table card
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.fromLTRB(24, 6, 24, 6),
-                  decoration: squircle(24, color: P.surface),
-                  child: Column(
-                    children: [
-                      SizedBox(
-                        height: 40,
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: tx(
-                                l.shortcutColumnAction,
-                                12,
-                                w: w600,
-                                c: P.faint,
-                              ),
-                            ),
-                            SizedBox(
-                              width: 196,
-                              child: tx(
-                                l.shortcutScopeApp,
-                                12,
-                                w: w600,
-                                c: P.faint,
-                              ),
-                            ),
-                            SizedBox(
-                              width: 196,
-                              child: tx(
-                                l.shortcutScopeGlobal,
-                                12,
-                                w: w600,
-                                c: P.faint,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Container(height: 1, color: P.line),
-                      for (final (i, action)
-                          in ShortcutAction.values.indexed) ...[
-                        if (i > 0) Container(height: 1, color: P.line),
-                        SizedBox(
-                          height: 56,
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: tx(
-                                  action.label(l),
-                                  14,
-                                  w: w600,
-                                  c: P.ink,
-                                ),
-                              ),
-                              SizedBox(
-                                width: 196,
-                                child: Align(
-                                  alignment: Alignment.centerLeft,
-                                  child: Builder(
-                                    builder: (slotCtx) => _ShortcutSlot(
-                                      key: ValueKey('slot-app-${action.id}'),
-                                      binding: cfg.appBindings[action],
-                                      isMac: _isMac,
-                                      enabled: true,
-                                      editing:
-                                          _editing ==
-                                          (ShortcutScope.app, action),
-                                      onTap: () => _openEditor(
-                                        slotCtx,
-                                        app,
-                                        ShortcutScope.app,
-                                        action,
-                                      ),
-                                      onClear: () => app.setShortcutBinding(
-                                        ShortcutScope.app,
-                                        action,
-                                        null,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              SizedBox(
-                                width: 196,
-                                child: Align(
-                                  alignment: Alignment.centerLeft,
-                                  child: Builder(
-                                    builder: (slotCtx) => _ShortcutSlot(
-                                      key: ValueKey('slot-global-${action.id}'),
-                                      binding: cfg.globalBindings[action],
-                                      isMac: _isMac,
-                                      enabled: cfg.globalEnabled,
-                                      editing:
-                                          _editing ==
-                                          (ShortcutScope.global, action),
-                                      onTap: () => _openEditor(
-                                        slotCtx,
-                                        app,
-                                        ShortcutScope.global,
-                                        action,
-                                      ),
-                                      onClear: () => app.setShortcutBinding(
-                                        ShortcutScope.global,
-                                        action,
-                                        null,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
+                      const SizedBox(width: 12),
+                      const _IconKeycapRow(['previous', 'play', 'next']),
                     ],
                   ),
                 ),
               ],
             ),
+          )
+        : null;
+
+    return LayoutBuilder(
+      builder: (_, box) {
+        if (mediaKeys != null && box.maxWidth >= 1048) {
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(width: 664, child: left),
+              const SizedBox(width: 24),
+              SizedBox(width: 360, child: mediaKeys),
+            ],
+          );
+        }
+        return ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 664),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              left,
+              if (mediaKeys != null) ...[const SizedBox(height: 24), mediaKeys],
+            ],
           ),
-        ),
-        if (widget.supportsMediaKeys) ...[
-          const SizedBox(width: 24),
-          SizedBox(
-            width: 360,
-            child: FadeIn(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  tx(l.shortcutGroupMediaKeys, 20, w: w700, f: F.semi),
-                  const SizedBox(height: 10),
-                  Container(
-                    width: double.infinity,
-                    height: 68,
-                    padding: const EdgeInsets.symmetric(horizontal: 24),
-                    decoration: squircle(24, color: P.surface),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: tx(
-                            l.shortcutMediaKeysLabel,
-                            14,
-                            w: w600,
-                            c: P.ink,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        const _IconKeycapRow(['previous', 'play', 'next']),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ],
+        );
+      },
     );
   }
 }

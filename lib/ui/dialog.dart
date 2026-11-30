@@ -6,7 +6,6 @@ import 'package:flutter/widgets.dart';
 import '../l10n/l10n.dart';
 import '../theme.dart';
 import 'buttons.dart';
-import 'scroll_edge_fade.dart';
 
 // ───────────── Text dialog ─────────────
 
@@ -18,7 +17,9 @@ VoidCallback showDialogCard(
   BuildContext context, {
   required String title,
   required Widget Function(VoidCallback close) body,
+  Widget Function(VoidCallback close)? headerAction,
   double width = 480,
+  bool flushBottom = false,
   VoidCallback? onClose,
 }) {
   _dialogEntry?.remove();
@@ -67,11 +68,17 @@ VoidCallback showDialogCard(
                   child: Container(
                     width: width,
                     constraints: const BoxConstraints(maxHeight: 560),
-                    padding: const EdgeInsets.fromLTRB(32, 28, 32, 32),
+                    padding: EdgeInsets.fromLTRB(
+                      32,
+                      28,
+                      32,
+                      flushBottom ? 0 : 32,
+                    ),
+                    clipBehavior: Clip.antiAlias,
                     decoration: squircle(
                       24,
-                      color: P.dark ? const Color(0xFF1C1C1F) : P.floating,
-                      side: BorderSide(color: P.dark ? wa(0.08) : ba(0.08)),
+                      color: P.dark ? P.surface : P.ground,
+                      side: BorderSide(color: P.line),
                       shadows: [
                         BoxShadow(
                           color: ba(P.dark ? 0.6 : 0.2),
@@ -89,6 +96,11 @@ VoidCallback showDialogCard(
                             Expanded(
                               child: tx(title, 20, w: w700, f: F.semi),
                             ),
+                            if (headerAction != null) ...[
+                              const SizedBox(width: 12),
+                              headerAction(close),
+                              const SizedBox(width: 10),
+                            ],
                             IconBtn(
                               'close',
                               size: BtnSize.s,
@@ -119,12 +131,10 @@ void showTextDialog(BuildContext context, String title, String text) {
   showDialogCard(
     context,
     title: title,
-    body: (_) => ScrollEdgeFade(
-      child: SingleChildScrollView(
-        child: CjkText(
-          text,
-          style: ts(14, w: w500, c: P.muted, h: 24 / 14),
-        ),
+    body: (_) => SingleChildScrollView(
+      child: CjkText(
+        text,
+        style: ts(14, w: w500, c: P.muted, h: 24 / 14),
       ),
     ),
   );

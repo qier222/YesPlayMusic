@@ -2240,4 +2240,35 @@ class AppLocalizationsRu extends AppLocalizations {
   String appearanceSurfaceFallback(String surfaces) {
     return 'Резервный вид для: $surfaces';
   }
+
+  @override
+  String get settingsShowSidebarLogo => 'Показывать логотип на боковой панели';
+
+  @override
+  String get pluginFilterAll => 'Все';
+
+  @override
+  String get pluginFilterMusicProvider => 'Источник музыки';
+
+  @override
+  String get pluginFilterAppearance => 'Оформление';
+
+  @override
+  String get pluginFilterIntegration => 'Интеграция';
+
+  @override
+  String get pluginFilterActive => 'Активные';
+
+  @override
+  String get pluginFilterDisabled => 'Отключённые';
+
+  @override
+  String get pluginFilterFailed => 'С ошибкой';
+
+  @override
+  String get pluginFilterEmpty =>
+      'Нет плагинов, соответствующих этому фильтру.';
+
+  @override
+  String get pluginFindMoreGithub => 'Найти больше на GitHub';
 }

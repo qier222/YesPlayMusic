@@ -639,5 +639,16 @@
   "appearanceRevertAction": "Zurücksetzen",
   "appearanceRevertedToast": "Vorheriges Design wiederhergestellt",
   "appearanceDisabledFallbackToast": "Design nach wiederholten Layoutfehlern deaktiviert",
-  "appearanceSurfaceFallback": "Fallback aktiv für: {surfaces}"
+  "appearanceSurfaceFallback": "Fallback aktiv für: {surfaces}",
+
+  "settingsShowSidebarLogo": "Logo in der Seitenleiste anzeigen",
+  "pluginFilterAll": "Alle",
+  "pluginFilterMusicProvider": "Musikanbieter",
+  "pluginFilterAppearance": "Erscheinungsbild",
+  "pluginFilterIntegration": "Integration",
+  "pluginFilterActive": "Aktiv",
+  "pluginFilterDisabled": "Deaktiviert",
+  "pluginFilterFailed": "Fehlgeschlagen",
+  "pluginFilterEmpty": "Keine Plugins entsprechen diesem Filter.",
+  "pluginFindMoreGithub": "Mehr auf GitHub finden"
 }

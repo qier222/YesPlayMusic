@@ -2304,6 +2304,14 @@ class AppState extends ChangeNotifier {
 
   PlaybackEngine get _eng => _engine ??= _makeEngine();
 
+  /// Quietly fades out and stops playback before the process exits so the audio
+  /// device doesn't pop when the OS tears down the process.
+  Future<void> stopForExit() async {
+    final eng = _engine;
+    if (eng == null) return;
+    await eng.stop();
+  }
+
   /// Scrobbling: decides the timing and notifies every plugin that exports
   /// nowPlaying / scrobble. Once a track counts, its own source is told too
   /// (played) so it can keep its own play history.

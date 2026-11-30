@@ -639,5 +639,16 @@
   "appearanceRevertAction": "Revert",
   "appearanceRevertedToast": "Reverted to previous appearance",
   "appearanceDisabledFallbackToast": "Custom appearance disabled after repeated layout errors",
-  "appearanceSurfaceFallback": "Fallback active for: {surfaces}"
+  "appearanceSurfaceFallback": "Fallback active for: {surfaces}",
+
+  "settingsShowSidebarLogo": "Show logo in sidebar",
+  "pluginFilterAll": "All",
+  "pluginFilterMusicProvider": "Music Provider",
+  "pluginFilterAppearance": "Appearance",
+  "pluginFilterIntegration": "Integration",
+  "pluginFilterActive": "Active",
+  "pluginFilterDisabled": "Deactivated",
+  "pluginFilterFailed": "Failed",
+  "pluginFilterEmpty": "No plugins match this filter.",
+  "pluginFindMoreGithub": "Find more on GitHub"
 }

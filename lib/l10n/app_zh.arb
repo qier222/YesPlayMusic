@@ -1633,5 +1633,46 @@
         "type": "String"
       }
     }
+  },
+
+  "settingsShowSidebarLogo": "侧边栏显示应用图标",
+  "@settingsShowSidebarLogo": {
+    "description": "Toggle in Settings -> General -> Appearance to show or hide the brand logo at the top of the sidebar"
+  },
+  "pluginFilterAll": "全部",
+  "@pluginFilterAll": {
+    "description": "Filter tag showing all installed plugins"
+  },
+  "pluginFilterMusicProvider": "音乐源",
+  "@pluginFilterMusicProvider": {
+    "description": "Filter tag for music provider plugins"
+  },
+  "pluginFilterAppearance": "外观",
+  "@pluginFilterAppearance": {
+    "description": "Filter tag for appearance plugins"
+  },
+  "pluginFilterIntegration": "扩展工具",
+  "@pluginFilterIntegration": {
+    "description": "Filter tag for non-source integration plugins"
+  },
+  "pluginFilterActive": "使用中",
+  "@pluginFilterActive": {
+    "description": "Filter tag for active/enabled plugins"
+  },
+  "pluginFilterDisabled": "已停用",
+  "@pluginFilterDisabled": {
+    "description": "Filter tag for deactivated plugins"
+  },
+  "pluginFilterFailed": "加载失败",
+  "@pluginFilterFailed": {
+    "description": "Filter tag for plugins that failed to load"
+  },
+  "pluginFilterEmpty": "没有符合当前筛选条件的插件。",
+  "@pluginFilterEmpty": {
+    "description": "Empty state text when no installed plugin matches the selected filter tag"
+  },
+  "pluginFindMoreGithub": "在 GitHub 上发现更多",
+  "@pluginFindMoreGithub": {
+    "description": "Button at the bottom of the Official Plugins popup that opens GitHub to discover more community plugins"
   }
 }

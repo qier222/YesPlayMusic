@@ -639,5 +639,16 @@
   "appearanceRevertAction": "元に戻す",
   "appearanceRevertedToast": "元の外観に戻しました",
   "appearanceDisabledFallbackToast": "レイアウトエラーが繰り返されたためカスタム外観を無効にしました",
-  "appearanceSurfaceFallback": "組み込みUIへフォールバック中：{surfaces}"
+  "appearanceSurfaceFallback": "組み込みUIへフォールバック中：{surfaces}",
+
+  "settingsShowSidebarLogo": "サイドバーにロゴを表示",
+  "pluginFilterAll": "すべて",
+  "pluginFilterMusicProvider": "音楽ソース",
+  "pluginFilterAppearance": "外観",
+  "pluginFilterIntegration": "連携ツール",
+  "pluginFilterActive": "有効",
+  "pluginFilterDisabled": "無効",
+  "pluginFilterFailed": "読み込み失敗",
+  "pluginFilterEmpty": "この条件に一致するプラグインはありません。",
+  "pluginFindMoreGithub": "GitHub でさらに探す"
 }

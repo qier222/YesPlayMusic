@@ -166,7 +166,10 @@ class _SettingsPageState extends State<SettingsPage> {
                   children: [...prev, ?cur],
                 ),
                 child: switch (currentNav) {
-                  0 => const _GeneralTab(key: ValueKey('general')),
+                  0 => _GeneralTab(
+                    key: const ValueKey('general'),
+                    onOpenPlugins: () => _selectNav(2),
+                  ),
                   1 => ShortcutsTab(
                     key: const ValueKey('shortcuts'),
                     supportsMediaKeys:
@@ -186,41 +189,72 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 }
 
+/// Responsive two-column layout for Settings tabs:
+/// side-by-side (up to 1048 px total, 24 px gap) when wide enough, stacked single column when narrower.
+class _TwoColumn extends StatelessWidget {
+  const _TwoColumn({required this.left, required this.right});
+  final Widget left, right;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (_, box) {
+        if (box.maxWidth < 820) {
+          return ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 640),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [left, const SizedBox(height: 24), right],
+            ),
+          );
+        }
+        return ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1048),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: left),
+              const SizedBox(width: 24),
+              Expanded(child: right),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
 class _GeneralTab extends StatelessWidget {
-  const _GeneralTab({super.key});
+  const _GeneralTab({super.key, required this.onOpenPlugins});
+
+  final VoidCallback onOpenPlugins;
 
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    return ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 1048),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    return _TwoColumn(
+      left: Column(
         children: [
-          Expanded(
-            child: Column(
-              children: [
-                _Section(
-                  title: l.settingsAppearance,
-                  child: const _Appearance(),
-                ),
-                const SizedBox(height: 28),
-                _Section(title: l.settingsLyrics, child: const _LyricsCard()),
-                const SizedBox(height: 28),
-                _Section(title: l.settingsStorage, child: const _Storage()),
-              ],
-            ),
+          _Section(
+            title: l.settingsAppearance,
+            child: _Appearance(onOpenPlugins: onOpenPlugins),
           ),
-          const SizedBox(width: 24),
-          Expanded(
-            child: Column(
-              children: [
-                _Section(title: l.settingsPlayback, child: const _Playback()),
-                const SizedBox(height: 28),
-                _Section(title: l.settingsEqualizer, child: const _Equalizer()),
-              ],
-            ),
+          const SizedBox(height: 24),
+          _Section(title: l.settingsLyrics, child: const _LyricsCard()),
+          const SizedBox(height: 24),
+          _Section(title: l.settingsStorage, child: const _Storage()),
+        ],
+      ),
+      right: Column(
+        children: [
+          _Section(
+            title: l.sourceMusicSource,
+            child: const _SourcePickerCard(),
           ),
+          const SizedBox(height: 24),
+          _Section(title: l.settingsPlayback, child: const _Playback()),
+          const SizedBox(height: 24),
+          _Section(title: l.settingsEqualizer, child: const _Equalizer()),
         ],
       ),
     );
@@ -242,7 +276,7 @@ class _Section extends StatelessWidget {
           const SizedBox(height: 10),
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 24),
+            padding: const EdgeInsets.all(24),
             decoration: squircle(24, color: P.surface),
             child: child,
           ),
@@ -254,14 +288,19 @@ class _Section extends StatelessWidget {
 
 Widget _rule() => Container(height: 1, color: P.line);
 
+Widget _divider([double v = 18]) => Padding(
+  padding: EdgeInsets.symmetric(vertical: v),
+  child: _rule(),
+);
+
 Widget _row(
-  double h,
+  double minH,
   String label,
   Widget right, {
   String hint = '',
   VoidCallback? onInfo,
-}) => SizedBox(
-  height: h,
+}) => ConstrainedBox(
+  constraints: BoxConstraints(minHeight: minH),
   child: Row(
     children: [
       Expanded(
@@ -287,6 +326,7 @@ Widget _row(
           ],
         ),
       ),
+      const SizedBox(width: 12),
       right,
     ],
   ),
@@ -345,7 +385,9 @@ void _showGainInfo(BuildContext context) {
 }
 
 class _Appearance extends StatelessWidget {
-  const _Appearance();
+  const _Appearance({required this.onOpenPlugins});
+
+  final VoidCallback onOpenPlugins;
 
   @override
   Widget build(BuildContext context) {
@@ -355,65 +397,73 @@ class _Appearance extends StatelessWidget {
     final currentLang = AppLanguage.byCode(app.lang);
     return Column(
       children: [
-        const Padding(
-          padding: EdgeInsets.symmetric(vertical: 18),
-          child: AppearancePicker(),
-        ),
-        _rule(),
-        Padding(
-          padding: const EdgeInsets.only(top: 10, bottom: 10),
-          child: _row(
-            52,
-            l.settingsAccentColor,
-            Row(
-              children: [
-                for (final (i, col) in app.activeSwatches.indexed) ...[
-                  if (i > 0) const SizedBox(width: 6),
-                  Tap(
-                    tip: i < swatchNames.length ? swatchNames[i] : '',
-                    onTap: () => app.setSwatch(i),
-                    builder: (_, h, _) => AnimatedContainer(
-                      duration: const Duration(milliseconds: 150),
-                      width: 32,
-                      height: 32,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          width: 2,
-                          color:
-                              app.swatch.clamp(
-                                    0,
-                                    app.activeSwatches.length - 1,
-                                  ) ==
-                                  i
-                              ? P.ink
-                              : P.ink.withValues(alpha: 0),
-                        ),
-                      ),
-                      child: AnimatedScale(
-                        scale: h && app.swatch != i ? 1.12 : 1,
-                        duration: const Duration(milliseconds: 260),
-                        curve: bouncy,
-                        child: Container(
-                          width: 24,
-                          height: 24,
+        AppearancePicker(onOpenPlugins: onOpenPlugins),
+        _divider(),
+        Row(
+          children: [
+            tx(l.settingsAccentColor, 15, w: w700),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: Wrap(
+                  alignment: WrapAlignment.end,
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    for (final (i, col) in app.activeSwatches.indexed)
+                      Tap(
+                        tip: i < swatchNames.length ? swatchNames[i] : '',
+                        onTap: () => app.setSwatch(i),
+                        builder: (_, h, _) => AnimatedContainer(
+                          duration: const Duration(milliseconds: 150),
+                          width: 30,
+                          height: 30,
+                          alignment: Alignment.center,
                           decoration: BoxDecoration(
-                            color: col,
                             shape: BoxShape.circle,
+                            border: Border.all(
+                              width: 2,
+                              color:
+                                  app.swatch.clamp(
+                                        0,
+                                        app.activeSwatches.length - 1,
+                                      ) ==
+                                      i
+                                  ? P.ink
+                                  : P.ink.withValues(alpha: 0),
+                            ),
+                          ),
+                          child: AnimatedScale(
+                            scale: h && app.swatch != i ? 1.12 : 1,
+                            duration: const Duration(milliseconds: 260),
+                            curve: bouncy,
+                            child: Container(
+                              width: 22,
+                              height: 22,
+                              decoration: BoxDecoration(
+                                color: col,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                  ),
-                ],
-              ],
+                  ],
+                ),
+              ),
             ),
-          ),
+          ],
         ),
-        _rule(),
+        _divider(),
         _row(
-          64,
+          36,
+          l.settingsShowSidebarLogo,
+          Toggle(value: app.showSidebarLogo, onChanged: app.setShowSidebarLogo),
+        ),
+        _divider(),
+        _row(
+          40,
           l.settingsLanguage,
           Builder(
             builder: (ctx) => Tap(
@@ -496,28 +546,13 @@ class _LyricsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final app = context.app;
-    return Column(
-      children: [
-        SizedBox(
-          height: 56,
-          child: Row(
-            children: [
-              Expanded(
-                child: tx(
-                  context.l10n.settingsMiniLyric,
-                  13,
-                  w: w600,
-                  c: P.muted,
-                ),
-              ),
-              Toggle(
-                value: app.miniLyric,
-                onChanged: (v) => app.update(() => app.miniLyric = v),
-              ),
-            ],
-          ),
-        ),
-      ],
+    return _row(
+      28,
+      context.l10n.settingsMiniLyric,
+      Toggle(
+        value: app.miniLyric,
+        onChanged: (v) => app.update(() => app.miniLyric = v),
+      ),
     );
   }
 }
@@ -533,31 +568,34 @@ class _Playback extends StatelessWidget {
       children: [
         // Audio quality is decided by each plugin in its own settings, so it's no longer here
         _row(
-          66,
+          28,
           context.l10n.settingsKeepRunning,
           Toggle(
             value: app.keepRunning,
             onChanged: (v) => app.update(() => app.keepRunning = v),
           ),
         ),
+        _divider(),
         _row(
-          66,
+          28,
           l.settingsTrackChangeNotification,
           Toggle(
             value: app.trackChangeNotification,
             onChanged: app.setTrackChangeNotification,
           ),
         ),
-        if (Platform.isMacOS)
+        if (Platform.isMacOS) ...[
+          _divider(),
           _row(
-            66,
+            28,
             context.l10n.settingsDynamicIsland,
             Toggle(value: app.island, onChanged: app.setIsland),
             hint: context.l10n.settingsDynamicIslandHint,
           ),
-        _rule(),
+        ],
+        _divider(),
         _row(
-          66,
+          40,
           l.settingsReplayGain,
           onInfo: () => _showGainInfo(context),
           _Pick(
@@ -648,81 +686,74 @@ class _Equalizer extends StatelessWidget {
     final canReset = eq.enabled && eq.gains.any((g) => g != 0);
     return Column(
       children: [
-        SizedBox(
-          height: 72,
-          child: Row(
-            children: [
-              _Pick(
-                label: _eqPresetName(l, eq.preset),
-                items: [
-                  for (final p in EqPreset.values)
-                    MenuItem(
-                      '',
-                      _eqPresetName(l, p),
-                      checked: eq.preset == p,
-                      onTap: () =>
-                          app.setEq(eq.copyWith(preset: p, enabled: true)),
-                    ),
-                ],
-              ),
-              const Spacer(),
-              if (canReset) ...[
-                Tap(
-                  onTap: () => app.setEq(
-                    eq.copyWith(
-                      preset: EqPreset.flat,
-                      custom: eqPresetGains[EqPreset.flat],
-                    ),
+        Row(
+          children: [
+            _Pick(
+              label: _eqPresetName(l, eq.preset),
+              items: [
+                for (final p in EqPreset.values)
+                  MenuItem(
+                    '',
+                    _eqPresetName(l, p),
+                    checked: eq.preset == p,
+                    onTap: () =>
+                        app.setEq(eq.copyWith(preset: p, enabled: true)),
                   ),
-                  builder: (_, h, _) => AnimatedContainer(
-                    duration: fast,
-                    height: 32,
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    alignment: Alignment.center,
-                    decoration: squircle(
-                      16,
-                      color: h ? P.hover : const Color(0x00000000),
-                    ),
-                    child: tx(l.actionReset, 13, w: w700, c: P.muted),
+              ],
+            ),
+            const Spacer(),
+            if (canReset) ...[
+              Tap(
+                onTap: () => app.setEq(
+                  eq.copyWith(
+                    preset: EqPreset.flat,
+                    custom: eqPresetGains[EqPreset.flat],
                   ),
                 ),
-                const SizedBox(width: 12),
-              ],
-              Toggle(
-                value: eq.enabled,
-                onChanged: (v) => app.setEq(eq.copyWith(enabled: v)),
+                builder: (_, h, _) => AnimatedContainer(
+                  duration: fast,
+                  height: 32,
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  alignment: Alignment.center,
+                  decoration: squircle(
+                    16,
+                    color: h ? P.hover : const Color(0x00000000),
+                  ),
+                  child: tx(l.actionReset, 13, w: w700, c: P.muted),
+                ),
               ),
+              const SizedBox(width: 12),
             ],
-          ),
+            Toggle(
+              value: eq.enabled,
+              onChanged: (v) => app.setEq(eq.copyWith(enabled: v)),
+            ),
+          ],
         ),
-        _rule(),
-        Padding(
-          padding: const EdgeInsets.only(top: 18, bottom: 16),
-          child: AnimatedOpacity(
-            duration: fast,
-            opacity: eq.enabled ? 1 : 0.4,
-            child: IgnorePointer(
-              ignoring: !eq.enabled,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  for (var i = 0; i < eqBands.length; i++)
-                    Flexible(
-                      child: _EqBand(
-                        freq: eqBands[i],
-                        db: eq.gains[i],
-                        onChanged: (v) {
-                          // A band changed: switch to custom, starting from the current preset
-                          final g = [...app.eq.gains];
-                          g[i] = v;
-                          app.setEq(
-                            app.eq.copyWith(preset: EqPreset.custom, custom: g),
-                          );
-                        },
-                      ),
+        _divider(),
+        AnimatedOpacity(
+          duration: fast,
+          opacity: eq.enabled ? 1 : 0.4,
+          child: IgnorePointer(
+            ignoring: !eq.enabled,
+            child: Row(
+              children: [
+                for (var i = 0; i < eqBands.length; i++)
+                  Expanded(
+                    child: _EqBand(
+                      freq: eqBands[i],
+                      db: eq.gains[i],
+                      onChanged: (v) {
+                        // A band changed: switch to custom, starting from the current preset
+                        final g = [...app.eq.gains];
+                        g[i] = v;
+                        app.setEq(
+                          app.eq.copyWith(preset: EqPreset.custom, custom: g),
+                        );
+                      },
                     ),
-                ],
-              ),
+                  ),
+              ],
             ),
           ),
         ),
@@ -821,16 +852,13 @@ class _EqBandState extends State<_EqBand> {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        SizedBox(
-          width: 40,
-          child: tx(
-            label,
-            12,
-            w: w700,
-            tnum: true,
-            align: TextAlign.center,
-            c: _drag ? P.ink : P.muted,
-          ),
+        tx(
+          label,
+          12,
+          w: w700,
+          tnum: true,
+          align: TextAlign.center,
+          c: _drag ? P.ink : P.muted,
         ),
         const SizedBox(height: 8),
         MouseRegion(
@@ -975,7 +1003,10 @@ class _AboutTab extends StatelessWidget {
             const SizedBox(height: 12),
             tx('YesPlayMusic', 24, w: w800, f: F.wide),
             const SizedBox(height: 40),
-            const SizedBox(width: 512, child: _About()),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 512),
+              child: const _About(),
+            ),
           ],
         ),
       ),
@@ -1153,72 +1184,71 @@ class _StorageState extends State<_Storage> {
       if (m / totalCap > 0.002) (m / totalCap, _cacheAudio),
       if (i / totalCap > 0.002) (i / totalCap, _cacheImg),
     ];
-    return Padding(
-      padding: const EdgeInsets.only(top: 24, bottom: 20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
-            children: [
-              tx(
-                _api == null ? '—' : _mb(total),
-                32,
-                w: w900,
-                f: F.wide,
-                tnum: true,
-              ),
-              const SizedBox(width: 10),
-              tx(l.storageLimit(_mb(totalCap)), 13, w: w600, c: P.faint),
-            ],
-          ),
-          const SizedBox(height: 20),
-          // A plain progress bar: segments butt end to end, only the two ends of the whole bar are rounded
-          clipShape(
-            5,
-            child: Container(
-              height: 10,
-              color: P.raised,
-              child: LayoutBuilder(
-                builder: (context, c) {
-                  final sum = segs.fold<double>(0, (s, e) => s + e.$1);
-                  final scale = sum > 1.0 ? 1.0 / sum : 1.0;
-                  return Row(
-                    children: [
-                      for (final seg in segs)
-                        AnimatedContainer(
-                          duration: const Duration(milliseconds: 600),
-                          curve: smooth,
-                          width: c.maxWidth * (seg.$1 * scale).clamp(0.0, 1.0),
-                          color: seg.$2,
-                        ),
-                    ],
-                  );
-                },
-              ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
+          children: [
+            tx(
+              _api == null ? '—' : _mb(total),
+              32,
+              w: w900,
+              f: F.wide,
+              tnum: true,
+            ),
+            const SizedBox(width: 10),
+            Flexible(
+              child: tx(l.storageLimit(_mb(totalCap)), 13, w: w600, c: P.faint),
+            ),
+          ],
+        ),
+        const SizedBox(height: 20),
+        // A plain progress bar: segments butt end to end, only the two ends of the whole bar are rounded
+        clipShape(
+          5,
+          child: Container(
+            height: 10,
+            color: P.raised,
+            child: LayoutBuilder(
+              builder: (context, c) {
+                final sum = segs.fold<double>(0, (s, e) => s + e.$1);
+                final scale = sum > 1.0 ? 1.0 / sum : 1.0;
+                return Row(
+                  children: [
+                    for (final seg in segs)
+                      AnimatedContainer(
+                        duration: const Duration(milliseconds: 600),
+                        curve: smooth,
+                        width: c.maxWidth * (seg.$1 * scale).clamp(0.0, 1.0),
+                        color: seg.$2,
+                      ),
+                  ],
+                );
+              },
             ),
           ),
-          const SizedBox(height: 15),
-          Wrap(
-            spacing: 16,
-            runSpacing: 8,
-            children: [
-              _legend(_cacheApi, l.storageApi(_mb(a))),
-              _legend(_cacheAudio, l.storageAudio(_mb(m))),
-              _legend(_cacheImg, l.storageImage(_mb(i))),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Btn(
-            label: _clearing ? l.storageClearing : l.storageClearCache,
-            size: BtnSize.m,
-            kind: BtnKind.secondary,
-            enabled: !_clearing && total > 0,
-            onTap: _clear,
-          ),
-        ],
-      ),
+        ),
+        const SizedBox(height: 15),
+        Wrap(
+          spacing: 16,
+          runSpacing: 8,
+          children: [
+            _legend(_cacheApi, l.storageApi(_mb(a))),
+            _legend(_cacheAudio, l.storageAudio(_mb(m))),
+            _legend(_cacheImg, l.storageImage(_mb(i))),
+          ],
+        ),
+        const SizedBox(height: 16),
+        Btn(
+          label: _clearing ? l.storageClearing : l.storageClearCache,
+          size: BtnSize.m,
+          kind: BtnKind.secondary,
+          enabled: !_clearing && total > 0,
+          onTap: _clear,
+        ),
+      ],
     );
   }
 
@@ -1289,6 +1319,16 @@ Future<void> _uninstall(
   showToast(L.pluginUninstalled(name));
 }
 
+enum _PluginFilter {
+  all,
+  musicProvider,
+  appearance,
+  integration,
+  active,
+  disabled,
+  failed,
+}
+
 class _PluginsTab extends StatefulWidget {
   const _PluginsTab({super.key});
 
@@ -1297,8 +1337,7 @@ class _PluginsTab extends StatefulWidget {
 }
 
 class _PluginsTabState extends State<_PluginsTab> {
-  /// false: installed; true: official plugins.
-  bool _official = false;
+  _PluginFilter _filter = _PluginFilter.all;
 
   @override
   void initState() {
@@ -1311,119 +1350,213 @@ class _PluginsTabState extends State<_PluginsTab> {
   @override
   Widget build(BuildContext context) {
     final app = context.app;
-    final cards = <Widget>[
-      const _LocalCard(),
-      for (final s in app.plugins) _RunningCard(plugin: s),
-      for (final a in app.appearances) _AppearanceCard(appearance: a),
+    final l = context.l10n;
+    final entries = <({Widget card, Set<_PluginFilter> tags})>[
+      (
+        card: const _LocalCard(),
+        tags: {
+          _PluginFilter.musicProvider,
+          if (app.sourceId == 'local') _PluginFilter.active,
+        },
+      ),
+      for (final s in app.plugins)
+        (
+          card: _RunningCard(plugin: s),
+          tags: {
+            if (isMusicSource(s)) ...{
+              _PluginFilter.musicProvider,
+              if (app.sourceId == s.id) _PluginFilter.active,
+            } else ...{
+              _PluginFilter.integration,
+              _PluginFilter.active,
+            },
+          },
+        ),
+      for (final a in app.appearances)
+        (
+          card: _AppearanceCard(appearance: a),
+          tags: {
+            _PluginFilter.appearance,
+            if (app.activeAppearance?.id == a.id) _PluginFilter.active,
+          },
+        ),
       for (final e in app.disabledPlugins.entries)
-        _DisabledCard(dir: e.key, manifest: e.value),
+        (
+          card: _DisabledCard(dir: e.key, manifest: e.value),
+          tags: {
+            if (e.value.isAppearance) _PluginFilter.appearance,
+            _PluginFilter.disabled,
+          },
+        ),
       for (final e in app.pluginErrors.entries)
-        _FailedCard(dir: e.key, reason: e.value),
-      if (app.plugins.isEmpty &&
+        (
+          card: _FailedCard(dir: e.key, reason: e.value),
+          tags: {_PluginFilter.failed},
+        ),
+    ];
+
+    int countOf(_PluginFilter f) => f == _PluginFilter.all
+        ? entries.length
+        : entries.where((e) => e.tags.contains(f)).length;
+
+    final hasIntegration = countOf(_PluginFilter.integration) > 0;
+    final hasFailed = countOf(_PluginFilter.failed) > 0;
+    final effectiveFilter =
+        (_filter == _PluginFilter.integration && !hasIntegration) ||
+            (_filter == _PluginFilter.failed && !hasFailed)
+        ? _PluginFilter.all
+        : _filter;
+
+    final filteredCards = [
+      for (final e in entries)
+        if (effectiveFilter == _PluginFilter.all ||
+            e.tags.contains(effectiveFilter))
+          e.card,
+    ];
+    final cards = <Widget>[
+      ...filteredCards,
+      if (effectiveFilter == _PluginFilter.all &&
+          app.plugins.isEmpty &&
           app.appearances.isEmpty &&
           app.disabledPlugins.isEmpty &&
           app.pluginErrors.isEmpty)
         const _EmptyCard(),
     ];
-    final installed =
-        1 +
-        app.plugins.length +
-        app.appearances.length +
-        app.disabledPlugins.length +
-        app.pluginErrors.length;
+    final filterChips = <(_PluginFilter, String)>[
+      (_PluginFilter.all, l.pluginFilterAll),
+      (_PluginFilter.musicProvider, l.pluginFilterMusicProvider),
+      (_PluginFilter.appearance, l.pluginFilterAppearance),
+      if (hasIntegration)
+        (_PluginFilter.integration, l.pluginFilterIntegration),
+      (_PluginFilter.active, l.pluginFilterActive),
+      (_PluginFilter.disabled, l.pluginFilterDisabled),
+      if (hasFailed) (_PluginFilter.failed, l.pluginFilterFailed),
+    ];
+
     return ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 1048),
       child: FadeIn(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                tx(context.l10n.settingsPlugins, 20, w: w700, f: F.semi),
-                const Spacer(),
-                Btn(
-                  label: context.l10n.pluginFind,
-                  icon: 'search',
-                  size: BtnSize.m,
-                  onTap: () => openExternal(_findPluginsUrl),
-                ),
-                const SizedBox(width: 8),
-                Btn(
-                  label: context.l10n.pluginInstallTitle,
-                  size: BtnSize.m,
-                  kind: BtnKind.primary,
-                  onTap: () => showInstallPlugin(context),
-                ),
-              ],
-            ),
-            const SizedBox(height: 24),
-            const _SourcePicker(),
-            const SizedBox(height: 40),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                _TextTab(
-                  label: context.l10n.pluginTabInstalled,
-                  count: installed,
-                  selected: !_official,
-                  onTap: () => setState(() => _official = false),
-                ),
-                const SizedBox(width: 32),
-                _TextTab(
-                  label: context.l10n.pluginTabOfficial,
-                  count: officialPlugins.length,
-                  selected: _official,
-                  onTap: () => setState(() => _official = true),
-                ),
-                const Spacer(),
-                Btn(
-                  label: context.l10n.pluginOpenDir,
-                  icon: 'folder',
-                  size: BtnSize.s,
-                  onTap: _openPluginsDir,
-                ),
-                const SizedBox(width: 8),
-                Btn(
-                  label: context.l10n.actionReload,
-                  icon: 'refresh',
-                  size: BtnSize.s,
-                  onTap: () => _reloadPlugins(app),
-                ),
-              ],
-            ),
-            const SizedBox(height: 20),
-            if (_official)
-              const _OfficialGrid()
-            else
-              for (var i = 0; i < cards.length; i += 2) ...[
-                if (i > 0) const SizedBox(height: 16),
-                IntrinsicHeight(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
+            SizedBox(
+              width: double.infinity,
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 12,
+                runSpacing: 12,
+                children: [
+                  tx(l.settingsPlugins, 20, w: w700, f: F.semi),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
                     children: [
-                      Expanded(child: cards[i]),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: i + 1 < cards.length
-                            ? cards[i + 1]
-                            : const SizedBox.shrink(),
+                      Btn(
+                        label: l.actionReload,
+                        icon: 'refresh',
+                        size: BtnSize.m,
+                        onTap: () => _reloadPlugins(app),
+                      ),
+                      Btn(
+                        label: l.pluginFind,
+                        icon: 'search',
+                        size: BtnSize.m,
+                        onTap: () => _showOfficialPluginsDialog(context),
+                      ),
+                      Btn(
+                        label: l.pluginInstallTitle,
+                        size: BtnSize.m,
+                        kind: BtnKind.primary,
+                        onTap: () => showInstallPlugin(context),
                       ),
                     ],
                   ),
-                ),
-              ],
-            const SizedBox(height: 24),
-            Row(
+                ],
+              ),
+            ),
+            const SizedBox(height: 18),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
               children: [
-                tx(context.l10n.pluginThirdPartyHint, 13, w: w500, c: P.faint),
-                const SizedBox(width: 12),
+                for (final (f, label) in filterChips)
+                  _FilterTag(
+                    label: label,
+                    count: countOf(f),
+                    selected: effectiveFilter == f,
+                    onTap: () => setState(
+                      () => _filter = effectiveFilter == f
+                          ? _PluginFilter.all
+                          : f,
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 20),
+            if (cards.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 32),
+                child: tx(l.pluginFilterEmpty, 14, w: w500, c: P.muted),
+              )
+            else
+              LayoutBuilder(
+                builder: (_, box) {
+                  if (box.maxWidth < 700) {
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (var i = 0; i < cards.length; i++) ...[
+                          if (i > 0) const SizedBox(height: 16),
+                          IntrinsicHeight(child: cards[i]),
+                        ],
+                      ],
+                    );
+                  }
+                  return Column(
+                    children: [
+                      for (var i = 0; i < cards.length; i += 2) ...[
+                        if (i > 0) const SizedBox(height: 16),
+                        IntrinsicHeight(
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Expanded(child: cards[i]),
+                              const SizedBox(width: 16),
+                              Expanded(
+                                child: i + 1 < cards.length
+                                    ? cards[i + 1]
+                                    : const SizedBox.shrink(),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ],
+                  );
+                },
+              ),
+            const SizedBox(height: 24),
+            Wrap(
+              spacing: 16,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                tx(l.pluginThirdPartyHint, 13, w: w500, c: P.faint),
                 Tap(
                   onTap: () => openExternal(_docsUrl),
-                  builder: (_, h, _) => tx(
-                    context.l10n.pluginDevDocs,
-                    13,
-                    w: w600,
-                    c: h ? P.ink : accent,
+                  builder: (_, h, _) =>
+                      tx(l.pluginDevDocs, 13, w: w600, c: h ? P.ink : accent),
+                ),
+                Tap(
+                  onTap: _openPluginsDir,
+                  builder: (_, h, _) => Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Ico('folder', size: 14, color: h ? P.ink : accent),
+                      const SizedBox(width: 5),
+                      tx(l.pluginOpenDir, 13, w: w600, c: h ? P.ink : accent),
+                    ],
                   ),
                 ),
               ],
@@ -1435,14 +1568,14 @@ class _PluginsTabState extends State<_PluginsTab> {
   }
 }
 
-/// "Installed / Official plugins" text tab followed by a count.
-class _TextTab extends StatelessWidget {
-  const _TextTab({
+class _FilterTag extends StatelessWidget {
+  const _FilterTag({
     required this.label,
     required this.count,
     required this.selected,
     required this.onTap,
   });
+
   final String label;
   final int count;
   final bool selected;
@@ -1452,75 +1585,228 @@ class _TextTab extends StatelessWidget {
   Widget build(BuildContext context) {
     return Tap(
       onTap: onTap,
-      builder: (_, h, _) {
-        final c = selected || h ? P.ink : (P.dark ? wa(0.4) : ba(0.4));
-        return Row(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.baseline,
-          textBaseline: TextBaseline.alphabetic,
-          children: [
-            tx(label, 20, w: w700, f: F.semi, c: c),
-            const SizedBox(width: 6),
-            tx('$count', 13, w: w600, c: selected ? P.faint : c, tnum: true),
-          ],
-        );
-      },
+      builder: (_, h, p) => PressScale(
+        pressed: p,
+        down: 0.96,
+        child: AnimatedContainer(
+          duration: fast,
+          height: 32,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: squircle(
+            16,
+            color: selected
+                ? accent.withValues(alpha: 0.16)
+                : (h ? P.hover : P.surface),
+            side: BorderSide(
+              color: selected ? accent.withValues(alpha: 0.45) : P.line,
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              tx(
+                label,
+                13,
+                w: selected ? w700 : w500,
+                c: selected ? accent : P.ink,
+              ),
+              const SizedBox(width: 6),
+              tx(
+                '$count',
+                11,
+                w: w600,
+                c: selected ? accent : P.faint,
+                tnum: true,
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
 
-/// Official plugins: three per row, the last one is "Install from link".
-class _OfficialGrid extends StatelessWidget {
-  const _OfficialGrid();
+/// Popup showing official plugins with one-click install and a button to browse more on GitHub.
+void _showOfficialPluginsDialog(BuildContext context) {
+  final l = context.l10n;
+  showDialogCard(
+    context,
+    title: l.pluginTabOfficial,
+    width: 760,
+    flushBottom: true,
+    headerAction: (close) => Btn(
+      label: l.pluginFindMoreGithub,
+      icon: 'globe',
+      size: BtnSize.s,
+      onTap: () {
+        close();
+        openExternal(_findPluginsUrl);
+      },
+    ),
+    body: (close) => _OfficialDialogBody(
+      onInstall: (link) {
+        close();
+        showInstallPlugin(context, link: link);
+      },
+    ),
+  );
+}
+
+class _OfficialDialogBody extends StatefulWidget {
+  const _OfficialDialogBody({required this.onInstall});
+
+  final ValueChanged<String> onInstall;
+
+  @override
+  State<_OfficialDialogBody> createState() => _OfficialDialogBodyState();
+}
+
+class _OfficialDialogBodyState extends State<_OfficialDialogBody> {
+  OfficialPluginType? _filter;
 
   @override
   Widget build(BuildContext context) {
     final app = context.app;
+    final l = context.l10n;
     final ids = {
       for (final s in app.plugins) s.id,
+      for (final a in app.appearances) a.id,
       for (final m in app.disabledPlugins.values) m.id,
     };
+    final musicCount = officialPlugins
+        .where((o) => o.type == OfficialPluginType.musicProvider)
+        .length;
+    final appearanceCount = officialPlugins
+        .where((o) => o.type == OfficialPluginType.appearance)
+        .length;
+    final integrationCount = officialPlugins
+        .where((o) => o.type == OfficialPluginType.integration)
+        .length;
+    final visible = _filter == null
+        ? officialPlugins
+        : officialPlugins.where((o) => o.type == _filter).toList();
     final cards = <Widget>[
-      for (final o in officialPlugins)
-        _OfficialCard(plugin: o, installed: ids.contains(o.id)),
-      const _LinkInstallCard(),
+      for (final o in visible)
+        _OfficialCard(
+          plugin: o,
+          installed: ids.contains(o.id),
+          onInstall: () => widget.onInstall(o.link),
+        ),
     ];
+    final bg = P.dark ? P.surface : P.ground;
     return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        for (var i = 0; i < cards.length; i += 3) ...[
-          if (i > 0) const SizedBox(height: 16),
-          IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (var j = i; j < i + 3; j++) ...[
-                  if (j > i) const SizedBox(width: 16),
-                  Expanded(
-                    child: j < cards.length
-                        ? cards[j]
-                        : const SizedBox.shrink(),
-                  ),
-                ],
-              ],
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            _FilterTag(
+              label: l.pluginFilterAll,
+              count: officialPlugins.length,
+              selected: _filter == null,
+              onTap: () => setState(() => _filter = null),
             ),
+            if (musicCount > 0)
+              _FilterTag(
+                label: l.pluginFilterMusicProvider,
+                count: musicCount,
+                selected: _filter == OfficialPluginType.musicProvider,
+                onTap: () =>
+                    setState(() => _filter = OfficialPluginType.musicProvider),
+              ),
+            if (appearanceCount > 0)
+              _FilterTag(
+                label: l.pluginFilterAppearance,
+                count: appearanceCount,
+                selected: _filter == OfficialPluginType.appearance,
+                onTap: () =>
+                    setState(() => _filter = OfficialPluginType.appearance),
+              ),
+            if (integrationCount > 0)
+              _FilterTag(
+                label: l.pluginFilterIntegration,
+                count: integrationCount,
+                selected: _filter == OfficialPluginType.integration,
+                onTap: () =>
+                    setState(() => _filter = OfficialPluginType.integration),
+              ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        Flexible(
+          child: Stack(
+            children: [
+              SingleChildScrollView(
+                padding: const EdgeInsets.only(bottom: 28),
+                child: Column(
+                  children: [
+                    for (var i = 0; i < cards.length; i += 2) ...[
+                      if (i > 0) const SizedBox(height: 12),
+                      IntrinsicHeight(
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Expanded(child: cards[i]),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: i + 1 < cards.length
+                                  ? cards[i + 1]
+                                  : const SizedBox.shrink(),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                height: 28,
+                child: IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [bg.withValues(alpha: 0), bg],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ],
     );
   }
 }
 
 class _OfficialCard extends StatelessWidget {
-  const _OfficialCard({required this.plugin, required this.installed});
+  const _OfficialCard({
+    required this.plugin,
+    required this.installed,
+    required this.onInstall,
+  });
   final OfficialPlugin plugin;
   final bool installed;
+  final VoidCallback onInstall;
 
   @override
   Widget build(BuildContext context) {
     final o = plugin;
     return Container(
-      padding: const EdgeInsets.all(24),
-      decoration: squircle(24, color: P.surface),
+      padding: const EdgeInsets.all(20),
+      decoration: squircle(
+        20,
+        color: P.dark ? P.raised.withValues(alpha: 0.45) : P.surface,
+        side: BorderSide(color: P.line),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1552,99 +1838,38 @@ class _OfficialCard extends StatelessWidget {
                   kind: BtnKind.primary,
                   enabled: o.link.isNotEmpty,
                   tip: o.link.isEmpty ? context.l10n.pluginComingSoon : null,
-                  onTap: () => showInstallPlugin(context, link: o.link),
+                  onTap: onInstall,
                 ),
             ],
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 16),
           tx(o.name, 16, w: w600),
           const SizedBox(height: 4),
-          tx(o.descOf(context.l10n), 13, w: w500, c: P.faint),
+          tx(o.descOf(context.l10n), 13, w: w500, c: P.faint, lines: 2),
         ],
       ),
     );
   }
 }
 
-class _LinkInstallCard extends StatelessWidget {
-  const _LinkInstallCard();
-
-  @override
-  Widget build(BuildContext context) {
-    return Tap(
-      onTap: () => showInstallPlugin(context),
-      builder: (_, h, p) => PressScale(
-        pressed: p,
-        child: AnimatedContainer(
-          duration: fast,
-          padding: const EdgeInsets.all(24),
-          decoration: squircle(
-            24,
-            color: h ? P.surface : null,
-            side: BorderSide(color: P.dark ? wa(0.12) : ba(0.12)),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 48,
-                height: 48,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: P.dark ? wa(0.08) : ba(0.06),
-                  shape: BoxShape.circle,
-                ),
-                child: Ico('link', size: 24),
-              ),
-              const SizedBox(height: 20),
-              tx(context.l10n.pluginInstallFromLink, 16, w: w600),
-              const SizedBox(height: 4),
-              tx(
-                context.l10n.pluginInstallFromLinkHint,
-                13,
-                w: w500,
-                c: P.faint,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Music source: a row of radio pills after "Music source"; the selected one has a white round background with a check.
-class _SourcePicker extends StatelessWidget {
-  const _SourcePicker();
+/// Music source selector card shown in Settings → General.
+class _SourcePickerCard extends StatelessWidget {
+  const _SourcePickerCard();
 
   @override
   Widget build(BuildContext context) {
     final app = context.app;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    return Wrap(
+      spacing: 10,
+      runSpacing: 10,
       children: [
-        SizedBox(
-          height: 44,
-          child: Center(
-            child: tx(context.l10n.sourceMusicSource, 14, w: w600, c: P.muted),
+        for (final s in musicSources(app))
+          _SourcePill(
+            id: s.id,
+            name: s.name,
+            selected: app.sourceId == s.id,
+            onTap: () => useSource(app, s.id, s.name),
           ),
-        ),
-        const SizedBox(width: 20),
-        Expanded(
-          child: Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final s in musicSources(app))
-                _SourcePill(
-                  id: s.id,
-                  name: s.name,
-                  selected: app.sourceId == s.id,
-                  onTap: () => useSource(app, s.id, s.name),
-                ),
-            ],
-          ),
-        ),
       ],
     );
   }
@@ -2472,269 +2697,229 @@ class _McpTabState extends State<_McpTab> {
     final httpJson = cfg.httpClientConfigJson();
     final stdioJson = cfg.stdioBridgeConfigJson();
 
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SizedBox(
-          width: 512,
-          child: Column(
-            children: [
-              _Section(
-                title: 'MCP Server',
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _row(
-                      72,
-                      l.mcpEnableLocal,
-                      Toggle(
-                        value: cfg.enabled,
-                        onChanged: (v) =>
-                            app.updateMcpConfig(cfg.copyWith(enabled: v)),
-                      ),
-                      hint: l.mcpEnableHint,
-                    ),
-                    _rule(),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 8,
-                            height: 8,
-                            decoration: BoxDecoration(
-                              color: statusColor,
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: tx(statusText, 13, w: w600, c: P.muted),
-                          ),
-                          if (srv.running)
-                            tx(
-                              l.mcpSessions(srv.sessionCount),
-                              12,
-                              w: w600,
-                              c: P.faint,
-                              tnum: true,
-                            ),
-                        ],
-                      ),
-                    ),
-                    _rule(),
-                    _row(
-                      68,
-                      l.mcpListenPort,
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Container(
-                            width: 96,
-                            height: 36,
-                            padding: const EdgeInsets.symmetric(horizontal: 12),
-                            alignment: Alignment.center,
-                            decoration: squircle(
-                              18,
-                              color: P.dark ? wa(0.08) : ba(0.06),
-                            ),
-                            child: InputBox(
-                              controller: _portCtrl,
-                              focusNode: _portFocus,
-                              placeholder: '18888',
-                              size: 13,
-                              weight: w600,
-                              onSubmitted: (_) => _applyPort(app),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Btn(
-                            label: l.actionApply,
-                            size: BtnSize.s,
-                            kind: BtnKind.secondary,
-                            onTap: () => _applyPort(app),
-                          ),
-                        ],
-                      ),
-                      hint: l.mcpPortHint,
-                    ),
-                    _rule(),
-                    _row(
-                      74,
-                      l.mcpLazyMode,
-                      Toggle(
-                        value: cfg.lazyLoading,
-                        onChanged: (v) =>
-                            app.updateMcpConfig(cfg.copyWith(lazyLoading: v)),
-                      ),
-                      hint: cfg.lazyLoading
-                          ? l.mcpLazyHintOn(counts.core, counts.lazy)
-                          : l.mcpLazyHintOff(counts.total),
-                    ),
-                    _rule(),
-                    _row(
-                      72,
-                      l.mcpReadOnly,
-                      Toggle(
-                        value: cfg.readOnly,
-                        onChanged: (v) =>
-                            app.updateMcpConfig(cfg.copyWith(readOnly: v)),
-                      ),
-                      hint: l.mcpReadOnlyHint,
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 28),
-              _Section(
-                title: l.mcpAuthSection,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _row(
-                      72,
-                      l.mcpRequireToken,
-                      Toggle(
-                        value: cfg.requireAuth,
-                        onChanged: (v) =>
-                            app.updateMcpConfig(cfg.copyWith(requireAuth: v)),
-                      ),
-                      hint: l.mcpRequireTokenHint,
-                    ),
-                    if (cfg.requireAuth && cfg.token.isNotEmpty) ...[
-                      _rule(),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: tx(
-                                '${cfg.token.substring(0, 8)}••••••••${cfg.token.substring(cfg.token.length - 4)}',
-                                13,
-                                w: w600,
-                                c: P.muted,
-                                tnum: true,
-                              ),
-                            ),
-                            Btn(
-                              label: l.actionCopy,
-                              size: BtnSize.s,
-                              kind: BtnKind.secondary,
-                              onTap: () => _copy(cfg.token, 'Bearer Token'),
-                            ),
-                            const SizedBox(width: 8),
-                            Btn(
-                              label: l.actionReset,
-                              size: BtnSize.s,
-                              kind: BtnKind.secondary,
-                              onTap: () => app.updateMcpConfig(
-                                cfg.copyWith(token: McpConfig.generateToken()),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(width: 24),
-        SizedBox(
-          width: 512,
-          child: Column(
-            children: [
-              _Section(
-                title: l.mcpHttpConfigTitle,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 18),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      tx(
-                        l.mcpHttpConfigDesc,
-                        13,
-                        w: w500,
-                        c: P.muted,
-                        lines: 2,
-                      ),
-                      const SizedBox(height: 12),
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(14),
-                        decoration: squircle(
-                          12,
-                          color: P.dark ? wa(0.05) : ba(0.04),
-                        ),
-                        child: tx(
-                          httpJson,
-                          12,
-                          w: w500,
-                          c: P.ink,
-                          lines: 12,
-                          h: 1.45,
-                        ),
-                      ),
-                      const SizedBox(height: 14),
-                      Btn(
-                        label: l.mcpCopyHttpConfig,
-                        size: BtnSize.m,
-                        kind: BtnKind.primary,
-                        onTap: () => _copy(httpJson, l.mcpHttpConfigLabel),
-                      ),
-                    ],
+    return _TwoColumn(
+      left: Column(
+        children: [
+          _Section(
+            title: 'MCP Server',
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _row(
+                  36,
+                  l.mcpEnableLocal,
+                  Toggle(
+                    value: cfg.enabled,
+                    onChanged: (v) =>
+                        app.updateMcpConfig(cfg.copyWith(enabled: v)),
                   ),
+                  hint: l.mcpEnableHint,
                 ),
-              ),
-              const SizedBox(height: 28),
-              _Section(
-                title: l.mcpStdioConfigTitle,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 18),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
+                _divider(),
+                Row(
+                  children: [
+                    Container(
+                      width: 8,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        color: statusColor,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: tx(statusText, 13, w: w600, c: P.muted),
+                    ),
+                    if (srv.running)
                       tx(
-                        l.mcpStdioConfigDesc,
-                        13,
-                        w: w500,
-                        c: P.muted,
-                        lines: 2,
+                        l.mcpSessions(srv.sessionCount),
+                        12,
+                        w: w600,
+                        c: P.faint,
+                        tnum: true,
                       ),
-                      const SizedBox(height: 12),
+                  ],
+                ),
+                _divider(),
+                _row(
+                  36,
+                  l.mcpListenPort,
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
                       Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(14),
+                        width: 96,
+                        height: 36,
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        alignment: Alignment.center,
                         decoration: squircle(
-                          12,
-                          color: P.dark ? wa(0.05) : ba(0.04),
+                          18,
+                          color: P.dark ? wa(0.08) : ba(0.06),
                         ),
-                        child: tx(
-                          stdioJson,
-                          12,
-                          w: w500,
-                          c: P.ink,
-                          lines: 14,
-                          h: 1.45,
+                        child: InputBox(
+                          controller: _portCtrl,
+                          focusNode: _portFocus,
+                          placeholder: '18888',
+                          size: 13,
+                          weight: w600,
+                          onSubmitted: (_) => _applyPort(app),
                         ),
                       ),
-                      const SizedBox(height: 14),
+                      const SizedBox(width: 8),
                       Btn(
-                        label: l.mcpCopyStdioConfig,
-                        size: BtnSize.m,
+                        label: l.actionApply,
+                        size: BtnSize.s,
                         kind: BtnKind.secondary,
-                        onTap: () => _copy(stdioJson, l.mcpStdioConfigLabel),
+                        onTap: () => _applyPort(app),
                       ),
                     ],
                   ),
+                  hint: l.mcpPortHint,
                 ),
-              ),
-            ],
+                _divider(),
+                _row(
+                  36,
+                  l.mcpLazyMode,
+                  Toggle(
+                    value: cfg.lazyLoading,
+                    onChanged: (v) =>
+                        app.updateMcpConfig(cfg.copyWith(lazyLoading: v)),
+                  ),
+                  hint: cfg.lazyLoading
+                      ? l.mcpLazyHintOn(counts.core, counts.lazy)
+                      : l.mcpLazyHintOff(counts.total),
+                ),
+                _divider(),
+                _row(
+                  36,
+                  l.mcpReadOnly,
+                  Toggle(
+                    value: cfg.readOnly,
+                    onChanged: (v) =>
+                        app.updateMcpConfig(cfg.copyWith(readOnly: v)),
+                  ),
+                  hint: l.mcpReadOnlyHint,
+                ),
+              ],
+            ),
           ),
-        ),
-      ],
+          const SizedBox(height: 24),
+          _Section(
+            title: l.mcpAuthSection,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _row(
+                  36,
+                  l.mcpRequireToken,
+                  Toggle(
+                    value: cfg.requireAuth,
+                    onChanged: (v) =>
+                        app.updateMcpConfig(cfg.copyWith(requireAuth: v)),
+                  ),
+                  hint: l.mcpRequireTokenHint,
+                ),
+                if (cfg.requireAuth && cfg.token.isNotEmpty) ...[
+                  _divider(),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: tx(
+                          '${cfg.token.substring(0, 8)}••••••••${cfg.token.substring(cfg.token.length - 4)}',
+                          13,
+                          w: w600,
+                          c: P.muted,
+                          tnum: true,
+                        ),
+                      ),
+                      Btn(
+                        label: l.actionCopy,
+                        size: BtnSize.s,
+                        kind: BtnKind.secondary,
+                        onTap: () => _copy(cfg.token, 'Bearer Token'),
+                      ),
+                      const SizedBox(width: 8),
+                      Btn(
+                        label: l.actionReset,
+                        size: BtnSize.s,
+                        kind: BtnKind.secondary,
+                        onTap: () => app.updateMcpConfig(
+                          cfg.copyWith(token: McpConfig.generateToken()),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+      right: Column(
+        children: [
+          _Section(
+            title: l.mcpHttpConfigTitle,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                tx(l.mcpHttpConfigDesc, 13, w: w500, c: P.muted, lines: 2),
+                const SizedBox(height: 12),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(14),
+                  decoration: squircle(12, color: P.dark ? wa(0.05) : ba(0.04)),
+                  child: tx(
+                    httpJson,
+                    12,
+                    w: w500,
+                    c: P.ink,
+                    lines: 12,
+                    h: 1.45,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Btn(
+                  label: l.mcpCopyHttpConfig,
+                  size: BtnSize.m,
+                  kind: BtnKind.primary,
+                  onTap: () => _copy(httpJson, l.mcpHttpConfigLabel),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 24),
+          _Section(
+            title: l.mcpStdioConfigTitle,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                tx(l.mcpStdioConfigDesc, 13, w: w500, c: P.muted, lines: 2),
+                const SizedBox(height: 12),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(14),
+                  decoration: squircle(12, color: P.dark ? wa(0.05) : ba(0.04)),
+                  child: tx(
+                    stdioJson,
+                    12,
+                    w: w500,
+                    c: P.ink,
+                    lines: 14,
+                    h: 1.45,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Btn(
+                  label: l.mcpCopyStdioConfig,
+                  size: BtnSize.m,
+                  kind: BtnKind.secondary,
+                  onTap: () => _copy(stdioJson, l.mcpStdioConfigLabel),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
