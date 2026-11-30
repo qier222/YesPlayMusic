@@ -365,6 +365,52 @@ void main() {
     expect(local.listens, ['a', 'a']);
   });
 
+  test('Next from pause restarts a queued copy of the loaded song', () async {
+    await start(['a', 'b']);
+    app.addNext(app.track);
+    engine.at(20);
+    app.pause();
+
+    app.next();
+
+    expect(app.index, 1);
+    expect(app.playing, isTrue);
+    expect(app.position, 0);
+    expect(engine.sought, Duration.zero);
+    expect(engine.opened, [_key('a')]);
+  });
+
+  test('Next opens a different song without seeking the old one', () async {
+    await start(['a', 'b']);
+    engine.at(20);
+    app.pause();
+
+    app.next();
+    await _tick();
+
+    expect(app.index, 1);
+    expect(app.playing, isTrue);
+    expect(app.position, 0);
+    expect(engine.sought, isNull);
+    expect(engine.opened, [_key('a'), _key('b')]);
+  });
+
+  test('removing the current entry restarts its queued copy', () async {
+    await start(['a', 'b']);
+    app.addNext(app.track);
+    engine.at(20);
+    app.pause();
+
+    app.removeQueueAt(0);
+
+    expect(app.index, 0);
+    expect(app.track.key, _key('a'));
+    expect(app.playing, isFalse);
+    expect(app.position, 0);
+    expect(engine.sought, Duration.zero);
+    expect(engine.opened, [_key('a')]);
+  });
+
   test('快放完时才排下一首，接上后不重新打开', () async {
     await start(['a', 'b', 'c']);
     engine.at(100);
