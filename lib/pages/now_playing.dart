@@ -576,7 +576,7 @@ class _BigInfo extends StatelessWidget {
             child: _Link(
               track.title,
               route: context.app.albumRouteOf(track),
-              style: ts(80, w: w900, f: F.wide, c: white, h: 1.05),
+              style: ts(64, w: w900, f: F.wide, c: white, h: 1.05),
               lines: 2,
             ),
           ),
