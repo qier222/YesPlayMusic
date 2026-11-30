@@ -109,6 +109,10 @@ class _YesPlayMusicState extends State<YesPlayMusic>
     _lifecycle = AppLifecycleListener(
       onResume: state.onAppResume,
       onExitRequested: () async {
+        await state.stopForExit().timeout(
+          const Duration(milliseconds: 250),
+          onTimeout: () {},
+        );
         await _globalKeys.detach();
         await Analytics.instance.flush(timeout: const Duration(seconds: 2));
         return AppExitResponse.exit;

@@ -2181,4 +2181,34 @@ class AppLocalizationsJa extends AppLocalizations {
   String appearanceSurfaceFallback(String surfaces) {
     return '組み込みUIへフォールバック中：$surfaces';
   }
+
+  @override
+  String get settingsShowSidebarLogo => 'サイドバーにロゴを表示';
+
+  @override
+  String get pluginFilterAll => 'すべて';
+
+  @override
+  String get pluginFilterMusicProvider => '音楽ソース';
+
+  @override
+  String get pluginFilterAppearance => '外観';
+
+  @override
+  String get pluginFilterIntegration => '連携ツール';
+
+  @override
+  String get pluginFilterActive => '有効';
+
+  @override
+  String get pluginFilterDisabled => '無効';
+
+  @override
+  String get pluginFilterFailed => '読み込み失敗';
+
+  @override
+  String get pluginFilterEmpty => 'この条件に一致するプラグインはありません。';
+
+  @override
+  String get pluginFindMoreGithub => 'GitHub でさらに探す';
 }

@@ -2239,4 +2239,34 @@ class AppLocalizationsEs extends AppLocalizations {
   String appearanceSurfaceFallback(String surfaces) {
     return 'Respaldo activo para: $surfaces';
   }
+
+  @override
+  String get settingsShowSidebarLogo => 'Mostrar logotipo en la barra lateral';
+
+  @override
+  String get pluginFilterAll => 'Todos';
+
+  @override
+  String get pluginFilterMusicProvider => 'Proveedor de música';
+
+  @override
+  String get pluginFilterAppearance => 'Apariencia';
+
+  @override
+  String get pluginFilterIntegration => 'Integración';
+
+  @override
+  String get pluginFilterActive => 'Activo';
+
+  @override
+  String get pluginFilterDisabled => 'Desactivado';
+
+  @override
+  String get pluginFilterFailed => 'Con error';
+
+  @override
+  String get pluginFilterEmpty => 'Ningún plugin coincide con este filtro.';
+
+  @override
+  String get pluginFindMoreGithub => 'Buscar más en GitHub';
 }

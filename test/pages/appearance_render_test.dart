@@ -512,7 +512,7 @@ void main() {
   );
 
   testWidgets(
-    'SettingsPage General tab renders AppearancePicker without overflow across window sizes',
+    'SettingsPage renders all tabs without overflow across 1360px, 1200px, and 900px windows',
     (tester) async {
       final app = AppState();
       tester.view.devicePixelRatio = 1.0;
@@ -520,17 +520,30 @@ void main() {
       for (final size in const [
         Size(1360, 800),
         Size(1200, 760),
+        Size(900, 700),
       ]) {
         tester.view.physicalSize = size;
-        await tester.pumpWidget(
-          _harness(app, const SettingsPage(), locale: const Locale('en')),
-        );
-        await tester.pump(const Duration(milliseconds: 50));
-        expect(
-          tester.takeException(),
-          isNull,
-          reason: 'Overflow or error on Settings > General at $size',
-        );
+        for (final tab in const [
+          'General',
+          'Shortcuts',
+          'Plugins',
+          'MCP',
+          'About',
+        ]) {
+          await tester.pumpWidget(
+            _harness(app, const SettingsPage(), locale: const Locale('en')),
+          );
+          await tester.pump(const Duration(milliseconds: 50));
+          if (tab != 'General') {
+            await tester.tap(find.text(tab).first);
+            await tester.pump(const Duration(milliseconds: 250));
+          }
+          expect(
+            tester.takeException(),
+            isNull,
+            reason: 'Overflow or error on Settings > $tab at $size',
+          );
+        }
       }
 
       await tester.pumpWidget(const SizedBox());

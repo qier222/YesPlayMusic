@@ -639,5 +639,16 @@
   "appearanceRevertAction": "Вернуть",
   "appearanceRevertedToast": "Возвращено прежнее оформление",
   "appearanceDisabledFallbackToast": "Оформление отключено из-за повторяющихся ошибок макета",
-  "appearanceSurfaceFallback": "Резервный вид для: {surfaces}"
+  "appearanceSurfaceFallback": "Резервный вид для: {surfaces}",
+
+  "settingsShowSidebarLogo": "Показывать логотип на боковой панели",
+  "pluginFilterAll": "Все",
+  "pluginFilterMusicProvider": "Источник музыки",
+  "pluginFilterAppearance": "Оформление",
+  "pluginFilterIntegration": "Интеграция",
+  "pluginFilterActive": "Активные",
+  "pluginFilterDisabled": "Отключённые",
+  "pluginFilterFailed": "С ошибкой",
+  "pluginFilterEmpty": "Нет плагинов, соответствующих этому фильтру.",
+  "pluginFindMoreGithub": "Найти больше на GitHub"
 }

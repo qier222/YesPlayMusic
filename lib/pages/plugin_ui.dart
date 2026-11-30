@@ -650,16 +650,25 @@ class SourceIcon extends StatelessWidget {
   }
 }
 
+enum OfficialPluginType { musicProvider, integration, appearance }
+
 /// Official plugins, shown under "Official plugins" on the plugins page.
 /// Icons ship with the app at `assets/plugins/<id>.png`, so they show even before installing.
 class OfficialPlugin {
-  const OfficialPlugin(this.id, this.name, this.link);
+  const OfficialPlugin(
+    this.id,
+    this.name,
+    this.link, {
+    this.type = OfficialPluginType.musicProvider,
+  });
 
   /// Same as the id in the plugin's plugin.json, used to tell whether it's installed.
   final String id, name;
 
   /// Install link (GitHub repo or Release); empty means not released yet.
   final String link;
+
+  final OfficialPluginType type;
 
   String descOf(AppLocalizations l) => switch (id) {
     'yesplaymusic.jellyfin' => l.officialJellyfinDesc,
@@ -704,15 +713,18 @@ const officialPlugins = [
     'yesplaymusic.lastfm',
     'Last.fm',
     'github.com/qier222/ypm-plugin-lastfm',
+    type: OfficialPluginType.integration,
   ),
   OfficialPlugin(
     'yesplaymusic.listenbrainz',
     'ListenBrainz',
     'github.com/qier222/ypm-plugin-listenbrainz',
+    type: OfficialPluginType.integration,
   ),
   OfficialPlugin(
     'yesplaymusic.discord',
     'Discord',
     'github.com/qier222/ypm-plugin-discord',
+    type: OfficialPluginType.integration,
   ),
 ];

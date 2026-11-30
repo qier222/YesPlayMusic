@@ -639,5 +639,16 @@
   "appearanceRevertAction": "回復",
   "appearanceRevertedToast": "已回復上一個外觀",
   "appearanceDisabledFallbackToast": "自訂外觀多次算繪發生錯誤，已自動切回預設外觀",
-  "appearanceSurfaceFallback": "以下介面已回退至內建樣式：{surfaces}"
+  "appearanceSurfaceFallback": "以下介面已回退至內建樣式：{surfaces}",
+
+  "settingsShowSidebarLogo": "側邊欄顯示應用程式圖示",
+  "pluginFilterAll": "全部",
+  "pluginFilterMusicProvider": "音樂來源",
+  "pluginFilterAppearance": "外觀",
+  "pluginFilterIntegration": "擴充功能",
+  "pluginFilterActive": "使用中",
+  "pluginFilterDisabled": "已停用",
+  "pluginFilterFailed": "載入失敗",
+  "pluginFilterEmpty": "沒有符合目前篩選條件的外掛。",
+  "pluginFindMoreGithub": "在 GitHub 上探索更多"
 }

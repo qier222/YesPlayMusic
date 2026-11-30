@@ -84,6 +84,10 @@ class AudioEngine implements PlaybackEngine {
       final proxy = systemProxy();
       if (proxy != null) n.setProperty('http-proxy', proxy.url);
       n.setProperty('prefetch-playlist', 'yes');
+      // Keep the audio device stream alive with silence between tracks and use
+      // a deeper buffer so track switches and brief CPU spikes don't pop.
+      n.setProperty('audio-stream-silence', 'yes');
+      n.setProperty('audio-buffer', '0.4');
       // Lyrics are loaded by the app; stop mpv auto-loading sidecar .lrc files as subtitles.
       n.setProperty('sub-auto', 'no');
       n.onLoadHooks.add(_onLoad);
@@ -176,6 +180,18 @@ class AudioEngine implements PlaybackEngine {
     return Duration(microseconds: (seconds * 1000000).round());
   }
 
+  /// Brief volume ramp to zero before an abrupt cut (track switch, stop, or exit)
+  /// so the audio device doesn't pop on a mid-waveform discontinuity.
+  Future<void> _fadeOutForCut() async {
+    if (!_p.state.playing || _volume <= 0 || _fade <= 0) return;
+    const steps = 3;
+    for (var i = steps - 1; i >= 0; i--) {
+      final f = _fade * (i / steps);
+      await _p.setVolume(mpvVolume(_volume, gainDb: _preampDb, fade: f));
+      if (i > 0) await Future<void>.delayed(const Duration(milliseconds: 8));
+    }
+  }
+
   /// Opens and (by default) starts playing, replacing mpv's whole list. [start]
   /// restores the previous position. [rg] and [gainDb] are this track's ReplayGain,
   /// see replay_gain.dart.
@@ -192,10 +208,19 @@ class AudioEngine implements PlaybackEngine {
     _currentKey = key;
     _queuedKey = null;
     LiveSpectrum.instance.reset(hold: true);
-    await _p.open(
-      _media(s, key: key, start: start, rg: rg, gainDb: gainDb),
-      play: play,
-    );
+    final faded = _p.state.playing && _volume > 0 && _fade > 0;
+    if (faded) {
+      await _fadeOutForCut();
+      if (gen != _openGen) return;
+    }
+    try {
+      await _p.open(
+        _media(s, key: key, start: start, rg: rg, gainDb: gainDb),
+        play: play,
+      );
+    } finally {
+      if (faded && gen == _openGen) await _applyVolume();
+    }
     if (gen == _openGen && play) LiveSpectrum.instance.resume();
   }
 
@@ -408,12 +433,18 @@ class AudioEngine implements PlaybackEngine {
   static const _rangeDb = 40.0;
 
   @override
-  Future<void> stop() {
+  Future<void> stop() async {
     _openGen++;
     _currentKey = null;
     _queuedKey = null;
     LiveSpectrum.instance.reset(hold: true);
-    return _p.stop();
+    final faded = _p.state.playing && _volume > 0 && _fade > 0;
+    if (faded) await _fadeOutForCut();
+    try {
+      await _p.stop();
+    } finally {
+      if (faded) await _applyVolume();
+    }
   }
 
   @override
@@ -422,6 +453,8 @@ class AudioEngine implements PlaybackEngine {
       await s.cancel();
     }
     LiveSpectrum.instance.playing = false;
+    await _fadeOutForCut();
+    await _p.stop();
     await _p.dispose();
   }
 }

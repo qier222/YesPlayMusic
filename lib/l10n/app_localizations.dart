@@ -3776,6 +3776,66 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'以下界面已回退至内置样式：{surfaces}'**
   String appearanceSurfaceFallback(String surfaces);
+
+  /// Toggle in Settings -> General -> Appearance to show or hide the brand logo at the top of the sidebar
+  ///
+  /// In zh, this message translates to:
+  /// **'侧边栏显示应用图标'**
+  String get settingsShowSidebarLogo;
+
+  /// Filter tag showing all installed plugins
+  ///
+  /// In zh, this message translates to:
+  /// **'全部'**
+  String get pluginFilterAll;
+
+  /// Filter tag for music provider plugins
+  ///
+  /// In zh, this message translates to:
+  /// **'音乐源'**
+  String get pluginFilterMusicProvider;
+
+  /// Filter tag for appearance plugins
+  ///
+  /// In zh, this message translates to:
+  /// **'外观'**
+  String get pluginFilterAppearance;
+
+  /// Filter tag for non-source integration plugins
+  ///
+  /// In zh, this message translates to:
+  /// **'扩展工具'**
+  String get pluginFilterIntegration;
+
+  /// Filter tag for active/enabled plugins
+  ///
+  /// In zh, this message translates to:
+  /// **'使用中'**
+  String get pluginFilterActive;
+
+  /// Filter tag for deactivated plugins
+  ///
+  /// In zh, this message translates to:
+  /// **'已停用'**
+  String get pluginFilterDisabled;
+
+  /// Filter tag for plugins that failed to load
+  ///
+  /// In zh, this message translates to:
+  /// **'加载失败'**
+  String get pluginFilterFailed;
+
+  /// Empty state text when no installed plugin matches the selected filter tag
+  ///
+  /// In zh, this message translates to:
+  /// **'没有符合当前筛选条件的插件。'**
+  String get pluginFilterEmpty;
+
+  /// Button at the bottom of the Official Plugins popup that opens GitHub to discover more community plugins
+  ///
+  /// In zh, this message translates to:
+  /// **'在 GitHub 上发现更多'**
+  String get pluginFindMoreGithub;
 }
 
 class _AppLocalizationsDelegate

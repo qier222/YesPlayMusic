@@ -639,5 +639,16 @@
   "appearanceRevertAction": "되돌리기",
   "appearanceRevertedToast": "이전 외관으로 되돌렸습니다",
   "appearanceDisabledFallbackToast": "반복된 레이아웃 오류로 사용자 지정 외관이 꺼졌습니다",
-  "appearanceSurfaceFallback": "기본 UI로 폴백됨: {surfaces}"
+  "appearanceSurfaceFallback": "기본 UI로 폴백됨: {surfaces}",
+
+  "settingsShowSidebarLogo": "사이드바에 로고 표시",
+  "pluginFilterAll": "전체",
+  "pluginFilterMusicProvider": "음악 소스",
+  "pluginFilterAppearance": "테마",
+  "pluginFilterIntegration": "확장 도구",
+  "pluginFilterActive": "활성",
+  "pluginFilterDisabled": "비활성화됨",
+  "pluginFilterFailed": "오류",
+  "pluginFilterEmpty": "이 필터와 일치하는 플러그인이 없습니다.",
+  "pluginFindMoreGithub": "GitHub에서 더 찾기"
 }

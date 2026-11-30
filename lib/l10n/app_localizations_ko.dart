@@ -2180,4 +2180,34 @@ class AppLocalizationsKo extends AppLocalizations {
   String appearanceSurfaceFallback(String surfaces) {
     return '기본 UI로 폴백됨: $surfaces';
   }
+
+  @override
+  String get settingsShowSidebarLogo => '사이드바에 로고 표시';
+
+  @override
+  String get pluginFilterAll => '전체';
+
+  @override
+  String get pluginFilterMusicProvider => '음악 소스';
+
+  @override
+  String get pluginFilterAppearance => '테마';
+
+  @override
+  String get pluginFilterIntegration => '확장 도구';
+
+  @override
+  String get pluginFilterActive => '활성';
+
+  @override
+  String get pluginFilterDisabled => '비활성화됨';
+
+  @override
+  String get pluginFilterFailed => '오류';
+
+  @override
+  String get pluginFilterEmpty => '이 필터와 일치하는 플러그인이 없습니다.';
+
+  @override
+  String get pluginFindMoreGithub => 'GitHub에서 더 찾기';
 }
