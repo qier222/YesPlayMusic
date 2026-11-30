@@ -750,7 +750,8 @@ class _LyricsState extends State<_Lyrics> with SingleTickerProviderStateMixin {
         );
         final geometry = lyricsGeometryFor(spec);
         final activeRow = _scrolling ? -1 : playing;
-        final anchorRow = playing >= 0 ? playing : 0;
+        final lastLine = playing >= 0 ? playing : app.lyricAnchorIndex;
+        final anchorRow = math.max(0, lastLine);
         // The current line sits at about 30% of the area's height
         final anchor = box.maxHeight * 0.30;
         final follow = geometry.top(anchorRow, activeRow: playing) - anchor;
@@ -828,7 +829,9 @@ class _LyricsState extends State<_Lyrics> with SingleTickerProviderStateMixin {
                       child: _LyricRow(
                         main: geometry.mainText(i),
                         sub: geometry.subText(i),
-                        distance: (i - playing).abs(),
+                        distance: playing >= 0
+                            ? (i - playing).abs()
+                            : (i - anchorRow).abs() + 1,
                         current: i == playing && !_scrolling,
                         browsing: _scrolling,
                         size: spec.big,

@@ -575,4 +575,108 @@ void main() {
       await t.pump(const Duration(seconds: 2));
     },
   );
+
+  testWidgets('blank LRC cues clear the highlight without adding rows', (
+    t,
+  ) async {
+    // All tests in test/pages share one prefs.json; restore miniLyric when done.
+    final prefsFile = File(p.join(AppState.supportDir(), 'prefs.json'));
+    addTearDown(() {
+      if (!prefsFile.existsSync()) return;
+      final prefs = jsonDecode(prefsFile.readAsStringSync()) as Map;
+      prefs.remove('miniLyric');
+      prefsFile.writeAsStringSync(jsonEncode(prefs));
+    });
+
+    const before = 'Last line before the break';
+    const after = 'First line after the break';
+    app.sources.add(
+      _LyricsSource(
+        '[00:00.00]Opening line\n'
+        '[00:05.00]$before\n'
+        '[00:10.00]\n'
+        '[00:12.00]   \n'
+        '[00:15.00]$after\n'
+        '[00:20.00]',
+      ),
+    );
+    app.playList(const [
+      Track(
+        title: 'Interlude',
+        artist: 'Artist',
+        album: 'Album',
+        cover: '',
+        seconds: 60,
+        ref: m.Track(
+          id: 'interlude-1',
+          name: 'Interlude',
+          source: 'test',
+          duration: 60000,
+        ),
+      ),
+    ]);
+    app.miniLyric = true;
+    t.view.physicalSize = const Size(1440, 900);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(appFor(app));
+    await t.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    await t.pump(const Duration(milliseconds: 350));
+    await t.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    expect(app.lyricLines.map((line) => line.text), [
+      'Opening line',
+      before,
+      after,
+    ]);
+
+    app.seekTo(9.999);
+    expect(app.lyricIndex, 1);
+    app.openNowPlaying(NpTab.lyrics);
+    await t.pump();
+    await t.pump(const Duration(seconds: 1));
+    final beforeText = find.descendant(
+      of: find.byType(NowPlayingPage),
+      matching: find.text(before),
+    );
+    AnimatedOpacity rowOpacity() => t.widget<AnimatedOpacity>(
+      find
+          .ancestor(of: beforeText, matching: find.byType(AnimatedOpacity))
+          .first,
+    );
+    expect(rowOpacity().opacity, 1);
+    final anchor = t.getTopLeft(beforeText).dy;
+
+    app.seekTo(10);
+    expect(app.lyricIndex, -1);
+    await t.pump();
+    await t.pump(const Duration(seconds: 1));
+    expect(rowOpacity().opacity, 0.5);
+    expect(t.getTopLeft(beforeText).dy, closeTo(anchor, 0.01));
+
+    app.seekTo(14.999);
+    expect(app.lyricIndex, -1);
+    app.closeNowPlaying();
+    await t.pump();
+    await t.pump(const Duration(seconds: 1));
+    final miniLyric = find.byKey(const ValueKey('lyric'));
+    expect(
+      find.descendant(of: miniLyric, matching: find.text(before)),
+      findsNothing,
+    );
+
+    app.seekTo(15);
+    expect(app.lyricIndex, 2);
+    await t.pump();
+    expect(
+      find.descendant(of: miniLyric, matching: find.text(after)),
+      findsOneWidget,
+    );
+    app.seekTo(20);
+    expect(app.lyricIndex, -1);
+    await t.pump(const Duration(seconds: 2));
+  });
 }

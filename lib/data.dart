@@ -127,12 +127,15 @@ String fmtTime(double sec) {
 }
 
 class LyricLine {
-  const LyricLine(this.text, this.trans, [this.start = -1]);
+  const LyricLine(this.text, this.trans, [this.start = -1, this.clearAt]);
   final String text;
   final String trans;
 
   /// Start time (milliseconds).
   final int start;
+
+  /// Timestamp of a blank cue that ends this line (milliseconds), if any.
+  final int? clearAt;
 }
 
 // ───────────── Albums (record shelf) ─────────────

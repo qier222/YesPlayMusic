@@ -4465,10 +4465,21 @@ class AppState extends ChangeNotifier {
     return src != null && src.can(Op.lyrics);
   }
 
-  List<LyricLine> _parseLyrics(m.Lyrics l) => [
-    for (final x in lrc.lyricLines(l))
-      if (x.text.isNotEmpty) LyricLine(x.text, x.translation, x.start),
-  ];
+  List<LyricLine> _parseLyrics(m.Lyrics l) {
+    final lines = lrc.lyricLines(l);
+    return [
+      for (var i = 0; i < lines.length; i++)
+        if (lines[i].text.isNotEmpty)
+          LyricLine(
+            lines[i].text,
+            lines[i].translation,
+            lines[i].start,
+            i + 1 < lines.length && lines[i + 1].text.isEmpty
+                ? lines[i + 1].start
+                : null,
+          ),
+    ];
+  }
 
   bool _applyCachedLyrics(Track t) {
     if (_lyricsKey == t.key) return false;
@@ -4485,9 +4496,17 @@ class AppState extends ChangeNotifier {
     return true;
   }
 
-  /// The line being sung, or -1 before the first line starts (or when there are no lyrics).
+  /// The line being sung, or -1 when no line is active.
   /// Reads [position], so use it inside a [pos] listener.
   int get lyricIndex {
+    final i = lyricAnchorIndex;
+    if (i < 0) return -1;
+    final clearAt = lyricLines[i].clearAt;
+    return clearAt != null && (position * 1000).round() >= clearAt ? -1 : i;
+  }
+
+  /// The last visible line reached, even during an interlude.
+  int get lyricAnchorIndex {
     final ls = lyricLines;
     if (ls.isEmpty) return -1;
     final ms = (position * 1000).round();
