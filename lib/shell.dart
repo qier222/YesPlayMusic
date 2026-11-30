@@ -19,10 +19,8 @@ import 'pages/settings.dart';
 import 'pages/sign_in_dialog.dart';
 import 'pages/source_switcher.dart';
 import 'state.dart';
-import 'system.dart';
 import 'theme.dart';
 import 'ui.dart';
-import 'updater.dart';
 
 const _window = MethodChannel('yesplaymusic/window');
 
@@ -718,29 +716,20 @@ class Rail extends StatelessWidget {
             child: Column(
               children: [
                 const SizedBox(height: 92),
-                // Clicking the logo opens the GitHub repository
-                Tap(
-                  tip: 'GitHub',
-                  onTap: () => openExternal(Updater.repoPage),
-                  builder: (_, _, p) => AnimatedScale(
-                    scale: p ? 0.92 : 1,
-                    duration: fast,
-                    child: Container(
-                      width: 40,
-                      height: 40,
-                      alignment: Alignment.center,
-                      decoration: squircle(14, color: P.ink),
-                      child: Image.asset(
-                        'assets/icons/png/24/logo.png',
-                        width: 22,
-                        height: 22,
-                        color: P.ground,
-                        colorBlendMode: BlendMode.srcIn,
-                        filterQuality: FilterQuality.medium,
-                        gaplessPlayback: true,
-                        excludeFromSemantics: true,
-                      ),
-                    ),
+                Container(
+                  width: 40,
+                  height: 40,
+                  alignment: Alignment.center,
+                  decoration: squircle(14, color: P.ink),
+                  child: Image.asset(
+                    'assets/icons/png/24/logo.png',
+                    width: 22,
+                    height: 22,
+                    color: P.ground,
+                    colorBlendMode: BlendMode.srcIn,
+                    filterQuality: FilterQuality.medium,
+                    gaplessPlayback: true,
+                    excludeFromSemantics: true,
                   ),
                 ),
                 const SizedBox(height: 36),

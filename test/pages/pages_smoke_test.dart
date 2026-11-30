@@ -116,6 +116,31 @@ void main() {
     await _frames(t);
   }
 
+  testWidgets('sidebar logo is non-interactive', (t) async {
+    await boot(t);
+
+    final logo = find.byWidgetPredicate(
+      (w) =>
+          w is Image &&
+          w.image is AssetImage &&
+          (w.image as AssetImage).assetName == 'assets/icons/png/24/logo.png',
+    );
+    expect(logo, findsOneWidget);
+    expect(find.ancestor(of: logo, matching: find.byType(Tap)), findsNothing);
+    expect(
+      t.getSize(
+        find.ancestor(of: logo, matching: find.byType(Container)).first,
+      ),
+      const Size(40, 40),
+    );
+
+    final before = app.path;
+    await t.tap(logo);
+    await _frames(t);
+    expect(app.path, before);
+    expect(t.takeException(), isNull);
+  });
+
   testWidgets('library mini-player fits in a short Linux window', (t) async {
     app.queue = [
       Track.of(const m.Track(id: 'fixture', source: 'local', name: 'Track')),
