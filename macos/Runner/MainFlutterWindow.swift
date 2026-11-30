@@ -194,6 +194,27 @@ final class WindowFrameStore {
   }
 }
 
+/// The app's menu bar replaces the system Edit menu, so key equivalents never
+/// reach this standalone web view. Turn the standard editing shortcuts back
+/// into the responder-chain actions they normally trigger.
+final class WebSignInView: WKWebView {
+  override func performKeyEquivalent(with event: NSEvent) -> Bool {
+    let modifiers = event.modifierFlags.intersection([.command, .shift, .control, .option])
+    guard modifiers == .command, let key = event.charactersIgnoringModifiers?.lowercased()
+    else { return super.performKeyEquivalent(with: event) }
+
+    let action: Selector
+    switch key {
+    case "v": action = #selector(NSText.paste(_:))
+    case "c": action = #selector(NSText.copy(_:))
+    case "x": action = #selector(NSText.cut(_:))
+    case "a": action = #selector(NSText.selectAll(_:))
+    default: return super.performKeyEquivalent(with: event)
+    }
+    return NSApp.sendAction(action, to: nil, from: self) || super.performKeyEquivalent(with: event)
+  }
+}
+
 /// 在单独的小窗口里打开服务自己的登录页。窗口用不落盘的独立存储，和其他网页、
 /// 下一次登录都不共享；[until] 里的 Cookie 都出现后关窗，把访问 [cookiesOf]
 /// 时会带的 Cookie 请求头交回去。用户关掉窗口就算取消。
@@ -215,7 +236,7 @@ final class WebSignIn: NSObject, WKHTTPCookieStoreObserver, NSWindowDelegate {
     self.result = result
     let config = WKWebViewConfiguration()
     config.websiteDataStore = .nonPersistent()
-    web = WKWebView(frame: NSRect(x: 0, y: 0, width: 480, height: 700), configuration: config)
+    web = WebSignInView(frame: NSRect(x: 0, y: 0, width: 480, height: 700), configuration: config)
     if let ua = userAgent, !ua.isEmpty { web.customUserAgent = ua }
     window = NSWindow(
       contentRect: NSRect(x: 0, y: 0, width: 480, height: 700),
