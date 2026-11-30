@@ -228,7 +228,7 @@ void main() {
       );
       expect(
         app.shortcuts.globalBindings[ShortcutAction.prev],
-        const KeyBinding(key: 'ArrowRight', alt: true, meta: true),
+        ShortcutConfig.defaults().globalBindings[ShortcutAction.next],
       );
       expect(app.shortcuts.globalBindings[ShortcutAction.next], isNull);
 
