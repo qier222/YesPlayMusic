@@ -58,6 +58,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get actionSaveAlbum => '앨범 저장';
 
   @override
+  String get actionSavePlaylist => '플레이리스트 저장';
+
+  @override
   String get actionUnsave => '저장 취소';
 
   @override
@@ -229,6 +232,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get miniRepeatOn => '전체 반복';
+
+  @override
+  String get miniRepeatOne => '한 곡 반복';
 
   @override
   String get miniRepeatOff => '반복 끄기';
@@ -425,6 +431,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get settingsLanguage => '언어';
 
   @override
+  String get settingsLibraryDefaultPage => '보관함 기본 페이지';
+
+  @override
   String get langSystem => '시스템 설정 따르기';
 
   @override
@@ -432,6 +441,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get settingsKeepRunning => '창을 닫아도 백그라운드에서 계속 실행';
+
+  @override
+  String get settingsTrackChangeNotification => '곡 변경 시 시스템 알림 표시';
 
   @override
   String get trayShowWindow => '창 표시';
@@ -1606,6 +1618,20 @@ class AppLocalizationsKo extends AppLocalizations {
   String get toastAlbumUnsaved => '저장 취소됨';
 
   @override
+  String get toastSavePlaylistFailed => '플레이리스트를 저장할 수 없습니다';
+
+  @override
+  String get toastUnsavePlaylistFailed => '저장을 취소할 수 없습니다';
+
+  @override
+  String toastPlaylistSaved(String title) {
+    return '\"$title\" 저장됨';
+  }
+
+  @override
+  String get toastPlaylistUnsaved => '저장 취소됨';
+
+  @override
   String pluginErrIdTaken(String id) {
     return 'id $id이(가) 이미 사용 중입니다';
   }
@@ -1923,4 +1949,48 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get toastSleepOff => '취침 타이머를 껐습니다';
+
+  @override
+  String get shortcutEnableGlobal => '전역 단축키 사용';
+
+  @override
+  String get shortcutResetDefaults => '기본값 복원';
+
+  @override
+  String get shortcutColumnAction => '동작';
+
+  @override
+  String get shortcutScopeApp => '앱 내';
+
+  @override
+  String get shortcutScopeGlobal => '전역';
+
+  @override
+  String get shortcutUnset => '미설정';
+
+  @override
+  String get shortcutOpenSearch => '검색 열기';
+
+  @override
+  String get shortcutModifiers => '보조 키';
+
+  @override
+  String get shortcutMainKey => '기본 키';
+
+  @override
+  String get shortcutMoreKeys => '더 많은 키';
+
+  @override
+  String get shortcutCommonKeys => '자주 쓰는 키';
+
+  @override
+  String get shortcutClear => '지우기';
+
+  @override
+  String get shortcutReplace => '교체';
+
+  @override
+  String shortcutConflictUsedBy(String action) {
+    return '「$action」에서 사용 중';
+  }
 }

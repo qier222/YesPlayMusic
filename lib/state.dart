@@ -12,6 +12,7 @@ import 'analytics.dart';
 import 'cover_color.dart';
 import 'data.dart';
 import 'l10n/l10n.dart';
+import 'music/local/local_index.dart';
 import 'music/local/local_source.dart';
 import 'music/lrc.dart' as lrc;
 import 'cache/audio_cache.dart';
@@ -31,6 +32,8 @@ import 'plugin/installer.dart';
 import 'plugin/locale.dart';
 import 'plugin/manifest.dart';
 import 'plugin/plugin_source.dart';
+import 'shortcut_config.dart';
+import 'sort_order.dart';
 import 'system.dart';
 import 'theme.dart';
 import 'ui.dart' show showToast;
@@ -40,6 +43,11 @@ import 'web_sign_in.dart';
 enum NpTab { lyrics, queue, similar, comments }
 
 enum LyricMode { original, both, trans }
+
+enum LoopMode { off, all, one }
+
+/// Default tab opened when entering the Library page.
+enum LibraryDefaultTab { songs, albums, playlists }
 
 /// State for the whole UI: routing, music sources, player, settings.
 class AppState extends ChangeNotifier {
@@ -132,7 +140,7 @@ class AppState extends ChangeNotifier {
   // Start page: home if there is one, otherwise Discover, otherwise the library. Only known after plugins load,
   // so use the last computed one first and change it after loading (if the user hasn't navigated elsewhere yet).
   final List<String> _stack = [
-    _prefs()['start'] as String? ?? '/library/albums',
+    _initialStartPath(),
     if (const String.fromEnvironment('ROUTE').isNotEmpty)
       const String.fromEnvironment('ROUTE'),
   ];
@@ -186,11 +194,11 @@ class AppState extends ChangeNotifier {
   /// The [i]th sidebar page (0 home, 1 Discover, 2 library, 3 search), going to the same place as the sidebar button.
   /// Goes to the library when the current source has no home or Discover (local mode has neither).
   void goTab(int i) => go(switch (i) {
-    0 when !hasHome => '/library/albums',
-    1 when !hasDiscover => '/library/albums',
+    0 when !hasHome => defaultLibraryPath,
+    1 when !hasDiscover => defaultLibraryPath,
     0 => '/home',
     1 => '/discover',
-    2 => '/library/albums',
+    2 => defaultLibraryPath,
     _ => '/search',
   });
 
@@ -227,7 +235,7 @@ class AppState extends ChangeNotifier {
   void _leaveMissingTabs() {
     if ((path == '/home' && !hasHome) ||
         (path == '/discover' && !hasDiscover)) {
-      replace('/library/albums');
+      replace(defaultLibraryPath);
     }
   }
 
@@ -338,6 +346,14 @@ class AppState extends ChangeNotifier {
   int _scanGen = 0;
   LocalSource? _scanSrc;
 
+  /// Whether a disk sync of [musicFolders] has completed in this session.
+  bool _localSynced = false;
+
+  /// Set when startup is in plugin mode and deferred the initial local scan until local mode is entered.
+  bool _localDeferred = false;
+
+  static String _localIndexPath() => p.join(supportDir(), 'local_index.json');
+
   /// Folders to scan for local music, stored in prefs; [defaultMusicFolders] when never set.
   late List<String> musicFolders = [
     for (final x
@@ -345,7 +361,40 @@ class AppState extends ChangeNotifier {
       '$x',
   ];
 
-  /// Adds a music folder and rescans. Not added if it's already in the list (or inside an existing folder).
+  /// Hydrates the local library from disk cache immediately, then runs an incremental scan
+  /// only when local mode is active at startup (plugin mode defers disk scanning until needed).
+  Future<void> initLocalLibrary() async {
+    hydrateLocalLibrary();
+    if (localMode) {
+      _localDeferred = false;
+      await loadLibrary();
+    } else {
+      _localDeferred = true;
+    }
+  }
+
+  /// Synchronously populates [local] and the shelf from `local_index.json` if present.
+  @visibleForTesting
+  void hydrateLocalLibrary() {
+    if (local != null || musicFolders.isEmpty) return;
+    final cached = loadLocalIndex(_localIndexPath());
+    if (cached.isEmpty) return;
+    final src = LocalSource(folders: musicFolders, cacheDir: _cacheDir())
+      ..hydrate(cached);
+    if (src.trackCount == 0) return;
+    local = src;
+    sources.add(src);
+    final out = _buildLocalShelf(src);
+    libraryAlbums = out;
+    _libraries.remove('local');
+    if (out.isNotEmpty && !out.any((a) => a.id == shelfId)) {
+      shelfId = out.first.id;
+    }
+    notifyListeners();
+    unawaited(CoverColors.instance.preload(out.map((a) => a.cover)));
+  }
+
+  /// Adds a music folder and runs an incremental scan. Not added if it's already in the list (or inside an existing folder).
   Future<void> addMusicFolder(String dir) async {
     dir = p.normalize(dir);
     if (musicFolders.any((f) => f == dir || p.isWithin(f, dir))) {
@@ -355,7 +404,7 @@ class AppState extends ChangeNotifier {
     // If the new folder contains existing ones, remove those
     musicFolders = [...musicFolders.where((f) => !p.isWithin(dir, f)), dir];
     _savePrefs({'musicFolders': musicFolders});
-    await rescanLibrary();
+    if (await loadLibrary() && !hasLibrary) showToast(L.sourceNoMusicFound);
   }
 
   Future<void> removeMusicFolder(String dir) async {
@@ -364,9 +413,11 @@ class AppState extends ChangeNotifier {
     await loadLibrary();
   }
 
-  /// "Rescan" in the empty state: shows a message if it's still empty after scanning.
+  /// Manual "Rescan": forces a full tag & cover re-read and shows a message if still empty.
   Future<void> rescanLibrary() async {
-    if (await loadLibrary() && !hasLibrary) showToast(L.sourceNoMusicFound);
+    if (await loadLibrary(forceFull: true) && !hasLibrary) {
+      showToast(L.sourceNoMusicFound);
+    }
   }
 
   /// Stops the running scan; the library keeps what it had before.
@@ -374,14 +425,17 @@ class AppState extends ChangeNotifier {
 
   /// Scans local music and builds the shelf; when there are songs, replaces the queue with the first album (without playing).
   /// A new call supersedes a running one. Returns false when the scan was cancelled or superseded.
-  Future<bool> loadLibrary({List<String>? folders}) async {
+  Future<bool> loadLibrary({
+    List<String>? folders,
+    bool forceFull = false,
+  }) async {
     final gen = ++_scanGen;
     _scanSrc?.cancelScan();
     scanning = true;
     scanProgress = 0;
     notifyListeners();
     try {
-      return await _scanLocal(folders, gen);
+      return await _scanLocal(folders, gen, forceFull: forceFull);
     } on ScanCancelled {
       return false;
     } finally {
@@ -393,14 +447,55 @@ class AppState extends ChangeNotifier {
     }
   }
 
-  Future<bool> _scanLocal(List<String>? folders, int gen) async {
-    final src = LocalSource(
-      folders: folders ?? musicFolders,
-      cacheDir: _cacheDir(),
+  List<Album> _buildLocalShelf(LocalSource src) {
+    final found = src.albums;
+    final out = <Album>[];
+    _albumTracks.clear();
+    for (final a in found) {
+      final tracks = src.tracksOfAlbum(a.id);
+      _albumTracks[a.id] = tracks.map(Track.of).toList();
+      out.add(
+        Album(
+          id: a.id,
+          title: a.name,
+          artist: a.artists.map((x) => x.name).join(', '),
+          artistImage: a.artists.firstOrNull?.imageUrl ?? '',
+          cover: a.imageUrl,
+          year: a.year ?? 0,
+          added: DateTime.tryParse(a.added)?.toLocal(),
+          released: DateTime.tryParse(a.released),
+          copyright: a.copyright,
+          // Spine width varies with track count, within the design's 42–64 range
+          spine: 42 + tracks.length.clamp(0, 22).toDouble(),
+        ),
+      );
+    }
+    sortByPinyin(
+      out,
+      (a) => a.artist,
+      tieBreaker: (a, b) => a.year.compareTo(b.year),
     );
+    return out;
+  }
+
+  Future<bool> _scanLocal(
+    List<String>? folders,
+    int gen, {
+    bool forceFull = false,
+  }) async {
+    final customFolders = folders != null;
+    final targetFolders = folders ?? musicFolders;
+    final prevEntries = (local != null && local!.entries.isNotEmpty)
+        ? local!.entries
+        : (customFolders
+              ? const <LocalEntry>[]
+              : loadLocalIndex(_localIndexPath()));
+    final src = LocalSource(folders: targetFolders, cacheDir: _cacheDir());
     _scanSrc = src;
     final sinceNotify = Stopwatch()..start();
     await src.scan(
+      cached: prevEntries,
+      forceFull: forceFull,
       onProgress: (n) {
         scanProgress = n;
         // Rebuilding the app for every file is wasteful on big libraries
@@ -411,10 +506,32 @@ class AppState extends ChangeNotifier {
       },
     );
     if (gen != _scanGen) return false;
+    if (!customFolders) _localSynced = true;
+
+    final entriesUnchanged =
+        local != null && sameLocalEntries(local!.entries, src.entries);
+    if (!customFolders &&
+        (forceFull ||
+            !sameLocalEntries(prevEntries, src.entries) ||
+            !File(_localIndexPath()).existsSync())) {
+      try {
+        saveLocalIndex(_localIndexPath(), src.entries);
+      } catch (e) {
+        debugPrint('local_index: $e');
+      }
+    }
+
+    final unreadableUnchanged = listEquals(unreadableFolders, src.unreadable);
     unreadableFolders = src.unreadable;
     if (src.unreadable.isNotEmpty) {
       showToast(L.sourceFoldersUnreadable(src.unreadable.length));
     }
+
+    // Nothing changed on an incremental scan: keep the hydrated shelf without rebuilding UI.
+    if (!forceFull && entriesUnchanged && unreadableUnchanged) {
+      return true;
+    }
+
     if (local != null) await sources.remove(local!.id);
     local = src;
     sources.add(src);
@@ -430,33 +547,7 @@ class AppState extends ChangeNotifier {
       unawaited(_loadLyrics(current));
     }
 
-    final home = await src.home();
-    final found = home.sections.expand((s) => s.albums).toList();
-    final out = <Album>[];
-    _albumTracks.clear();
-    for (final a in found) {
-      final page = await src.album(a.id);
-      _albumTracks[a.id] = page.tracks.map(Track.of).toList();
-      out.add(
-        Album(
-          id: a.id,
-          title: a.name,
-          artist: a.artists.map((x) => x.name).join(', '),
-          artistImage: a.artists.firstOrNull?.imageUrl ?? '',
-          cover: a.imageUrl,
-          year: a.year ?? 0,
-          added: DateTime.tryParse(a.added)?.toLocal(),
-          released: DateTime.tryParse(a.released),
-          copyright: a.copyright,
-          // Spine width varies with track count, within the design's 42–64 range
-          spine: 42 + page.tracks.length.clamp(0, 22).toDouble(),
-        ),
-      );
-    }
-    out.sort((a, b) {
-      final c = a.artist.toLowerCase().compareTo(b.artist.toLowerCase());
-      return c != 0 ? c : a.year.compareTo(b.year);
-    });
+    final out = _buildLocalShelf(src);
     if (gen != _scanGen) return false;
     libraryAlbums = out;
     _libraries.remove('local');
@@ -478,10 +569,19 @@ class AppState extends ChangeNotifier {
   /// The source chosen in settings, available even before plugins finish loading.
   String get chosenSource => _sourceId;
 
+  /// Whether the chosen plugin source is still waiting for the initial plugin load to finish.
+  bool get pendingPluginSource =>
+      !pluginsLoaded &&
+      chosenSource != 'local' &&
+      sources[chosenSource] == null;
+
+  /// The source id represented by the UI: [chosenSource] while waiting for the
+  /// initial plugin load to finish, otherwise [sourceId] (which falls back to `'local'`).
+  String get effectiveSourceId => pendingPluginSource ? chosenSource : sourceId;
+
   /// Local mode: the current source is local music (while plugins are loading, based on the choice in settings).
   /// No home or Discover.
-  bool get localMode =>
-      (remote || pluginsLoaded ? sourceId : chosenSource) == 'local';
+  bool get localMode => effectiveSourceId == 'local';
 
   /// The first plugin load has finished (plugin pages show skeletons before then).
   bool pluginsLoaded = false;
@@ -493,7 +593,7 @@ class AppState extends ChangeNotifier {
         ? '/home'
         : s != null && s.can(Op.browse)
         ? '/discover'
-        : '/library/albums';
+        : defaultLibraryPath;
   }
 
   void _pickStart() {
@@ -601,6 +701,10 @@ class AppState extends ChangeNotifier {
       pluginsLoaded = true;
       _pickStart();
       _schedulePluginUpdates();
+      if (localMode && _localDeferred && !_localSynced && !scanning) {
+        _localDeferred = false;
+        unawaited(loadLibrary());
+      }
     }
     _leaveMissingTabs();
     _direct.clear();
@@ -1084,7 +1188,7 @@ class AppState extends ChangeNotifier {
   bool get remote => sourceId != 'local';
 
   void setSource(String id) {
-    if (id == sourceId) return;
+    if (id == sourceId && id == _sourceId) return;
     _sourceId = id;
     _savePrefs({'source': id});
     Analytics.instance.event('source_change', {'music_source': id});
@@ -1093,6 +1197,10 @@ class AppState extends ChangeNotifier {
     clearQueue();
     _scheduleRefresh();
     _resetToStart();
+    if (id == 'local' && _localDeferred && !_localSynced && !scanning) {
+      _localDeferred = false;
+      unawaited(loadLibrary());
+    }
     notifyListeners();
   }
 
@@ -1315,8 +1423,9 @@ class AppState extends ChangeNotifier {
 
   final Map<String, SourceLibrary> _libraries = {};
 
-  /// The current source's library. null when no local music was found; the UI shows the empty state.
+  /// The current source's library. null while waiting for the chosen plugin to load or when no local music was found.
   SourceLibrary? get library {
+    if (pendingPluginSource) return null;
     final id = sourceId;
     if (id == 'local' && !hasLibrary) return null;
     final s = sources[id];
@@ -1434,7 +1543,10 @@ class AppState extends ChangeNotifier {
         if (!stale()) await _fillReleased(s, lib, stale);
       }),
       part('playlists', () async {
-        if (s.can(Op.playlists)) lib.playlists = await s.playlists();
+        if (s.can(Op.playlists)) {
+          lib.playlists = await s.playlists();
+          _syncLibraryPlaylists(s.id, lib.playlists);
+        }
       }),
       if (whole)
         part('artists', () async {
@@ -1555,7 +1667,10 @@ class AppState extends ChangeNotifier {
           'playlists',
           Op.playlists,
           paged: false,
-          show: (r) => lib.playlists = each(r, m.Playlist.fromJson),
+          show: (r) {
+            lib.playlists = each(r, m.Playlist.fromJson);
+            _syncLibraryPlaylists(s.id, lib.playlists);
+          },
         ),
       if (whole)
         snap(
@@ -1895,9 +2010,14 @@ class AppState extends ChangeNotifier {
   /// The current song; a blank song when the queue is empty (the UI hides the player).
   Track get track => queue.isEmpty ? Track.none : queue[index];
   @visibleForTesting
-  Track? get nextTrack => index + 1 < queue.length
-      ? queue[index + 1]
-      : (repeat && queue.isNotEmpty ? queue.first : null);
+  Track? get nextTrack => switch (repeatMode) {
+    LoopMode.one => queue.isNotEmpty ? track : null,
+    LoopMode.all =>
+      index + 1 < queue.length
+          ? queue[index + 1]
+          : (queue.isNotEmpty ? queue.first : null),
+    LoopMode.off => index + 1 < queue.length ? queue[index + 1] : null,
+  };
 
   /// Songs coming up next.
   List<Track> get upNext => hasQueue ? queue.sublist(index + 1) : const [];
@@ -1933,12 +2053,19 @@ class AppState extends ChangeNotifier {
       _queueName = j['name'] as String? ?? '';
       shuffle = j['shuffle'] == true;
       if (shuffle) _unshuffled = _restoreUnshuffled(j['unshuffled'], ts);
-      repeat = j['repeat'] != false;
+      repeatMode = _parseLoopMode(j['repeat']);
       playing = false;
     } catch (e) {
       debugPrint('player: $e');
     }
   }
+
+  static LoopMode _parseLoopMode(Object? raw) => switch (raw) {
+    false || 'off' => LoopMode.off,
+    'one' => LoopMode.one,
+    true || 'all' || null => LoopMode.all,
+    _ => LoopMode.all,
+  };
 
   List<Track>? _restoreUnshuffled(Object? raw, List<Track> tracks) {
     if (raw is! List) return null;
@@ -1975,7 +2102,7 @@ class AppState extends ChangeNotifier {
       'from': queueFrom,
       'name': _queueName,
       'shuffle': shuffle,
-      'repeat': repeat,
+      'repeat': repeatMode.name,
     });
     if (text == _playerSaved) return;
     _playerSaved = text;
@@ -2085,7 +2212,8 @@ class AppState extends ChangeNotifier {
   }
 
   bool shuffle = false;
-  bool repeat = true;
+  LoopMode repeatMode = LoopMode.all;
+  bool get repeat => repeatMode != LoopMode.off;
   final Set<String> liked = {};
 
   bool get isLiked => liked.contains(track.key);
@@ -2183,6 +2311,10 @@ class AppState extends ChangeNotifier {
         _next(play: false, completed: true);
         return;
       }
+      if (repeatMode == LoopMode.one) {
+        _replayCurrent();
+        return;
+      }
       _next(play: true, completed: true);
     };
     e.onAdvanced = _onAdvanced;
@@ -2212,8 +2344,9 @@ class AppState extends ChangeNotifier {
 
   Track? get _nextTrack {
     if (queue.isEmpty) return null;
+    if (repeatMode == LoopMode.one) return null;
     if (index + 1 < queue.length) return queue[index + 1];
-    if (repeat && queue.length > 1) return queue[0];
+    if (repeatMode == LoopMode.all && queue.length > 1) return queue[0];
     return null;
   }
 
@@ -2351,7 +2484,7 @@ class AppState extends ChangeNotifier {
 
   /// The track that should be queued in mpv now; null when none should.
   Track? get _gaplessNext {
-    if (sleepAfterTrack) return null;
+    if (sleepAfterTrack || repeatMode == LoopMode.one) return null;
     final n = _nextTrack;
     if (n == null || n.ref == null || n.key == track.key) return null;
     return n;
@@ -2489,6 +2622,68 @@ class AppState extends ChangeNotifier {
       () => _savePrefs({'eq': eq.toJson()}),
     );
     notifyListeners();
+  }
+
+  // ───── Shortcuts ─────
+  ShortcutConfig shortcuts = ShortcutConfig.fromJson(_prefs()['shortcuts']);
+
+  /// True while the shortcut editor popover is open so in-app and global
+  /// shortcut handlers do not fire during editing.
+  bool editingShortcut = false;
+
+  void setGlobalShortcutsEnabled(bool enabled) {
+    if (shortcuts.globalEnabled == enabled) return;
+    shortcuts = shortcuts.withGlobalEnabled(enabled);
+    _savePrefs({'shortcuts': shortcuts.toJson()});
+    notifyListeners();
+  }
+
+  void setShortcutBinding(
+    ShortcutScope scope,
+    ShortcutAction action,
+    KeyBinding? binding, {
+    bool replaceConflict = false,
+  }) {
+    final next = shortcuts.withBinding(
+      scope,
+      action,
+      binding,
+      replaceConflict: replaceConflict,
+    );
+    if (next == shortcuts) return;
+    shortcuts = next;
+    _savePrefs({'shortcuts': shortcuts.toJson()});
+    notifyListeners();
+  }
+
+  void resetShortcuts() {
+    final def = ShortcutConfig.defaults();
+    if (def == shortcuts) return;
+    shortcuts = def;
+    _savePrefs({'shortcuts': shortcuts.toJson()});
+    notifyListeners();
+  }
+
+  void runShortcutAction(ShortcutAction action) {
+    switch (action) {
+      case ShortcutAction.playPause:
+        togglePlay();
+      case ShortcutAction.next:
+        next();
+      case ShortcutAction.prev:
+        prev();
+      case ShortcutAction.volumeUp:
+        volumeBy(0.1);
+      case ShortcutAction.volumeDown:
+        volumeBy(-0.1);
+      case ShortcutAction.mute:
+        toggleMute();
+      case ShortcutAction.likeCurrent:
+        toggleLike();
+      case ShortcutAction.search:
+        closeNowPlaying();
+        focusSearch();
+    }
   }
 
   // ───── Sleep timer ─────
@@ -2732,13 +2927,24 @@ class AppState extends ChangeNotifier {
   /// Seeks forward / back [s] seconds.
   void seekBy(double s) => seekTo(position + s);
 
+  void _replayCurrent() {
+    if (queue.isEmpty) return;
+    position = 0;
+    playing = true;
+    _loadedKey = null;
+    notifyListeners();
+    _sync();
+  }
+
   /// Next track. With [play] false it only moves to it without playing (for the sleep timer).
   void next({bool play = true}) => _next(play: play);
 
   void _next({required bool play, bool completed = false}) {
     if (queue.isEmpty) return;
     // A station reached its last song: wait for the next batch, then continue
-    if (index + 1 >= queue.length && station != null && !repeat) {
+    if (index + 1 >= queue.length &&
+        station != null &&
+        repeatMode == LoopMode.off) {
       _stationStalled = true;
       _topUpStation();
       return;
@@ -2748,9 +2954,10 @@ class AppState extends ChangeNotifier {
     if (index + 1 < queue.length) {
       index++;
       playing = play;
-    } else if (repeat) {
+    } else if (repeatMode != LoopMode.off) {
       index = 0;
       playing = play;
+      if (queue.length == 1) _loadedKey = null;
     } else {
       playing = false;
       // After EOF the engine already restarts at zero on play.
@@ -2767,6 +2974,7 @@ class AppState extends ChangeNotifier {
 
   void prev() {
     if (queue.isEmpty) return;
+    // Pressing prev while paused also starts playing right away
     if (position > 3 || index == 0) {
       seek(0);
     } else {
@@ -2774,6 +2982,7 @@ class AppState extends ChangeNotifier {
       position = 0;
       _cameBackTo = track.key;
     }
+    playing = true;
     notifyListeners();
     _sync();
   }
@@ -3327,11 +3536,21 @@ class AppState extends ChangeNotifier {
     return null;
   }
 
-  void toggleRepeat() {
-    repeat = !repeat;
+  void setLoopMode(LoopMode mode) {
+    if (repeatMode == mode) return;
+    repeatMode = mode;
     notifyListeners();
-    if (playing) _schedulePreloadNext();
+    if (playing) {
+      _schedulePreloadNext();
+      _reconcileNext();
+    }
   }
+
+  void toggleRepeat() => setLoopMode(switch (repeatMode) {
+    LoopMode.off => LoopMode.all,
+    LoopMode.all => LoopMode.one,
+    LoopMode.one => LoopMode.off,
+  });
 
   /// Likes / unlikes a song. Songs from plugins sync to the source (e.g. the platform's "Liked Songs" playlist);
   /// the UI changes first and reverts if the source errors.
@@ -3571,6 +3790,37 @@ class AppState extends ChangeNotifier {
   // ───── Settings ─────
   int _swatch = _swatchIndexOf(_prefs()['swatch']);
   String lang = _prefs()['lang'] as String? ?? 'system';
+  LibraryDefaultTab _libraryDefaultTab = _libraryDefaultTabOf(
+    _prefs()['libraryDefaultTab'],
+  );
+
+  LibraryDefaultTab get libraryDefaultTab => _libraryDefaultTab;
+  String get defaultLibraryPath => '/library/${_libraryDefaultTab.name}';
+
+  static LibraryDefaultTab _libraryDefaultTabOf(Object? v) => LibraryDefaultTab
+      .values
+      .firstWhere((t) => t.name == v, orElse: () => LibraryDefaultTab.albums);
+
+  static String _initialStartPath() {
+    final prefs = _prefs();
+    final saved = prefs['start'] as String?;
+    if (saved == null || saved.startsWith('/library')) {
+      return '/library/${_libraryDefaultTabOf(prefs['libraryDefaultTab']).name}';
+    }
+    return saved;
+  }
+
+  void setLibraryDefaultTab(LibraryDefaultTab tab) {
+    if (_libraryDefaultTab == tab) return;
+    _libraryDefaultTab = tab;
+    final savedStart = _prefs()['start'] as String?;
+    _savePrefs({
+      'libraryDefaultTab': tab.name,
+      if (savedStart != null && savedStart.startsWith('/library'))
+        'start': defaultLibraryPath,
+    });
+    notifyListeners();
+  }
 
   /// On: the mini player always shows the current lyric. Off: only while hovering its progress bar.
   bool _miniLyric = _prefs()['miniLyric'] == true;
@@ -3587,6 +3837,18 @@ class AppState extends ChangeNotifier {
   set keepRunning(bool v) {
     _keepRunning = v;
     _savePrefs({'keepRunning': v});
+  }
+
+  /// Show a system notification when playback switches to another track.
+  bool _trackChangeNotification =
+      _prefs()['trackChangeNotification'] as bool? ?? true;
+  bool get trackChangeNotification => _trackChangeNotification;
+
+  void setTrackChangeNotification(bool v) {
+    if (_trackChangeNotification == v) return;
+    _trackChangeNotification = v;
+    _savePrefs({'trackChangeNotification': v});
+    notifyListeners();
   }
 
   /// 灵动岛（只有 macOS）：屏幕顶部刘海处的迷你播放器，默认开。
@@ -3639,6 +3901,7 @@ class AppState extends ChangeNotifier {
     _preloadedStream = null;
     await cache.clear();
     await ImageDiskCache.instance.clear();
+    await CoverColors.instance.clear();
     await audioCache.clear();
     _direct.clear();
     _scheduleRefresh();
@@ -3664,6 +3927,81 @@ class AppState extends ChangeNotifier {
 
   /// Saved albums (ids as used by [albumOf]).
   final Set<String> savedAlbums = {};
+
+  /// Saved playlists (keys from [playlistKey]).
+  final Set<String> savedPlaylists = {};
+  final Set<String> _savingPlaylists = {};
+
+  static String playlistKey(String source, String id) => '$source/$id';
+
+  void _syncLibraryPlaylists(String source, List<m.Playlist> list) {
+    final prefix = '$source/';
+    savedPlaylists.removeWhere((k) => k.startsWith(prefix));
+    for (final p in list) {
+      if (!p.mine && p.saved) savedPlaylists.add(playlistKey(source, p.id));
+    }
+  }
+
+  /// Syncs a playlist's saved status from its detail response (safe during build).
+  void syncPlaylistSaved(String source, String id, bool saved) {
+    final k = playlistKey(source, id);
+    if (_savingPlaylists.contains(k)) return;
+    saved ? savedPlaylists.add(k) : savedPlaylists.remove(k);
+  }
+
+  void _libraryPlaylist(Source s, m.Playlist pl, bool on) {
+    final lib = _libraries[s.id];
+    if (lib == null) return;
+    final rest = lib.playlists.where((x) => x.id != pl.id);
+    lib.playlists = List.unmodifiable([
+      if (on)
+        m.Playlist(
+          id: pl.id,
+          name: pl.name,
+          imageUrl: pl.imageUrl,
+          description: pl.description,
+          owner: pl.owner,
+          subtitle: pl.subtitle,
+          trackCount: pl.trackCount,
+          mine: pl.mine,
+          saved: true,
+          fixed: pl.fixed,
+          plays: pl.plays,
+        ),
+      ...rest,
+    ]);
+    notifyListeners();
+  }
+
+  /// Saves / unsaves a playlist on its source; reverts on error.
+  Future<void> toggleSavePlaylist(String source, m.Playlist pl) async {
+    final s = sources[source];
+    if (s == null || !s.can(Op.savePlaylist)) return;
+    final k = playlistKey(source, pl.id);
+    if (!_savingPlaylists.add(k)) return;
+    final on = !savedPlaylists.contains(k);
+    void set(bool v) => v ? savedPlaylists.add(k) : savedPlaylists.remove(k);
+    set(on);
+    notifyListeners();
+    try {
+      await s.savePlaylist(pl.id, on);
+      _libraryPlaylist(s, pl, on);
+      cache.invalidate('${cacheSpace(source)}/playlist/${pl.id}');
+      cache.invalidate('${cacheSpace(source)}/library/playlists');
+    } catch (e) {
+      set(!on);
+      notifyListeners();
+      showToast(
+        e is SourceError && e.reason.isNotEmpty
+            ? e.reason
+            : (on ? L.toastSavePlaylistFailed : L.toastUnsavePlaylistFailed),
+      );
+      return;
+    } finally {
+      _savingPlaylists.remove(k);
+    }
+    showToast(on ? L.toastPlaylistSaved(pl.name) : L.toastPlaylistUnsaved);
+  }
 
   /// Saves / unsaves an album; plugin albums sync to the source and revert if the source errors.
   Future<void> toggleSaveAlbum(Album al) async {
@@ -3715,6 +4053,8 @@ class AppState extends ChangeNotifier {
 
   @override
   void dispose() {
+    _scanGen++;
+    _scanSrc?.cancelScan();
     _pluginGen++; // plugins being auto-restarted aren't put back
     mcp.stop(notify: false);
     _trimTimer?.cancel();

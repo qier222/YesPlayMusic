@@ -421,7 +421,6 @@ void main() {
       expect(t.takeException(), isNull);
     },
   );
-
   testWidgets('歌手页按需构建专辑卡片，翻页后显示下一屏', (t) async {
     final app = await boot(t, albumCount: 100);
     app.open('/artist/@demo/a1');

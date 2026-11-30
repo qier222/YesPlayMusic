@@ -58,6 +58,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get actionSaveAlbum => 'Сохранить альбом';
 
   @override
+  String get actionSavePlaylist => 'Сохранить плейлист';
+
+  @override
   String get actionUnsave => 'Удалить из медиатеки';
 
   @override
@@ -229,6 +232,9 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get miniRepeatOn => 'Повторять всё';
+
+  @override
+  String get miniRepeatOne => 'Повторять трек';
 
   @override
   String get miniRepeatOff => 'Без повтора';
@@ -427,6 +433,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get settingsLanguage => 'Язык';
 
   @override
+  String get settingsLibraryDefaultPage => 'Страница медиатеки по умолчанию';
+
+  @override
   String get langSystem => 'Как в системе';
 
   @override
@@ -434,6 +443,9 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get settingsKeepRunning => 'Работать в фоне после закрытия окна';
+
+  @override
+  String get settingsTrackChangeNotification => 'Уведомлять о смене трека';
 
   @override
   String get trayShowWindow => 'Показать окно';
@@ -1644,6 +1656,20 @@ class AppLocalizationsRu extends AppLocalizations {
   String get toastAlbumUnsaved => 'Удалено из медиатеки';
 
   @override
+  String get toastSavePlaylistFailed => 'Не удалось сохранить плейлист';
+
+  @override
+  String get toastUnsavePlaylistFailed => 'Не удалось удалить плейлист';
+
+  @override
+  String toastPlaylistSaved(String title) {
+    return '«$title» сохранён';
+  }
+
+  @override
+  String get toastPlaylistUnsaved => 'Удалено из медиатеки';
+
+  @override
   String pluginErrIdTaken(String id) {
     return 'id $id уже занят';
   }
@@ -1964,4 +1990,48 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get toastSleepOff => 'Таймер сна выключен';
+
+  @override
+  String get shortcutEnableGlobal => 'Включить глобальные горячие клавиши';
+
+  @override
+  String get shortcutResetDefaults => 'Сбросить';
+
+  @override
+  String get shortcutColumnAction => 'Действие';
+
+  @override
+  String get shortcutScopeApp => 'В приложении';
+
+  @override
+  String get shortcutScopeGlobal => 'Глобальные';
+
+  @override
+  String get shortcutUnset => 'Не задано';
+
+  @override
+  String get shortcutOpenSearch => 'Открыть поиск';
+
+  @override
+  String get shortcutModifiers => 'Модификаторы';
+
+  @override
+  String get shortcutMainKey => 'Клавиша';
+
+  @override
+  String get shortcutMoreKeys => 'Другие клавиши';
+
+  @override
+  String get shortcutCommonKeys => 'Основные клавиши';
+
+  @override
+  String get shortcutClear => 'Очистить';
+
+  @override
+  String get shortcutReplace => 'Заменить';
+
+  @override
+  String shortcutConflictUsedBy(String action) {
+    return 'Занято: «$action»';
+  }
 }

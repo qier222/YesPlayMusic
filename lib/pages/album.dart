@@ -193,33 +193,39 @@ class AlbumPage extends StatelessWidget {
                       const SizedBox(height: 12),
                       Container(height: 1, color: P.line),
                       Expanded(
-                        child: ListView.builder(
-                          padding: const EdgeInsets.only(top: 12, bottom: 200),
-                          itemCount: rows.length + 1,
-                          itemBuilder: (_, i) => i < rows.length
-                              ? Padding(
-                                  padding: const EdgeInsets.only(bottom: 2),
-                                  child: FadeIn(
-                                    delay: (i < 14 ? i : 14) * 20,
-                                    child: _AlbumTrackRow(
-                                      i: i,
-                                      track: rows[i].$1,
-                                      feat: rows[i].$2,
-                                      album: al,
+                        child: ScrollEdgeFade(
+                          fadeStart: false,
+                          child: ListView.builder(
+                            padding: const EdgeInsets.only(
+                              top: 12,
+                              bottom: 200,
+                            ),
+                            itemCount: rows.length + 1,
+                            itemBuilder: (_, i) => i < rows.length
+                                ? Padding(
+                                    padding: const EdgeInsets.only(bottom: 2),
+                                    child: FadeIn(
+                                      delay: (i < 14 ? i : 14) * 20,
+                                      child: _AlbumTrackRow(
+                                        i: i,
+                                        track: rows[i].$1,
+                                        feat: rows[i].$2,
+                                        album: al,
+                                      ),
+                                    ),
+                                  )
+                                : Padding(
+                                    padding: const EdgeInsets.only(top: 22),
+                                    child: tx(
+                                      _footer(al, l),
+                                      12,
+                                      w: w500,
+                                      c: _faint,
+                                      lines: null,
+                                      h: 1.67,
                                     ),
                                   ),
-                                )
-                              : Padding(
-                                  padding: const EdgeInsets.only(top: 22),
-                                  child: tx(
-                                    _footer(al, l),
-                                    12,
-                                    w: w500,
-                                    c: _faint,
-                                    lines: null,
-                                    h: 1.67,
-                                  ),
-                                ),
+                          ),
                         ),
                       ),
                     ],

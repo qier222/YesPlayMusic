@@ -15,6 +15,7 @@
 - 插件设置弹窗里新增「测试连接」，用还没保存的设置试连（插件导出 `testConnection` 时显示）。
 - 插件：新增 `host.files`，插件可以在自己的数据目录里存文件（封面、大块数据），拿到 `file://` 地址直接用作封面或播放地址。
 - 修复：插件更新或重新加载后，设置页里还显示旧的插件图标。
+- 记住窗口位置和大小，完全退出后重新打开也会恢复（最大化、全屏、最小化时不会覆盖）。上次所在的显示器拔掉了、分辨率变小或者窗口跑到屏幕外时，自动挪回主屏并缩到放得下。 / Remember the window's position and size across restarts (maximized, full-screen and minimized states don't overwrite it). If its monitor is gone, the resolution shrank or the window ended up off-screen, it moves back onto the primary monitor and shrinks to fit.
 
 ## [3.0.0] - 2026-11-24
 

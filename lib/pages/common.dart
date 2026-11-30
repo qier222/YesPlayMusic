@@ -1,12 +1,16 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:typed_data';
 
-import 'package:flutter/foundation.dart' show ValueListenable;
+import 'package:flutter/foundation.dart'
+    show ValueListenable, visibleForTesting;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../cover_color.dart';
 import '../l10n/l10n.dart';
+import '../music/live_spectrum.dart';
+import '../music/spectrum.dart';
 import '../music/source.dart';
 import '../state.dart';
 import '../theme.dart';
@@ -402,15 +406,23 @@ class LineTabs extends StatelessWidget {
   }
 }
 
-/// Now-playing waveform (matches macOS Dynamic Island): 18×18, four pill bars
-/// stepping to new rhythmic heights every 160ms with easeInOut; stops the timer
-/// when paused and settles to resting dots (or a static silhouette via [rest]).
+/// Now-playing waveform: 18×18, six capsules like the iOS audio capsule.
+/// While playing, the heights follow the live spectrum of what mpv is playing
+/// (macOS; see music/live_spectrum.dart), or a procedural rhythm where there's
+/// no tap. They chase their targets with a damped spring, widening slightly as
+/// they grow. On pause they collapse to dots (or a static silhouette via [rest])
+/// and the clock stops.
+///
+/// Driven by the shared 60 Hz [FrameClock] rather than a vsync ticker: every
+/// frame re-rasterizes the whole window, so the bars only ask for one when a
+/// bar moved at least half a physical pixel.
 class PlayingBars extends StatefulWidget {
   const PlayingBars({
     super.key,
     required this.playing,
     this.color,
     this.rest = 0,
+    this.clock,
   });
   final bool playing;
   final Color? color;
@@ -418,21 +430,33 @@ class PlayingBars extends StatefulWidget {
   /// Bar height when paused (0–1). 0 is a few dots; it still has to read as an indicator when stopped on the home station card.
   final double rest;
 
+  /// Defaults to [FrameClock.instance]; tests pass their own.
+  final FrameClock? clock;
+
   @override
   State<PlayingBars> createState() => _PlayingBarsState();
 }
 
-class _PlayingBarsState extends State<PlayingBars>
-    with SingleTickerProviderStateMixin {
-  static const _bars = 4;
-  static const _step = Duration(milliseconds: 160);
-  static const _settle = Duration(milliseconds: 220);
+class _PlayingBarsState extends State<PlayingBars> {
+  static const _bars = spectrumBands;
 
-  late final _c = AnimationController(vsync: this, duration: _step);
-  Timer? _timer;
-  int _tick = 0;
-  late List<double> _from = _target(widget.playing, 0);
-  late List<double> _to = List<double>.of(_from);
+  /// Procedural fallback steps to new heights this often.
+  static const _beat = 0.16;
+
+  /// Skip the repaint while every bar moved less than this (physical px).
+  static const _minMovePx = 0.5;
+
+  final _repaint = _Repaint();
+  late final _springs = CapsuleSprings(_bars, initial: _rest());
+
+  /// Positions as last painted.
+  late final _painted = Float64List.fromList(_springs.positions);
+  double _clockTime = 0;
+  bool _running = false;
+  bool _enabled = true;
+  double _dpr = 2;
+
+  FrameClock get _clock => widget.clock ?? FrameClock.instance;
 
   static double _waveLevel(int i, int tick) {
     final a = math.sin(tick * 1.7 + i * 2.1);
@@ -440,103 +464,147 @@ class _PlayingBarsState extends State<PlayingBars>
     return 0.28 + 0.72 * (a * 0.6 + b * 0.4).abs();
   }
 
-  List<double> _target(bool playing, int tick) => List.generate(_bars, (i) {
-    if (playing) return _waveLevel(i, tick);
-    if (widget.rest > 0) return _waveLevel(i, 1) * widget.rest;
-    return 0;
-  });
+  List<double> _rest() => List.generate(
+    _bars,
+    (i) => widget.rest > 0 ? _waveLevel(i, 1) * widget.rest : 0,
+  );
 
-  List<double> _current() {
-    final t = Curves.easeInOut.transform(_c.value);
-    return List.generate(_bars, (i) => _from[i] + (_to[i] - _from[i]) * t);
+  List<double> _targets(Duration now) {
+    if (!widget.playing) return _rest();
+    final live = LiveSpectrum.instance.targets(now);
+    if (live != null) return live;
+    final tick = (_clockTime / _beat).floor() + 1;
+    return List.generate(_bars, (i) => _waveLevel(i, tick));
   }
 
-  void _advance() {
-    _tick++;
-    _from = _current();
-    _to = _target(true, _tick);
-    _c
-      ..duration = _step
-      ..forward(from: 0);
+  void _tick(Duration now, double dt) {
+    _clockTime += dt;
+    final targets = _targets(now);
+    _springs.step(
+      targets,
+      dt,
+      spring: widget.playing ? CapsuleSprings.play : CapsuleSprings.pause,
+    );
+    final settled = !widget.playing && _springs.settled(targets);
+    if (settled) _stop();
+    // Repaint only (no rebuild or relayout), and only when a bar visibly moved
+    if (settled || _moved()) {
+      _painted.setAll(0, _springs.positions);
+      _repaint.notify();
+    }
   }
 
-  void _start() {
-    _timer?.cancel();
-    _advance();
-    _timer = Timer.periodic(_step, (_) => _advance());
+  /// Whether any bar moved at least [_minMovePx] since the last paint.
+  bool _moved() {
+    final minLevel = _minMovePx / (_BarsPainter.travel * _dpr);
+    final p = _springs.positions;
+    for (var i = 0; i < p.length; i++) {
+      if ((p[i] - _painted[i]).abs() >= minLevel) return true;
+    }
+    return false;
+  }
+
+  void _run() {
+    if (_running || !_enabled) return;
+    _running = true;
+    _clock.add(_tick);
   }
 
   void _stop() {
-    _timer?.cancel();
-    _timer = null;
-    _from = _current();
-    _to = _target(false, _tick);
-    _c
-      ..duration = _settle
-      ..forward(from: 0);
+    if (!_running) return;
+    _running = false;
+    _clock.remove(_tick);
   }
 
   @override
   void initState() {
     super.initState();
-    if (widget.playing) {
-      _start();
-    } else {
-      _c.value = 1;
+    if (widget.playing) _run();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _dpr = MediaQuery.maybeDevicePixelRatioOf(context) ?? 2;
+    // Offstage / muted subtrees (TickerMode off) don't animate
+    _enabled = TickerMode.valuesOf(context).enabled;
+    if (!_enabled) {
+      _stop();
+    } else if (widget.playing || !_springs.settled(_rest())) {
+      _run();
     }
   }
 
   @override
   void didUpdateWidget(PlayingBars old) {
     super.didUpdateWidget(old);
-    if (widget.playing != old.playing) {
-      widget.playing ? _start() : _stop();
-    } else if (!widget.playing && widget.rest != old.rest) {
-      _stop();
+    if (widget.clock != old.clock && _running) {
+      (old.clock ?? FrameClock.instance).remove(_tick);
+      _clock.add(_tick);
     }
+    if (widget.playing != old.playing || widget.rest != old.rest) _run();
   }
 
   @override
   void dispose() {
-    _timer?.cancel();
-    _c.dispose();
+    _stop();
+    _repaint.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _c,
-      builder: (_, _) => CustomPaint(
+    return RepaintBoundary(
+      child: CustomPaint(
         size: const Size(18, 18),
-        painter: _BarsPainter(_current(), widget.color ?? accent),
+        painter: _BarsPainter(_painted, widget.color ?? accent, _repaint),
       ),
     );
   }
 }
 
+/// Current spring heights of a mounted [PlayingBars], for widget tests.
+@visibleForTesting
+List<double> playingBarsLevels(State state) =>
+    List<double>.of((state as _PlayingBarsState)._springs.positions);
+
+class _Repaint extends ChangeNotifier {
+  void notify() => notifyListeners();
+}
+
 class _BarsPainter extends CustomPainter {
-  _BarsPainter(this.levels, this.color);
+  _BarsPainter(this.levels, this.color, Listenable repaint)
+    : super(repaint: repaint);
+
+  /// Positions as of the last repaint; [repaint] fires when they move.
   final List<double> levels;
   final Color color;
 
-  static const _barW = 2.5;
-  static const _gap = 2.0;
+  // Six 2px capsules with 1.2px gaps fill the 18px box; at full height a
+  // capsule widens by 14.5% (alwave's width expansion).
+  static const _barW = 2.0;
+  static const _gap = 1.2;
   static const _maxH = 16.0;
+  static const _widen = 0.145;
+
+  /// Height range a bar covers from level 0 to 1 (logical px).
+  static const travel = _maxH - _barW;
 
   @override
   void paint(Canvas canvas, Size size) {
     final p = Paint()..color = color;
+    final pitch = _barW + _gap;
     final totalW = levels.length * _barW + (levels.length - 1) * _gap;
     final startX = (size.width - totalW) / 2;
-    const radius = Radius.circular(_barW / 2);
     for (var i = 0; i < levels.length; i++) {
-      final h = math.max(_barW, _maxH * levels[i]);
-      final x = startX + i * (_barW + _gap);
+      final v = levels[i].clamp(0.0, 1.0);
+      final h = _barW + (_maxH - _barW) * v;
+      final w = _barW * (1 + _widen * v);
+      final cx = startX + i * pitch + _barW / 2;
       canvas.drawRRect(
         RRect.fromRectAndRadius(
-          Rect.fromLTWH(x, (size.height - h) / 2, _barW, h),
-          radius,
+          Rect.fromLTWH(cx - w / 2, (size.height - h) / 2, w, h),
+          Radius.circular(w / 2),
         ),
         p,
       );
@@ -544,13 +612,8 @@ class _BarsPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_BarsPainter o) {
-    if (o.color != color || o.levels.length != levels.length) return true;
-    for (var i = 0; i < levels.length; i++) {
-      if (o.levels[i] != levels[i]) return true;
-    }
-    return false;
-  }
+  bool shouldRepaint(_BarsPainter o) =>
+      o.color != color || !identical(o.levels, levels);
 }
 
 // ───────────── Common dialog (Sketch component comparison "通用弹窗 · 定稿") ─────────────

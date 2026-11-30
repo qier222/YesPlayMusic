@@ -110,7 +110,7 @@ class _Panel extends StatelessWidget {
             _SourceRow(
               id: s.id,
               name: s.name,
-              selected: app.sourceId == s.id,
+              selected: app.effectiveSourceId == s.id,
               onTap: () {
                 onClose();
                 useSource(app, s.id, s.name);

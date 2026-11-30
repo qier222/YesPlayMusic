@@ -14,10 +14,15 @@ import 'library.dart' show HeartSmall;
 import 'links.dart';
 import 'remote.dart' show errorText;
 
-int _tab = 0; // kept across pages
+/// Active search tab kept across pages; null means "All".
+m.SearchKind? _selectedKind;
 
-/// A plugin's search results, laid out per the final "搜索（v8）":
-/// five categories All / Songs / Albums / Artists / Playlists; "All" has songs and albums on the left, artists and playlists on the right.
+@visibleForTesting
+void resetSearchTab() => _selectedKind = null;
+
+/// A source's search results, laid out per the final "搜索（v8）":
+/// All plus each category the source supports (Songs / Albums / Artists / Playlists);
+/// "All" has songs and albums on the left, artists and playlists on the right.
 class SearchResults extends StatefulWidget {
   const SearchResults({
     super.key,
@@ -35,7 +40,7 @@ class SearchResults extends StatefulWidget {
 }
 
 class _SearchResultsState extends State<SearchResults> {
-  static const _kinds = [
+  static const _allKinds = [
     m.SearchKind.tracks,
     m.SearchKind.albums,
     m.SearchKind.artists,
@@ -44,37 +49,95 @@ class _SearchResultsState extends State<SearchResults> {
 
   final _res = <m.SearchKind, m.SearchResult>{};
   final _busy = <m.SearchKind>{};
+  final _unsupported = <m.SearchKind>{};
   Object? _error;
   bool _done = false;
+  int _gen = 0;
   final _follow = <String, bool>{};
 
   Source? get _src => context.appRead.sources[widget.source];
 
+  List<m.SearchKind> _supportedKinds([Source? s]) {
+    final src = s ?? _src;
+    if (src == null) return const [];
+    final allowed = src.searchKinds;
+    return [
+      for (final k in _allKinds)
+        if (allowed.contains(k) && !_unsupported.contains(k)) k,
+    ];
+  }
+
+  /// Visible tab keys: "All" (`null`) followed by each supported kind when more
+  /// than one category is supported, or just the single category otherwise.
+  static List<m.SearchKind?> _tabsFor(List<m.SearchKind> kinds) =>
+      kinds.length <= 1 ? [...kinds] : [null, ...kinds];
+
+  m.SearchKind? _resolveTab(List<m.SearchKind?> tabs) {
+    if (tabs.isEmpty) return null;
+    return tabs.contains(_selectedKind) ? _selectedKind : tabs.first;
+  }
+
+  void _syncSelectedTab([Source? s]) {
+    final tabs = _tabsFor(_supportedKinds(s));
+    if (tabs.isNotEmpty && !tabs.contains(_selectedKind)) {
+      _selectedKind = tabs.first;
+    }
+  }
+
+  void _selectTab(m.SearchKind? kind) => setState(() => _selectedKind = kind);
+
   @override
   void initState() {
     super.initState();
+    _syncSelectedTab();
     _loadAll();
   }
 
+  @override
+  void didUpdateWidget(SearchResults old) {
+    super.didUpdateWidget(old);
+    if (old.source != widget.source || old.query != widget.query) {
+      _syncSelectedTab();
+      _loadAll();
+    }
+  }
+
   Future<void> _loadAll() async {
+    final gen = ++_gen;
+    _res.clear();
+    _busy.clear();
+    _unsupported.clear();
+    _follow.clear();
+    _error = null;
+    _done = false;
     final s = _src;
     if (s == null) return;
+    final kinds = _supportedKinds(s);
+    if (kinds.isEmpty) {
+      if (mounted && gen == _gen) setState(() => _done = true);
+      return;
+    }
     final rs = await Future.wait([
-      for (final k in _kinds)
+      for (final k in kinds)
         s.search(widget.query, k).then<Object>((r) => r, onError: (e) => e),
     ]);
-    if (!mounted) return;
+    if (!mounted || gen != _gen) return;
     setState(() {
       _done = true;
       for (final (i, r) in rs.indexed) {
+        final k = kinds[i];
         if (r is m.SearchResult) {
-          _res[_kinds[i]] = r;
+          _res[k] = r;
+        } else if (r is SourceError && r.kind == SourceErrorKind.unsupported) {
+          _unsupported.add(k);
+          _error ??= r;
         } else {
           _error ??= r;
         }
       }
-      // Only an error when all four kinds fail
+      // Only an error when all supported kinds fail
       if (_res.isNotEmpty) _error = null;
+      _syncSelectedTab(s);
     });
     final ts = _res[m.SearchKind.tracks]?.tracks ?? const [];
     if (ts.isNotEmpty) context.appRead.checkLiked(_tracks(ts));
@@ -82,11 +145,17 @@ class _SearchResultsState extends State<SearchResults> {
 
   Future<void> _more(m.SearchKind k) async {
     final s = _src, prev = _res[k];
-    if (s == null || prev == null || _busy.contains(k)) return;
+    if (s == null ||
+        prev == null ||
+        _busy.contains(k) ||
+        !_supportedKinds(s).contains(k)) {
+      return;
+    }
+    final gen = _gen;
     setState(() => _busy.add(k));
     try {
       final r = await s.search(widget.query, k, offset: _len(prev, k));
-      if (!mounted) return;
+      if (!mounted || gen != _gen) return;
       setState(() {
         _res[k] = m.SearchResult(
           tracks: [...prev.tracks, ...r.tracks],
@@ -100,7 +169,7 @@ class _SearchResultsState extends State<SearchResults> {
     } catch (e) {
       showToast(errorText(e));
     } finally {
-      if (mounted) setState(() => _busy.remove(k));
+      if (mounted && gen == _gen) setState(() => _busy.remove(k));
     }
   }
 
@@ -123,6 +192,22 @@ class _SearchResultsState extends State<SearchResults> {
       Track.of(t.source.isEmpty ? t.withSource(widget.source) : t),
   ];
 
+  (String, String?) _tabItem(AppLocalizations l, m.SearchKind? k) =>
+      switch (k) {
+        null => (l.actionAll, null),
+        m.SearchKind.tracks => (l.tabSongs, '${_count(m.SearchKind.tracks)}'),
+        m.SearchKind.albums => (l.tabAlbums, '${_count(m.SearchKind.albums)}'),
+        m.SearchKind.artists => (
+          l.tabArtistSearch,
+          '${_count(m.SearchKind.artists)}',
+        ),
+        m.SearchKind.playlists => (
+          l.tabPlaylists,
+          '${_count(m.SearchKind.playlists)}',
+        ),
+        m.SearchKind.shows => ('', null),
+      };
+
   @override
   Widget build(BuildContext context) {
     // Loading: a spinner in the middle of the screen (same position as "Nothing found")
@@ -136,7 +221,8 @@ class _SearchResultsState extends State<SearchResults> {
       );
     }
     final l = context.l10n;
-    final total = _kinds.fold(0, (n, k) => n + _count(k));
+    final kinds = _supportedKinds();
+    final total = kinds.fold(0, (n, k) => n + _count(k));
     if (total == 0) {
       return Align(
         alignment: const Alignment(0, -0.25),
@@ -150,39 +236,35 @@ class _SearchResultsState extends State<SearchResults> {
         ),
       );
     }
+    final tabs = _tabsFor(kinds);
+    final active = _resolveTab(tabs);
+    final selected = tabs.indexOf(active);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const SizedBox(height: 22),
         LineTabs(
-          items: [
-            (l.actionAll, null),
-            (l.tabSongs, '${_count(m.SearchKind.tracks)}'),
-            (l.tabAlbums, '${_count(m.SearchKind.albums)}'),
-            (l.tabArtistSearch, '${_count(m.SearchKind.artists)}'),
-            (l.tabPlaylists, '${_count(m.SearchKind.playlists)}'),
-          ],
-          selected: _tab,
-          onChanged: (i) => setState(() => _tab = i),
+          items: [for (final k in tabs) _tabItem(l, k)],
+          selected: selected,
+          onChanged: (i) => _selectTab(tabs[i]),
         ),
         Expanded(
           child: AnimatedSwitcher(
             transitionBuilder: fadeOnly,
             duration: const Duration(milliseconds: 220),
-            child: _tabBody(),
+            child: _tabBody(active),
           ),
         ),
       ],
     );
   }
 
-  Widget _tabBody() {
-    if (_tab > 0) {
-      final kind = _kinds[_tab - 1];
-      final result = _res[kind];
-      if (result != null && _count(kind) == 0 && !result.more) {
+  Widget _tabBody(m.SearchKind? active) {
+    if (active != null) {
+      final result = _res[active];
+      if (result != null && _count(active) == 0 && !result.more) {
         final l = context.l10n;
-        final title = switch (kind) {
+        final title = switch (active) {
           m.SearchKind.tracks => l.searchNoSongs,
           m.SearchKind.albums => l.searchNoAlbums,
           m.SearchKind.artists => l.searchNoArtists,
@@ -190,7 +272,7 @@ class _SearchResultsState extends State<SearchResults> {
           m.SearchKind.shows => l.searchNoResults(widget.query),
         };
         return Align(
-          key: ValueKey(_tab),
+          key: ValueKey(active),
           alignment: const Alignment(0, -0.3),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 24),
@@ -199,14 +281,17 @@ class _SearchResultsState extends State<SearchResults> {
         );
       }
     }
-    return SingleChildScrollView(
-      key: ValueKey(_tab),
-      padding: const EdgeInsets.fromLTRB(0, 24, 0, 200),
-      child: _body(),
+    return ScrollEdgeFade(
+      key: ValueKey(active),
+      fadeStart: false,
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(0, 24, 0, 200),
+        child: _body(active),
+      ),
     );
   }
 
-  Widget _body() {
+  Widget _body(m.SearchKind? active) {
     final l = context.l10n;
     final r = _res;
     final songs = _tracks(r[m.SearchKind.tracks]?.tracks ?? const []);
@@ -227,18 +312,18 @@ class _SearchResultsState extends State<SearchResults> {
           )
         : const SizedBox.shrink();
 
-    switch (_tab) {
-      case 1:
+    switch (active) {
+      case m.SearchKind.tracks:
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [_songs(songs, songs.length), more(m.SearchKind.tracks)],
         );
-      case 2:
+      case m.SearchKind.albums:
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [_albums(albums, albums.length), more(m.SearchKind.albums)],
         );
-      case 3:
+      case m.SearchKind.artists:
         return SizedBox(
           width: 600,
           child: Column(
@@ -249,7 +334,7 @@ class _SearchResultsState extends State<SearchResults> {
             ],
           ),
         );
-      case 4:
+      case m.SearchKind.playlists:
         return SizedBox(
           width: 600,
           child: Column(
@@ -260,6 +345,9 @@ class _SearchResultsState extends State<SearchResults> {
             ],
           ),
         );
+      case null:
+      case m.SearchKind.shows:
+        break;
     }
     final nSongs = _count(m.SearchKind.tracks),
         nAlbums = _count(m.SearchKind.albums);
@@ -279,7 +367,7 @@ class _SearchResultsState extends State<SearchResults> {
                     padding: const EdgeInsets.only(top: 12),
                     child: _seeAll(
                       l.searchViewAllSongs(nSongs),
-                      () => setState(() => _tab = 1),
+                      () => _selectTab(m.SearchKind.tracks),
                     ),
                   ),
                 const SizedBox(height: 28),
@@ -302,7 +390,7 @@ class _SearchResultsState extends State<SearchResults> {
                             padding: const EdgeInsets.only(top: 12),
                             child: _seeAll(
                               l.searchViewAllAlbums(nAlbums),
-                              () => setState(() => _tab = 2),
+                              () => _selectTab(m.SearchKind.albums),
                             ),
                           ),
                       ],
@@ -325,7 +413,7 @@ class _SearchResultsState extends State<SearchResults> {
                     l.tabArtistSearch,
                     right: _seeAll(
                       l.searchAllCount(_count(m.SearchKind.artists)),
-                      () => setState(() => _tab = 3),
+                      () => _selectTab(m.SearchKind.artists),
                       chevron: true,
                     ),
                   ),
@@ -338,7 +426,7 @@ class _SearchResultsState extends State<SearchResults> {
                     l.tabPlaylists,
                     right: _seeAll(
                       l.searchAllCount(_count(m.SearchKind.playlists)),
-                      () => setState(() => _tab = 4),
+                      () => _selectTab(m.SearchKind.playlists),
                       chevron: true,
                     ),
                   ),

@@ -7,6 +7,7 @@
 
 #include "flutter_window.h"
 #include "utils.h"
+#include "window_frame.h"
 
 namespace {
 
@@ -84,10 +85,10 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   project.set_dart_entrypoint_arguments(std::move(command_line_arguments));
 
   FlutterWindow window(project);
-  Win32Window::Point origin(10, 10);
-  // 界面按 1440 × 900 设计，最小尺寸见 FlutterWindow::MessageHandler
-  Win32Window::Size size(1440, 900);
-  if (!window.Create(L"YesPlayMusic", origin, size)) {
+  // 界面按 1440 × 900 设计，最小尺寸见 FlutterWindow::MessageHandler。
+  // Opens where it was last time, fitted to the monitors there are now
+  // (window_frame.h); the window stays hidden until Flutter's first frame.
+  if (!window.Create(L"YesPlayMusic", InitialWindowFrame())) {
     return EXIT_FAILURE;
   }
   window.SetQuitOnClose(true);
@@ -97,6 +98,9 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
     ::TranslateMessage(&msg);
     ::DispatchMessage(&msg);
   }
+  // The loop can also end with the window still open (an app-wide quit);
+  // WM_DESTROY then arrives from ~Win32Window, past FlutterWindow's handler.
+  SaveWindowFrame(window.GetHandle());
 
   ::CoUninitialize();
   return EXIT_SUCCESS;

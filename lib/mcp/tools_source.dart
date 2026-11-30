@@ -1011,7 +1011,7 @@ List<McpTool> buildLazyTools() => [
       'additionalProperties': false,
     },
     handler: (args, ctx) async {
-      await ctx.app.loadLibrary();
+      await ctx.app.loadLibrary(forceFull: true);
       return {'ok': true, 'albumsCount': ctx.app.libraryAlbums.length};
     },
   ),

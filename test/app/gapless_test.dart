@@ -156,7 +156,7 @@ void main() {
     app = AppState();
     app.clearQueue();
     if (app.shuffle) app.toggleShuffle();
-    if (!app.repeat) app.toggleRepeat();
+    app.setLoopMode(LoopMode.all);
     app.setGainMode(GainMode.off);
     app.setSleepTimer(null);
     app.sources.add(_Local());
@@ -441,7 +441,7 @@ void main() {
   });
 
   test('Next on the paused last track rewinds with repeat off', () async {
-    app.toggleRepeat();
+    app.setLoopMode(LoopMode.off);
     await start(['a']);
     engine.at(20);
     app.pause();
@@ -461,7 +461,7 @@ void main() {
   });
 
   test('最后一首、不循环：不排，放完就停', () async {
-    app.toggleRepeat();
+    app.setLoopMode(LoopMode.off);
     await start(['a', 'b']);
     app.playQueueAt(1);
     await _tick();
@@ -472,6 +472,37 @@ void main() {
     await _tick();
     expect(app.playing, isFalse);
     expect(engine.sought, isNull);
+  });
+
+  test('单曲循环：不排下一首，自然播完重播当前曲目，手动切歌仍正常前进/后退', () async {
+    await start(['a', 'b', 'c']);
+    engine.at(160);
+    await _tick();
+    expect(engine.queuedKey, _key('b'));
+
+    // Switching to repeat-one drops any already-queued gapless track
+    app.setLoopMode(LoopMode.one);
+    await _tick();
+    expect(engine.queuedKey, isNull);
+
+    // Natural completion replays the current track from the start
+    engine.finish();
+    await _tick();
+    expect(app.index, 0);
+    expect(app.track.ref!.id, 'a');
+    expect(app.playing, isTrue);
+    expect(app.position, 0);
+    expect(engine.opened, [_key('a'), _key('a')]);
+
+    // Manual next / prev still switch tracks normally
+    app.next();
+    await _tick();
+    expect(app.index, 1);
+    expect(app.track.ref!.id, 'b');
+    app.prev();
+    await _tick();
+    expect(app.index, 0);
+    expect(app.track.ref!.id, 'a');
   });
 
   test('循环：最后一首接回第一首', () async {

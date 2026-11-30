@@ -88,8 +88,43 @@ void main() {
   test('插件还没加载完：先当作有首页和发现', () {
     app.pluginsLoaded = false;
     app.setSource('notLoaded');
+    expect(app.pendingPluginSource, isTrue);
+    expect(app.effectiveSourceId, 'notLoaded');
+    expect(app.localMode, isFalse);
     expect(app.hasHome, isTrue);
     expect(app.hasDiscover, isTrue);
+    expect(app.library, isNull);
+  });
+
+  test('纯本地模式启动：pluginsLoaded 为 false 时不进入 pendingPluginSource', () {
+    app.setSource('local');
+    app.pluginsLoaded = false;
+    expect(app.pendingPluginSource, isFalse);
+    expect(app.effectiveSourceId, 'local');
+    expect(app.localMode, isTrue);
+  });
+
+  test('插件加载完成前手动切回本地：立即退出 pending 状态', () {
+    app.pluginsLoaded = false;
+    app.setSource('notLoaded');
+    expect(app.pendingPluginSource, isTrue);
+    app.setSource('local');
+    expect(app.pendingPluginSource, isFalse);
+    expect(app.chosenSource, 'local');
+    expect(app.effectiveSourceId, 'local');
+    expect(app.localMode, isTrue);
+  });
+
+  test('插件缺失：pluginsLoaded 为 true 后回退本地', () {
+    app.pluginsLoaded = false;
+    app.setSource('missing');
+    expect(app.pendingPluginSource, isTrue);
+    expect(app.effectiveSourceId, 'missing');
+
+    app.pluginsLoaded = true;
+    expect(app.pendingPluginSource, isFalse);
+    expect(app.effectiveSourceId, 'local');
+    expect(app.localMode, isTrue);
   });
 
   test('换源时清空播放队列，关掉正在播放', () async {

@@ -58,6 +58,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get actionSaveAlbum => 'Save Album';
 
   @override
+  String get actionSavePlaylist => 'Save Playlist';
+
+  @override
   String get actionUnsave => 'Remove from Library';
 
   @override
@@ -229,6 +232,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get miniRepeatOn => 'Repeat All';
+
+  @override
+  String get miniRepeatOne => 'Repeat One';
 
   @override
   String get miniRepeatOff => 'Repeat Off';
@@ -428,6 +434,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsLanguage => 'Language';
 
   @override
+  String get settingsLibraryDefaultPage => 'Default Library Page';
+
+  @override
   String get langSystem => 'Follow System';
 
   @override
@@ -435,6 +444,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsKeepRunning => 'Keep running after closing window';
+
+  @override
+  String get settingsTrackChangeNotification => 'Notify on track change';
 
   @override
   String get trayShowWindow => 'Show window';
@@ -1638,6 +1650,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get toastAlbumUnsaved => 'Removed from library';
 
   @override
+  String get toastSavePlaylistFailed => 'Could not save this playlist';
+
+  @override
+  String get toastUnsavePlaylistFailed => 'Could not remove this playlist';
+
+  @override
+  String toastPlaylistSaved(String title) {
+    return 'Saved \"$title\"';
+  }
+
+  @override
+  String get toastPlaylistUnsaved => 'Removed from library';
+
+  @override
   String pluginErrIdTaken(String id) {
     return 'id $id is already in use';
   }
@@ -1957,4 +1983,48 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get toastSleepOff => 'Sleep timer off';
+
+  @override
+  String get shortcutEnableGlobal => 'Enable global shortcuts';
+
+  @override
+  String get shortcutResetDefaults => 'Reset Defaults';
+
+  @override
+  String get shortcutColumnAction => 'Action';
+
+  @override
+  String get shortcutScopeApp => 'In-App';
+
+  @override
+  String get shortcutScopeGlobal => 'Global';
+
+  @override
+  String get shortcutUnset => 'Unset';
+
+  @override
+  String get shortcutOpenSearch => 'Open Search';
+
+  @override
+  String get shortcutModifiers => 'Modifiers';
+
+  @override
+  String get shortcutMainKey => 'Key';
+
+  @override
+  String get shortcutMoreKeys => 'More Keys';
+
+  @override
+  String get shortcutCommonKeys => 'Common Keys';
+
+  @override
+  String get shortcutClear => 'Clear';
+
+  @override
+  String get shortcutReplace => 'Replace';
+
+  @override
+  String shortcutConflictUsedBy(String action) {
+    return 'Used by “$action”';
+  }
 }

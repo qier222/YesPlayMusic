@@ -10,6 +10,7 @@ import '../cover_color.dart';
 import '../data.dart';
 import '../l10n/l10n.dart';
 import '../menus.dart';
+import '../sort_order.dart';
 import '../state.dart';
 import '../theme.dart';
 import '../ui.dart';
@@ -31,7 +32,9 @@ class LibraryPage extends StatelessWidget {
     final app = context.app;
     Widget body;
     Widget? right;
-    if (app.library == null) {
+    if (app.pendingPluginSource) {
+      body = Notice(context.l10n.stateLoading);
+    } else if (app.library == null) {
       // No local music found and no plugin chosen: the whole library is empty (final · empty state v30)
       body = const _LibraryEmpty();
     } else {
@@ -88,35 +91,24 @@ class _LibraryHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final app = context.app;
+    final pending = app.pendingPluginSource;
     final lib = app.library;
     final locale = Localizations.localeOf(context);
     // Still loading with nothing arrived yet: show an ellipsis
     String n(String part, int count) =>
-        count == 0 && (lib?.loading.contains(part) ?? false)
+        pending || (count == 0 && (lib?.loading.contains(part) ?? false))
         ? '…'
         : formatCount(count, locale);
     final l = context.l10n;
     final tabs = [
-      (l.tabSongs, lib == null ? '0' : n('tracks', lib.tracks.length), 'songs'),
-      (
-        l.tabAlbums,
-        lib == null ? '0' : n('albums', lib.albums.length),
-        'albums',
-      ),
-      (
-        l.tabPlaylists,
-        lib == null ? '0' : n('playlists', lib.playlists.length),
-        'playlists',
-      ),
-      (
-        l.tabArtists,
-        lib == null ? '0' : n('artists', lib.artists.length),
-        'artists',
-      ),
+      (l.tabSongs, n('tracks', lib?.tracks.length ?? 0), 'songs'),
+      (l.tabAlbums, n('albums', lib?.albums.length ?? 0), 'albums'),
+      (l.tabPlaylists, n('playlists', lib?.playlists.length ?? 0), 'playlists'),
+      (l.tabArtists, n('artists', lib?.artists.length ?? 0), 'artists'),
     ];
     final selected = math.max(0, tabs.indexWhere((t) => t.$3 == active));
     // The whole library is empty (no music source added, no local songs): show only the empty state, no tabs or Coverflow
-    if (lib == null) return const SizedBox(height: _headerH);
+    if (!pending && lib == null) return const SizedBox(height: _headerH);
     return SizedBox(
       height: _headerH,
       child: Stack(
@@ -348,9 +340,7 @@ class _AlbumsBodyState extends State<_AlbumsBody>
   List<Album> _order(int sort) {
     final list = List.of(_shelf(context.appRead));
     if (sort == 0) {
-      list.sort(
-        (a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()),
-      );
+      sortByPinyin(list, (a) => a.title);
     } else {
       // Release time: newest on the far left, unknown last, keeping their original order
       final at = {for (final (i, a) in list.indexed) a: i};
@@ -580,12 +570,7 @@ class _AlbumsBodyState extends State<_AlbumsBody>
   Widget _timeline(List<Album> list, int sel) {
     void pick(int i) => _goTo(list, i);
     if (context.appRead.shelfSort == 0) {
-      String initial(Album a) {
-        final t = a.title.trim();
-        if (t.isEmpty) return '#';
-        final c = t[0].toUpperCase();
-        return RegExp('[A-Z]').hasMatch(c) ? c : '#';
-      }
+      String initial(Album a) => sortInitial(a.title);
 
       final cur = initial(list[sel]);
       final seen = <String>{};
@@ -1313,52 +1298,54 @@ class _SongsBodyState extends State<_SongsBody> {
               }
               return Stack(
                 children: [
-                  ListView.builder(
-                    controller: _scroll,
-                    padding: const EdgeInsets.fromLTRB(
-                      32,
-                      _songsTopPad,
-                      122,
-                      _songsBottomPad,
-                    ),
-                    itemCount: rows.length,
-                    itemExtentBuilder: (i, _) {
-                      final (_, r, gap) = rows[i];
-                      if (r != null) return _songRowH;
-                      return gap == 0 ? _firstMonthH : _monthH;
-                    },
-                    itemBuilder: (_, i) {
-                      final (m, r, gap) = rows[i];
-                      if (r == null) {
-                        return Padding(
-                          padding: EdgeInsets.fromLTRB(
-                            8,
-                            gap == 0 ? 0 : 22,
-                            8,
-                            17,
-                          ),
-                          child: Row(
-                            children: [
-                              tx(m.month.label, 12, w: w500, c: P.faint),
-                              const Spacer(),
-                              tx(m.month.count, 12, w: w500, c: P.faint),
-                            ],
+                  ScrollEdgeFade(
+                    child: ListView.builder(
+                      controller: _scroll,
+                      padding: const EdgeInsets.fromLTRB(
+                        32,
+                        _songsTopPad,
+                        122,
+                        _songsBottomPad,
+                      ),
+                      itemCount: rows.length,
+                      itemExtentBuilder: (i, _) {
+                        final (_, r, gap) = rows[i];
+                        if (r != null) return _songRowH;
+                        return gap == 0 ? _firstMonthH : _monthH;
+                      },
+                      itemBuilder: (_, i) {
+                        final (m, r, gap) = rows[i];
+                        if (r == null) {
+                          return Padding(
+                            padding: EdgeInsets.fromLTRB(
+                              8,
+                              gap == 0 ? 0 : 22,
+                              8,
+                              17,
+                            ),
+                            child: Row(
+                              children: [
+                                tx(m.month.label, 12, w: w500, c: P.faint),
+                                const Spacer(),
+                                tx(m.month.count, 12, w: w500, c: P.faint),
+                              ],
+                            ),
+                          );
+                        }
+                        return FadeIn(
+                          delay: math.min(i, 12) * 25,
+                          child: _SongRowView(
+                            row: r,
+                            track: tracks[r.n - 1],
+                            onPlay: () => app.playList(
+                              tracks,
+                              start: r.n - 1,
+                              from: 'library',
+                            ),
                           ),
                         );
-                      }
-                      return FadeIn(
-                        delay: math.min(i, 12) * 25,
-                        child: _SongRowView(
-                          row: r,
-                          track: tracks[r.n - 1],
-                          onPlay: () => app.playList(
-                            tracks,
-                            start: r.n - 1,
-                            from: 'library',
-                          ),
-                        ),
-                      );
-                    },
+                      },
+                    ),
                   ),
                   Positioned(
                     right: 24,
@@ -1741,14 +1728,14 @@ class YearTicksPainter extends CustomPainter {
   static const _labelGap = 6.0;
 
   static int tickForFrac(double frac) =>
-      (3 + frac.clamp(0.0, 1.0) * (n - 4)).round().clamp(3, n - 1);
+      (frac.clamp(0.0, 1.0) * (n - 1)).round().clamp(0, n - 1);
 
   static double yForTick(int tick) => tick * step + 1.5;
 
-  static double fracForTick(int tick) => ((tick - 3) / (n - 4)).clamp(0.0, 1.0);
+  static double fracForTick(int tick) => (tick / (n - 1)).clamp(0.0, 1.0);
 
   static double fracForY(double y) =>
-      (((y - 1.5) / step - 3) / (n - 4)).clamp(0.0, 1.0);
+      ((y - step / 2) / ((n - 2) * step)).clamp(0.0, 1.0);
 
   static List<PlacedYearMark> layoutMarks(List<YearMark> marks) {
     final placed = <PlacedYearMark>[];
@@ -1906,25 +1893,27 @@ class _PlaylistsBody extends StatelessWidget {
         return AnimatedSwitcher(
           transitionBuilder: fadeOnly,
           duration: const Duration(milliseconds: 260),
-          child: SingleChildScrollView(
+          child: ScrollEdgeFade(
             key: ValueKey(_playlistTab),
-            padding: const EdgeInsets.fromLTRB(40, 8, 40, 120),
-            child: Wrap(
-              spacing: 16,
-              runSpacing: 16,
-              children: [
-                for (final (i, p) in list.indexed)
-                  FadeIn(
-                    delay: i * 40,
-                    dy: 16,
-                    child: _PlaylistCardView(
-                      card: p,
-                      width: cw,
-                      route: AppState.remoteRoute('playlist', source, p.id),
-                      onPlay: () => app.playPlaylist(source, p.id),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(40, 8, 40, 120),
+              child: Wrap(
+                spacing: 16,
+                runSpacing: 16,
+                children: [
+                  for (final (i, p) in list.indexed)
+                    FadeIn(
+                      delay: i * 40,
+                      dy: 16,
+                      child: _PlaylistCardView(
+                        card: p,
+                        width: cw,
+                        route: AppState.remoteRoute('playlist', source, p.id),
+                        onPlay: () => app.playPlaylist(source, p.id),
+                      ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
         );
@@ -1949,111 +1938,116 @@ class _PlaylistCardView extends StatelessWidget {
   Widget build(BuildContext context) {
     final app = context.appRead;
     final p = card;
-    // Card background and text color are both extracted from the cover
-    final pal = CoverColors.instance.peek(p.cover) ?? CoverPalette.fallback;
-    final fg = pal.onCard;
-    return Tap(
-      onTap: () => app.go(route),
-      onMenu: (pos) => showMenu(
-        context,
-        pos,
-        playlistMenu(
-          context,
-          title: p.title,
-          meta: p.meta,
-          cover: p.cover,
-          onPlay: onPlay,
-        ),
-      ),
-      builder: (_, h, _) => AnimatedSlide(
-        duration: const Duration(milliseconds: 240),
-        curve: Curves.easeOutCubic,
-        offset: Offset(0, h ? -6 / 314 : 0),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 240),
-          width: width,
-          height: 314,
-          padding: const EdgeInsets.all(8),
-          decoration: squircle(
-            24,
-            color: pal.card,
-            shadows: [
-              BoxShadow(
-                color: ba(h ? 0.6 : 0),
-                blurRadius: 40,
-                offset: const Offset(0, 18),
-                spreadRadius: -10,
-              ),
-            ],
+    return ListenableBuilder(
+      listenable: CoverColors.instance,
+      builder: (context, _) {
+        // Card background and text color are both extracted from the cover
+        final pal = CoverColors.instance.peek(p.cover) ?? CoverPalette.fallback;
+        final fg = pal.onCard;
+        return Tap(
+          onTap: () => app.go(route),
+          onMenu: (pos) => showMenu(
+            context,
+            pos,
+            playlistMenu(
+              context,
+              title: p.title,
+              meta: p.meta,
+              cover: p.cover,
+              onPlay: onPlay,
+            ),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              ClipRSuperellipse(
-                borderRadius: BorderRadius.circular(18),
-                child: SizedBox(
-                  height: 206,
-                  width: double.infinity,
-                  child: AnimatedScale(
-                    scale: h ? 1.04 : 1,
-                    duration: const Duration(milliseconds: 400),
-                    curve: Curves.easeOutCubic,
-                    child: _art(p.cover, 48),
+          builder: (_, h, _) => AnimatedSlide(
+            duration: const Duration(milliseconds: 240),
+            curve: Curves.easeOutCubic,
+            offset: Offset(0, h ? -6 / 314 : 0),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 240),
+              width: width,
+              height: 314,
+              padding: const EdgeInsets.all(8),
+              decoration: squircle(
+                24,
+                color: pal.card,
+                shadows: [
+                  BoxShadow(
+                    color: ba(h ? 0.6 : 0),
+                    blurRadius: 40,
+                    offset: const Offset(0, 18),
+                    spreadRadius: -10,
                   ),
-                ),
+                ],
               ),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 0),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            tx(p.title, 20, w: w800, f: F.semi, c: fg),
-                            const SizedBox(height: 6),
-                            tx(
-                              p.meta,
-                              12,
-                              w: w600,
-                              c: fg.withValues(alpha: 0.7),
-                            ),
-                          ],
-                        ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  ClipRSuperellipse(
+                    borderRadius: BorderRadius.circular(18),
+                    child: SizedBox(
+                      height: 206,
+                      width: double.infinity,
+                      child: AnimatedScale(
+                        scale: h ? 1.04 : 1,
+                        duration: const Duration(milliseconds: 400),
+                        curve: Curves.easeOutCubic,
+                        child: _art(p.cover, 48),
                       ),
-                      Tap(
-                        tip: context.l10n.actionPlay,
-                        onTap: onPlay,
-                        builder: (_, hh, pp) => PressScale(
-                          pressed: pp,
-                          hover: hh,
-                          up: 1.1,
-                          child: Container(
-                            width: 44,
-                            height: 44,
-                            decoration: BoxDecoration(
-                              color: pal.darkText ? darkInk : white,
-                              shape: BoxShape.circle,
-                            ),
-                            alignment: Alignment.center,
-                            child: Ico(
-                              'play',
-                              size: 20,
-                              color: pal.darkText ? white : darkInk,
+                    ),
+                  ),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 0, 12, 0),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                tx(p.title, 20, w: w800, f: F.semi, c: fg),
+                                const SizedBox(height: 6),
+                                tx(
+                                  p.meta,
+                                  12,
+                                  w: w600,
+                                  c: fg.withValues(alpha: 0.7),
+                                ),
+                              ],
                             ),
                           ),
-                        ),
+                          Tap(
+                            tip: context.l10n.actionPlay,
+                            onTap: onPlay,
+                            builder: (_, hh, pp) => PressScale(
+                              pressed: pp,
+                              hover: hh,
+                              up: 1.1,
+                              child: Container(
+                                width: 44,
+                                height: 44,
+                                decoration: BoxDecoration(
+                                  color: pal.darkText ? darkInk : white,
+                                  shape: BoxShape.circle,
+                                ),
+                                alignment: Alignment.center,
+                                child: Ico(
+                                  'play',
+                                  size: 20,
+                                  color: pal.darkText ? white : darkInk,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
+                    ),
                   ),
-                ),
+                ],
               ),
-            ],
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }
@@ -2091,30 +2085,32 @@ class _ArtistCloud extends StatelessWidget {
       builder: (context, box) {
         final width = box.maxWidth - 80;
         final (placed, height) = _cloud(artists, width);
-        return SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(40, 16, 40, 120),
-          child: SizedBox(
-            width: width,
-            height: height,
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                for (final (i, (a, c, d)) in placed.indexed)
-                  Positioned(
-                    left: c.dx - d / 2 - 40,
-                    top: c.dy - d / 2,
-                    width: d + 80,
-                    child: FadeIn(
-                      delay: math.min(i, 30) * 35,
-                      dy: 0,
-                      child: _BubbleView(
-                        bubble: Bubble(a.name, a.cover, d),
-                        route: a.route,
-                        selected: a.name == app.track.artist,
+        return ScrollEdgeFade(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(40, 16, 40, 120),
+            child: SizedBox(
+              width: width,
+              height: height,
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  for (final (i, (a, c, d)) in placed.indexed)
+                    Positioned(
+                      left: c.dx - d / 2 - 40,
+                      top: c.dy - d / 2,
+                      width: d + 80,
+                      child: FadeIn(
+                        delay: math.min(i, 30) * 35,
+                        dy: 0,
+                        child: _BubbleView(
+                          bubble: Bubble(a.name, a.cover, d),
+                          route: a.route,
+                          selected: a.name == app.track.artist,
+                        ),
                       ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
         );

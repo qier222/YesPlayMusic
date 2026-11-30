@@ -123,165 +123,178 @@ class _ArtistPageState extends State<ArtistPage> {
     return Stack(
       children: [
         Positioned.fill(
-          child: SingleChildScrollView(
-            controller: _scroll,
-            padding: const EdgeInsets.fromLTRB(40, 20, 40, 140),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                BackBtn(onTap: app.back),
-                const SizedBox(height: 32),
-                FadeIn(
-                  child: Row(
-                    children: [
-                      Cover(d.avatar, w: 148, h: 148, r: 74),
-                      const SizedBox(width: 32),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            tx(
-                              context.l10n.tabArtists,
-                              13,
-                              w: w700,
-                              f: F.semi,
-                              c: P.muted,
-                            ),
-                            const SizedBox(height: 4),
-                            Transform.translate(
-                              offset: const Offset(-2, 0),
-                              child: tx(d.name, 60, w: w900, f: F.wide),
-                            ),
-                          ],
-                        ),
-                      ),
-                      actions(48),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 48),
-                if (d.latest != null || d.hot.isNotEmpty)
-                  FadeIn(delay: 60, child: _Top(data: d)),
-                if (tabs.isNotEmpty) ...[
-                  const SizedBox(height: 36),
-                  SizedBox(
-                    height: 28,
+          child: ScrollEdgeFade(
+            fadeStart: !_sticky,
+            child: SingleChildScrollView(
+              controller: _scroll,
+              padding: const EdgeInsets.fromLTRB(40, 20, 40, 140),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  BackBtn(onTap: app.back),
+                  const SizedBox(height: 32),
+                  FadeIn(
                     child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
-                        for (final (i, t) in [
-                          for (final t in tabs) (t.$1, '${t.$2.length}'),
-                        ].indexed) ...[
-                          if (i > 0) const SizedBox(width: 28),
-                          Tap(
-                            onTap: () {
-                              setState(() => _tab = i);
-                            },
-                            builder: (_, h, _) => Row(
-                              crossAxisAlignment: CrossAxisAlignment.baseline,
-                              textBaseline: TextBaseline.alphabetic,
-                              children: [
-                                AnimatedDefaultTextStyle(
-                                  duration: fast,
-                                  style: ts(
-                                    20,
-                                    w: w700,
-                                    f: F.semi,
-                                    c: i == tab
-                                        ? P.ink
-                                        : (h ? P.muted : P.faint),
-                                  ),
-                                  child: CjkText(t.$1),
-                                ),
-                                const SizedBox(width: 6),
-                                tx(
-                                  t.$2,
-                                  13,
-                                  w: w700,
-                                  c: i == tab ? P.muted : P.faint,
-                                ),
-                              ],
-                            ),
+                        Cover(d.avatar, w: 148, h: 148, r: 74),
+                        const SizedBox(width: 32),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              tx(
+                                context.l10n.tabArtists,
+                                13,
+                                w: w700,
+                                f: F.semi,
+                                c: P.muted,
+                              ),
+                              const SizedBox(height: 4),
+                              Transform.translate(
+                                offset: const Offset(-2, 0),
+                                child: tx(d.name, 60, w: w900, f: F.wide),
+                              ),
+                            ],
                           ),
-                        ],
-                        const Spacer(),
-                        // Over one screen (6 cards) it pages horizontally, with no "All"
-                        if (tabs[tab].$2.length > 6)
-                          _DiscPager(
-                            key: ValueKey(tab),
-                            controller: _disc(tab),
-                          ),
+                        ),
+                        actions(48),
                       ],
                     ),
                   ),
-                  const SizedBox(height: 16),
-                  AnimatedSwitcher(
-                    transitionBuilder: fadeOnly,
-                    duration: const Duration(milliseconds: 260),
-                    child: LayoutBuilder(
-                      key: ValueKey(tab),
-                      builder: (context, c) {
-                        final w = (c.maxWidth - 20 * 5) / 6;
-                        final discs = tabs[tab].$2;
-                        final scale = MediaQuery.textScalerOf(context);
-                        return SizedBox(
-                          height:
-                              w +
-                              28 +
-                              (scale.scale(14) + scale.scale(12)) * 1.5,
-                          child: ListView.separated(
-                            controller: _disc(tab),
-                            scrollDirection: Axis.horizontal,
-                            padding: EdgeInsets.zero,
-                            physics: discs.length > 6
+                  const SizedBox(height: 48),
+                  if (d.latest != null || d.hot.isNotEmpty)
+                    FadeIn(delay: 60, child: _Top(data: d)),
+                  if (tabs.isNotEmpty) ...[
+                    const SizedBox(height: 36),
+                    SizedBox(
+                      height: 28,
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          for (final (i, t) in [
+                            for (final t in tabs) (t.$1, '${t.$2.length}'),
+                          ].indexed) ...[
+                            if (i > 0) const SizedBox(width: 28),
+                            Tap(
+                              onTap: () {
+                                setState(() => _tab = i);
+                              },
+                              builder: (_, h, _) => Row(
+                                crossAxisAlignment: CrossAxisAlignment.baseline,
+                                textBaseline: TextBaseline.alphabetic,
+                                children: [
+                                  AnimatedDefaultTextStyle(
+                                    duration: fast,
+                                    style: ts(
+                                      20,
+                                      w: w700,
+                                      f: F.semi,
+                                      c: i == tab
+                                          ? P.ink
+                                          : (h ? P.muted : P.faint),
+                                    ),
+                                    child: CjkText(t.$1),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  tx(
+                                    t.$2,
+                                    13,
+                                    w: w700,
+                                    c: i == tab ? P.muted : P.faint,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                          const Spacer(),
+                          // Over one screen (6 cards) it pages horizontally, with no "All"
+                          if (tabs[tab].$2.length > 6)
+                            _DiscPager(
+                              key: ValueKey(tab),
+                              controller: _disc(tab),
+                            ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    AnimatedSwitcher(
+                      transitionBuilder: fadeOnly,
+                      duration: const Duration(milliseconds: 260),
+                      child: LayoutBuilder(
+                        key: ValueKey(tab),
+                        builder: (context, c) {
+                          final w = (c.maxWidth - 20 * 5) / 6;
+                          final discs = tabs[tab].$2;
+                          final scale = MediaQuery.textScalerOf(context);
+                          return SizedBox(
+                            height:
+                                w +
+                                28 +
+                                (scale.scale(14) + scale.scale(12)) * 1.5,
+                            child: ScrollEdgeFade(
+                              axis: Axis.horizontal,
+                              child: ListView.separated(
+                                controller: _disc(tab),
+                                scrollDirection: Axis.horizontal,
+                                padding: EdgeInsets.zero,
+                                physics: discs.length > 6
+                                    ? null
+                                    : const NeverScrollableScrollPhysics(),
+                                itemCount: discs.length,
+                                separatorBuilder: (_, _) =>
+                                    const SizedBox(width: 20),
+                                itemBuilder: (_, i) => SizedBox(
+                                  width: w,
+                                  child: FadeIn(
+                                    delay: (i < 6 ? i : 6) * 30,
+                                    child: _DiscCard(d: discs[i]),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ],
+                  if (d.similar.isNotEmpty) ...[
+                    const SizedBox(height: 40),
+                    SectionTitle(context.l10n.artistSimilar),
+                    const SizedBox(height: 12),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        for (final s in d.similar.take(8))
+                          Tap(
+                            onTap: s.route.isEmpty
                                 ? null
-                                : const NeverScrollableScrollPhysics(),
-                            itemCount: discs.length,
-                            separatorBuilder: (_, _) =>
-                                const SizedBox(width: 20),
-                            itemBuilder: (_, i) => SizedBox(
-                              width: w,
-                              child: FadeIn(
-                                delay: (i < 6 ? i : 6) * 30,
-                                child: _DiscCard(d: discs[i]),
+                                : () => app.go(s.route),
+                            builder: (_, h, p) => SizedBox(
+                              width: 128,
+                              child: Column(
+                                children: [
+                                  PressScale(
+                                    pressed: p,
+                                    hover: h,
+                                    up: 1.05,
+                                    child: Cover(
+                                      s.cover,
+                                      w: 128,
+                                      h: 128,
+                                      r: 64,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 10),
+                                  tx(s.name, 13, w: w700, f: F.semi),
+                                ],
                               ),
                             ),
                           ),
-                        );
-                      },
+                      ],
                     ),
-                  ),
+                  ],
                 ],
-                if (d.similar.isNotEmpty) ...[
-                  const SizedBox(height: 40),
-                  SectionTitle(context.l10n.artistSimilar),
-                  const SizedBox(height: 12),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      for (final s in d.similar.take(8))
-                        Tap(
-                          onTap: s.route.isEmpty ? null : () => app.go(s.route),
-                          builder: (_, h, p) => SizedBox(
-                            width: 128,
-                            child: Column(
-                              children: [
-                                PressScale(
-                                  pressed: p,
-                                  hover: h,
-                                  up: 1.05,
-                                  child: Cover(s.cover, w: 128, h: 128, r: 64),
-                                ),
-                                const SizedBox(height: 10),
-                                tx(s.name, 13, w: w700, f: F.semi),
-                              ],
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                ],
-              ],
+              ),
             ),
           ),
         ),

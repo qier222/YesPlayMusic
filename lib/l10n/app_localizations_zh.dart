@@ -58,6 +58,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get actionSaveAlbum => '收藏专辑';
 
   @override
+  String get actionSavePlaylist => '收藏歌单';
+
+  @override
   String get actionUnsave => '取消收藏';
 
   @override
@@ -231,6 +234,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get miniRepeatOn => '列表循环';
 
   @override
+  String get miniRepeatOne => '单曲循环';
+
+  @override
   String get miniRepeatOff => '不循环';
 
   @override
@@ -329,10 +335,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get shortcutSeekBackward => '快退 5 秒';
 
   @override
-  String get shortcutVolumeUp => '音量加';
+  String get shortcutVolumeUp => '增大音量';
 
   @override
-  String get shortcutVolumeDown => '音量减';
+  String get shortcutVolumeDown => '减小音量';
 
   @override
   String get shortcutMute => '静音';
@@ -341,7 +347,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get shortcutRepeat => '循环模式';
 
   @override
-  String get shortcutLikeCurrent => '喜欢当前歌曲';
+  String get shortcutLikeCurrent => '喜欢 / 取消喜欢';
 
   @override
   String get shortcutDismissOverlay => '收起正在播放，关闭弹窗';
@@ -359,7 +365,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get shortcutKeyRangeTo => '到';
 
   @override
-  String get shortcutMediaKeysLabel => '键盘媒体键和耳机按键';
+  String get shortcutMediaKeysLabel => '键盘媒体键与耳机按键';
 
   @override
   String get shortcutTypingHintMac => '正在输入文字时，只有 ⌘F 和 Esc 生效';
@@ -425,6 +431,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsLanguage => '语言';
 
   @override
+  String get settingsLibraryDefaultPage => '音乐库默认页面';
+
+  @override
   String get langSystem => '跟随系统';
 
   @override
@@ -432,6 +441,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get settingsKeepRunning => '关闭窗口后继续在后台运行';
+
+  @override
+  String get settingsTrackChangeNotification => '切歌时发送系统通知';
 
   @override
   String get trayShowWindow => '显示窗口';
@@ -1601,6 +1613,20 @@ class AppLocalizationsZh extends AppLocalizations {
   String get toastAlbumUnsaved => '已取消收藏';
 
   @override
+  String get toastSavePlaylistFailed => '没能收藏这个歌单';
+
+  @override
+  String get toastUnsavePlaylistFailed => '没能取消收藏';
+
+  @override
+  String toastPlaylistSaved(String title) {
+    return '已收藏「$title」';
+  }
+
+  @override
+  String get toastPlaylistUnsaved => '已取消收藏';
+
+  @override
   String pluginErrIdTaken(String id) {
     return 'id $id 已被占用';
   }
@@ -1912,6 +1938,50 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get toastSleepOff => '已关闭睡眠定时';
+
+  @override
+  String get shortcutEnableGlobal => '启用全局快捷键';
+
+  @override
+  String get shortcutResetDefaults => '恢复默认';
+
+  @override
+  String get shortcutColumnAction => '操作';
+
+  @override
+  String get shortcutScopeApp => '应用内';
+
+  @override
+  String get shortcutScopeGlobal => '全局';
+
+  @override
+  String get shortcutUnset => '未设置';
+
+  @override
+  String get shortcutOpenSearch => '打开搜索';
+
+  @override
+  String get shortcutModifiers => '修饰键';
+
+  @override
+  String get shortcutMainKey => '主键';
+
+  @override
+  String get shortcutMoreKeys => '更多按键';
+
+  @override
+  String get shortcutCommonKeys => '常用按键';
+
+  @override
+  String get shortcutClear => '清除';
+
+  @override
+  String get shortcutReplace => '替换';
+
+  @override
+  String shortcutConflictUsedBy(String action) {
+    return '已用于「$action」';
+  }
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -1965,6 +2035,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get actionSaveAlbum => '收藏專輯';
+
+  @override
+  String get actionSavePlaylist => '收藏歌單';
 
   @override
   String get actionUnsave => '取消收藏';
@@ -2140,6 +2213,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get miniRepeatOn => '重複播放全部';
 
   @override
+  String get miniRepeatOne => '單曲重複播放';
+
+  @override
   String get miniRepeatOff => '不重複播放';
 
   @override
@@ -2250,7 +2326,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get shortcutRepeat => '重複播放模式';
 
   @override
-  String get shortcutLikeCurrent => '喜歡目前歌曲';
+  String get shortcutLikeCurrent => '喜歡 / 取消喜歡';
 
   @override
   String get shortcutDismissOverlay => '收合正在播放，關閉彈窗';
@@ -2334,6 +2410,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get settingsLanguage => '語言';
 
   @override
+  String get settingsLibraryDefaultPage => '音樂庫預設頁面';
+
+  @override
   String get langSystem => '跟隨系統';
 
   @override
@@ -2341,6 +2420,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get settingsKeepRunning => '關閉視窗後繼續在背景執行';
+
+  @override
+  String get settingsTrackChangeNotification => '切換歌曲時傳送系統通知';
 
   @override
   String get trayShowWindow => '顯示視窗';
@@ -3510,6 +3592,20 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get toastAlbumUnsaved => '已取消收藏';
 
   @override
+  String get toastSavePlaylistFailed => '無法收藏此歌單';
+
+  @override
+  String get toastUnsavePlaylistFailed => '無法取消收藏';
+
+  @override
+  String toastPlaylistSaved(String title) {
+    return '已收藏「$title」';
+  }
+
+  @override
+  String get toastPlaylistUnsaved => '已取消收藏';
+
+  @override
   String pluginErrIdTaken(String id) {
     return 'id $id 已被佔用';
   }
@@ -3821,4 +3917,48 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get toastSleepOff => '已關閉睡眠定時';
+
+  @override
+  String get shortcutEnableGlobal => '啟用全域快捷鍵';
+
+  @override
+  String get shortcutResetDefaults => '還原預設';
+
+  @override
+  String get shortcutColumnAction => '操作';
+
+  @override
+  String get shortcutScopeApp => '應用程式內';
+
+  @override
+  String get shortcutScopeGlobal => '全域';
+
+  @override
+  String get shortcutUnset => '未設定';
+
+  @override
+  String get shortcutOpenSearch => '開啟搜尋';
+
+  @override
+  String get shortcutModifiers => '修飾鍵';
+
+  @override
+  String get shortcutMainKey => '主鍵';
+
+  @override
+  String get shortcutMoreKeys => '更多按鍵';
+
+  @override
+  String get shortcutCommonKeys => '常用按鍵';
+
+  @override
+  String get shortcutClear => '清除';
+
+  @override
+  String get shortcutReplace => '取代';
+
+  @override
+  String shortcutConflictUsedBy(String action) {
+    return '已用於「$action」';
+  }
 }

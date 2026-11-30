@@ -17,6 +17,10 @@
   "actionLike": "喜欢",
   "actionUnlike": "取消喜欢",
   "actionSaveAlbum": "收藏专辑",
+  "actionSavePlaylist": "收藏歌单",
+  "@actionSavePlaylist": {
+    "description": "Button and menu item to save a playlist to library"
+  },
   "actionUnsave": "取消收藏",
   "actionFollow": "关注",
   "actionFollowing": "已关注",
@@ -90,6 +94,10 @@
 
   "miniShuffleOn": "随机播放：开",
   "miniRepeatOn": "列表循环",
+  "miniRepeatOne": "单曲循环",
+  "@miniRepeatOne": {
+    "description": "Tooltip for repeat-one playback mode"
+  },
   "miniRepeatOff": "不循环",
   "miniQueue": "播放队列",
   "miniOpenNowPlaying": "打开正在播放",
@@ -130,17 +138,17 @@
   "shortcutSpaceKey": "空格",
   "shortcutSeekForward": "快进 5 秒",
   "shortcutSeekBackward": "快退 5 秒",
-  "shortcutVolumeUp": "音量加",
-  "shortcutVolumeDown": "音量减",
+  "shortcutVolumeUp": "增大音量",
+  "shortcutVolumeDown": "减小音量",
   "shortcutMute": "静音",
   "shortcutRepeat": "循环模式",
-  "shortcutLikeCurrent": "喜欢当前歌曲",
+  "shortcutLikeCurrent": "喜欢 / 取消喜欢",
   "shortcutDismissOverlay": "收起正在播放，关闭弹窗",
   "shortcutBack": "后退",
   "shortcutForward": "前进",
   "shortcutSwitchTab": "切换侧边栏页面",
   "shortcutKeyRangeTo": "到",
-  "shortcutMediaKeysLabel": "键盘媒体键和耳机按键",
+  "shortcutMediaKeysLabel": "键盘媒体键与耳机按键",
   "shortcutTypingHintMac": "正在输入文字时，只有 ⌘F 和 Esc 生效",
   "shortcutTypingHintOther": "正在输入文字时，只有 Ctrl+F 和 Esc 生效",
   "menuBarSettings": "设置…",
@@ -164,6 +172,10 @@
   "settingsStorage": "存储",
   "settingsAccentColor": "主题色",
   "settingsLanguage": "语言",
+  "settingsLibraryDefaultPage": "音乐库默认页面",
+  "@settingsLibraryDefaultPage": {
+    "description": "Settings label: default tab opened when entering the Library page"
+  },
   "langSystem": "跟随系统",
   "settingsMiniLyric": "迷你播放器始终显示歌词",
   "@settingsMiniLyric": {
@@ -172,6 +184,10 @@
   "settingsKeepRunning": "关闭窗口后继续在后台运行",
   "@settingsKeepRunning": {
     "description": "Settings toggle: closing the window hides it and the app keeps running (macOS: reopen from the Dock; Windows: from the tray icon; Linux: the window is minimized)"
+  },
+  "settingsTrackChangeNotification": "切歌时发送系统通知",
+  "@settingsTrackChangeNotification": {
+    "description": "Settings toggle: show a system notification when playback switches to a new track"
   },
   "trayShowWindow": "显示窗口",
   "@trayShowWindow": {
@@ -986,6 +1002,25 @@
     }
   },
   "toastAlbumUnsaved": "已取消收藏",
+  "toastSavePlaylistFailed": "没能收藏这个歌单",
+  "@toastSavePlaylistFailed": {
+    "description": "Toast when saving a playlist fails"
+  },
+  "toastUnsavePlaylistFailed": "没能取消收藏",
+  "@toastUnsavePlaylistFailed": {
+    "description": "Toast when unsaving a playlist fails"
+  },
+  "toastPlaylistSaved": "已收藏「{title}」",
+  "@toastPlaylistSaved": {
+    "description": "Toast when a playlist is saved",
+    "placeholders": {
+      "title": { "type": "String" }
+    }
+  },
+  "toastPlaylistUnsaved": "已取消收藏",
+  "@toastPlaylistUnsaved": {
+    "description": "Toast when a playlist is unsaved"
+  },
 
   "pluginErrIdTaken": "id {id} 已被占用",
   "@pluginErrIdTaken": {
@@ -1306,5 +1341,36 @@
   "toastSleepAfterTrack": "放完这首后停止播放",
   "@toastSleepAfterTrack": { "description": "Toast after choosing to stop after the current track" },
   "toastSleepOff": "已关闭睡眠定时",
-  "@toastSleepOff": { "description": "Toast after cancelling the sleep timer" }
+  "@toastSleepOff": { "description": "Toast after cancelling the sleep timer" },
+  "shortcutEnableGlobal": "启用全局快捷键",
+  "@shortcutEnableGlobal": { "description": "Shortcuts settings toggle label for enabling system-wide hotkeys" },
+  "shortcutResetDefaults": "恢复默认",
+  "@shortcutResetDefaults": { "description": "Button to restore default shortcut bindings" },
+  "shortcutColumnAction": "操作",
+  "@shortcutColumnAction": { "description": "Shortcuts table column header for action name" },
+  "shortcutScopeApp": "应用内",
+  "@shortcutScopeApp": { "description": "Shortcuts column header and popover scope label for in-app shortcuts" },
+  "shortcutScopeGlobal": "全局",
+  "@shortcutScopeGlobal": { "description": "Shortcuts column header and popover scope label for global shortcuts" },
+  "shortcutUnset": "未设置",
+  "@shortcutUnset": { "description": "Placeholder text for an unbound shortcut slot" },
+  "shortcutOpenSearch": "打开搜索",
+  "@shortcutOpenSearch": { "description": "Shortcut action label for opening search" },
+  "shortcutModifiers": "修饰键",
+  "@shortcutModifiers": { "description": "Shortcut editor popover section label for modifier keys" },
+  "shortcutMainKey": "主键",
+  "@shortcutMainKey": { "description": "Shortcut editor popover section label for main key" },
+  "shortcutMoreKeys": "更多按键",
+  "@shortcutMoreKeys": { "description": "Toggle in shortcut editor to view function and symbol keys" },
+  "shortcutCommonKeys": "常用按键",
+  "@shortcutCommonKeys": { "description": "Toggle in shortcut editor to return to common QWERTY keys" },
+  "shortcutClear": "清除",
+  "@shortcutClear": { "description": "Button in shortcut editor popover to unbind the shortcut" },
+  "shortcutReplace": "替换",
+  "@shortcutReplace": { "description": "Confirm button label when replacing a conflicting shortcut" },
+  "shortcutConflictUsedBy": "已用于「{action}」",
+  "@shortcutConflictUsedBy": {
+    "description": "Inline conflict notice in shortcut editor showing which action already uses the key",
+    "placeholders": { "action": { "type": "String" } }
+  }
 }

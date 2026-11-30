@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
@@ -11,7 +12,7 @@ import 'package:yesplaymusic/music/models.dart' as m;
 import 'package:yesplaymusic/music/source.dart';
 import 'package:yesplaymusic/pages/now_playing.dart';
 import 'package:yesplaymusic/state.dart';
-import 'package:yesplaymusic/ui.dart' show Cover;
+import 'package:yesplaymusic/ui.dart' show Cover, Ico;
 
 import 'pages_smoke_test.dart' show appFor, prepareEnv;
 
@@ -85,6 +86,114 @@ void main() {
     const expectedCenterY = 80.0 + (1200.0 - 80.0 - 110.0) / 2;
     expect(rNarrowTall.center.dy, closeTo(expectedCenterY, 2.0));
   });
+
+  testWidgets('底部播放栏与正在播放页循环按钮支持三态切换并切换单曲循环图标', (t) async {
+    t.view.physicalSize = const Size(1280, 800);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+
+    app.playList([
+      Track.of(
+        const m.Track(
+          id: 't1',
+          name: '测试歌曲',
+          source: 'nosrc',
+          duration: 200000,
+        ),
+      ),
+    ]);
+    app.setLoopMode(LoopMode.off);
+
+    await t.pumpWidget(appFor(app));
+    await t.pump(const Duration(milliseconds: 400));
+
+    Finder repeatIco(String name) =>
+        find.byWidgetPredicate((w) => w is Ico && w.name == name);
+
+    // 1. off -> all
+    expect(repeatIco('repeat'), findsOneWidget);
+    expect(repeatIco('repeat-one'), findsNothing);
+    await t.tap(repeatIco('repeat'));
+    await t.pump(const Duration(milliseconds: 100));
+    expect(app.repeatMode, LoopMode.all);
+    expect(repeatIco('repeat'), findsOneWidget);
+    expect(repeatIco('repeat-one'), findsNothing);
+
+    // 2. all -> one
+    await t.tap(repeatIco('repeat'));
+    await t.pump(const Duration(milliseconds: 100));
+    expect(app.repeatMode, LoopMode.one);
+    expect(repeatIco('repeat-one'), findsOneWidget);
+    expect(repeatIco('repeat'), findsNothing);
+
+    // NowPlaying page also shows repeat-one icon and cycles back to off
+    app.openNowPlaying(NpTab.lyrics);
+    for (var i = 0; i < 6; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
+    final npRepeatOne = find.descendant(
+      of: find.byType(NowPlayingPage),
+      matching: repeatIco('repeat-one'),
+    );
+    expect(npRepeatOne, findsOneWidget);
+
+    // 3. one -> off
+    await t.tap(npRepeatOne);
+    await t.pump(const Duration(milliseconds: 100));
+    expect(app.repeatMode, LoopMode.off);
+    expect(
+      find.descendant(
+        of: find.byType(NowPlayingPage),
+        matching: repeatIco('repeat'),
+      ),
+      findsOneWidget,
+    );
+    await t.pump(const Duration(milliseconds: 400));
+  });
+
+  testWidgets(
+    'long track artist credits stay within left column and ellipsize',
+    (t) async {
+      t.view.physicalSize = const Size(1280, 800);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+
+      final artists = [
+        for (var i = 1; i <= 25; i++)
+          m.Artist(id: 'a$i', name: 'Guest Artist $i'),
+      ];
+      final track = Track.of(
+        m.Track(
+          id: 't-many',
+          name: '测试多歌手歌曲',
+          source: 'nosrc',
+          artists: artists,
+          duration: 200000,
+        ),
+      );
+      app.playList([track]);
+
+      await t.pumpWidget(appFor(app));
+      // Queue tab shows the compact _TrackInfo header at the top of the 780px left column
+      app.openNowPlaying(NpTab.queue);
+      for (var i = 0; i < 10; i++) {
+        await t.pump(const Duration(milliseconds: 100));
+      }
+
+      expect(t.takeException(), isNull);
+      final artistText = find.descendant(
+        of: find.byType(NowPlayingPage),
+        matching: find.text(track.artist),
+      );
+      expect(artistText, findsOneWidget);
+      // Left column is positioned at left: 40, width: 780 -> right edge <= 820
+      expect(t.getTopRight(artistText).dx, lessThanOrEqualTo(820));
+      final paragraph = t.renderObject<RenderParagraph>(artistText);
+      expect(paragraph.maxLines, 1);
+      expect(paragraph.overflow, TextOverflow.ellipsis);
+      expect(paragraph.didExceedMaxLines, isTrue);
+    },
+  );
 
   testWidgets(
     'first lyric stays unhighlighted in Now Playing and hidden in mini-player before its timestamp',

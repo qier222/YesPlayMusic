@@ -473,14 +473,14 @@ void main() {
         width: 1440,
         child: SettingsPage.withMediaKeysSupport(supported: supported),
       );
-      await t.tap(find.text('快捷键'));
+      await t.tap(find.text('快捷键').first);
       await _frames(t);
 
-      expect(find.text('播放'), findsOneWidget);
-      expect(find.text('界面'), findsOneWidget);
+      expect(find.text('启用全局快捷键'), findsOneWidget);
+      expect(find.text('恢复默认'), findsOneWidget);
       final visibility = supported ? findsOneWidget : findsNothing;
       expect(find.text('媒体键'), visibility);
-      expect(find.text('键盘媒体键和耳机按键'), visibility);
+      expect(find.text('键盘媒体键与耳机按键'), visibility);
     });
   }
 

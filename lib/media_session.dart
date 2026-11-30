@@ -182,7 +182,9 @@ class MediaSession {
       case 'repeat':
         final target = call.arguments;
         if (target is bool) {
-          if (app.repeat != target) app.toggleRepeat();
+          if (app.repeat != target) {
+            app.setLoopMode(target ? LoopMode.all : LoopMode.off);
+          }
         } else {
           app.toggleRepeat();
         }

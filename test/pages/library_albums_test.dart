@@ -1,7 +1,9 @@
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yesplaymusic/data.dart';
+import 'package:yesplaymusic/l10n/l10n.dart';
 import 'package:yesplaymusic/pages/library.dart';
 import 'package:yesplaymusic/state.dart';
 
@@ -14,6 +16,69 @@ class _LibraryApp extends AppState {
 
 void main() {
   setUpAll(prepareEnv);
+
+  testWidgets(
+    'long album artist credits on record shelf spine do not overflow',
+    (tester) async {
+      tester.view.physicalSize = const Size(1440, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      final manyArtists = [for (var i = 1; i <= 25; i++) 'Guest Artist $i']
+          .join(', ');
+      final app = _LibraryApp();
+      addTearDown(app.dispose);
+      app.library.albums = [
+        const Album(
+          id: 'al-0',
+          title: 'First Album',
+          artist: 'Solo Artist',
+          cover: '',
+          year: 2025,
+          spine: 48,
+        ),
+        Album(
+          id: 'al-1',
+          title: 'Compilation Title',
+          artist: manyArtists,
+          cover: '',
+          year: 2024,
+          spine: 48,
+        ),
+      ];
+
+      await tester.pumpWidget(
+        WidgetsApp(
+          color: const Color(0xFF0B0B0D),
+          locale: const Locale('en'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+          ],
+          builder: (context, _) {
+            syncGlobalL10n(context);
+            return AppScope(
+              state: app,
+              child: const LibraryPage(tab: 'albums'),
+            );
+          },
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      final title = find.text('Compilation Title');
+      final artist = find.text(manyArtists);
+      expect(title, findsOneWidget);
+      expect(artist, findsOneWidget);
+      // Title stays visible on the rotated spine instead of being squeezed to zero
+      expect(tester.getSize(title).height, greaterThan(0));
+      final paragraph = tester.renderObject<RenderParagraph>(artist);
+      expect(paragraph.overflow, TextOverflow.ellipsis);
+      expect(paragraph.didExceedMaxLines, isTrue);
+    },
+  );
 
   testWidgets('collapsed spine keeps its title visible beside a long artist', (
     tester,
@@ -63,6 +128,89 @@ void main() {
     expect(artist.size.width, greaterThan(0));
     expect(artist.didExceedMaxLines, isTrue);
     expect(artist.overflow, TextOverflow.ellipsis);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Title A–Z sorts Chinese albums by Pinyin and labels initials', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1440, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    const albums = [
+      Album(
+        id: '1',
+        title: '七里香',
+        artist: '周杰伦',
+        cover: '',
+        year: 2004,
+        spine: 48,
+      ),
+      Album(
+        id: '2',
+        title: '八度空间',
+        artist: '周杰伦',
+        cover: '',
+        year: 2002,
+        spine: 48,
+      ),
+      Album(
+        id: '3',
+        title: '范特西',
+        artist: '周杰伦',
+        cover: '',
+        year: 2001,
+        spine: 48,
+      ),
+      Album(
+        id: '4',
+        title: 'Bravo',
+        artist: 'Artist',
+        cover: '',
+        year: 2020,
+        spine: 48,
+      ),
+      Album(
+        id: '5',
+        title: '爱的初体验',
+        artist: '张震岳',
+        cover: '',
+        year: 1997,
+        spine: 48,
+      ),
+    ];
+    final app = _LibraryApp();
+    addTearDown(app.dispose);
+    app.library.albums = albums;
+    app.shelfSort = 0; // Title A–Z
+    app.shelfId = '3'; // Center on 范特西 so all 5 records are on screen
+
+    await tester.pumpWidget(
+      appFor(app, child: const LibraryPage(tab: 'albums')),
+    );
+    await tester.pumpAndSettle();
+
+    double leftOf(String title) => tester.getTopLeft(find.text(title).first).dx;
+
+    // Expected Pinyin A–Z order from left to right:
+    // 爱的初体验 (ai) < 八度空间 (ba) < Bravo (bravo) < 范特西 (fan) < 七里香 (qi)
+    final expected = ['爱的初体验', '八度空间', 'Bravo', '范特西', '七里香'];
+    for (var i = 0; i < expected.length - 1; i++) {
+      expect(
+        leftOf(expected[i]),
+        lessThan(leftOf(expected[i + 1])),
+        reason: '${expected[i]} should be left of ${expected[i + 1]}',
+      );
+    }
+
+    // Verify timeline marks use Pinyin initials (A, B, F, Q) instead of '#'.
+    final paint = tester
+        .widgetList<CustomPaint>(find.byType(CustomPaint))
+        .map((w) => w.painter)
+        .whereType<TicksPainter>()
+        .single;
+    expect(paint.marks?.map((m) => m.text).toList(), ['A', 'B', 'F', 'Q']);
     expect(tester.takeException(), isNull);
   });
 }

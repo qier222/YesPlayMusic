@@ -10,6 +10,7 @@ dependencies:
   archive: ^4.0.7
   audio_metadata_reader: 1.8.1
   auto_updater: 1.0.0
+  clock: ^1.1.2
   code_assets: ">=2.1.0 <2.2.0"
   crypto: ^3.0.6
   ffi: ^2.1.4
@@ -26,6 +27,7 @@ dependencies:
   media_kit_libs_audio: ^1.0.7
   native_toolchain_c: 0.19.5
   path: ^1.9.1
+  pinyin: ^3.3.0
   pointycastle: ^4.0.0
   qr_flutter: ^4.1.0
 

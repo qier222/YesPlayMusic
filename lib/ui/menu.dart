@@ -8,6 +8,7 @@ import 'package:flutter/widgets.dart';
 import '../l10n/l10n.dart';
 import '../theme.dart';
 import 'icons.dart';
+import 'scroll_edge_fade.dart';
 import 'tap.dart';
 
 // ───────────── Context menu ─────────────
@@ -171,10 +172,12 @@ class _MenuPanel extends StatefulWidget {
     required this.spec,
     required this.origin,
     this.isSub = false,
+    this.maxHeight,
   });
   final MenuSpec spec;
   final Offset origin;
   final bool isSub;
+  final double? maxHeight;
 
   @override
   State<_MenuPanel> createState() => _MenuPanelState();
@@ -272,6 +275,11 @@ class _MenuPanelState extends State<_MenuPanel> {
       ),
       child: Container(
         width: 248,
+        constraints: BoxConstraints(
+          maxHeight:
+              (widget.maxHeight ?? MediaQuery.sizeOf(context).height - 16)
+                  .clamp(0.0, double.infinity),
+        ),
         padding: const EdgeInsets.symmetric(vertical: 6),
         decoration: squircle(
           14,
@@ -285,10 +293,15 @@ class _MenuPanelState extends State<_MenuPanel> {
             ),
           ],
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: children,
+        child: ScrollEdgeFade(
+          fadeSize: 16,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: children,
+            ),
+          ),
         ),
       ),
     );
@@ -388,6 +401,7 @@ class _SubMenuHostState extends State<_SubMenuHost> {
   final _ctrl = OverlayPortalController();
   Future<List<MenuItem>>? _loading;
   bool _left = false, _up = false;
+  double? _maxH;
 
   @override
   void didUpdateWidget(covariant _SubMenuHost oldWidget) {
@@ -401,13 +415,31 @@ class _SubMenuHostState extends State<_SubMenuHost> {
           final at = box.localToGlobal(Offset.zero);
           final screen = MediaQuery.sizeOf(context);
           _left = at.dx + box.size.width + 10 + 248 + 8 > screen.width;
-          // No room below (e.g. the menu is at the bottom): open upwards, bottom aligned with this row
+          // No room below (e.g. the menu is at the bottom): open upwards, bottom aligned with this row.
+          // Cap height to the available space on whichever side has more room so long submenus scroll inside the viewport.
           final g = widget.groups;
           final rows = g == null
               ? widget.items.length
               : g.fold(0, (n, x) => n + x.length);
           final h = 12 + rows * 34 + (g == null ? 0 : (g.length - 1) * 9);
-          _up = at.dy - 6 + h > screen.height - 8;
+          final below = (screen.height - 8 - (at.dy - 6)).clamp(
+            0.0,
+            screen.height - 16,
+          );
+          final above = (at.dy + box.size.height + 6 - 8).clamp(
+            0.0,
+            screen.height - 16,
+          );
+          if (h <= below) {
+            _up = false;
+            _maxH = below;
+          } else if (above > below) {
+            _up = true;
+            _maxH = above;
+          } else {
+            _up = false;
+            _maxH = below;
+          }
         }
         _ctrl.show();
       }
@@ -459,5 +491,6 @@ class _SubMenuHostState extends State<_SubMenuHost> {
     ),
     origin: Offset.zero,
     isSub: true,
+    maxHeight: _maxH,
   );
 }

@@ -58,6 +58,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get actionSaveAlbum => 'Album speichern';
 
   @override
+  String get actionSavePlaylist => 'Playlist speichern';
+
+  @override
   String get actionUnsave => 'Aus Mediathek entfernen';
 
   @override
@@ -229,6 +232,9 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get miniRepeatOn => 'Alle wiederholen';
+
+  @override
+  String get miniRepeatOne => 'Einzeln wiederholen';
 
   @override
   String get miniRepeatOff => 'Wiederholen aus';
@@ -427,6 +433,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get settingsLanguage => 'Sprache';
 
   @override
+  String get settingsLibraryDefaultPage => 'Standard-Mediathekseite';
+
+  @override
   String get langSystem => 'Systemsprache';
 
   @override
@@ -435,6 +444,10 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get settingsKeepRunning =>
       'Nach dem Schließen im Hintergrund weiterlaufen';
+
+  @override
+  String get settingsTrackChangeNotification =>
+      'Bei Titelwechsel benachrichtigen';
 
   @override
   String get trayShowWindow => 'Fenster anzeigen';
@@ -1652,6 +1665,22 @@ class AppLocalizationsDe extends AppLocalizations {
   String get toastAlbumUnsaved => 'Aus Mediathek entfernt';
 
   @override
+  String get toastSavePlaylistFailed =>
+      'Playlist konnte nicht gespeichert werden';
+
+  @override
+  String get toastUnsavePlaylistFailed =>
+      'Playlist konnte nicht entfernt werden';
+
+  @override
+  String toastPlaylistSaved(String title) {
+    return '„$title“ gespeichert';
+  }
+
+  @override
+  String get toastPlaylistUnsaved => 'Aus Mediathek entfernt';
+
+  @override
   String pluginErrIdTaken(String id) {
     return 'id $id ist bereits vergeben';
   }
@@ -1973,4 +2002,48 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get toastSleepOff => 'Schlaftimer aus';
+
+  @override
+  String get shortcutEnableGlobal => 'Globale Tastenkürzel aktivieren';
+
+  @override
+  String get shortcutResetDefaults => 'Zurücksetzen';
+
+  @override
+  String get shortcutColumnAction => 'Aktion';
+
+  @override
+  String get shortcutScopeApp => 'In der App';
+
+  @override
+  String get shortcutScopeGlobal => 'Global';
+
+  @override
+  String get shortcutUnset => 'Nicht festgelegt';
+
+  @override
+  String get shortcutOpenSearch => 'Suche öffnen';
+
+  @override
+  String get shortcutModifiers => 'Sondertasten';
+
+  @override
+  String get shortcutMainKey => 'Taste';
+
+  @override
+  String get shortcutMoreKeys => 'Weitere Tasten';
+
+  @override
+  String get shortcutCommonKeys => 'Häufige Tasten';
+
+  @override
+  String get shortcutClear => 'Löschen';
+
+  @override
+  String get shortcutReplace => 'Ersetzen';
+
+  @override
+  String shortcutConflictUsedBy(String action) {
+    return 'Belegt durch „$action“';
+  }
 }

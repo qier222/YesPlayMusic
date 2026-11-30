@@ -58,6 +58,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get actionSaveAlbum => 'アルバムを保存';
 
   @override
+  String get actionSavePlaylist => 'プレイリストを保存';
+
+  @override
   String get actionUnsave => '保存を解除';
 
   @override
@@ -229,6 +232,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get miniRepeatOn => 'リピート再生';
+
+  @override
+  String get miniRepeatOne => '1曲リピート';
 
   @override
   String get miniRepeatOff => 'リピートオフ';
@@ -425,6 +431,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settingsLanguage => '言語';
 
   @override
+  String get settingsLibraryDefaultPage => 'ライブラリのデフォルトページ';
+
+  @override
   String get langSystem => 'システムに従う';
 
   @override
@@ -432,6 +441,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get settingsKeepRunning => 'ウィンドウを閉じてもバックグラウンドで実行';
+
+  @override
+  String get settingsTrackChangeNotification => '曲の切り替え時にシステム通知を表示';
 
   @override
   String get trayShowWindow => 'ウィンドウを表示';
@@ -1606,6 +1618,20 @@ class AppLocalizationsJa extends AppLocalizations {
   String get toastAlbumUnsaved => '保存を解除しました';
 
   @override
+  String get toastSavePlaylistFailed => 'プレイリストを保存できませんでした';
+
+  @override
+  String get toastUnsavePlaylistFailed => '保存を解除できませんでした';
+
+  @override
+  String toastPlaylistSaved(String title) {
+    return '「$title」を保存しました';
+  }
+
+  @override
+  String get toastPlaylistUnsaved => '保存を解除しました';
+
+  @override
   String pluginErrIdTaken(String id) {
     return 'id $id は既に使用されています';
   }
@@ -1923,4 +1949,48 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get toastSleepOff => 'スリープタイマーをオフにしました';
+
+  @override
+  String get shortcutEnableGlobal => 'グローバルショートカットを有効にする';
+
+  @override
+  String get shortcutResetDefaults => 'デフォルトに戻す';
+
+  @override
+  String get shortcutColumnAction => '操作';
+
+  @override
+  String get shortcutScopeApp => 'アプリ内';
+
+  @override
+  String get shortcutScopeGlobal => 'グローバル';
+
+  @override
+  String get shortcutUnset => '未設定';
+
+  @override
+  String get shortcutOpenSearch => '検索を開く';
+
+  @override
+  String get shortcutModifiers => '修飾キー';
+
+  @override
+  String get shortcutMainKey => 'メインキー';
+
+  @override
+  String get shortcutMoreKeys => 'その他のキー';
+
+  @override
+  String get shortcutCommonKeys => 'よく使うキー';
+
+  @override
+  String get shortcutClear => 'クリア';
+
+  @override
+  String get shortcutReplace => '置き換える';
+
+  @override
+  String shortcutConflictUsedBy(String action) {
+    return '「$action」で使用中';
+  }
 }

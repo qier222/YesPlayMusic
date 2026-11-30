@@ -212,14 +212,20 @@ class Shell extends StatelessWidget {
       child: Stack(
         children: [
           if (full) ...[
-            const Positioned.fill(child: PageHost()),
+            const Positioned.fill(child: RepaintBoundary(child: PageHost())),
             const Positioned(
               left: 0,
               right: 0,
               bottom: 0,
-              child: TipScope(child: MiniPlayer(onDark: true, collapse: true)),
+              child: TipScope(
+                child: RepaintBoundary(
+                  child: MiniPlayer(onDark: true, collapse: true),
+                ),
+              ),
             ),
           ] else ...[
+            // Page, sidebar and player bar each get a RepaintBoundary, so the
+            // player bar's progress updates don't re-record the whole page.
             // Don't clip the left side of the page: cover shadows etc. can extend under the sidebar instead of being cut at x72.
             // The sidebar is painted above the page, so icons are unaffected.
             const Positioned(
@@ -227,14 +233,17 @@ class Shell extends StatelessWidget {
               top: 0,
               right: 0,
               bottom: 0,
-              child: ClipRect(clipper: _BleedLeft(), child: PageHost()),
+              child: ClipRect(
+                clipper: _BleedLeft(),
+                child: RepaintBoundary(child: PageHost()),
+              ),
             ),
             const Positioned(
               left: 0,
               top: 0,
               bottom: 0,
               width: 72,
-              child: Rail(),
+              child: RepaintBoundary(child: Rail()),
             ),
             // The empty area of the top title bar supports dragging and double-click to zoom (avoiding the back button on the left and buttons on the right)
             const Positioned(
@@ -248,7 +257,7 @@ class Shell extends StatelessWidget {
               left: 72,
               right: 0,
               bottom: 0,
-              child: TipScope(child: MiniPlayer()),
+              child: TipScope(child: RepaintBoundary(child: MiniPlayer())),
             ),
           ],
           const Positioned.fill(child: NowPlayingHost()),
@@ -281,11 +290,37 @@ class _Avatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final app = context.app;
+    final pending = app.pendingPluginSource;
     final id = app.sourceId;
     final plugin = app.plugins.where((x) => x.id == id).firstOrNull;
     final l = context.l10n;
-    final img = plugin == null ? '' : app.accounts[id]?.imageUrl ?? '';
+    final img = pending || plugin == null
+        ? ''
+        : app.accounts[id]?.imageUrl ?? '';
     final name = plugin == null ? l.sourceLocal : plugin.tr(plugin.info.name);
+    final content = pending
+        ? SizedBox.square(
+            key: const ValueKey('pending'),
+            dimension: 40,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: P.raised,
+              ),
+            ),
+          )
+        : img.isNotEmpty
+        ? KeyedSubtree(
+            key: ValueKey('avatar:$id:$img'),
+            child: Cover(img, w: 40, h: 40, r: 20),
+          )
+        : SourceIcon(
+            key: ValueKey('icon:$id'),
+            id: id,
+            name: name,
+            size: 40,
+            round: true,
+          );
     return Tap(
       tip: l.sourceMusicSource,
       onTap: () => showSourceSwitcher(context),
@@ -299,9 +334,7 @@ class _Avatar extends StatelessWidget {
             clipBehavior: Clip.none,
             children: [
               Positioned.fill(
-                child: img.isNotEmpty
-                    ? Cover(img, w: 40, h: 40, r: 20)
-                    : SourceIcon(id: id, name: name, size: 40, round: true),
+                child: AnimatedSwitcher(duration: fast, child: content),
               ),
               // Slightly brighter on hover
               Positioned.fill(
@@ -363,17 +396,15 @@ class PageHost extends StatelessWidget {
     switch (kind) {
       // The current source has no home or Discover (local mode, or the plugin doesn't provide them; when going back to these pages)
       case 'home' when !app.hasHome:
-        return const LibraryPage(tab: 'albums');
+        return LibraryPage(tab: app.libraryDefaultTab.name);
       case 'discover' when !app.hasDiscover:
-        return const LibraryPage(tab: 'albums');
+        return LibraryPage(tab: app.libraryDefaultTab.name);
       case 'home' || 'discover':
         // Home and Discover both come from the current music source; while the plugin is still loading,
         // show a skeleton for the source chosen in settings. While local music has found no songs yet, show the library's empty state.
-        final src = app.remote || app.pluginsLoaded
-            ? app.sourceId
-            : app.chosenSource;
+        final src = app.effectiveSourceId;
         if (src == 'local' && app.local == null) {
-          return const LibraryPage(tab: 'albums');
+          return LibraryPage(tab: app.libraryDefaultTab.name);
         }
         return kind == 'home'
             ? RemoteHomePage(source: src, greeting: true)
@@ -383,9 +414,13 @@ class PageHost extends StatelessWidget {
                 discover: true,
               );
       case 'library':
-        return LibraryPage(tab: seg.length > 2 ? seg[2] : 'albums');
+        return LibraryPage(
+          tab: seg.length > 2 ? seg[2] : app.libraryDefaultTab.name,
+        );
       case 'coverflow':
-        return CoverflowPage(tab: seg.length > 2 ? seg[2] : 'albums');
+        return CoverflowPage(
+          tab: seg.length > 2 ? seg[2] : app.libraryDefaultTab.name,
+        );
       case 'album' when seg.length > 2:
         return AlbumPage(id: Uri.decodeComponent(seg[2]));
       case 'settings':
@@ -395,7 +430,7 @@ class PageHost extends StatelessWidget {
       case 'search':
         return RemoteSearchPage(source: app.sourceId);
     }
-    return const LibraryPage(tab: 'albums');
+    return LibraryPage(tab: app.libraryDefaultTab.name);
   }
 
   @override
@@ -409,7 +444,7 @@ class PageHost extends StatelessWidget {
     final bySource = RegExp(
       r'^/(library|coverflow|home|discover|search|profile)(/|$)',
     ).hasMatch(path);
-    final key = bySource ? '$base#${app.sourceId}' : base;
+    final key = bySource ? '$base#${app.effectiveSourceId}' : base;
     final back = app.navBack;
     return ScrollConfiguration(
       behavior: const NoBars(),
@@ -694,7 +729,8 @@ class _MiniPlayerState extends State<MiniPlayer> {
                     ],
                     _NowSeg(onDark: onDark),
                     const SizedBox(width: 6),
-                    _LyricSeg(onDark: onDark),
+                    // Progress repaints stay inside this section
+                    RepaintBoundary(child: _LyricSeg(onDark: onDark)),
                     const SizedBox(width: 6),
                     _IconSeg(
                       icon: 'shuffle',
@@ -710,12 +746,18 @@ class _MiniPlayerState extends State<MiniPlayer> {
                     _ControlsSeg(onDark: onDark),
                     const SizedBox(width: 6),
                     _IconSeg(
-                      icon: 'repeat',
-                      tip: app.repeat
-                          ? context.l10n.miniRepeatOn
-                          : context.l10n.miniRepeatOff,
-                      color: app.repeat ? accent : pal.muted,
-                      dot: app.repeat,
+                      icon: app.repeatMode == LoopMode.one
+                          ? 'repeat-one'
+                          : 'repeat',
+                      tip: switch (app.repeatMode) {
+                        LoopMode.all => context.l10n.miniRepeatOn,
+                        LoopMode.one => context.l10n.miniRepeatOne,
+                        LoopMode.off => context.l10n.miniRepeatOff,
+                      },
+                      color: app.repeatMode != LoopMode.off
+                          ? accent
+                          : pal.muted,
+                      dot: app.repeatMode != LoopMode.off,
                       onDark: onDark,
                       onTap: app.toggleRepeat,
                     ),
@@ -1022,18 +1064,65 @@ class _LyricSeg extends StatefulWidget {
   State<_LyricSeg> createState() => _LyricSegState();
 }
 
+/// What the mini player's progress section shows for a position: the elapsed
+/// second (as [fmtTime] rounds it), the played width in physical pixels and
+/// the lyric line. It only needs a rebuild when one of these changes.
+@visibleForTesting
+(int, int, int) miniProgressKey({
+  required double position,
+  required double progress,
+  required int lyric,
+  required double width,
+  required double dpr,
+}) => (position.round(), (width * progress * dpr).round(), lyric);
+
 class _LyricSegState extends State<_LyricSeg> {
+  static const w = 300.0;
+
+  DistinctListenable<(int, int, int)>? _shown;
+  late AppState _app;
+  double _dpr = 2;
+
+  (int, int, int) _key() => miniProgressKey(
+    position: _app.position,
+    progress: _app.progress,
+    lyric: _app.hasLyrics ? _app.lyricIndex : -1,
+    width: w,
+    dpr: _dpr,
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _app = context.app;
+    _dpr = MediaQuery.maybeDevicePixelRatioOf(context) ?? 2;
+    final shown = _shown;
+    if (shown == null || !identical(shown.source, _app.pos)) {
+      shown?.dispose();
+      _shown = DistinctListenable(_app.pos, _key);
+    } else {
+      shown.select = _key;
+    }
+  }
+
+  @override
+  void dispose() {
+    _shown?.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final app = context.app;
     final pal = widget.onDark ? Palette.darkPalette : P;
-    const w = 300.0;
     return Container(
       width: w,
       height: 64,
       decoration: squircle(22, shadows: [_segShadow(pal.dark)]),
-      child: ValueListenableBuilder<double>(
-        valueListenable: app.pos,
+      // The position ticks 10× a second; rebuild only when the shown second,
+      // played pixel or lyric line changes
+      child: ValueListenableBuilder<(int, int, int)>(
+        valueListenable: _shown!,
         builder: (context, _, _) {
           final prog = app.progress;
           final duration = app.playbackDuration;

@@ -10,6 +10,7 @@ import 'package:path/path.dart' as p;
 import 'analytics.dart';
 import 'binding.dart';
 import 'cover_color.dart';
+import 'global_shortcuts.dart';
 import 'l10n/l10n.dart';
 import 'log.dart';
 import 'music/player.dart';
@@ -18,6 +19,7 @@ import 'net/proxy.dart';
 import 'shell.dart';
 import 'shortcuts.dart';
 import 'state.dart';
+import 'track_notification.dart';
 import 'updater.dart';
 import 'version.dart';
 import 'theme.dart';
@@ -37,6 +39,10 @@ Future<void> main() async {
   AudioEngine.init();
   // The home page date line is formatted with DateFormat for the UI language, so load date data for all locales first
   await initializeDateFormatting();
+  // Hydrate previously extracted cover colors from disk so cached covers hit synchronously on launch.
+  CoverColors.instance.initDiskCache(
+    p.join(AppState.supportDir(), 'cache', 'cover_colors.json'),
+  );
   // Precompute the dominant color of every cover (48×48 thumbnails, tens of ms) so pages get colors synchronously without flicker
   final manifest = await AssetManifest.loadFromAssetBundle(rootBundle);
   await CoverColors.instance.preload(
@@ -74,7 +80,9 @@ class _YesPlayMusicState extends State<YesPlayMusic> {
   late int _swatch = state.swatch;
   late String _lang = state.lang;
   late final _keys = ShortcutHandler(state);
+  late final _globalKeys = GlobalShortcutService(state);
   late final _media = MediaSession(state);
+  late final _notifications = TrackNotificationService(state);
   late final AppLifecycleListener _lifecycle;
 
   @override
@@ -82,16 +90,19 @@ class _YesPlayMusicState extends State<YesPlayMusic> {
     super.initState();
     state.addListener(_onState);
     _keys.attach();
+    _globalKeys.attach();
     _media.attach();
+    _notifications.attach();
     // Refetch the library when the window comes back to the front (a song may have just been liked in the official client)
     _lifecycle = AppLifecycleListener(
       onResume: state.onAppResume,
       onExitRequested: () async {
+        await _globalKeys.detach();
         await Analytics.instance.flush(timeout: const Duration(seconds: 2));
         return AppExitResponse.exit;
       },
     );
-    state.loadLibrary();
+    state.initLocalLibrary();
     state.loadPlugins();
     state.startMcpIfEnabled();
     Updater.instance.start();
@@ -121,7 +132,9 @@ class _YesPlayMusicState extends State<YesPlayMusic> {
   void dispose() {
     state.removeListener(_onState);
     _keys.detach();
+    _globalKeys.detach();
     _media.detach();
+    _notifications.detach();
     _lifecycle.dispose();
     state.dispose();
     super.dispose();

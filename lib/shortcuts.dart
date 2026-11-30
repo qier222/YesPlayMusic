@@ -4,11 +4,15 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import 'l10n/l10n.dart';
+import 'shortcut_config.dart';
 import 'state.dart';
 
-/// Global shortcuts: one table that keyboard handling, the macOS menu bar and the settings page reference all come from.
-/// macOS uses ⌘ / ⌥ / ⇧; Windows uses Ctrl / Alt / Shift instead.
-/// While typing, only [AppShortcut.whileTyping] ones (⌘F, Esc) work.
+export 'shortcut_config.dart';
+
+/// In-app shortcuts and macOS menu bar integration.
+/// Customizable high-frequency actions read dynamically from [AppState.shortcuts];
+/// remaining built-in in-app shortcuts stay active as fallbacks.
+/// While typing, only safe [whileTyping] shortcuts (search with modifier, Esc) work.
 
 final bool _mac = Platform.isMacOS;
 
@@ -28,29 +32,19 @@ class AppShortcut {
   });
 
   final String id;
-
-  /// Groups on the settings page: playback, interface.
   final ShortcutGroup group;
   final String Function(AppLocalizations l) label;
-
-  /// Keycaps shown on the settings page (mac notation; [keysFor] converts to text on Windows);
-  /// `null` is the "to" between keycaps, and `'SPACE'` becomes the localised space name via [keysFor].
   final List<String?> keys;
   final List<SingleActivator> activators;
 
   /// Returning false means it wasn't handled this time (e.g. Esc with Now Playing closed), so the key keeps propagating.
   final bool Function(AppState app) run;
   final bool whileTyping;
-
-  /// Shown with its shortcut in the macOS menu bar. Arrow keys and space are left out: the system menu may get keys before text fields,
-  /// stealing cursor movement and space input from them.
   final bool inMenu;
-
-  /// Whether holding the key repeats (volume and seeking).
   final bool repeatable;
 }
 
-/// Primary modifier: ⌘ on mac, Ctrl on Windows.
+/// Primary modifier: ⌘ on mac, Ctrl on Windows/Linux.
 SingleActivator _cmd(LogicalKeyboardKey k, {bool alt = false}) =>
     SingleActivator(k, meta: _mac, control: !_mac, alt: alt);
 
@@ -59,35 +53,10 @@ bool _do(void Function() f) {
   return true;
 }
 
-final List<AppShortcut> appShortcuts = [
+/// Built-in non-customizable shortcuts that remain active alongside
+/// user-customizable [ShortcutAction] bindings.
+final List<AppShortcut> builtInShortcuts = [
   // ───── Playback ─────
-  AppShortcut(
-    id: 'playPause',
-    group: ShortcutGroup.playback,
-    label: (l) => l.shortcutPlayPause,
-    keys: const ['SPACE'],
-    activators: const [SingleActivator(LogicalKeyboardKey.space)],
-    run: (a) => _do(a.togglePlay),
-    inMenu: false,
-  ),
-  AppShortcut(
-    id: 'next',
-    group: ShortcutGroup.playback,
-    label: (l) => l.actionNext,
-    keys: const ['⌘', '→'],
-    activators: [_cmd(LogicalKeyboardKey.arrowRight)],
-    run: (a) => _do(a.next),
-    inMenu: false,
-  ),
-  AppShortcut(
-    id: 'prev',
-    group: ShortcutGroup.playback,
-    label: (l) => l.actionPrev,
-    keys: const ['⌘', '←'],
-    activators: [_cmd(LogicalKeyboardKey.arrowLeft)],
-    run: (a) => _do(a.prev),
-    inMenu: false,
-  ),
   AppShortcut(
     id: 'seekForward',
     group: ShortcutGroup.playback,
@@ -113,35 +82,6 @@ final List<AppShortcut> appShortcuts = [
     repeatable: true,
   ),
   AppShortcut(
-    id: 'volumeUp',
-    group: ShortcutGroup.playback,
-    label: (l) => l.shortcutVolumeUp,
-    keys: const ['⌘', '↑'],
-    activators: [_cmd(LogicalKeyboardKey.arrowUp)],
-    run: (a) => _do(() => a.volumeBy(0.1)),
-    inMenu: false,
-    repeatable: true,
-  ),
-  AppShortcut(
-    id: 'volumeDown',
-    group: ShortcutGroup.playback,
-    label: (l) => l.shortcutVolumeDown,
-    keys: const ['⌘', '↓'],
-    activators: [_cmd(LogicalKeyboardKey.arrowDown)],
-    run: (a) => _do(() => a.volumeBy(-0.1)),
-    inMenu: false,
-    repeatable: true,
-  ),
-  AppShortcut(
-    id: 'mute',
-    group: ShortcutGroup.playback,
-    label: (l) => l.shortcutMute,
-    keys: const ['⌥', '⌘', '↓'],
-    activators: [_cmd(LogicalKeyboardKey.arrowDown, alt: true)],
-    run: (a) => _do(a.toggleMute),
-    inMenu: false,
-  ),
-  AppShortcut(
     id: 'shuffle',
     group: ShortcutGroup.playback,
     label: (l) => l.actionShuffle,
@@ -156,14 +96,6 @@ final List<AppShortcut> appShortcuts = [
     keys: const ['⌘', 'R'],
     activators: [_cmd(LogicalKeyboardKey.keyR)],
     run: (a) => _do(a.toggleRepeat),
-  ),
-  AppShortcut(
-    id: 'likeCurrent',
-    group: ShortcutGroup.playback,
-    label: (l) => l.shortcutLikeCurrent,
-    keys: const ['⌘', 'L'],
-    activators: [_cmd(LogicalKeyboardKey.keyL)],
-    run: (a) => _do(a.toggleLike),
   ),
   // ───── Interface ─────
   AppShortcut(
@@ -188,18 +120,6 @@ final List<AppShortcut> appShortcuts = [
     },
     whileTyping: true,
     inMenu: false,
-  ),
-  AppShortcut(
-    id: 'search',
-    group: ShortcutGroup.ui,
-    label: (l) => l.navSearch,
-    keys: const ['⌘', 'F'],
-    activators: [_cmd(LogicalKeyboardKey.keyF)],
-    run: (a) => _do(() {
-      a.closeNowPlaying();
-      a.focusSearch();
-    }),
-    whileTyping: true,
   ),
   AppShortcut(
     id: 'back',
@@ -252,21 +172,6 @@ const _digits = [
   LogicalKeyboardKey.digit4,
 ];
 
-/// Keycap text for the settings page: Windows replaces the symbols with Ctrl / Alt / Shift.
-List<String?> keysFor(AppShortcut s, AppLocalizations l) => [
-  for (final k in s.keys)
-    k == 'SPACE'
-        ? l.shortcutSpaceKey
-        : (_mac
-              ? k
-              : switch (k) {
-                  '⌘' => 'Ctrl',
-                  '⌥' => 'Alt',
-                  '⇧' => 'Shift',
-                  _ => k,
-                }),
-];
-
 /// Focus is in a text field (the user is typing).
 bool get _typing {
   final c = FocusManager.instance.primaryFocus?.context;
@@ -286,17 +191,38 @@ class ShortcutHandler {
 
   bool _onKey(KeyEvent e) {
     if (e is KeyUpEvent) return false;
+    // Never fire app shortcuts while the user is editing a binding in the popover.
+    if (app.editingShortcut) return false;
     final typing = _typing;
-    for (final s in appShortcuts) {
+
+    // 1. User-customizable in-app bindings take priority.
+    for (final action in ShortcutAction.values) {
+      final binding = app.shortcuts.appBindings[action];
+      if (binding == null) continue;
+      if (typing && !(action.whileTyping && binding.hasCommandModifier)) {
+        continue;
+      }
+      final activator = binding.toActivator();
+      if (activator == null ||
+          !activator.accepts(e, HardwareKeyboard.instance)) {
+        continue;
+      }
+      if (e is KeyRepeatEvent && !action.repeatable) {
+        return true;
+      }
+      app.runShortcutAction(action);
+      return true;
+    }
+
+    // 2. Remaining built-in in-app shortcuts.
+    for (final s in builtInShortcuts) {
       if (typing && !s.whileTyping) continue;
       for (final a in s.activators) {
         if (!a.accepts(e, HardwareKeyboard.instance)) continue;
-        // Key repeat only for volume and seeking
         if (e is KeyRepeatEvent && !s.repeatable) {
           return true;
         }
         if (_digits.contains(a.trigger)) {
-          // ⌘1–4 follow the order shown in the sidebar (shifted forward when there's no home or Discover)
           final tabs = app.visibleTabs;
           final i = _digits.indexOf(a.trigger);
           if (i < tabs.length) {
@@ -313,7 +239,7 @@ class ShortcutHandler {
 }
 
 /// macOS menu bar: app, playback, view, window. Items with shortcuts fire only once when pressed —
-/// if keyboard handling gets the key first the menu doesn't run; menu items also don't run while typing (except ⌘F).
+/// if keyboard handling gets the key first the menu doesn't run; menu items also don't run while typing (except search).
 class AppMenuBar extends StatelessWidget {
   const AppMenuBar({super.key, required this.app, required this.child});
   final AppState app;
@@ -323,8 +249,9 @@ class AppMenuBar extends StatelessWidget {
   Widget build(BuildContext context) {
     if (!_mac) return child;
     final l = context.l10n;
-    AppShortcut by(String id) => appShortcuts.firstWhere((s) => s.id == id);
-    PlatformMenuItem item(String id, {String? title}) {
+    AppShortcut by(String id) => builtInShortcuts.firstWhere((s) => s.id == id);
+
+    PlatformMenuItem builtInItem(String id, {String? title}) {
       final s = by(id);
       return PlatformMenuItem(
         label: title ?? s.label(l),
@@ -332,6 +259,24 @@ class AppMenuBar extends StatelessWidget {
         onSelected: () {
           if (_typing && !s.whileTyping) return;
           s.run(app);
+        },
+      );
+    }
+
+    PlatformMenuItem actionItem(ShortcutAction action, {String? title}) {
+      final binding = app.shortcuts.appBindings[action];
+      final activator = binding != null && binding.safeInMenu
+          ? binding.toActivator()
+          : null;
+      return PlatformMenuItem(
+        label: title ?? action.label(l),
+        shortcut: activator,
+        onSelected: () {
+          if (_typing &&
+              !(action.whileTyping && (binding?.hasCommandModifier ?? false))) {
+            return;
+          }
+          app.runShortcutAction(action);
         },
       );
     }
@@ -358,7 +303,7 @@ class AppMenuBar extends StatelessWidget {
               ],
             ),
             PlatformMenuItemGroup(
-              members: [item('settings', title: l.menuBarSettings)],
+              members: [builtInItem('settings', title: l.menuBarSettings)],
             ),
             const PlatformMenuItemGroup(
               members: [
@@ -386,16 +331,31 @@ class AppMenuBar extends StatelessWidget {
           label: l.shortcutGroupPlayback,
           menus: [
             PlatformMenuItemGroup(
-              members: [item('playPause'), item('next'), item('prev')],
+              members: [
+                actionItem(ShortcutAction.playPause),
+                actionItem(ShortcutAction.next),
+                actionItem(ShortcutAction.prev),
+              ],
             ),
             PlatformMenuItemGroup(
-              members: [item('seekForward'), item('seekBackward')],
+              members: [
+                builtInItem('seekForward'),
+                builtInItem('seekBackward'),
+              ],
             ),
             PlatformMenuItemGroup(
-              members: [item('volumeUp'), item('volumeDown'), item('mute')],
+              members: [
+                actionItem(ShortcutAction.volumeUp),
+                actionItem(ShortcutAction.volumeDown),
+                actionItem(ShortcutAction.mute),
+              ],
             ),
             PlatformMenuItemGroup(
-              members: [item('shuffle'), item('repeat'), item('likeCurrent')],
+              members: [
+                builtInItem('shuffle'),
+                builtInItem('repeat'),
+                actionItem(ShortcutAction.likeCurrent),
+              ],
             ),
           ],
         ),
@@ -404,11 +364,13 @@ class AppMenuBar extends StatelessWidget {
           menus: [
             PlatformMenuItemGroup(
               members: [
-                item('nowPlaying', title: l.npTitle),
-                item('search'),
+                builtInItem('nowPlaying', title: l.npTitle),
+                actionItem(ShortcutAction.search, title: l.navSearch),
               ],
             ),
-            PlatformMenuItemGroup(members: [item('back'), item('forward')]),
+            PlatformMenuItemGroup(
+              members: [builtInItem('back'), builtInItem('forward')],
+            ),
             PlatformMenuItemGroup(
               members: [
                 if (app.hasHome) tab(0, l.navHome),

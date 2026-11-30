@@ -2,9 +2,11 @@
 
 export 'ui/buttons.dart';
 export 'ui/dialog.dart';
+export 'ui/frame_clock.dart';
 export 'ui/icons.dart';
 export 'ui/menu.dart';
 export 'ui/misc.dart';
+export 'ui/scroll_edge_fade.dart';
 export 'ui/scrubber.dart';
 export 'ui/tags.dart';
 export 'ui/tap.dart';

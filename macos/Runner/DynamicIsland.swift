@@ -340,7 +340,6 @@ struct IslandShape: Shape {
 struct IslandView: View {
   @ObservedObject var model: IslandModel
   let island: DynamicIsland
-  @State private var infoHover = false
 
   var body: some View {
     let expanded = model.expanded
@@ -397,7 +396,6 @@ struct IslandView: View {
               .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .onHover { infoHover = $0 }
             .scaleEffect(expanded ? 1 : 0.88, anchor: .leading)
             .blur(radius: expanded ? 0 : 4)
             .opacity(expanded ? 1 : 0)
@@ -445,7 +443,6 @@ struct IslandView: View {
               Cover(image: model.art, radius: coverRadius, bordered: expanded)
                 .frame(width: coverSize, height: coverSize)
                 .scaleEffect(expanded && !model.playing ? 0.93 : 1.0)
-                .brightness(expanded && infoHover ? 0.06 : 0)
                 .shadow(
                   color: .black.opacity(expanded ? 0.35 : 0),
                   radius: expanded ? 8 : 0,
@@ -453,17 +450,16 @@ struct IslandView: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(PressScaleStyle())
-            .onHover { infoHover = $0 }
             .scaleEffect(visible ? 1 : 0.65)
             .blur(radius: visible ? 0 : 3)
             .opacity(visible ? 1 : 0)
             .offset(x: coverX, y: coverY)
             .allowsHitTesting(expanded)
 
-            Waveform(playing: model.playing && visible, tint: model.tint, bars: 4, height: waveH)
+            // 不加 blur：音浪是 NSView，模糊会逼出离屏渲染；它隐藏时本来就收成圆点并淡出
+            Waveform(playing: model.playing && visible, tint: model.tint)
               .frame(width: waveW, height: waveH)
               .scaleEffect(visible ? 1 : 0.65)
-              .blur(radius: visible ? 0 : 3)
               .opacity(visible ? 1 : 0)
               .offset(x: waveX, y: waveY)
               .allowsHitTesting(false)
@@ -557,42 +553,21 @@ struct ControlButton: View {
   }
 }
 
-/// 轻量的程序化音浪（非实时音频 FFT）；暂停时不启动定时器，零 CPU 唤醒。
-struct Waveform: View {
+/// 胶囊频谱音浪：六根胶囊（CapsuleBarsView，见 Spectrum.swift），和 Flutter 端 PlayingBars
+/// 读同一份频谱（C 侧 ypm_tap_bands 每帧只算一次）。
+/// 动画由视图自己的 display link 驱动、只改 CALayer，SwiftUI 不会每帧重新布局整个灵动岛；
+/// 暂停时收成圆点，收完、隐藏或被遮挡时停掉 display link，零 CPU 唤醒。
+struct Waveform: NSViewRepresentable {
   let playing: Bool
   let tint: Color
-  let bars: Int
-  let height: CGFloat
 
-  var body: some View {
-    if playing {
-      TimelineView(.animation(minimumInterval: 0.16, paused: false)) { ctx in
-        barsView(tick: floor(ctx.date.timeIntervalSinceReferenceDate / 0.16))
-      }
-    } else {
-      barsView(tick: 0)
-    }
+  func makeNSView(context: Context) -> CapsuleBarsView {
+    CapsuleBarsView(frame: .zero)
   }
 
-  private func barsView(tick: Double) -> some View {
-    HStack(alignment: .center, spacing: 2.5) {
-      ForEach(0..<bars, id: \.self) { i in
-        Capsule()
-          .fill(tint)
-          .frame(width: 2.5, height: height)
-          .scaleEffect(y: level(i, tick), anchor: .center)
-      }
-    }
-    .frame(height: height)
-    .animation(.easeInOut(duration: 0.16), value: tick)
-  }
-
-  private func level(_ i: Int, _ tick: Double) -> CGFloat {
-    let minScale = max(2.5 / max(height, 1), 0.16)
-    guard playing else { return minScale }
-    let a = sin(tick * 1.7 + Double(i) * 2.1)
-    let b = sin(tick * 0.9 + Double(i) * 1.3)
-    return max(minScale, CGFloat(0.28 + 0.72 * abs(a * 0.6 + b * 0.4)))
+  func updateNSView(_ v: CapsuleBarsView, context: Context) {
+    v.color = NSColor(tint).cgColor
+    v.playing = playing
   }
 }
 

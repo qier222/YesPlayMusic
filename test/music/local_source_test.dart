@@ -802,6 +802,159 @@ void main() {
     }
   });
 
+  test(
+    'skips hidden subdirectories but scans root folders with dots',
+    () async {
+      final dotRoot = p.join(tmp.path, '.dot-music-root');
+      wav(p.join(dotRoot, 'visible.wav'), info: {'INAM': 'Visible'});
+      wav(p.join(dotRoot, '.git', 'hidden.wav'), info: {'INAM': 'HiddenGit'});
+      wav(
+        p.join(dotRoot, 'Album', '.Spotlight-V100', 'ignored.wav'),
+        info: {'INAM': 'HiddenNested'},
+      );
+
+      final s = LocalSource(
+        folders: [dotRoot],
+        cacheDir: p.join(tmp.path, 'c7'),
+      );
+      await s.scan();
+      expect(s.entries.map((e) => e.title), ['Visible']);
+    },
+  );
+
+  test(
+    'incremental scan reuses unchanged entries and detects add/modify/delete',
+    () async {
+      final dir = p.join(tmp.path, 'inc');
+      final a = wav(p.join(dir, 'a.wav'), info: {'INAM': 'A', 'IART': 'Art'});
+      final b = wav(p.join(dir, 'b.wav'), info: {'INAM': 'B', 'IART': 'Art'});
+      final cache = p.join(tmp.path, 'c8');
+
+      final first = LocalSource(folders: [dir], cacheDir: cache);
+      await first.scan();
+      expect(first.trackCount, 2);
+      expect(first.lastScanParsedCount, 2);
+
+      // Unchanged: zero files re-parsed.
+      final second = LocalSource(folders: [dir], cacheDir: cache);
+      await second.scan(cached: first.entries);
+      expect(second.trackCount, 2);
+      expect(second.lastScanParsedCount, 0);
+
+      // Force full rescan: all files re-parsed even when unchanged.
+      final forced = LocalSource(folders: [dir], cacheDir: cache);
+      await forced.scan(cached: second.entries, forceFull: true);
+      expect(forced.trackCount, 2);
+      expect(forced.lastScanParsedCount, 2);
+
+      // Modify b (different size/duration), add c, delete a.
+      a.deleteSync();
+      wav(b.path, ms: 2000, info: {'INAM': 'B2', 'IART': 'Art'});
+      wav(p.join(dir, 'c.wav'), info: {'INAM': 'C', 'IART': 'Art'});
+
+      final third = LocalSource(folders: [dir], cacheDir: cache);
+      await third.scan(cached: second.entries);
+      expect(third.entries.map((e) => e.title), ['B2', 'C']);
+      expect(third.lastScanParsedCount, 2);
+    },
+  );
+
+  test(
+    'incremental scan handles folder cover changes and missing cached covers',
+    () async {
+      final dir = p.join(tmp.path, 'inc_cover');
+      const embedded = [0xFF, 0xD8, 0xFF, 0xD9];
+      final track = wav(
+        p.join(dir, 'track.wav'),
+        info: {'INAM': 'T', 'IPRD': 'Alb'},
+        cover: embedded,
+      );
+      final cache = p.join(tmp.path, 'c9');
+
+      final s1 = LocalSource(folders: [dir], cacheDir: cache);
+      await s1.scan();
+      final extractedCover = s1.entries.single.cover;
+      expect(File(extractedCover).existsSync(), isTrue);
+
+      // Delete extracted cover from cacheDir → incremental scan detects missing cover and re-parses.
+      File(extractedCover).deleteSync();
+      final s2 = LocalSource(folders: [dir], cacheDir: cache);
+      await s2.scan(cached: s1.entries);
+      expect(s2.lastScanParsedCount, 1);
+      expect(File(s2.entries.single.cover).existsSync(), isTrue);
+
+      // Add folder cover.jpg while audio file is untouched → updates cover without re-parsing tags.
+      final folderCover = File(p.join(dir, 'cover.jpg'))
+        ..writeAsBytesSync([1, 2]);
+      final s3 = LocalSource(folders: [dir], cacheDir: cache);
+      await s3.scan(cached: s2.entries);
+      expect(s3.lastScanParsedCount, 0);
+      expect(s3.entries.single.cover, folderCover.path);
+
+      // Delete folder cover.jpg → re-parses to fall back to embedded art.
+      folderCover.deleteSync();
+      final s4 = LocalSource(folders: [dir], cacheDir: cache);
+      await s4.scan(cached: s3.entries);
+      expect(s4.lastScanParsedCount, 1);
+      expect(s4.entries.single.path, track.path);
+      expect(File(s4.entries.single.cover).readAsBytesSync(), embedded);
+    },
+  );
+
+  test('unreadable folder retains cached entries', () async {
+    final locked = Directory(p.join(tmp.path, 'locked_cached'))..createSync();
+    wav(p.join(locked.path, 'x.wav'), info: {'INAM': 'KeepMe', 'IART': 'A'});
+    final cache = p.join(tmp.path, 'c10');
+
+    final initial = LocalSource(folders: [music, locked.path], cacheDir: cache);
+    await initial.scan();
+    expect(initial.trackCount, 4);
+
+    Process.runSync('chmod', ['000', locked.path]);
+    addTearDown(() => Process.runSync('chmod', ['755', locked.path]));
+
+    final rescan = LocalSource(folders: [music, locked.path], cacheDir: cache);
+    await rescan.scan(cached: initial.entries);
+    expect(rescan.unreadable, [locked.path]);
+    expect(rescan.trackCount, 4);
+    expect(rescan.entries.any((e) => e.title == 'KeepMe'), isTrue);
+  }, skip: Platform.isWindows ? 'needs POSIX permissions' : null);
+
+  test('incremental scan recomputes derived albumArtist when compilation tracks change', () async {
+    final root = p.join(tmp.path, 'OST_inc');
+    wav(
+      p.join(root, '01.wav'),
+      info: {'INAM': 'a', 'IART': 'Queen', 'IPRD': 'OST'},
+    );
+    wav(
+      p.join(root, '02.wav'),
+      info: {'INAM': 'b', 'IART': 'Smile', 'IPRD': 'OST'},
+    );
+    wav(
+      p.join(root, '03.wav'),
+      info: {'INAM': 'c', 'IART': 'Queen', 'IPRD': 'OST'},
+    );
+    final cache = p.join(tmp.path, 'c11');
+    final s1 = LocalSource(folders: [root], cacheDir: cache);
+    await s1.scan();
+    expect(s1.entries.every((e) => e.albumArtist == 'Queen'), isTrue);
+    expect(s1.entries.every((e) => e.tagAlbumArtist.isEmpty), isTrue);
+
+    // Add two more Smile tracks: Smile now outnumbers Queen (3 vs 2).
+    wav(
+      p.join(root, '04.wav'),
+      info: {'INAM': 'd', 'IART': 'Smile', 'IPRD': 'OST'},
+    );
+    wav(
+      p.join(root, '05.wav'),
+      info: {'INAM': 'e', 'IART': 'Smile', 'IPRD': 'OST'},
+    );
+    final s2 = LocalSource(folders: [root], cacheDir: cache);
+    await s2.scan(cached: s1.entries);
+    expect(s2.lastScanParsedCount, 2);
+    expect(s2.entries.every((e) => e.albumArtist == 'Smile'), isTrue);
+  });
+
   // Regression: clicking a local album's credited artist who has no tracks of their own used to throw Artist not found.
   test(
     'album-credit-only artist resolves with credited albums and no tracks',
@@ -815,7 +968,7 @@ void main() {
         'DATE': '2024',
         'TRACKNUMBER': '1',
       });
-      final s = LocalSource(folders: [root], cacheDir: p.join(tmp.path, 'c7'));
+      final s = LocalSource(folders: [root], cacheDir: p.join(tmp.path, 'c12'));
       await s.scan();
 
       final album = (await s.library(SearchKind.albums)).albums.single;
@@ -861,7 +1014,7 @@ void main() {
       'ALBUMARTIST': 'Curator',
       'DATE': '2024',
     });
-    final s = LocalSource(folders: [root], cacheDir: p.join(tmp.path, 'c8'));
+    final s = LocalSource(folders: [root], cacheDir: p.join(tmp.path, 'c13'));
     await s.scan();
 
     final curator = await s.artist(LocalSource.artistId('Curator'));
@@ -871,5 +1024,69 @@ void main() {
       'Tribute Compilation',
       'Solo LP',
     ]);
+  });
+
+  test('sorts local artists and home albums by Chinese Pinyin A–Z', () async {
+    void flacUtf8(String path, Map<String, String> tags) {
+      final comments = BytesBuilder();
+      void u32(int value) => comments.add(
+        (ByteData(4)..setUint32(0, value, Endian.little)).buffer.asUint8List(),
+      );
+      u32(0);
+      u32(tags.length);
+      for (final MapEntry(:key, :value) in tags.entries) {
+        final comment = utf8.encode('$key=$value');
+        u32(comment.length);
+        comments.add(comment);
+      }
+      final header = ByteData(4)..setUint32(0, 0x84000000 | comments.length);
+      File(path)
+        ..parent.createSync(recursive: true)
+        ..writeAsBytesSync([
+          ...'fLaC'.codeUnits,
+          ...header.buffer.asUint8List(),
+          ...comments.takeBytes(),
+        ]);
+    }
+
+    final root = p.join(tmp.path, 'PinyinSort');
+    flacUtf8(p.join(root, '1.flac'), {
+      'TITLE': '晴天',
+      'ARTIST': '周杰伦',
+      'ALBUM': '叶惠美',
+      'DATE': '2003',
+    });
+    flacUtf8(p.join(root, '2.flac'), {
+      'TITLE': '十年',
+      'ARTIST': '陈奕迅',
+      'ALBUM': '黑白灰',
+      'DATE': '2003',
+    });
+    flacUtf8(p.join(root, '3.flac'), {
+      'TITLE': '温柔',
+      'ARTIST': '阿信',
+      'ALBUM': '爱情万岁',
+      'DATE': '2000',
+    });
+    flacUtf8(p.join(root, '4.flac'), {
+      'TITLE': 'Hello',
+      'ARTIST': 'Bruno',
+      'ALBUM': 'Bravo',
+      'DATE': '2020',
+    });
+
+    final s = LocalSource(folders: [root], cacheDir: p.join(tmp.path, 'c9'));
+    await s.scan();
+
+    final artists = (await s.library(SearchKind.artists)).artists;
+    // 阿信 (a xin) < Bruno (bruno) < 陈奕迅 (chen yi xun) < 周杰伦 (zhou jie lun)
+    expect(artists.map((a) => a.name).toList(), ['阿信', 'Bruno', '陈奕迅', '周杰伦']);
+
+    final home = await s.home();
+    final albums = home.sections
+        .firstWhere((sec) => sec.albums.isNotEmpty)
+        .albums;
+    // 爱情万岁 (ai...) < Bravo (bravo) < 黑白灰 (hei...) < 叶惠美 (ye...)
+    expect(albums.map((a) => a.name).toList(), ['爱情万岁', 'Bravo', '黑白灰', '叶惠美']);
   });
 }

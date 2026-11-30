@@ -209,7 +209,7 @@ const _icons = {
   'pause',
   'play',
   'plugin',
-  'plus-circle', 'plus', 'previous', 'queue', 'repeat', 'search',
+  'plus-circle', 'plus', 'previous', 'queue', 'repeat', 'repeat-one', 'search',
   'settings', 'shuffle', 'thumbs-down', 'trending', 'user', 'volume',
 };
 
@@ -256,13 +256,15 @@ MenuSpec albumMenu(BuildContext context, Album al) {
   );
 }
 
-/// Playlist menu: play, shuffle. [onPlay] puts the playlist in the queue and starts playing.
+/// Playlist menu: play, shuffle, save (when supported). [onPlay] puts the playlist in the queue and starts playing.
 MenuSpec playlistMenu(
   BuildContext context, {
   required String title,
   required String meta,
   required String cover,
   required Future<void> Function() onPlay,
+  bool saved = false,
+  VoidCallback? onToggleSave,
 }) {
   final app = context.appRead;
   final l = context.l10n;
@@ -282,6 +284,14 @@ MenuSpec playlistMenu(
           },
         ),
       ],
+      if (onToggleSave != null)
+        [
+          MenuItem(
+            saved ? 'heart-filled' : 'heart',
+            saved ? l.actionUnsave : l.actionSavePlaylist,
+            onTap: onToggleSave,
+          ),
+        ],
     ],
   );
 }

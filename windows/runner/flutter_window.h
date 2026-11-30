@@ -8,8 +8,10 @@
 
 #include <memory>
 #include <string>
+#include <unordered_map>
 
 #include "media_session.h"
+#include "notifications.h"
 #include "taskbar_controls.h"
 #include "win32_window.h"
 
@@ -35,10 +37,20 @@ class FlutterWindow : public Win32Window {
   std::unique_ptr<flutter::FlutterViewController> flutter_controller_;
   std::unique_ptr<TaskbarControls> taskbar_controls_;
   std::unique_ptr<WindowsMediaSession> media_session_;
+  std::unique_ptr<WindowsNotifications> notifications_;
 
   // "yesplaymusic/window": drag, caption buttons and their state. The title
   // bar is drawn by Flutter; see WindowButtons in lib/shell.dart.
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> window_channel_;
+
+  // "yesplaymusic/hotkeys": system-wide global hotkeys via RegisterHotKey.
+  std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> hotkey_channel_;
+  std::unordered_map<int, std::string> hotkeys_;
+  int next_hotkey_id_ = 1;
+
+  flutter::EncodableList RegisterGlobalHotkeys(
+      bool enabled, const flutter::EncodableList& bindings);
+  void UnregisterAllHotkeys();
 
   // Last state sent over |window_channel_|, so it's only sent on change.
   bool maximized_ = false;

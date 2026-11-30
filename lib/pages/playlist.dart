@@ -6,6 +6,7 @@ import '../cover_color.dart';
 import '../data.dart';
 import '../l10n/l10n.dart';
 import '../menus.dart';
+import '../sort_order.dart';
 import '../state.dart';
 import '../theme.dart';
 import '../ui.dart';
@@ -25,10 +26,15 @@ class PlaylistData {
     this.from = '',
     this.tags = const [],
     this.editable = '',
+    this.saved = false,
+    this.onToggleSave,
   });
 
   /// The id in the source of the user's own playlist: enables "Remove from playlist" in the context menu. Empty for other people's playlists.
   final String editable;
+
+  final bool saved;
+  final VoidCallback? onToggleSave;
 
   final String name, owner, description, cover;
 
@@ -85,9 +91,8 @@ class _PlaylistPageState extends State<PlaylistPage> {
       return q.isEmpty ||
           '${t.title} ${t.artist} ${t.album}'.toLowerCase().contains(q);
     }).toList();
-    int by(String a, String b) => a.toLowerCase().compareTo(b.toLowerCase());
-    if (_sort == 1) rows.sort((a, b) => by(a.track.title, b.track.title));
-    if (_sort == 2) rows.sort((a, b) => by(a.track.album, b.track.album));
+    if (_sort == 1) sortByPinyin(rows, (r) => r.track.title);
+    if (_sort == 2) sortByPinyin(rows, (r) => r.track.album);
     return rows;
   }
 
@@ -213,7 +218,6 @@ class _PlaylistPageState extends State<PlaylistPage> {
               ),
               const SizedBox(height: 7),
               Container(height: 1, color: P.line),
-              const SizedBox(height: 11),
               Expanded(
                 child: LayoutBuilder(
                   builder: (context, box) => OverflowBox(
@@ -222,7 +226,7 @@ class _PlaylistPageState extends State<PlaylistPage> {
                     minWidth: box.maxWidth + 16,
                     child: rows.isEmpty
                         ? Padding(
-                            padding: const EdgeInsets.fromLTRB(28, 40, 0, 0),
+                            padding: const EdgeInsets.fromLTRB(28, 51, 0, 0),
                             child: tx(
                               _filter.text.isEmpty
                                   ? l.playlistEmpty
@@ -232,22 +236,28 @@ class _PlaylistPageState extends State<PlaylistPage> {
                               c: P.faint,
                             ),
                           )
-                        : ListView.builder(
-                            padding: const EdgeInsets.only(bottom: 200),
-                            itemCount: rows.length,
-                            itemBuilder: (_, i) => Padding(
-                              key: ValueKey('${rows[i].track.key}-$i-$_sort'),
-                              padding: const EdgeInsets.only(bottom: 4),
-                              child: FadeIn(
-                                delay: math.min(i, 20) * 20,
-                                child: _PlRowView(
-                                  i: i,
-                                  track: rows[i].track,
-                                  added: rows[i].added,
-                                  onPlay: () => _play(rows[i].track),
-                                  playlist: _data.editable,
-                                  onRemoved: () => setState(
-                                    () => _removed.add(rows[i].track.key),
+                        : ScrollEdgeFade(
+                            fadeStart: false,
+                            child: ListView.builder(
+                              padding: const EdgeInsets.only(
+                                top: 11,
+                                bottom: 200,
+                              ),
+                              itemCount: rows.length,
+                              itemBuilder: (_, i) => Padding(
+                                key: ValueKey('${rows[i].track.key}-$i-$_sort'),
+                                padding: const EdgeInsets.only(bottom: 4),
+                                child: FadeIn(
+                                  delay: math.min(i, 20) * 20,
+                                  child: _PlRowView(
+                                    i: i,
+                                    track: rows[i].track,
+                                    added: rows[i].added,
+                                    onPlay: () => _play(rows[i].track),
+                                    playlist: _data.editable,
+                                    onRemoved: () => setState(
+                                      () => _removed.add(rows[i].track.key),
+                                    ),
                                   ),
                                 ),
                               ),
@@ -410,6 +420,18 @@ class _Panel extends StatelessWidget {
                             onCover: true,
                             onTap: (_) => onShuffle(),
                           ),
+                          if (d.onToggleSave != null) ...[
+                            const SizedBox(width: 10),
+                            RoundBtn(
+                              icon: d.saved ? 'heart-filled' : 'heart',
+                              tip: d.saved
+                                  ? l.actionUnsave
+                                  : l.actionSavePlaylist,
+                              onCover: true,
+                              on: d.saved,
+                              onTap: (_) => d.onToggleSave!(),
+                            ),
+                          ],
                           const SizedBox(width: 10),
                           RoundBtn(
                             icon: 'more',
@@ -423,6 +445,8 @@ class _Panel extends StatelessWidget {
                                 meta: meta,
                                 cover: d.cover,
                                 onPlay: () async => onPlay(),
+                                saved: d.saved,
+                                onToggleSave: d.onToggleSave,
                               ),
                             ),
                           ),

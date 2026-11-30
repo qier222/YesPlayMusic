@@ -1517,10 +1517,12 @@ class _ChartCard extends StatelessWidget {
                         tx(p.tracks[j].name, 14, w: w700),
                         const SizedBox(height: 2),
                         LinkText(
-                          artistLinks(
-                            context.app,
-                            Track.of(p.tracks[j].withSource(src)),
-                          ),
+                          joinLinks([
+                            artistLinks(
+                              context.app,
+                              Track.of(p.tracks[j].withSource(src)),
+                            ),
+                          ]),
                           style: ts(12, w: w500, c: P.muted),
                         ),
                       ],

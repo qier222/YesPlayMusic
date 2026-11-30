@@ -90,6 +90,20 @@ abstract class Source {
   Set<String> get ops;
   bool can(String op) => ops.contains(op);
 
+  /// Search categories this source supports. Uses [SourceInfo.searchKinds] when
+  /// declared; otherwise infers from [ops] (tracks always, albums / artists /
+  /// playlists when the corresponding detail op is supported).
+  Set<SearchKind> get searchKinds {
+    if (!can(Op.search)) return const {};
+    if (info.searchKinds.isNotEmpty) return info.searchKinds.toSet();
+    return {
+      SearchKind.tracks,
+      if (can(Op.album)) SearchKind.albums,
+      if (can(Op.artist)) SearchKind.artists,
+      if (can(Op.playlist)) SearchKind.playlists,
+    };
+  }
+
   Never _no(String op) => throw SourceError(
     SourceErrorKind.unsupported,
     L.sourceErrUnsupported(info.name, op),

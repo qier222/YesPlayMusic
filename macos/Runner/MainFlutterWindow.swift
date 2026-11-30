@@ -1,6 +1,8 @@
+import Carbon.HIToolbox
 import Cocoa
 import FlutterMacOS
 import MediaPlayer
+import UserNotifications
 import WebKit
 
 class MainFlutterWindow: NSWindow {
@@ -24,6 +26,24 @@ class MainFlutterWindow: NSWindow {
     orderOut(nil)
   }
 
+  private let frameStore = WindowFrameStore()
+  private var pendingSave: DispatchWorkItem?
+
+  /// Moving or resizing sends a stream of these; write once it settles.
+  @objc private func frameDidChange(_ note: Notification) {
+    pendingSave?.cancel()
+    let work = DispatchWorkItem { [weak self] in self?.persistFrame() }
+    pendingSave = work
+    DispatchQueue.main.asyncAfter(deadline: .now() + 0.5, execute: work)
+  }
+
+  /// Writes the frame now; also called by AppDelegate on quit.
+  func persistFrame() {
+    pendingSave?.cancel()
+    pendingSave = nil
+    frameStore.save(self)
+  }
+
   override func awakeFromNib() {
     let flutterViewController = FlutterViewController()
     flutterViewController.backgroundColor = NSColor(red: 0x0B / 255.0, green: 0x0B / 255.0, blue: 0x0D / 255.0, alpha: 1)
@@ -34,12 +54,20 @@ class MainFlutterWindow: NSWindow {
     self.titlebarAppearsTransparent = true
     self.styleMask.insert(.fullSizeContentView)
     self.isMovableByWindowBackground = false
-    self.minSize = NSSize(width: 1280, height: 800)
-    let screen = self.screen?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
-    let size = NSSize(width: min(1440, screen.width), height: min(900, screen.height))
-    self.setFrame(
-      NSRect(x: screen.midX - size.width / 2, y: screen.midY - size.height / 2, width: size.width, height: size.height),
-      display: true)
+    self.minSize = NSSize(width: CGFloat(YPM_WINDOW_MIN_WIDTH), height: CGFloat(YPM_WINDOW_MIN_HEIGHT))
+    // Where it was last time, fitted to the screens there are now; set before
+    // the window is first shown so it doesn't jump. AppKit's own state
+    // restoration would put back its frame afterwards, unchecked: off.
+    self.isRestorable = false
+    if let frame = frameStore.initialFrame() {
+      self.setFrame(frame, display: true)
+    } else {
+      self.center()
+    }
+    for name in [NSWindow.didMoveNotification, NSWindow.didResizeNotification] {
+      NotificationCenter.default.addObserver(
+        self, selector: #selector(frameDidChange(_:)), name: name, object: self)
+    }
 
     RegisterGeneratedPlugins(registry: flutterViewController)
 
@@ -75,6 +103,19 @@ class MainFlutterWindow: NSWindow {
         name: "yesplaymusic/media", binaryMessenger: flutterViewController.engine.binaryMessenger))
     DynamicIsland.shared.mainWindow = self
 
+    // 全局快捷键：见 GlobalHotkeys。
+    GlobalHotkeys.shared.mainWindow = self
+    GlobalHotkeys.shared.attach(
+      FlutterMethodChannel(
+        name: "yesplaymusic/hotkeys", binaryMessenger: flutterViewController.engine.binaryMessenger))
+
+    // Track change system notifications: see TrackNotifications.
+    TrackNotifications.shared.mainWindow = self
+    TrackNotifications.shared.attach(
+      FlutterMethodChannel(
+        name: "yesplaymusic/notifications",
+        binaryMessenger: flutterViewController.engine.binaryMessenger))
+
     // 插件的网页登录（host.webSignIn）：见 WebSignIn。
     let signIn = FlutterMethodChannel(
       name: "yesplaymusic/websignin", binaryMessenger: flutterViewController.engine.binaryMessenger)
@@ -94,6 +135,62 @@ class MainFlutterWindow: NSWindow {
     }
 
     super.awakeFromNib()
+  }
+}
+
+/// Remembers the main window's frame across launches (issue #2526) in
+/// window.json in the app's support folder (AppState.supportDir on the Dart
+/// side). The rules for fitting it to the screens are shared with the Windows
+/// and Linux runners: native/window_placement.h.
+final class WindowFrameStore {
+  private let url = URL(
+    fileURLWithPath: ProcessInfo.processInfo.environment["HOME"] ?? NSHomeDirectory()
+  ).appendingPathComponent("Library/Application Support/YesPlayMusic/window.json")
+
+  /// Cocoa's y axis points up from the bottom of the primary screen; the
+  /// shared code works top-down. This is the line both are measured from.
+  private var top: CGFloat? { NSScreen.screens.first?.frame.maxY }
+
+  /// The saved frame fitted to today's screens, or the design size centered on
+  /// the primary screen. Nil without any screen.
+  func initialFrame() -> NSRect? {
+    guard let top = top else { return nil }
+    let screens = NSScreen.screens.map { s -> ypm_screen in
+      let v = s.visibleFrame  // without the menu bar and the Dock
+      return ypm_screen(
+        work: ypm_rect(x: v.minX, y: top - v.maxY, width: v.width, height: v.height), scale: 1)
+    }
+    var saved = ypm_rect()
+    var flags: Int32 = 0
+    if let text = try? String(contentsOf: url, encoding: .utf8) {
+      flags = text.withCString { ypm_window_parse($0, &saved) }
+    }
+    var limits = ypm_window_default_limits()
+    var out = ypm_rect()
+    let placed = ypm_window_place(
+      &saved, flags, screens, Int32(screens.count), 0, &limits, &out)
+    guard placed >= 0 else { return nil }
+    return NSRect(x: out.x, y: top - out.y - out.height, width: out.width, height: out.height)
+  }
+
+  /// Writes the window's frame, unless it's full screen, zoomed or minimized:
+  /// then the last normal frame stays on disk.
+  func save(_ window: NSWindow) {
+    guard let top = top else { return }
+    var state: Int32 = 0
+    if window.styleMask.contains(.fullScreen) { state |= YPM_WINDOW_FULLSCREEN }
+    if window.isZoomed { state |= YPM_WINDOW_MAXIMIZED }
+    if window.isMiniaturized { state |= YPM_WINDOW_MINIMIZED }
+    let f = window.frame
+    var buf = [CChar](repeating: 0, count: 256)
+    let n = ypm_window_save_json(
+      ypm_rect(x: f.minX, y: top - f.maxY, width: f.width, height: f.height), 1, state, 1,
+      &buf, buf.count)
+    guard n > 0 else { return }
+    let data = buf.withUnsafeBytes { Data($0.prefix(Int(n))) }
+    try? FileManager.default.createDirectory(
+      at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+    try? data.write(to: url, options: .atomic)
   }
 }
 
@@ -256,6 +353,276 @@ final class MediaSession {
         DynamicIsland.shared.setArt(image)
         MPNowPlayingInfoCenter.default().nowPlayingInfo = self.info
       }
+    }
+  }
+}
+
+/// System-wide global hotkeys via Carbon RegisterEventHotKey (works in background
+/// without requiring Accessibility permissions).
+final class GlobalHotkeys {
+  static let shared = GlobalHotkeys()
+  private static let signature: OSType = 0x5950_4D48  // 'YPMH'
+
+  weak var mainWindow: NSWindow?
+  private var channel: FlutterMethodChannel?
+  private var handlerRef: EventHandlerRef?
+  private var hotKeyRefs: [EventHotKeyRef] = []
+  private var idToAction: [UInt32: String] = [:]
+  private var nextId: UInt32 = 1
+
+  func attach(_ channel: FlutterMethodChannel) {
+    self.channel = channel
+    installHandlerIfNeeded()
+    channel.setMethodCallHandler { [weak self] call, result in
+      guard let self = self else { return result(nil) }
+      switch call.method {
+      case "register":
+        let args = call.arguments as? [String: Any]
+        let enabled = args?["enabled"] as? Bool ?? false
+        let bindings = args?["bindings"] as? [[String: Any]] ?? []
+        let failed = self.register(enabled: enabled, bindings: bindings)
+        result(failed)
+      case "unregisterAll":
+        self.unregisterAll()
+        result(nil)
+      default:
+        result(FlutterMethodNotImplemented)
+      }
+    }
+  }
+
+  private func installHandlerIfNeeded() {
+    guard handlerRef == nil else { return }
+    var spec = EventTypeSpec(
+      eventClass: OSType(kEventClassKeyboard),
+      eventKind: UInt32(kEventHotKeyPressed))
+    InstallEventHandler(
+      GetApplicationEventTarget(),
+      { _, event, _ -> OSStatus in
+        guard let event = event else { return OSStatus(eventNotHandledErr) }
+        var hkId = EventHotKeyID()
+        let status = GetEventParameter(
+          event,
+          EventParamName(kEventParamDirectObject),
+          EventParamType(typeEventHotKeyID),
+          nil,
+          MemoryLayout<EventHotKeyID>.size,
+          nil,
+          &hkId)
+        guard status == noErr, hkId.signature == GlobalHotkeys.signature else {
+          return OSStatus(eventNotHandledErr)
+        }
+        GlobalHotkeys.shared.handlePressed(id: hkId.id)
+        return noErr
+      },
+      1,
+      &spec,
+      nil,
+      &handlerRef)
+  }
+
+  private func handlePressed(id: UInt32) {
+    guard let action = idToAction[id] else { return }
+    DispatchQueue.main.async { [weak self] in
+      if action == "search" {
+        NSApp.activate(ignoringOtherApps: true)
+        self?.mainWindow?.makeKeyAndOrderFront(nil)
+      }
+      self?.channel?.invokeMethod("trigger", arguments: action)
+    }
+  }
+
+  func unregisterAll() {
+    for ref in hotKeyRefs {
+      UnregisterEventHotKey(ref)
+    }
+    hotKeyRefs.removeAll()
+    idToAction.removeAll()
+  }
+
+  private func register(enabled: Bool, bindings: [[String: Any]]) -> [String] {
+    unregisterAll()
+    guard enabled else { return [] }
+    var failed: [String] = []
+    for item in bindings {
+      guard let actionId = item["id"] as? String,
+        let keyName = item["key"] as? String,
+        let vk = Self.virtualKeyCode(for: keyName)
+      else {
+        if let actionId = item["id"] as? String { failed.append(actionId) }
+        continue
+      }
+      var mods: UInt32 = 0
+      if item["ctrl"] as? Bool == true { mods |= UInt32(controlKey) }
+      if item["alt"] as? Bool == true { mods |= UInt32(optionKey) }
+      if item["shift"] as? Bool == true { mods |= UInt32(shiftKey) }
+      if item["meta"] as? Bool == true { mods |= UInt32(cmdKey) }
+      guard mods != 0 else {
+        failed.append(actionId)
+        continue
+      }
+      let numId = nextId
+      nextId = nextId == UInt32.max ? 1 : nextId + 1
+      let hkId = EventHotKeyID(signature: Self.signature, id: numId)
+      var ref: EventHotKeyRef?
+      let status = RegisterEventHotKey(vk, mods, hkId, GetApplicationEventTarget(), 0, &ref)
+      if status == noErr, let ref = ref {
+        hotKeyRefs.append(ref)
+        idToAction[numId] = actionId
+      } else {
+        failed.append(actionId)
+      }
+    }
+    return failed
+  }
+
+  private static func virtualKeyCode(for key: String) -> UInt32? {
+    let map: [String: Int] = [
+      "A": kVK_ANSI_A, "B": kVK_ANSI_B, "C": kVK_ANSI_C, "D": kVK_ANSI_D,
+      "E": kVK_ANSI_E, "F": kVK_ANSI_F, "G": kVK_ANSI_G, "H": kVK_ANSI_H,
+      "I": kVK_ANSI_I, "J": kVK_ANSI_J, "K": kVK_ANSI_K, "L": kVK_ANSI_L,
+      "M": kVK_ANSI_M, "N": kVK_ANSI_N, "O": kVK_ANSI_O, "P": kVK_ANSI_P,
+      "Q": kVK_ANSI_Q, "R": kVK_ANSI_R, "S": kVK_ANSI_S, "T": kVK_ANSI_T,
+      "U": kVK_ANSI_U, "V": kVK_ANSI_V, "W": kVK_ANSI_W, "X": kVK_ANSI_X,
+      "Y": kVK_ANSI_Y, "Z": kVK_ANSI_Z,
+      "0": kVK_ANSI_0, "1": kVK_ANSI_1, "2": kVK_ANSI_2, "3": kVK_ANSI_3,
+      "4": kVK_ANSI_4, "5": kVK_ANSI_5, "6": kVK_ANSI_6, "7": kVK_ANSI_7,
+      "8": kVK_ANSI_8, "9": kVK_ANSI_9,
+      "Space": kVK_Space,
+      "ArrowUp": kVK_UpArrow, "ArrowDown": kVK_DownArrow,
+      "ArrowLeft": kVK_LeftArrow, "ArrowRight": kVK_RightArrow,
+      "F1": kVK_F1, "F2": kVK_F2, "F3": kVK_F3, "F4": kVK_F4,
+      "F5": kVK_F5, "F6": kVK_F6, "F7": kVK_F7, "F8": kVK_F8,
+      "F9": kVK_F9, "F10": kVK_F10, "F11": kVK_F11, "F12": kVK_F12,
+      "Minus": kVK_ANSI_Minus, "Equal": kVK_ANSI_Equal,
+      "BracketLeft": kVK_ANSI_LeftBracket, "BracketRight": kVK_ANSI_RightBracket,
+      "Semicolon": kVK_ANSI_Semicolon, "Quote": kVK_ANSI_Quote,
+      "Comma": kVK_ANSI_Comma, "Period": kVK_ANSI_Period, "Slash": kVK_ANSI_Slash,
+    ]
+    guard let code = map[key] else { return nil }
+    return UInt32(code)
+  }
+}
+
+/// System notifications for track changes via UserNotifications.
+/// Silent banners using a fixed identifier so consecutive track changes
+/// replace the previous notification instead of stacking.
+final class TrackNotifications: NSObject, UNUserNotificationCenterDelegate {
+  static let shared = TrackNotifications()
+
+  weak var mainWindow: NSWindow?
+  private var channel: FlutterMethodChannel?
+  private var pending: [String: Any]?
+
+  private var available: Bool {
+    Bundle.main.bundleURL.pathExtension == "app" && Bundle.main.bundleIdentifier != nil
+  }
+
+  func attach(_ channel: FlutterMethodChannel) {
+    self.channel = channel
+    if available {
+      UNUserNotificationCenter.current().delegate = self
+    }
+    channel.setMethodCallHandler { [weak self] call, result in
+      guard let self = self else { return result(nil) }
+      switch call.method {
+      case "show":
+        if let args = call.arguments as? [String: Any] {
+          self.show(args)
+        }
+        result(nil)
+      default:
+        result(FlutterMethodNotImplemented)
+      }
+    }
+  }
+
+  private func show(_ args: [String: Any]) {
+    guard available else { return }
+    let title = (args["title"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !title.isEmpty else { return }
+
+    let center = UNUserNotificationCenter.current()
+    center.getNotificationSettings { [weak self] settings in
+      guard let self = self else { return }
+      switch settings.authorizationStatus {
+      case .authorized, .provisional:
+        self.deliver(args, center: center)
+      case .notDetermined:
+        DispatchQueue.main.async {
+          self.pending = args
+        }
+        center.requestAuthorization(options: [.alert]) { [weak self] granted, _ in
+          guard let self = self, granted else { return }
+          DispatchQueue.main.async {
+            guard let next = self.pending else { return }
+            self.pending = nil
+            self.deliver(next, center: center)
+          }
+        }
+      default:
+        break
+      }
+    }
+  }
+
+  private func deliver(_ args: [String: Any], center: UNUserNotificationCenter) {
+    let id = (args["id"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? "yesplaymusic.track_change"
+    let title = (args["title"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !title.isEmpty else { return }
+    let body = (args["body"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+
+    let content = UNMutableNotificationContent()
+    content.title = title
+    if !body.isEmpty {
+      content.body = body
+    }
+    content.sound = nil
+
+    if let artworkPath = args["artworkPath"] as? String, !artworkPath.isEmpty {
+      if let attachment = Self.makeAttachment(from: artworkPath) {
+        content.attachments = [attachment]
+      }
+    }
+
+    let request = UNNotificationRequest(identifier: id, content: content, trigger: nil)
+    center.add(request, withCompletionHandler: nil)
+  }
+
+  /// UNNotificationAttachment moves the given file into the system store, so
+  /// always copy the cover into a unique temp file first.
+  private static func makeAttachment(from path: String) -> UNNotificationAttachment? {
+    let source = URL(fileURLWithPath: path)
+    let fm = FileManager.default
+    guard fm.fileExists(atPath: source.path) else { return nil }
+    let ext = source.pathExtension.isEmpty ? "jpg" : source.pathExtension
+    let temp = fm.temporaryDirectory.appendingPathComponent("ypm-notif-\(UUID().uuidString).\(ext)")
+    do {
+      try fm.copyItem(at: source, to: temp)
+      return try UNNotificationAttachment(identifier: "cover", url: temp, options: nil)
+    } catch {
+      try? fm.removeItem(at: temp)
+      return nil
+    }
+  }
+
+  func userNotificationCenter(
+    _ center: UNUserNotificationCenter,
+    willPresent notification: UNNotification,
+    withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
+  ) {
+    completionHandler([.banner, .list])
+  }
+
+  func userNotificationCenter(
+    _ center: UNUserNotificationCenter,
+    didReceive response: UNNotificationResponse,
+    withCompletionHandler completionHandler: @escaping () -> Void
+  ) {
+    DispatchQueue.main.async { [weak self] in
+      NSApp.activate(ignoringOtherApps: true)
+      self?.mainWindow?.makeKeyAndOrderFront(nil)
+      completionHandler()
     }
   }
 }

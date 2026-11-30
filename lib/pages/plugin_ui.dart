@@ -600,7 +600,7 @@ String scanningLabel(AppState app) => app.scanProgress > 0
 }
 
 void useSource(AppState app, String id, String name) {
-  if (app.sourceId == id) return;
+  if (app.effectiveSourceId == id) return;
   app.setSource(id);
   showToast(L.sourceSwitchedTo(name));
 }

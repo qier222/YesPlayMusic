@@ -176,7 +176,7 @@ void main() {
     expect((outgoing.single.arguments as Map)['shuffle'], isTrue);
 
     outgoing.clear();
-    app.toggleRepeat();
+    app.setLoopMode(LoopMode.off);
     expect(outgoing.single.method, 'update');
     expect((outgoing.single.arguments as Map)['repeat'], isFalse);
 

@@ -19,6 +19,7 @@ import 'package:media_kit/media_kit.dart' as mk;
 
 import '../net/proxy.dart';
 import 'eq.dart';
+import 'live_spectrum.dart';
 import 'models.dart';
 
 /// The playback engine the app uses; tests swap in a fake without libmpv.
@@ -62,7 +63,10 @@ class AudioEngine implements PlaybackEngine {
     _subs = [
       _p.stream.position.listen((d) => onPosition?.call(d)),
       _p.stream.duration.listen((d) => onDuration?.call(d)),
-      _p.stream.playing.listen((v) => onPlaying?.call(v)),
+      _p.stream.playing.listen((v) {
+        LiveSpectrum.instance.playing = v;
+        onPlaying?.call(v);
+      }),
       // mpv reports eof-reached at the end of every file, even with another queued;
       // when the next one is queued mpv continues by itself, so it isn't the end
       _p.stream.completed.listen((done) {
@@ -83,6 +87,9 @@ class AudioEngine implements PlaybackEngine {
       // Lyrics are loaded by the app; stop mpv auto-loading sidecar .lrc files as subtitles.
       n.setProperty('sub-auto', 'no');
       n.onLoadHooks.add(_onLoad);
+      // Before anything plays: mpv starts its audio unit on the first play
+      LiveSpectrum.instance.install();
+      if (LiveSpectrum.instance.linuxFilter != null) _setAf();
     }
   }
 
@@ -151,6 +158,7 @@ class AudioEngine implements PlaybackEngine {
 
   /// Keys of the playing and queued tracks (as given to open / queueNext).
   String? _currentKey, _queuedKey;
+  int _openGen = 0;
   @override
   String? get queuedKey => _queuedKey;
   @override
@@ -180,12 +188,15 @@ class AudioEngine implements PlaybackEngine {
     String rg = 'no',
     double gainDb = 0,
   }) async {
+    final gen = ++_openGen;
     _currentKey = key;
     _queuedKey = null;
+    LiveSpectrum.instance.reset(hold: true);
     await _p.open(
       _media(s, key: key, start: start, rg: rg, gainDb: gainDb),
       play: play,
     );
+    if (gen == _openGen && play) LiveSpectrum.instance.resume();
   }
 
   /// Queues the next track in mpv to follow the current one without a gap. Replaces any track already queued.
@@ -313,7 +324,28 @@ class AudioEngine implements PlaybackEngine {
         ]);
       }
     } else if (prev.active != s.active || s.active) {
-      await n.setProperty('af', eqFilter(s));
+      await _setAf();
+    }
+  }
+
+  /// Sets mpv's whole af: the equalizer, then on Linux the visualizer's band
+  /// meter. If mpv refuses the meter (an ffmpeg without those filters), the
+  /// equalizer goes on alone and the bars stay procedural.
+  Future<void> _setAf() async {
+    final n = _native;
+    if (n == null) return;
+    final eq = eqFilter(_eq);
+    final viz = LiveSpectrum.instance.linuxFilter;
+    if (viz == null) {
+      await n.setProperty('af', eq);
+      return;
+    }
+    await n.setProperty('af', [if (eq.isNotEmpty) eq, viz].join(','));
+    if ((await n.getProperty('af')).contains(vizLabel)) {
+      LiveSpectrum.instance.attachFilter(n.getProperty);
+    } else {
+      LiveSpectrum.instance.attachFilter(null);
+      await n.setProperty('af', eq);
     }
   }
 
@@ -322,7 +354,11 @@ class AudioEngine implements PlaybackEngine {
   double _volume = 0, _preampDb = 0, _fade = 1;
 
   @override
-  Future<void> play() => _p.play();
+  Future<void> play() {
+    LiveSpectrum.instance.resume();
+    return _p.play();
+  }
+
   @override
   Future<void> pause() => _p.pause();
   @override
@@ -342,8 +378,13 @@ class AudioEngine implements PlaybackEngine {
     return _applyVolume();
   }
 
-  Future<void> _applyVolume() =>
-      _p.setVolume(mpvVolume(_volume, gainDb: _preampDb, fade: _fade));
+  Future<void> _applyVolume() {
+    // The visualizer taps mpv's output after its software volume; undo the
+    // slider and preamp (not the sleep fade) so the bars don't follow volume.
+    final amp = math.pow(mpvVolume(_volume, gainDb: _preampDb) / 100, 3);
+    LiveSpectrum.instance.gain = amp > 1e-3 ? 1 / amp : 0;
+    return _p.setVolume(mpvVolume(_volume, gainDb: _preampDb, fade: _fade));
+  }
 
   /// Slider position → mpv volume (0–100).
   ///
@@ -368,8 +409,10 @@ class AudioEngine implements PlaybackEngine {
 
   @override
   Future<void> stop() {
+    _openGen++;
     _currentKey = null;
     _queuedKey = null;
+    LiveSpectrum.instance.reset(hold: true);
     return _p.stop();
   }
 
@@ -378,6 +421,7 @@ class AudioEngine implements PlaybackEngine {
     for (final s in _subs) {
       await s.cancel();
     }
+    LiveSpectrum.instance.playing = false;
     await _p.dispose();
   }
 }

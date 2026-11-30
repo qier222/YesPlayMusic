@@ -1,12 +1,18 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:flutter/painting.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
 import 'package:yesplaymusic/cover_color.dart';
 
 String hex(Color c) => '#${c.toARGB32().toRadixString(16).substring(2)}';
 
 void main() {
+  tearDown(() => CoverColors.instance.resetForTest());
+
   test('纯色像素：主色就是它本身', () {
     final px = Uint8List(4 * 100);
     for (var i = 0; i < 100; i++) {
@@ -35,5 +41,211 @@ void main() {
     final p = CoverPalette.fromPixels(px);
     final h = HSLColor.fromColor(p.deep).hue;
     expect(h > 300 || h < 20, isTrue, reason: '实际 ${hex(p.deep)}');
+  });
+
+  test('fallback is neutral dark gray with readable white text', () {
+    const fb = CoverPalette.fallback;
+    for (final c in [fb.dominant, fb.deep, fb.card]) {
+      final hsl = HSLColor.fromColor(c);
+      expect(hsl.saturation, lessThan(0.12), reason: 'should stay neutral');
+      expect(hsl.lightness, lessThan(0.22), reason: 'should stay dark');
+    }
+    expect(fb.deep, isNot(const Color(0xFF7B1D2E)));
+    expect(fb.card, isNot(const Color(0xFF7B1D2E)));
+    expect(fb.onCard, const Color(0xFFFFFFFF));
+    expect(fb.darkText, isFalse);
+  });
+
+  testWidgets(
+    'CoverTone keeps last valid color while switching to an uncached cover',
+    (tester) async {
+      final blue = CoverPalette.fromColor(const Color(0xFF2B6CB0));
+      final green = CoverPalette.fromColor(const Color(0xFF2F855A));
+      final pendingA = Completer<CoverPalette?>();
+      final pendingB = Completer<CoverPalette?>();
+
+      CoverColors.instance.debugExtractor = (id) => switch (id) {
+        'cover-a' => pendingA.future,
+        'cover-b' => pendingB.future,
+        _ => Future.value(null),
+      };
+
+      late CoverPalette seen;
+      Widget buildTone(String coverId) => CoverTone(
+        coverId: coverId,
+        duration: const Duration(milliseconds: 200),
+        builder: (_, pal) {
+          seen = pal;
+          return ColoredBox(color: pal.deep);
+        },
+      );
+
+      // 1. Initial mount with uncached cover -> neutral dark gray fallback
+      await tester.pumpWidget(buildTone('cover-a'));
+      expect(seen, CoverPalette.fallback);
+
+      // 2. First cover resolves -> transitions to blue
+      pendingA.complete(blue);
+      await tester.pumpAndSettle();
+      expect(seen.deep, blue.deep);
+
+      // 3. Switch to uncached cover-b -> holds blue instead of flashing fallback
+      await tester.pumpWidget(buildTone('cover-b'));
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(seen.deep, blue.deep);
+      expect(seen.deep, isNot(CoverPalette.fallback.deep));
+
+      // 4. cover-b resolves -> transitions directly to green
+      pendingB.complete(green);
+      await tester.pumpAndSettle();
+      expect(seen.deep, green.deep);
+
+      // 5. Empty coverId -> cleanly falls back to neutral dark gray
+      await tester.pumpWidget(buildTone(''));
+      await tester.pumpAndSettle();
+      expect(seen.deep, CoverPalette.fallback.deep);
+    },
+  );
+
+  group('CoverColors disk cache', () {
+    late Directory tmpDir;
+    late String cachePath;
+
+    setUp(() {
+      tmpDir = Directory.systemTemp.createTempSync('ypm_cover_color_test_');
+      cachePath = p.join(tmpDir.path, 'cover_colors.json');
+    });
+
+    tearDown(() {
+      CoverColors.instance.resetForTest();
+      if (tmpDir.existsSync()) tmpDir.deleteSync(recursive: true);
+    });
+
+    test(
+      'persists extracted colors and hydrates synchronously on restart',
+      () async {
+        final blue = CoverPalette.fromColor(const Color(0xFF1D4ED8));
+        CoverColors.instance.initDiskCache(
+          cachePath,
+          saveDebounce: const Duration(milliseconds: 10),
+        );
+        CoverColors.instance.debugExtractor = (id) async {
+          if (id == 'ok') return blue;
+          return null; // failed extraction should not be persisted
+        };
+
+        await CoverColors.instance.load('ok');
+        await CoverColors.instance.load('broken');
+        await CoverColors.instance.flush();
+
+        expect(File(cachePath).existsSync(), isTrue);
+        expect(File('$cachePath.tmp').existsSync(), isFalse);
+
+        // Simulate cold restart
+        CoverColors.instance.resetForTest();
+        CoverColors.instance.initDiskCache(cachePath);
+
+        final hydrated = CoverColors.instance.peek('ok');
+        expect(hydrated, isNotNull);
+        expect(hydrated!.dominant, blue.dominant);
+        expect(hydrated.deep, blue.deep);
+        expect(hydrated.card, blue.card);
+
+        // Failed extraction was not persisted to disk
+        final raw = jsonDecode(File(cachePath).readAsStringSync()) as Map;
+        expect(raw['v'], 1);
+        expect((raw['entries'] as Map).containsKey('broken'), isFalse);
+      },
+    );
+
+    test(
+      'evicts least recently used entries when exceeding maxEntries',
+      () async {
+        CoverColors.instance.initDiskCache(
+          cachePath,
+          maxEntries: 3,
+          saveDebounce: const Duration(milliseconds: 10),
+        );
+
+        CoverColors.instance.debugPut(
+          'a',
+          CoverPalette.fromColor(const Color(0xFF112233)),
+        );
+        CoverColors.instance.debugPut(
+          'b',
+          CoverPalette.fromColor(const Color(0xFF223344)),
+        );
+        CoverColors.instance.debugPut(
+          'c',
+          CoverPalette.fromColor(const Color(0xFF334455)),
+        );
+
+        // Touch 'a' so 'b' becomes the least recently used entry
+        expect(CoverColors.instance.peek('a'), isNotNull);
+
+        CoverColors.instance.debugPut(
+          'd',
+          CoverPalette.fromColor(const Color(0xFF445566)),
+        );
+        await CoverColors.instance.flush();
+
+        final raw = jsonDecode(File(cachePath).readAsStringSync()) as Map;
+        final entries = raw['entries'] as Map;
+        expect(entries.length, 3);
+        expect(entries.containsKey('b'), isFalse);
+        expect(entries.keys, containsAll(['a', 'c', 'd']));
+      },
+    );
+
+    test(
+      'silently ignores corrupted or mismatched-version cache files',
+      () async {
+        File(cachePath).writeAsStringSync('{not valid json!!!');
+        expect(
+          () => CoverColors.instance.initDiskCache(cachePath),
+          returnsNormally,
+        );
+        expect(CoverColors.instance.peek('anything'), isNull);
+
+        File(cachePath).writeAsStringSync(
+          jsonEncode({
+            'v': 999,
+            'entries': {'old': 0xFF123456},
+          }),
+        );
+        CoverColors.instance.resetForTest();
+        CoverColors.instance.initDiskCache(cachePath);
+        expect(CoverColors.instance.peek('old'), isNull);
+
+        // Subsequent writes still overwrite cleanly with valid v1 schema
+        CoverColors.instance.debugPut(
+          'fresh',
+          CoverPalette.fromColor(const Color(0xFF10B981)),
+        );
+        await CoverColors.instance.flush();
+
+        final raw = jsonDecode(File(cachePath).readAsStringSync()) as Map;
+        expect(raw['v'], 1);
+        expect((raw['entries'] as Map).containsKey('fresh'), isTrue);
+      },
+    );
+
+    test('clear removes both memory and disk cache', () async {
+      CoverColors.instance.initDiskCache(
+        cachePath,
+        saveDebounce: const Duration(milliseconds: 10),
+      );
+      CoverColors.instance.debugPut(
+        'a',
+        CoverPalette.fromColor(const Color(0xFF112233)),
+      );
+      await CoverColors.instance.flush();
+      expect(File(cachePath).existsSync(), isTrue);
+
+      await CoverColors.instance.clear();
+      expect(File(cachePath).existsSync(), isFalse);
+      expect(CoverColors.instance.peek('a'), isNull);
+    });
   });
 }
