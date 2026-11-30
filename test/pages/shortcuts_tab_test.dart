@@ -204,8 +204,10 @@ void main() {
     'conflict banner shows used-by action and Replace clears previous owner',
     (t) async {
       await mount(t, isMac: true);
+      final expectedNext =
+          ShortcutConfig.defaults().globalBindings[ShortcutAction.next]!;
 
-      // Open global slot for "prev" (default ⌥⌘←), change key to → (used by "next").
+      // Open global slot for "prev", change key to → (used by "next").
       await t.tap(find.byKey(const ValueKey('slot-global-prev')));
       await _frames(t);
 
@@ -219,17 +221,14 @@ void main() {
       expect(find.text('已用于「下一首」'), findsOneWidget);
       expect(find.text('替换'), findsOneWidget);
 
-      // Click Replace: prev takes ⌥⌘→, next becomes null.
+      // Click Replace: prev takes next's binding, next becomes null.
       await t.tap(find.byKey(const ValueKey('shortcut-editor-confirm')));
       await _frames(t);
       expect(
         find.byKey(const ValueKey('shortcut-editor-popover')),
         findsNothing,
       );
-      expect(
-        app.shortcuts.globalBindings[ShortcutAction.prev],
-        const KeyBinding(key: 'ArrowRight', alt: true, meta: true),
-      );
+      expect(app.shortcuts.globalBindings[ShortcutAction.prev], expectedNext);
       expect(app.shortcuts.globalBindings[ShortcutAction.next], isNull);
 
       // Clear removes the binding; Reset Defaults restores everything.
