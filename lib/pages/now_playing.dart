@@ -1128,7 +1128,8 @@ class _BottomBar extends StatelessWidget {
           onTap: app.closeNowPlaying,
         ),
         const SizedBox(width: 8),
-        const Expanded(child: _Progress()),
+        // Keep 10 Hz progress repaints inside the small control.
+        const Expanded(child: RepaintBoundary(child: _Progress())),
         const SizedBox(width: 8),
         _CoverSeg(
           icon: 'shuffle',

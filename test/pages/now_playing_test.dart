@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/gestures.dart';
-import 'package:flutter/rendering.dart' show RenderParagraph;
+import 'package:flutter/rendering.dart' show RenderBox, RenderParagraph;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
@@ -13,7 +13,7 @@ import 'package:yesplaymusic/music/source.dart';
 import 'package:yesplaymusic/pages/now_playing.dart';
 import 'package:yesplaymusic/state.dart';
 import 'package:yesplaymusic/theme.dart';
-import 'package:yesplaymusic/ui.dart' show Cover, Ico;
+import 'package:yesplaymusic/ui.dart' show Cover, Ico, Scrubber;
 
 import 'pages_smoke_test.dart' show appFor, prepareEnv;
 
@@ -87,6 +87,110 @@ void main() {
     const expectedCenterY = 80.0 + (1200.0 - 80.0 - 110.0) / 2;
     expect(rNarrowTall.center.dy, closeTo(expectedCenterY, 2.0));
   });
+
+  testWidgets(
+    'full Now Playing progress is inside a dedicated repaint boundary',
+    (t) async {
+      t.view.physicalSize = const Size(1280, 800);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+
+      await t.pumpWidget(appFor(app));
+      app.openNowPlaying(NpTab.lyrics);
+      for (var i = 0; i < 10; i++) {
+        await t.pump(const Duration(milliseconds: 100));
+      }
+      expect(t.takeException(), isNull);
+
+      final page = find.byType(NowPlayingPage);
+      final scrubber = find.descendant(
+        of: page,
+        matching: find.byType(Scrubber),
+      );
+      expect(scrubber, findsOneWidget);
+
+      Element? boundaryElement;
+      scrubber.evaluate().single.visitAncestorElements((element) {
+        if (element.widget is RepaintBoundary) {
+          boundaryElement = element;
+          return false;
+        }
+        return true;
+      });
+      expect(boundaryElement, isNotNull);
+      final boundarySize = (boundaryElement!.renderObject as RenderBox).size;
+      expect(boundarySize.height, closeTo(72, 0.01));
+      expect(boundarySize.width, lessThan(1000));
+    },
+  );
+
+  testWidgets(
+    'position ticks within one lyric line do not rebuild lyric rows',
+    (t) async {
+      app.sources.add(_LyricsSource('[00:00.00]Line one\n[00:20.00]Line two'));
+      app.playList(const [
+        Track(
+          title: 'Line Rebuild',
+          artist: 'Artist',
+          album: 'Album',
+          cover: '',
+          seconds: 60,
+          ref: m.Track(
+            id: 'line-rebuild',
+            name: 'Line Rebuild',
+            source: 'test',
+            duration: 60000,
+          ),
+        ),
+      ]);
+
+      t.view.physicalSize = const Size(1440, 900);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+
+      await t.pumpWidget(appFor(app));
+      await t.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await t.pump(const Duration(milliseconds: 350));
+      await t.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      expect(app.lyricLines, hasLength(2));
+
+      app.openNowPlaying(NpTab.lyrics);
+      for (var i = 0; i < 12; i++) {
+        await t.pump(const Duration(milliseconds: 100));
+      }
+      expect(t.takeException(), isNull);
+
+      final page = find.byType(NowPlayingPage);
+      final lineOne = find.descendant(
+        of: page,
+        matching: find.byWidgetPredicate(
+          (w) => w is CjkText && w.data == 'Line one',
+        ),
+      );
+      expect(lineOne, findsOneWidget);
+      final lyricElement = lineOne.evaluate().single;
+      final originalWidget = lyricElement.widget;
+
+      app.position = 4;
+      await t.pump();
+      expect(app.lyricIndex, 0);
+      expect(identical(lyricElement.widget, originalWidget), isTrue);
+      expect(
+        find.descendant(of: page, matching: find.text('0:04')),
+        findsNWidgets(2),
+      );
+
+      app.position = 20;
+      await t.pump();
+      expect(app.lyricIndex, 1);
+      expect(identical(lyricElement.widget, originalWidget), isFalse);
+      await t.pump(const Duration(milliseconds: 2200));
+    },
+  );
 
   testWidgets('底部播放栏与正在播放页循环按钮支持三态切换并切换单曲循环图标', (t) async {
     t.view.physicalSize = const Size(1280, 800);
