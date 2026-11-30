@@ -180,6 +180,8 @@ bool FlutterWindow::OnCreate() {
       [this](const MediaPlaybackState& state) { OnPlaybackStateChanged(state); });
   notifications_ = std::make_unique<WindowsNotifications>(
       flutter_controller_->engine()->messenger());
+  web_sign_in_ = std::make_unique<WebSignInHost>(
+      flutter_controller_->engine()->messenger(), GetHandle());
 
   window_channel_ =
       std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
@@ -529,6 +531,7 @@ void FlutterWindow::OnDestroy() {
   hotkey_channel_ = nullptr;
   taskbar_controls_.reset();
   notifications_.reset();
+  web_sign_in_.reset();
   media_session_.reset();
   window_channel_ = nullptr;
   if (flutter_controller_) {

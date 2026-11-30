@@ -10,6 +10,7 @@ add_executable(${BINARY_NAME}
   "main.cc"
   "my_application.cc"
   "mpris_media_session.cc"
+  "web_sign_in.cc"
   "${FLUTTER_MANAGED_DIR}/generated_plugin_registrant.cc"
 )
 
@@ -27,6 +28,15 @@ target_link_libraries(${BINARY_NAME} PRIVATE PkgConfig::GTK)
 target_include_directories(${BINARY_NAME} PRIVATE "${CMAKE_SOURCE_DIR}")
 # native/window_placement.h, shared with the other runners.
 target_include_directories(${BINARY_NAME} PRIVATE "${CMAKE_SOURCE_DIR}/../native")
+
+# The WebKitGTK dependency is isolated to this helper. The main executable
+# deliberately does not link WebKitGTK, so users without it can still run the
+# app and only host.webSignIn reports the missing runtime.
+add_executable(yesplaymusic-web-sign-in
+  "web_sign_in_helper.cc"
+)
+apply_standard_settings(yesplaymusic-web-sign-in)
+target_link_libraries(yesplaymusic-web-sign-in PRIVATE PkgConfig::WEBKIT)
 
 # Issue #2532 (flutter/flutter#196402): Flutter 3.50's libflutter_linux_gtk.so
 # exports an unversioned subset of the _Unwind_* API (LLVM libunwind) but not

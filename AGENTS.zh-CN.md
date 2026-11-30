@@ -3,7 +3,7 @@
 [English](AGENTS.md) | 简体中文
 
 - 验证：`flutter analyze` 和 `flutter test` 都必须通过。用 `dart format <files>` 格式化改动的 Dart 文件（仓库里有些文件尚未格式化，不要格式化整个项目）。
-- 构建：使用 Flutter 3.50.1 或更新版本，运行 `flutter build macos|windows|linux --release`。Linux 需要 `clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libmpv-dev`。Linux arm64 上按 `.github/workflows/ci.yml` 的做法从 Git 标签安装 Flutter。
+- 构建：使用 Flutter 3.50.1 或更新版本，运行 `flutter build macos|windows|linux --release`。Linux 需要 `clang cmake ninja-build pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev liblzma-dev libmpv-dev`。Linux arm64 上按 `.github/workflows/ci.yml` 的做法从 Git 标签安装 Flutter。
 - 版本号同时写在 `pubspec.yaml` 和 `lib/version.dart`（`test/version_test.dart` 会检查两处是否一致）。
 - 应用不内置在线音乐源：所有在线音乐源都由插件提供（见[插件开发指南](docs/plugins.zh-CN.md)）。新增源操作时，更新 `lib/music/source.dart`（`Op` 和 `Source`）、`lib/plugin/plugin_source.dart`（`_known` 和对应的 override），以及 `lib/music/models.dart` 中的模型、`lib/cache/requests.dart` 中的缓存请求和文档。
 - 发布流程和所需的 Secrets 见[发布流程](docs/releasing.zh-CN.md)。

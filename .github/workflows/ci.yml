@@ -30,10 +30,27 @@ jobs:
           channel: stable
           cache: true
       - name: Install build tools
-        run: sudo apt-get update && sudo apt-get install -y clang
+        run: sudo apt-get update && sudo apt-get install -y clang libglib2.0-dev pkg-config
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter test
+      - name: Run native web sign-in utility tests
+        run: |
+          clang++ -std=c++14 -Wall -Wextra -Werror -Ilinux/runner \
+            linux/test/web_sign_in_protocol_test.cc -o "$RUNNER_TEMP/web_sign_in_protocol_test"
+          "$RUNNER_TEMP/web_sign_in_protocol_test"
+          clang++ -std=c++17 -Wall -Wextra -Werror -Iwindows/runner \
+            windows/test/web_sign_in_profile_test.cc -o "$RUNNER_TEMP/web_sign_in_profile_test"
+          "$RUNNER_TEMP/web_sign_in_profile_test"
+          clang++ -std=c++14 -Wall -Wextra -Werror -Ilinux/runner \
+            $(pkg-config --cflags glib-2.0) linux/test/web_sign_in_child_test.cc \
+            -o "$RUNNER_TEMP/web_sign_in_child_test" $(pkg-config --libs glib-2.0)
+          "$RUNNER_TEMP/web_sign_in_child_test"
+          clang++ -std=c++14 -Wall -Wextra -Werror -DYPM_WEB_SIGN_IN_DISABLE_PIDFD \
+            -Ilinux/runner $(pkg-config --cflags glib-2.0) \
+            linux/test/web_sign_in_child_test.cc -o "$RUNNER_TEMP/web_sign_in_child_test_nopidfd" \
+            $(pkg-config --libs glib-2.0)
+          "$RUNNER_TEMP/web_sign_in_child_test_nopidfd"
 
   landing:
     name: Landing page
@@ -97,7 +114,7 @@ jobs:
         if: matrix.os == 'linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libmpv-dev binutils
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev liblzma-dev libmpv-dev binutils
       - if: matrix.os == 'macos'
         run: scripts/build-macos.sh "${{ matrix.arch }}"
       - if: matrix.os != 'macos'

@@ -23,7 +23,7 @@ The app limits what plugins can do:
 | Playback URLs | Only HTTP(S) URLs and files in the plugin's own directory or data directory are allowed. |
 | Local programs | A plugin can start only programs listed in `permissions.process`, and the user must separately turn on “Allow running local programs” for that plugin in Settings (off by default). Programs run with your account's permissions. **Enabling this effectively gives the plugin the same permissions as you.** |
 | Local app channels | `host.ipc` can only connect to channels listed in `permissions.ipc`. The app lists these permissions at installation. |
-| Web sign-in | `host.webSignIn` opens a separate browser window that doesn't persist data to disk. It only gives the plugin cookies for hosts allowed by `permissions.network`. |
+| Web sign-in | `host.webSignIn` opens a separate browser window using isolated, non-persistent browsing state on macOS, Windows and Linux. It only gives the plugin cookies for hosts allowed by `permissions.network`. On Windows, WebView2 may create a temporary profile directory even in InPrivate mode; it uses a unique directory per sign-in and is removed on a best-effort basis. On Linux, the browser is a separate helper process using an ephemeral WebKitGTK context. |
 | Interface | `host.ui` can show attributed toasts and serialized confirmation dialogs without a declared permission. Plugins can't hide the source label or create arbitrary UI. |
 
 Keep in mind:

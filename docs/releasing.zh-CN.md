@@ -84,7 +84,7 @@ flutter build windows --release   # build\windows\x64\runner\Release\
 flutter build linux --release     # build/linux/x64/release/bundle/（arm64 机器上是 build/linux/arm64/...）
 ```
 
-Linux 构建需要：`clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libmpv-dev`。Linux arm64 上请参照 [CI](../.github/workflows/ci.yml) 从 Git 标签安装 Flutter。
+Linux 构建需要：`clang cmake ninja-build pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev liblzma-dev libmpv-dev`。Linux arm64 上请参照 [CI](../.github/workflows/ci.yml) 从 Git 标签安装 Flutter。运行时插件 `host.webSignIn` 还需要可选的 `libwebkit2gtk-4.1-0` 软件包；没有它 YesPlayMusic 本身仍能运行。
 
 macOS 两种架构分别构建，不生成通用包。脚本可以透传 Flutter 构建参数，例如 `scripts/build-macos.sh x64 --build-name 3.0.1 --build-number 30001`。它会检查主程序仅包含指定架构，内置原生库也支持该架构，然后把应用复制到独立目录。直接运行 `flutter build macos --release` 时默认只构建当前 Mac 的架构。
 

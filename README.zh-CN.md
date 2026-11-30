@@ -32,7 +32,7 @@ YesPlayMusic 3.0 是用 Flutter 从头重写的桌面音乐播放器。
 | macOS 12+（Apple Silicon） | `YesPlayMusic-<版本>-macos.dmg` | M 系列芯片 |
 | macOS 12+（Intel） | `YesPlayMusic-<版本>-macos-x64.dmg` | 3.0.0 未提供 |
 | Windows 10/11 x64 | `-windows-x64-setup.exe` 或 `-portable.zip` | 安装包没有代码签名，SmartScreen 提示时点「更多信息 → 仍要运行」             |
-| Linux x64 / arm64 | `-linux-x64.tar.gz` 或 `-linux-arm64.tar.gz` | 需要系统装有 libmpv：`sudo apt install libmpv2`（较旧的发行版是 `libmpv1`） |
+| Linux x64 / arm64 | `-linux-x64.tar.gz` 或 `-linux-arm64.tar.gz` | 需要系统装有 libmpv：`sudo apt install libmpv2`（较旧的发行版是 `libmpv1`）。插件 `host.webSignIn` 还需要 `libwebkit2gtk-4.1-0`；没有它应用仍能运行，但网页登录不可用。 |
 
 3.0.0 没有 Intel Mac 或 Linux arm64 安装包；`main` 分支的发布工作流已支持这两种架构。
 
@@ -143,7 +143,7 @@ flutter test
 
 - **macOS**：Xcode 和 CocoaPods。按架构出包请参照[发布流程](docs/releasing.zh-CN.md#本地出包)。
 - **Windows**：Visual Studio 2022，勾选「使用 C++ 的桌面开发」
-- **Linux**：`sudo apt install clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libmpv-dev`
+- **Linux**：`sudo apt install clang cmake ninja-build pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev liblzma-dev libmpv-dev`
 
 Linux arm64 上请参照 [CI](.github/workflows/ci.yml) 从 Git 标签安装 Flutter。
 

@@ -32,7 +32,7 @@ Download the package for your system from [Releases](https://github.com/qier222/
 | macOS 12+ (Apple Silicon) | `YesPlayMusic-<version>-macos.dmg` | M-series chips |
 | macOS 12+ (Intel) | `YesPlayMusic-<version>-macos-x64.dmg` | Not available in 3.0.0 |
 | Windows 10/11 x64 | `-windows-x64-setup.exe` or `-portable.zip`   | The installer is not code-signed; if SmartScreen warns, click "More info → Run anyway"     |
-| Linux x64 / arm64 | `-linux-x64.tar.gz` or `-linux-arm64.tar.gz`  | Requires libmpv: `sudo apt install libmpv2` (`libmpv1` on older distributions)             |
+| Linux x64 / arm64 | `-linux-x64.tar.gz` or `-linux-arm64.tar.gz`  | Requires libmpv: `sudo apt install libmpv2` (`libmpv1` on older distributions). Plugin `host.webSignIn` also needs `libwebkit2gtk-4.1-0`; the app runs without it, but web sign-in is unavailable. |
 
 The 3.0.0 release does not include Intel Mac or Linux arm64 packages. The release workflow on `main` now supports both.
 
@@ -143,7 +143,7 @@ Additional requirements per platform:
 
 - **macOS**: Xcode and CocoaPods. See [Releasing](docs/releasing.md#build-packages-locally) to build a package for a specific architecture.
 - **Windows**: Visual Studio 2022 with the "Desktop development with C++" workload
-- **Linux**: `sudo apt install clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libmpv-dev`
+- **Linux**: `sudo apt install clang cmake ninja-build pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev liblzma-dev libmpv-dev`
 
 On Linux arm64, install Flutter from its Git tag as [CI does](.github/workflows/ci.yml).
 

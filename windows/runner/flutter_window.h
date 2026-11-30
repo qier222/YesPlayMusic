@@ -13,6 +13,7 @@
 #include "media_session.h"
 #include "notifications.h"
 #include "taskbar_controls.h"
+#include "web_sign_in.h"
 #include "win32_window.h"
 
 // A window that does nothing but host a Flutter view.
@@ -38,6 +39,7 @@ class FlutterWindow : public Win32Window {
   std::unique_ptr<TaskbarControls> taskbar_controls_;
   std::unique_ptr<WindowsMediaSession> media_session_;
   std::unique_ptr<WindowsNotifications> notifications_;
+  std::unique_ptr<WebSignInHost> web_sign_in_;
 
   // "yesplaymusic/window": drag, caption buttons and their state. The title
   // bar is drawn by Flutter; see WindowButtons in lib/shell.dart.

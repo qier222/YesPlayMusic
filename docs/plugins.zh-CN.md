@@ -219,7 +219,7 @@ export async function stream({ id }) {
 | `host.crypto.md5(text)` | 返回十六进制字符串。 |
 | `host.crypto.aesEcbEncrypt(key, text)` | AES-128-ECB + PKCS7，返回十六进制字符串。 |
 | `host.signInPrompt({ qr, text })` | 在应用的登录弹窗里显示二维码（`qr` 是要编码的内容）和一句说明。在 `signIn` 里反复调用来更新状态（比如「已扫码，请在手机上确认」）。 |
-| `host.webSignIn({ url, cookiesOf, until, userAgent })` | 在一个独立的小浏览器窗口里打开服务自己的登录页。等 `until` 里列的 Cookie 都出现后关窗，返回 `{ cookie }`（访问 `cookiesOf` 时会带的 `Cookie` 请求头）。`cookiesOf` 必须在 `permissions.network` 里。窗口用不落盘的独立存储。用户关掉窗口时抛错。目前只有 macOS 支持，其他系统会抛错，请准备二维码或手动填 Cookie 的方案。 |
+| `host.webSignIn({ url, cookiesOf, until, userAgent })` | 在一个独立的小浏览器窗口里打开服务自己的登录页。等 `until` 里列的 Cookie 都出现后关窗，返回 `{ cookie }`（访问 `cookiesOf` 时会带的 `Cookie` 请求头）。`cookiesOf` 必须在 `permissions.network` 里。用户关掉窗口时抛错。支持 macOS、Windows、Linux。Windows 需要足够新的 WebView2 Runtime，应用不会替你安装。Linux 通过单独的小助手进程使用 WebKitGTK 4.1（运行时需要 `libwebkit2gtk-4.1-0`）；没有它时只有 `host.webSignIn` 会失败，应用本身仍能运行。每次登录都用互不共享、不落盘的浏览状态：macOS 用 non-persistent store，Windows 用 InPrivate WebView2 加一次性临时 profile 目录，Linux 用 ephemeral WebKit context。WebView2 即使 InPrivate 也可能在磁盘上创建临时 profile 外壳；应用会延迟并重试、尽量删掉，若仍有残留，会在创建它的应用进程退出后、下一次登录前按所有权校验清扫。其他系统或运行库缺失时仍要准备二维码或手动填 Cookie 的方案。 |
 | `host.spawn(command, args)` | 见下文。 |
 | `host.ipc.connect(name)` | 见下文。 |
 | `host.player.current()` | 只读的当前播放状态快照，见下文。需要 `permissions.player` 包含 `"state"`。 |
