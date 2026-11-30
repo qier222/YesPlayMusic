@@ -285,9 +285,33 @@ Widget? _renderNode(
   required SkinItemData? item,
   required Palette pal,
   required Axis? parentAxis,
+  bool ignoreVisible = false,
+  int flexMultiplier = 1,
 }) {
-  if (node.visible != null && !node.visible!.eval(ctx)) {
-    return null;
+  if (!ignoreVisible && node.visible != null) {
+    final isVis = node.visible!.eval(ctx);
+    if (node.style.animate && (parentAxis == null || node.style.flex == null)) {
+      return _AnimatedSkinVisibility(
+        visible: isVis,
+        axis: parentAxis ?? Axis.vertical,
+        child: isVis
+            ? (_renderNode(
+                    context,
+                    app,
+                    node,
+                    ctx,
+                    slots: slots,
+                    item: item,
+                    pal: pal,
+                    parentAxis: parentAxis,
+                    ignoreVisible: true,
+                    flexMultiplier: flexMultiplier,
+                  ) ??
+                  const SizedBox.shrink())
+            : const SizedBox.shrink(),
+      );
+    }
+    if (!isVis) return null;
   }
 
   final st = node.style;
@@ -513,7 +537,7 @@ Widget? _renderNode(
     core = Padding(padding: st.margin, child: core);
   }
   if (parentAxis != null && st.flex != null) {
-    core = Expanded(flex: st.flex!, child: core);
+    core = Expanded(flex: st.flex! * flexMultiplier, child: core);
   }
   return core;
 }
@@ -539,6 +563,21 @@ Widget _renderContainer(
     'column' => Axis.vertical,
     _ => null,
   };
+  if (childAxis != null &&
+      node.children.any(
+        (c) => c.style.animate && c.visible != null && c.style.flex != null,
+      )) {
+    return _AnimatedSkinAxis(
+      axis: childAxis,
+      node: node,
+      app: app,
+      ctx: ctx,
+      slots: slots,
+      item: item,
+      pal: pal,
+      parentAxis: parentAxis,
+    );
+  }
   final rendered = <Widget>[];
   var hasFlexChild = false;
   for (final c in node.children) {
@@ -1069,6 +1108,275 @@ class _FlatScrubBar extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+class _AnimatedSkinVisibility extends StatelessWidget {
+  const _AnimatedSkinVisibility({
+    required this.visible,
+    required this.axis,
+    required this.child,
+  });
+  final bool visible;
+  final Axis axis;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final dur = scaleDuration(const Duration(milliseconds: 320));
+    return ClipRect(
+      child: AnimatedSize(
+        duration: dur,
+        curve: Curves.easeInOutCubic,
+        alignment: axis == Axis.horizontal
+            ? Alignment.centerLeft
+            : Alignment.topCenter,
+        child: AnimatedOpacity(
+          duration: dur,
+          curve: Curves.easeInOutCubic,
+          opacity: visible ? 1 : 0,
+          child: IgnorePointer(ignoring: !visible, child: child),
+        ),
+      ),
+    );
+  }
+}
+
+/// Smoothly animates flex share, gap, clip, and opacity for `row`/`column` children
+/// that declare `animate: true` alongside a `visible` expression, so sibling panels
+/// glide cleanly (e.g., centering Now Playing art when a track has no lyrics) with zero overflow.
+class _AnimatedSkinAxis extends StatefulWidget {
+  const _AnimatedSkinAxis({
+    required this.axis,
+    required this.node,
+    required this.app,
+    required this.ctx,
+    required this.slots,
+    required this.item,
+    required this.pal,
+    required this.parentAxis,
+  });
+
+  final Axis axis;
+  final ContainerNode node;
+  final AppState app;
+  final SkinContext ctx;
+  final Map<String, WidgetBuilder> slots;
+  final SkinItemData? item;
+  final Palette pal;
+  final Axis? parentAxis;
+
+  @override
+  State<_AnimatedSkinAxis> createState() => _AnimatedSkinAxisState();
+}
+
+class _AnimatedSkinAxisState extends State<_AnimatedSkinAxis>
+    with TickerProviderStateMixin {
+  final Map<int, AnimationController> _ctrls = {};
+
+  bool _isAnimatedFlex(SkinNode c) =>
+      c.style.animate && c.visible != null && c.style.flex != null;
+
+  void _syncControllers({required bool initial}) {
+    final kids = widget.node.children;
+    final dur = scaleDuration(const Duration(milliseconds: 360));
+    final keep = <int>{};
+    for (var i = 0; i < kids.length; i++) {
+      final c = kids[i];
+      if (!_isAnimatedFlex(c)) continue;
+      keep.add(i);
+      final target = c.visible!.eval(widget.ctx) ? 1.0 : 0.0;
+      final existing = _ctrls[i];
+      if (existing == null) {
+        _ctrls[i] = AnimationController(
+          vsync: this,
+          value: target,
+          duration: dur,
+        );
+      } else if (!initial) {
+        if (dur == Duration.zero) {
+          existing.value = target;
+        } else if ((existing.value - target).abs() > 0.001) {
+          existing.animateTo(
+            target,
+            duration: dur,
+            curve: Curves.easeInOutCubic,
+          );
+        }
+      }
+    }
+    for (final k in _ctrls.keys.where((k) => !keep.contains(k)).toList()) {
+      _ctrls.remove(k)?.dispose();
+    }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _syncControllers(initial: true);
+  }
+
+  @override
+  void didUpdateWidget(covariant _AnimatedSkinAxis oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _syncControllers(initial: false);
+  }
+
+  @override
+  void dispose() {
+    for (final c in _ctrls.values) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final horizontal = widget.axis == Axis.horizontal;
+    final st = widget.node.style;
+    final kids = widget.node.children;
+
+    return AnimatedBuilder(
+      animation: Listenable.merge(_ctrls.values),
+      builder: (context, _) => LayoutBuilder(
+        builder: (context, box) {
+          final avail = horizontal ? box.maxWidth : box.maxHeight;
+          var totalFullFlex = 0;
+          var fullSlotCount = 0;
+          for (var i = 0; i < kids.length; i++) {
+            final c = kids[i];
+            if (_isAnimatedFlex(c)) {
+              totalFullFlex += c.style.flex!;
+              fullSlotCount++;
+            } else if (c.visible == null || c.visible!.eval(widget.ctx)) {
+              if (c.style.flex != null) totalFullFlex += c.style.flex!;
+              fullSlotCount++;
+            }
+          }
+
+          final out = <Widget>[];
+          var hasFlexChild = false;
+          var hasPrev = false;
+
+          void addGap(double factor) {
+            if (!hasPrev || st.gap <= 0 || factor <= 0.005) return;
+            final g = st.gap * factor;
+            out.add(horizontal ? SizedBox(width: g) : SizedBox(height: g));
+          }
+
+          for (var i = 0; i < kids.length; i++) {
+            final c = kids[i];
+            if (_isAnimatedFlex(c)) {
+              final t = _ctrls[i]?.value ?? 0.0;
+              if (t <= 0.005) continue;
+              final childFlex = c.style.flex!;
+              final effFlex = (childFlex * 100 * t).round().clamp(
+                1,
+                childFlex * 100,
+              );
+              final inner = _renderNode(
+                context,
+                widget.app,
+                c,
+                widget.ctx,
+                slots: widget.slots,
+                item: widget.item,
+                pal: widget.pal,
+                parentAxis: null,
+                ignoreVisible: true,
+              );
+              if (inner == null) continue;
+              addGap(t);
+              hasFlexChild = true;
+              hasPrev = true;
+              if (t >= 0.995) {
+                out.add(Expanded(flex: childFlex * 100, child: inner));
+              } else {
+                final isVis = c.visible!.eval(widget.ctx);
+                final fullExtent = avail.isFinite && totalFullFlex > 0
+                    ? math.max(
+                        0.0,
+                        (avail - st.gap * math.max(0, fullSlotCount - 1)) *
+                            (childFlex / totalFullFlex),
+                      )
+                    : null;
+                out.add(
+                  Expanded(
+                    flex: effFlex,
+                    child: IgnorePointer(
+                      ignoring: !isVis,
+                      child: Opacity(
+                        opacity: t.clamp(0.0, 1.0),
+                        child: ClipRect(
+                          child: fullExtent != null && fullExtent > 0
+                              ? OverflowBox(
+                                  alignment: horizontal
+                                      ? Alignment.centerLeft
+                                      : Alignment.topCenter,
+                                  minWidth: horizontal ? fullExtent : null,
+                                  maxWidth: horizontal ? fullExtent : null,
+                                  minHeight: horizontal ? null : fullExtent,
+                                  maxHeight: horizontal ? null : fullExtent,
+                                  child: inner,
+                                )
+                              : inner,
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              }
+            } else {
+              final w = _renderNode(
+                context,
+                widget.app,
+                c,
+                widget.ctx,
+                slots: widget.slots,
+                item: widget.item,
+                pal: widget.pal,
+                parentAxis: widget.axis,
+                flexMultiplier: 100,
+              );
+              if (w == null) continue;
+              if (c.style.flex != null) hasFlexChild = true;
+              addGap(1.0);
+              hasPrev = true;
+              out.add(w);
+            }
+          }
+
+          return horizontal
+              ? Row(
+                  mainAxisSize:
+                      (st.width != null ||
+                          hasFlexChild ||
+                          (widget.parentAxis == Axis.horizontal &&
+                              st.flex != null))
+                      ? MainAxisSize.max
+                      : MainAxisSize.min,
+                  mainAxisAlignment: _mainAlign(st.align),
+                  crossAxisAlignment: _crossAlign(st.crossAlign),
+                  children: out,
+                )
+              : Column(
+                  mainAxisSize:
+                      (st.height != null ||
+                          hasFlexChild ||
+                          (widget.parentAxis == Axis.vertical &&
+                              st.flex != null))
+                      ? MainAxisSize.max
+                      : MainAxisSize.min,
+                  mainAxisAlignment: _mainAlign(st.align),
+                  crossAxisAlignment: _crossAlign(
+                    st.crossAlign,
+                    fallback: CrossAxisAlignment.start,
+                  ),
+                  children: out,
+                );
+        },
+      ),
     );
   }
 }

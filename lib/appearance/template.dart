@@ -263,6 +263,7 @@ class SkinNodeStyle {
     this.fontWeight,
     this.maxLines,
     this.size,
+    this.animate = false,
     this.variants = const [],
   });
 
@@ -286,6 +287,7 @@ class SkinNodeStyle {
   final int? fontWeight;
   final int? maxLines;
   final double? size;
+  final bool animate;
   final List<SkinStyleVariant> variants;
 }
 
@@ -686,6 +688,7 @@ SkinNodeStyle _parseStyle(Map<String, Object?> j, {required bool allowFlex}) {
         ? (j['maxLines'] as num).round().clamp(1, 10)
         : null,
     size: _optDim(j['size'], 8, 512),
+    animate: j['animate'] == true,
     variants: variants,
   );
 }
