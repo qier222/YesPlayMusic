@@ -43,7 +43,8 @@ class NowPlayingPage extends StatelessWidget {
       body = const Padding(
         key: ValueKey('lyrics'),
         padding: EdgeInsets.only(top: 232),
-        child: _Lyrics(),
+        // Keep lyric line motion repaint inside the lyrics viewport.
+        child: RepaintBoundary(child: _Lyrics()),
       );
     } else if (tab == NpTab.comments) {
       body = Padding(

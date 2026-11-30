@@ -175,6 +175,20 @@ void main() {
       final lyricElement = lineOne.evaluate().single;
       final originalWidget = lyricElement.widget;
 
+      Element? lyricsBoundaryElement;
+      lyricElement.visitAncestorElements((element) {
+        if (element.widget is RepaintBoundary) {
+          lyricsBoundaryElement = element;
+          return false;
+        }
+        return true;
+      });
+      expect(lyricsBoundaryElement, isNotNull);
+      final lyricsBoundarySize =
+          (lyricsBoundaryElement!.renderObject as RenderBox).size;
+      expect(lyricsBoundarySize.width, lessThanOrEqualTo(780));
+      expect(lyricsBoundarySize.height, greaterThan(200));
+
       app.position = 4;
       await t.pump();
       expect(app.lyricIndex, 0);
