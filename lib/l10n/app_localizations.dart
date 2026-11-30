@@ -2745,6 +2745,12 @@ abstract class AppLocalizations {
   /// **'登录{name}'**
   String signInDialogTitle(String name);
 
+  /// Fixed attribution label shown on dialogs triggered by a plugin.
+  ///
+  /// In zh, this message translates to:
+  /// **'来自{name}'**
+  String pluginUiFrom(String name);
+
   /// No description provided for @signInQrFailed.
   ///
   /// In zh, this message translates to:

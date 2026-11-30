@@ -461,6 +461,7 @@
   "signOutConfirmTitle": "Se déconnecter de « {name} » ?",
   "signOutConfirmMessage": "Votre bibliothèque, vos playlists et recommandations de cette source seront masquées\njusqu'à votre prochaine connexion.",
   "signInDialogTitle": "Connexion à {name}",
+  "pluginUiFrom": "Provenant de {name}",
   "signInQrFailed": "Échec de la génération du QR code",
 
   "remoteNeedSignIn": "Connexion requise",

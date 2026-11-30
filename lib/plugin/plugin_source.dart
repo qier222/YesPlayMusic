@@ -71,6 +71,13 @@ Future<void> _worker(_Boot b) async {
   try {
     b.port.send(['ready', await rt.load()]);
   } catch (e, st) {
+    // Async host calls are posted with Timer.run, one event-loop turn after the
+    // plugin asked for them. A module that fails during loading can have such a
+    // call in flight (host.ui.dialog at the top level): let it reach the app
+    // before the failure does, so the app can cancel that UI instead of the
+    // message dying with this isolate.
+    await Future<void>.delayed(Duration.zero);
+    await Future<void>.delayed(Duration.zero);
     final detail = e is PluginError && e.stack.isNotEmpty ? e.stack : '$st';
     b.port.send(['failed', e is PluginError ? e.message : '$e', detail]);
     rt.dispose();
@@ -108,7 +115,18 @@ Future<void> _worker(_Boot b) async {
         } else {
           c.completeError(HostError(msg[3] as String));
         }
+      case 'uiClosing':
+        rt.closeUi();
+        b.port.send(['uiClosingAck']);
+      case 'uiFlush':
+        // By the time this event is reached, earlier cancellation answers have
+        // completed their host-call futures and Dart has run their microtasks.
+        b.port.send(['uiFlushed']);
       case 'close':
+        // Let host.ui.dialog cancellation answers settle their JS promise jobs
+        // before QuickJS is torn down; the close message itself was already
+        // ordered after those answers by PluginSource.close().
+        await Future<void>.microtask(() {});
         rt.dispose();
         inbox.close();
         b.port.send(['closed']);
@@ -124,6 +142,10 @@ typedef PluginAsk = Future<Object?> Function(
   Map<String, Object?> args,
 );
 
+/// Called when a plugin instance starts closing. The source object is the
+/// generation-specific ownership token for UI owned by that instance.
+typedef PluginClosing = void Function(PluginSource source);
+
 class PluginSource extends Source {
   PluginSource._(
     this.manifest,
@@ -135,6 +157,10 @@ class PluginSource extends Source {
 
   /// Where the app handles plugin requests (on the main isolate). All requests fail when unset.
   static PluginAsk? onAsk;
+
+  /// Application-owned cleanup for a closing instance. This is static so even a
+  /// plugin which created UI during module loading can be cleaned up if startup fails.
+  static PluginClosing? onClosing;
 
   /// App UI language (BCP-47) used by newly started plugins; when it changes, [setLanguage] notifies running ones.
   static String language = 'zh-CN';
@@ -180,6 +206,8 @@ class PluginSource extends Source {
   var _next = 0;
   var _exports = const <String>{};
   Completer<void>? _closed;
+  Completer<void>? _uiClosingAck;
+  Completer<void>? _uiFlushAck;
   var _dead = false;
 
   void _failPending() {
@@ -272,8 +300,16 @@ class PluginSource extends Source {
       initial,
       allowPrograms && m.process.isNotEmpty,
     )..onLog = onLog;
-    await s._spawn(text);
-    return s;
+    try {
+      await s._spawn(text);
+      return s;
+    } catch (_) {
+      // A module can create host.ui UI and then fail during loading. The isolate
+      // is already being torn down by _spawn, but instance-owned UI in the app
+      // still has to be cancelled even though close() will never be callable here.
+      onClosing?.call(s);
+      rethrow;
+    }
   }
 
   static Map<String, String> _readSettings(String dataDir) {
@@ -347,6 +383,12 @@ class PluginSource extends Source {
           }
         case 'ask':
           _answer(msg[1] as int, msg[2] as String, (msg[3] as Map).cast());
+        case 'uiClosingAck':
+          final c = _uiClosingAck;
+          if (c != null && !c.isCompleted) c.complete();
+        case 'uiFlushed':
+          final c = _uiFlushAck;
+          if (c != null && !c.isCompleted) c.complete();
         case 'closed':
           _closed?.complete();
       }
@@ -378,14 +420,23 @@ class PluginSource extends Source {
 
   Future<void> _answer(int id, String op, Map<String, Object?> args) async {
     List<Object?> reply;
-    try {
-      final f = onAsk;
-      if (f == null) throw StateError('$op is not available');
-      reply = ['answer', id, true, await f(this, op, args)];
-    } catch (e) {
-      reply = ['answer', id, false, e is StateError ? e.message : '$e'];
+    // Once close begins, new dialog requests are rejected instead of entering
+    // the visible/queued UI. Requests already accepted before this point are
+    // settled by the closing cleanup and still use the reply path below.
+    if (_closed != null && op == 'ui.dialog') {
+      reply = ['answer', id, false, 'ui.dialog: plugin is closing'];
+    } else {
+      try {
+        final f = onAsk;
+        if (f == null) throw StateError('$op is not available');
+        reply = ['answer', id, true, await f(this, op, args)];
+      } catch (e) {
+        reply = ['answer', id, false, e is StateError ? e.message : '$e'];
+      }
     }
-    if (!_dead && _closed == null) _to.send(reply);
+    // UI cancellation is part of orderly shutdown: those answers must still
+    // reach the isolate after close() has started so host.ui.dialog resolves false.
+    if (!_dead && (_closed == null || op == 'ui.dialog')) _to.send(reply);
   }
 
   static SourceError _error(
@@ -811,12 +862,40 @@ class PluginSource extends Source {
     if (_closed != null) return _closed!.future;
     _closed = Completer<void>();
     if (!_dead) {
+      // Ordering matters: the isolate learns that later host.ui.dialog calls
+      // must fail before it receives the cancellation answers below. Its
+      // acknowledgement is also ordered after every ask it had already sent,
+      // so waiting for it lets those racing calls receive a rejection before
+      // the isolate is torn down instead of disappearing into the UI queue.
+      final ack = _uiClosingAck = Completer<void>();
+      _to.send(['uiClosing']);
+      onClosing?.call(this);
+      // UI cancellation completes host.ui.dialog futures synchronously, but the
+      // isolate bridge forwards those answers in microtasks. Those continuations
+      // are already queued, so yielding once to the microtask queue lets them
+      // send before the close message; the plugin promise can settle as false.
+      await Future<void>.microtask(() {});
+      await ack.future.timeout(
+        const Duration(milliseconds: 500),
+        onTimeout: () {},
+      );
+      // Flush the answer messages behind the closing barrier. This second
+      // round-trip is what lets rejection/cancellation promise jobs finish (and
+      // exported calls send their results) before QuickJS is disposed.
+      final flushed = _uiFlushAck = Completer<void>();
+      _to.send(['uiFlush']);
+      await flushed.future.timeout(
+        const Duration(milliseconds: 500),
+        onTimeout: () {},
+      );
       _to.send(['close']);
       await _closed!.future.timeout(
         const Duration(seconds: 2),
         onTimeout: () {},
       );
       _isolate.kill(priority: Isolate.immediate);
+    } else {
+      onClosing?.call(this);
     }
     _from.close();
     _failPending();

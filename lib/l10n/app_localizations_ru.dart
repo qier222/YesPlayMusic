@@ -1511,6 +1511,11 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String pluginUiFrom(String name) {
+    return 'От $name';
+  }
+
+  @override
   String get signInQrFailed => 'Не удалось создать QR-код';
 
   @override

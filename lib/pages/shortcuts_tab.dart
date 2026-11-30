@@ -9,6 +9,7 @@ import '../shortcuts.dart';
 import '../state.dart';
 import '../theme.dart';
 import '../ui.dart';
+import '../ui/modal_depth.dart';
 
 /// Settings → Shortcuts tab: global toggle, 3-column customizable shortcut table,
 /// anchored popover editor, and media keys card.
@@ -28,6 +29,7 @@ class ShortcutsTab extends StatefulWidget {
 
 class _ShortcutsTabState extends State<ShortcutsTab> {
   OverlayEntry? _popoverEntry;
+  final _popoverLease = AppModalLease();
   (ShortcutScope, ShortcutAction)? _editing;
   AppState? _app;
 
@@ -42,6 +44,7 @@ class _ShortcutsTabState extends State<ShortcutsTab> {
   void _closePopover({bool notify = true}) {
     _popoverEntry?.remove();
     _popoverEntry = null;
+    _popoverLease.release();
     _app?.editingShortcut = false;
     if (_editing != null) {
       _editing = null;
@@ -66,6 +69,7 @@ class _ShortcutsTabState extends State<ShortcutsTab> {
     setState(() => _editing = (scope, action));
 
     final overlay = Overlay.of(context, rootOverlay: true);
+    _popoverLease.acquire();
     _popoverEntry = OverlayEntry(
       builder: (_) => _ShortcutEditorOverlay(
         anchorRect: anchorRect,

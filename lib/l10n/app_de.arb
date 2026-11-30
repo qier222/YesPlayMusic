@@ -461,6 +461,7 @@
   "signOutConfirmTitle": "Von „{name}“ abmelden?",
   "signOutConfirmMessage": "Mediathek, Playlists und Empfehlungen dieser Quelle werden ausgeblendet,\nbis Sie sich erneut anmelden.",
   "signInDialogTitle": "Bei {name} anmelden",
+  "pluginUiFrom": "Von {name}",
   "signInQrFailed": "QR-Code konnte nicht erstellt werden",
 
   "remoteNeedSignIn": "Anmeldung erforderlich",

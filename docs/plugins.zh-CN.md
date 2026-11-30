@@ -8,7 +8,7 @@ YesPlayMusic 本身不带任何在线音乐服务。除了本地音乐，所有�
 
 > 安全提示：插件可以访问它声明的网站和本机应用通道、读写自己的数据目录，经用户允许后还能启动本机程序。只安装你信任的插件。详见 [SECURITY.zh-CN.md](../SECURITY.zh-CN.md)。
 
-这份指南跟随 `main` 分支。尚未发布的接口包括 `host.pid`、`host.ipc`、`host.files`、`host.cache.invalidate`、`testConnection`、听歌上报和播放状态回调、`host.player`、`lyricsChanged`，以及 `AudioStream` 的 ReplayGain 字段。为 3.0.0 开发时，请参照 [3.0.0 的插件指南](https://github.com/qier222/YesPlayMusic/blob/v3.0.0/docs/plugins.md)。
+这份指南跟随 `main` 分支。尚未发布的接口包括 `host.pid`、`host.ipc`、`host.files`、`host.cache.invalidate`、`testConnection`、听歌上报和播放状态回调、`host.player`、`host.ui`、`lyricsChanged`，以及 `AudioStream` 的 ReplayGain 字段。为 3.0.0 开发时，请参照 [3.0.0 的插件指南](https://github.com/qier222/YesPlayMusic/blob/v3.0.0/docs/plugins.md)。
 
 ## 目录
 
@@ -224,6 +224,45 @@ export async function stream({ id }) {
 | `host.ipc.connect(name)` | 见下文。 |
 | `host.player.current()` | 只读的当前播放状态快照，见下文。需要 `permissions.player` 包含 `"state"`。 |
 | `host.player.lyrics()` | 只读的当前歌词快照，见下文。需要 `permissions.player` 包含 `"lyrics"`。 |
+| `host.ui.toast(text)` | 显示一条带插件名字的短提示。即发即忘，不需要权限。 |
+| `host.ui.dialog(options)` | 显示带插件名字的确认弹窗，返回 `Promise<boolean>`。不需要权限。 |
+
+### host.ui.toast(text) 和 host.ui.dialog(options)
+
+这两个简单的界面能力对所有已安装插件开放，不需要在 `permissions` 里声明任何东西，也没有 `permissions.ui` 这项权限。
+
+```js
+host.ui.toast("歌单已同步");
+
+const ok = await host.ui.dialog({
+  title: "覆盖本地歌单？",
+  message: "服务器上的版本多了 12 首歌。",
+  confirmText: "覆盖",
+  cancelText: "保留我的",
+  danger: true,
+});
+if (ok) {
+  // 用户明确点了确认按钮，或按下了 Enter。
+}
+```
+
+`toast(text)` 是同步、即发即忘的：合法文本会立刻派发给宿主，不会等提示显示或消失。调用没有频率限制；调用很密集时，新提示可以像应用自己的提示一样替换正在显示的提示。提示文本会显示为 `插件名 · text`，插件名取插件的显示名称。
+
+`dialog(options)` 返回 Promise。只有用户明确确认（点确认按钮或按 Enter）时才得到 `true`；点取消、按 Esc、点击遮罩，以及插件在弹窗显示或排队期间被停用、重新加载、卸载，都得到 `false`。每个已接受的请求只会完成一次。插件开始关闭后，不再接受新的弹窗请求；尚未被接受的调用会以 `ui.dialog: plugin is closing` 拒绝，不会显示或进入队列。
+
+`options` 的形状：
+
+| 字段 | 类型 | 限制 | 说明 |
+| --- | --- | --- | --- |
+| `title` | 字符串，必填 | 80 个字符 | 弹窗标题。缺失、为空或类型不对会抛错。 |
+| `message` | 字符串，可选 | 1000 个字符 | 正文。按纯文本渲染，不支持 HTML 或 Markdown。 |
+| `confirmText` | 字符串，可选 | 24 个字符 | 确认按钮文字；省略时使用应用界面语言的「确认」。 |
+| `cancelText` | 字符串，可选 | 24 个字符 | 取消按钮文字；省略时使用应用界面语言的「取消」。 |
+| `danger` | 布尔值，可选 | | 为 `true` 时使用危险操作的样式；默认 `false`。 |
+
+类型不对、缺少标题、字符串超长都会抛错，不会静默截断。弹窗没有输入框，最多只有上面两个按钮，也不能使用插件提供的颜色或图标。每个弹窗都有应用固定渲染的来源标签，标明它来自哪个插件，插件不能隐藏。
+
+弹窗会串行显示。同一时间最多显示一个插件弹窗；除正在显示的弹窗外，每个插件最多再排 2 个，全局最多排 5 个。超过限制的调用会抛错，不会进入队列。
 
 ### host.spawn(command, args)
 

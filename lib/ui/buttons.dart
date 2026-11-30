@@ -134,7 +134,18 @@ class Btn extends StatelessWidget {
                 Ico(icon!, size: size.icon, color: c.fg),
                 SizedBox(width: size.gap),
               ],
-              tx(label, size.font, w: w700, c: c.fg, f: F.semi),
+              expand
+                  ? Flexible(
+                      child: tx(
+                        label,
+                        size.font,
+                        w: w700,
+                        c: c.fg,
+                        f: F.semi,
+                        align: TextAlign.center,
+                      ),
+                    )
+                  : tx(label, size.font, w: w700, c: c.fg, f: F.semi),
             ],
           ),
         ),

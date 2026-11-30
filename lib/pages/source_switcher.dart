@@ -7,24 +7,31 @@ import '../l10n/l10n.dart';
 import '../state.dart';
 import '../theme.dart';
 import '../ui.dart';
+import '../ui/modal_depth.dart';
 import 'plugin_ui.dart';
 import 'settings.dart' show openPluginSettings;
 
 OverlayEntry? _entry;
+AppModalLease? _lease;
 
 /// Pops up to the right of [anchor] (the avatar), bottom-aligned with it.
 void showSourceSwitcher(BuildContext anchor) {
   _entry?.remove();
+  _lease?.release();
   final box = anchor.findRenderObject() as RenderBox;
   final at = box.localToGlobal(Offset.zero) & box.size;
+  final lease = AppModalLease()..acquire();
   late final OverlayEntry self;
   void close() {
     if (!identical(_entry, self)) return;
     _entry = null;
+    _lease = null;
+    lease.release();
     menuOwner.value = null;
     self.remove();
   }
 
+  _lease = lease;
   self = _entry = OverlayEntry(
     builder: (ctx) => Shortcuts(
       shortcuts: const {

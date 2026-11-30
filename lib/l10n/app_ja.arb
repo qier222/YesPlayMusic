@@ -461,6 +461,7 @@
   "signOutConfirmTitle": "「{name}」からログアウトしますか？",
   "signOutConfirmMessage": "ログアウトするとこのソースのライブラリやプレイリストが表示されなくなります。\n再度ログインすると元に戻ります。",
   "signInDialogTitle": "{name} にログイン",
+  "pluginUiFrom": "「{name}」から",
   "signInQrFailed": "QR コードの生成に失敗しました",
 
   "remoteNeedSignIn": "ログインが必要です",

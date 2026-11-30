@@ -111,6 +111,12 @@ class PluginRuntime {
   /// Called when the plugin is disabled for an infinite loop or running out of memory, with a user-facing reason.
   void Function(String why)? onBroken;
 
+  /// Set when orderly plugin shutdown starts. New dialog attempts fail inside
+  /// the isolate, so cancellation promise continuations cannot enqueue more UI.
+  var _uiClosing = false;
+
+  void closeUi() => _uiClosing = true;
+
   var _nextCall = 0, _nextBody = 0;
   final _calls = <int, Completer<Object?>>{};
   final _timers = <int, Timer>{};
@@ -265,6 +271,8 @@ class PluginRuntime {
       ),
       'player.current' => _playerAsk(args, 'state'),
       'player.lyrics' => _playerAsk(args, 'lyrics'),
+      'ui.toast' => _uiToast(args),
+      'ui.dialog' => _uiDialog(args),
       'signInPrompt' => _signInPrompt(args),
       'webSignIn' => _webSignIn(args),
       'spawn' => _spawn(args),
@@ -628,6 +636,86 @@ class PluginRuntime {
         permission == 'state' ? 'player.current' : 'player.lyrics',
         const {},
       ),
+    );
+  }
+
+  // ── Plugin UI (host.ui) ──
+
+  static String _uiString(
+    Map<String, Object?> a,
+    String op,
+    String key, {
+    required bool required,
+    required int max,
+  }) {
+    if (!a.containsKey(key)) {
+      if (required) throw HostError('$op: $key is required');
+      return '';
+    }
+    final v = a[key];
+    if (v == null && required) throw HostError('$op: $key is required');
+    if (v is! String) throw HostError('$op: $key must be a string');
+    if (v.length > max) {
+      throw HostError('$op: $key is limited to $max characters');
+    }
+    return v;
+  }
+
+  /// Fire-and-forget toast. Frequency is deliberately not limited; the app
+  /// toast itself replaces a toast that is still visible.
+  Object? _uiToast(Map<String, Object?> a) {
+    final text = _uiString(a, 'ui.toast', 'text', required: true, max: 120);
+    final ask = onAsk;
+    if (ask == null) throw HostError('host.ui is not available here');
+    ask('ui.toast', {'text': text}).ignore();
+    return null;
+  }
+
+  Object? _uiDialog(Map<String, Object?> a) {
+    if (_uiClosing) throw HostError('ui.dialog: plugin is closing');
+    final raw = a['options'];
+    if (raw is! Map) throw HostError('ui.dialog: options must be an object');
+    final o = raw.cast<String, Object?>();
+    final title = _uiString(o, 'ui.dialog', 'title', required: true, max: 80);
+    if (title.isEmpty) throw HostError('ui.dialog: title is required');
+    final message = _uiString(
+      o,
+      'ui.dialog',
+      'message',
+      required: false,
+      max: 1000,
+    );
+    final confirmText = _uiString(
+      o,
+      'ui.dialog',
+      'confirmText',
+      required: false,
+      max: 24,
+    );
+    final cancelText = _uiString(
+      o,
+      'ui.dialog',
+      'cancelText',
+      required: false,
+      max: 24,
+    );
+    final danger = o['danger'];
+    if (o.containsKey('danger') && danger is! bool) {
+      throw HostError('ui.dialog: danger must be a boolean');
+    }
+    final ask = onAsk;
+    if (ask == null) throw HostError('host.ui is not available here');
+    return _later(
+      a,
+      () async =>
+          await ask('ui.dialog', {
+            'title': title,
+            'message': message,
+            'confirmText': confirmText,
+            'cancelText': cancelText,
+            'danger': danger == true,
+          }) ==
+          true,
     );
   }
 

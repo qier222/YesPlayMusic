@@ -461,6 +461,7 @@
   "signOutConfirmTitle": "登出「{name}」？",
   "signOutConfirmMessage": "登出後此來源的音樂庫、歌單與推薦將無法檢視，\n重新登入即可恢復。",
   "signInDialogTitle": "登入 {name}",
+  "pluginUiFrom": "來自{name}",
   "signInQrFailed": "QR Code 產生失敗",
 
   "remoteNeedSignIn": "需要先登入",

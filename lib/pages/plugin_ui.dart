@@ -15,6 +15,7 @@ import '../plugin/plugin_source.dart';
 import '../state.dart';
 import '../theme.dart';
 import '../ui.dart';
+import '../ui/modal_depth.dart';
 
 const _pluginColors = [
   Color(0xFF6E56CF),
@@ -382,6 +383,7 @@ class PluginDialogHeader extends StatelessWidget {
 }
 
 OverlayEntry? _dialog;
+AppModalLease? _dialogLease;
 
 /// Opens a plugin dialog (scrim, Esc closes, fade in). Returns a close function. When [width] is null
 /// the content decides the width (the two install steps differ). [onDismiss] is called on scrim tap or Esc.
@@ -392,13 +394,20 @@ VoidCallback showPluginDialog(
   required Widget Function(VoidCallback close) builder,
 }) {
   if (_dialog?.mounted ?? false) _dialog!.remove();
+  _dialogLease?.release();
   _dialog = null;
+  _dialogLease = null;
+  final lease = AppModalLease()..acquire();
   late final OverlayEntry self;
   var closed = false;
   void close() {
     if (closed) return;
     closed = true;
-    if (identical(_dialog, self)) _dialog = null;
+    if (identical(_dialog, self)) {
+      _dialog = null;
+      _dialogLease = null;
+    }
+    lease.release();
     self.remove();
   }
 
@@ -473,6 +482,7 @@ VoidCallback showPluginDialog(
       ),
     ),
   );
+  _dialogLease = lease;
   final overlay = context is StatefulElement && context.state is OverlayState
       ? context.state as OverlayState
       : Overlay.of(context, rootOverlay: true);

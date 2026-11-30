@@ -461,6 +461,7 @@
   "signOutConfirmTitle": "Sign out of \"{name}\"?",
   "signOutConfirmMessage": "Your library, playlists, and recommendations from this source will be hidden\nuntil you sign in again.",
   "signInDialogTitle": "Sign in to {name}",
+  "pluginUiFrom": "From {name}",
   "signInQrFailed": "Failed to generate QR code",
 
   "remoteNeedSignIn": "Sign in required",

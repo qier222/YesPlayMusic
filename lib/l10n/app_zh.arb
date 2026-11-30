@@ -912,6 +912,13 @@
       "name": { "type": "String" }
     }
   },
+  "pluginUiFrom": "来自{name}",
+  "@pluginUiFrom": {
+    "description": "Fixed attribution label shown on dialogs triggered by a plugin.",
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
   "signInQrFailed": "二维码生成失败",
 
   "remoteNeedSignIn": "需要先登录",

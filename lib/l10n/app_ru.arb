@@ -461,6 +461,7 @@
   "signOutConfirmTitle": "Выйти из «{name}»?",
   "signOutConfirmMessage": "Медиатека, плейлисты и рекомендации этого источника будут скрыты\nдо повторного входа.",
   "signInDialogTitle": "Вход в {name}",
+  "pluginUiFrom": "От {name}",
   "signInQrFailed": "Не удалось создать QR-код",
 
   "remoteNeedSignIn": "Требуется вход",

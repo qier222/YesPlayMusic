@@ -15,6 +15,7 @@ import '../music/source.dart';
 import '../state.dart';
 import '../theme.dart';
 import '../ui.dart';
+import '../ui/modal_depth.dart';
 
 /// Shows a menu right below this element (for "More" buttons).
 void menuBelow(BuildContext context, MenuSpec spec) {
@@ -625,6 +626,7 @@ class _BarsPainter extends CustomPainter {
 // cancel on the left, confirm on the right. For dangerous actions the icon circle and button are red. Esc cancels, Enter confirms.
 
 OverlayEntry? _actionEntry;
+AppModalLease? _actionLease;
 
 void _openActionDialog(
   BuildContext context, {
@@ -642,13 +644,20 @@ void _openActionDialog(
 }) {
   final cancelLabel = cancel ?? context.l10n.actionCancel;
   _actionEntry?.remove();
+  _actionLease?.release();
   _actionEntry = null;
+  _actionLease = null;
+  final lease = AppModalLease()..acquire();
   late final OverlayEntry self;
   var closed = false;
   void close() {
     if (closed) return;
     closed = true;
-    if (identical(_actionEntry, self)) _actionEntry = null;
+    if (identical(_actionEntry, self)) {
+      _actionEntry = null;
+      _actionLease = null;
+    }
+    lease.release();
     self.remove();
   }
 
@@ -807,6 +816,7 @@ void _openActionDialog(
       ),
     ),
   );
+  _actionLease = lease;
   final overlay = context is StatefulElement && context.state is OverlayState
       ? context.state as OverlayState
       : Overlay.of(context, rootOverlay: true);

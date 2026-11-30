@@ -373,6 +373,28 @@ const unsupported = (name) => () => {
   e.code = "unsupported";
   throw e;
 };
+const normalizeUiDialogOptions = (options) => {
+  if (options === null || typeof options !== "object" || Array.isArray(options)) {
+    throw new TypeError("ui.dialog: options must be an object");
+  }
+  const out = {};
+  for (const key of ["title", "message", "confirmText", "cancelText"]) {
+    const value = options[key];
+    if (value !== undefined) {
+      if (typeof value !== "string") {
+        throw new TypeError(`ui.dialog: ${key} must be a string`);
+      }
+      out[key] = value;
+    }
+  }
+  if (options.danger !== undefined) {
+    if (typeof options.danger !== "boolean") {
+      throw new TypeError("ui.dialog: danger must be a boolean");
+    }
+    out.danger = options.danger;
+  }
+  return out;
+};
 g.host = Object.freeze({
   platform: info.platform,
   arch: info.arch,
@@ -410,6 +432,14 @@ g.host = Object.freeze({
   player: Object.freeze({
     current: () => later("player.current", {}).promise,
     lyrics: () => later("player.lyrics", {}).promise,
+  }),
+  ui: Object.freeze({
+    toast: (text) => {
+      if (text === undefined || text === null) throw new TypeError("ui.toast: text is required");
+      if (typeof text !== "string") throw new TypeError("ui.toast: text must be a string");
+      sync("ui.toast", { text });
+    },
+    dialog: (options) => later("ui.dialog", { options: normalizeUiDialogOptions(options) }).promise,
   }),
   crypto: Object.freeze({
     md5: (text) => sync("md5", { text: String(text) }),

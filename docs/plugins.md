@@ -8,7 +8,7 @@ The plugin protocol uses MyGo Music's field names, so existing MyGo plugins need
 
 > Security: plugins can access declared websites and local app channels, read and write their own data directory, and start local programs if the user allows it. Only install plugins you trust. See [SECURITY.md](../SECURITY.md).
 
-This guide follows `main`. Unreleased interfaces include `host.pid`, `host.ipc`, `host.files`, `host.cache.invalidate`, `testConnection`, scrobbling and playback-state callbacks, `host.player`, `lyricsChanged`, and the ReplayGain fields on `AudioStream`. When targeting 3.0.0, see the [3.0.0 plugin guide](https://github.com/qier222/YesPlayMusic/blob/v3.0.0/docs/plugins.md) (in Chinese).
+This guide follows `main`. Unreleased interfaces include `host.pid`, `host.ipc`, `host.files`, `host.cache.invalidate`, `testConnection`, scrobbling and playback-state callbacks, `host.player`, `host.ui`, `lyricsChanged`, and the ReplayGain fields on `AudioStream`. When targeting 3.0.0, see the [3.0.0 plugin guide](https://github.com/qier222/YesPlayMusic/blob/v3.0.0/docs/plugins.md) (in Chinese).
 
 ## Contents
 
@@ -224,6 +224,45 @@ Available globals:
 | `host.ipc.connect(name)` | See below. |
 | `host.player.current()` | Read-only current playback snapshot; see below. Requires `permissions.player` to contain `"state"`. |
 | `host.player.lyrics()` | Read-only current lyrics snapshot; see below. Requires `permissions.player` to contain `"lyrics"`. |
+| `host.ui.toast(text)` | Shows a short toast attributed to the plugin. Fire-and-forget; no permission required. |
+| `host.ui.dialog(options)` | Shows a confirmation dialog attributed to the plugin and returns `Promise<boolean>`. No permission required. |
+
+### host.ui.toast(text) and host.ui.dialog(options)
+
+These two small UI affordances are available to every installed plugin. They do not require any entry in `permissions`; there is no `permissions.ui` capability.
+
+```js
+host.ui.toast("Playlist synchronized");
+
+const ok = await host.ui.dialog({
+  title: "Replace local playlist?",
+  message: "The server version has 12 newer tracks.",
+  confirmText: "Replace",
+  cancelText: "Keep mine",
+  danger: true,
+});
+if (ok) {
+  // The user explicitly chose the confirm button or pressed Enter.
+}
+```
+
+`toast(text)` is synchronous and fire-and-forget: valid text is dispatched to the host without waiting for the toast to be displayed or to disappear. Toast calls are not rate-limited; when calls arrive close together, a newer toast may replace the visible one, like the app's own toasts. The app presents the toast as `Plugin name · text`, using the plugin's display name.
+
+`dialog(options)` returns a Promise. It resolves `true` only when the user explicitly confirms (the confirm button or Enter). It resolves `false` for the cancel button, Escape, clicking the backdrop, and when the plugin is disabled, reloaded or uninstalled while its dialog is active or queued. Every accepted request settles exactly once. Once plugin shutdown starts, no further dialog requests are accepted; calls that have not already been accepted reject with `ui.dialog: plugin is closing` instead of appearing or entering the queue.
+
+`options` has this shape:
+
+| Field | Type | Limit | Description |
+| --- | --- | --- | --- |
+| `title` | string, required | 80 characters | Dialog title. Missing, empty or non-string values throw. |
+| `message` | string, optional | 1000 characters | Additional body text. Rendered as plain text, not HTML or Markdown. |
+| `confirmText` | string, optional | 24 characters | Confirm button label; the app's localized Confirm label is used when omitted. |
+| `cancelText` | string, optional | 24 characters | Cancel button label; the app's localized Cancel label is used when omitted. |
+| `danger` | boolean, optional | | Uses dangerous-action styling when `true`; defaults to `false`. |
+
+Invalid types, a missing title and over-limit strings throw; input is never silently truncated. Dialogs have no input fields, at most the two buttons above, and no plugin-supplied colors or icons. Every dialog carries a fixed app-rendered label saying which plugin it comes from.
+
+Dialogs are serialized. At most one plugin dialog is visible at a time, each plugin can have at most two queued dialogs in addition to its active one, and at most five dialogs can be queued globally. Calls beyond those limits throw instead of being queued.
 
 ### host.spawn(command, args)
 

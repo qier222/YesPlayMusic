@@ -17,6 +17,7 @@ import '../state.dart';
 import '../shell.dart' show DragWindow;
 import '../theme.dart';
 import '../ui.dart';
+import '../ui/modal_depth.dart';
 import 'home_sections.dart' show playsText;
 
 String _err(Object e, String fallback) =>
@@ -347,13 +348,17 @@ void openComposer(
   CommentFeed feed, {
   m.Comment? replyTo,
 }) {
+  final lease = AppModalLease()..acquire();
   late final OverlayEntry entry;
   entry = OverlayEntry(
     builder: (_) => _Composer(
       track: track,
       feed: feed,
       replyTo: replyTo,
-      onClose: () => entry.remove(),
+      onClose: () {
+        lease.release();
+        entry.remove();
+      },
     ),
   );
   Overlay.of(context, rootOverlay: true).insert(entry);

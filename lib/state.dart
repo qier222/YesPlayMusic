@@ -37,6 +37,7 @@ import 'plugin/installer.dart';
 import 'plugin/locale.dart';
 import 'plugin/manifest.dart';
 import 'plugin/plugin_source.dart';
+import 'plugin/ui_controller.dart';
 import 'shortcut_config.dart';
 import 'sort_order.dart';
 import 'system.dart';
@@ -638,9 +639,19 @@ class AppState extends ChangeNotifier {
     debugPrint('[plugin ${p.basename(dir)}] $level: $message');
   }
 
+  /// Serialized UI requested by plugins (host.ui). Owned here so plugin
+  /// lifecycle cleanup and the Shell dialog layer share the same state.
+  final pluginUi = PluginUiController();
+
   void _instrumentPlugin(PluginSource s) {
     s.onLog = (level, message) => _pluginConsole(s.dir, level, message);
     s.onTrace = pluginDiagnostics(s.dir).call;
+  }
+
+  void _closePluginUiForId(String id) {
+    for (final s in plugins) {
+      if (s.id == id) pluginUi.closePlugin(s);
+    }
   }
 
   /// The source chosen in settings, available even before plugins finish loading.
@@ -722,6 +733,7 @@ class AppState extends ChangeNotifier {
   static String pluginsDir() => p.join(supportDir(), 'plugins');
 
   PluginAsk? _pluginAsk;
+  PluginClosing? _pluginClosing;
 
   /// (Re)loads all plugins in the plugin directory.
   Future<void> loadPlugins() async {
@@ -734,12 +746,16 @@ class AppState extends ChangeNotifier {
     if (!pluginsLoaded) {
       await cleanupPluginTempDirs(pluginsDir());
     }
+    PluginSource.onClosing = _pluginClosing = (plugin) =>
+        pluginUi.closePlugin(plugin);
     PluginSource.onAsk = _pluginAsk = (plugin, op, args) => switch (op) {
       'webSignIn' => webSignIn(args),
       'signInPrompt' => _signInPrompted(plugin, args),
       'player.current' => _playerAsk(plugin, 'state'),
       'player.lyrics' => _playerAsk(plugin, 'lyrics'),
       'cache.invalidate' => _pluginCacheInvalidate(plugin, args),
+      'ui.toast' => Future.value(_pluginToast(plugin, args)),
+      'ui.dialog' => _pluginDialog(plugin, args),
       _ => throw StateError('$op is not available'),
     };
     // Plugins follow the app UI language (host.language(), host.t() and plugin error messages)
@@ -827,6 +843,7 @@ class AppState extends ChangeNotifier {
   /// The music source selection stays as is.
   void _pluginStopped(PluginSource s) {
     if (!plugins.contains(s)) return;
+    pluginUi.closePlugin(s);
     pluginDiagnostics(s.dir)
         .lifecycle('stopped', s.stopped ?? L.pluginErrStopped(s.info.name));
     final now = DateTime.now();
@@ -927,7 +944,10 @@ class AppState extends ChangeNotifier {
     Analytics.instance.event(on ? 'plugin_enable' : 'plugin_disable', {
       'plugin_id': id,
     });
-    if (!on && _sourceId == id) setSource('local');
+    if (!on) {
+      _closePluginUiForId(id);
+      if (_sourceId == id) setSource('local');
+    }
     await loadPlugins();
   }
 
@@ -1217,6 +1237,7 @@ class AppState extends ChangeNotifier {
 
   /// Uninstalls a plugin: deletes the plugin directory and its data (settings, sign-in state, cache).
   Future<void> uninstallPlugin(String id, String dir) async {
+    _closePluginUiForId(id);
     if (_sourceId == id) setSource('local');
     if (id.isNotEmpty) {
       Analytics.instance.event('plugin_uninstall', {'plugin_id': id});
@@ -1286,6 +1307,28 @@ class AppState extends ChangeNotifier {
     } else {
       notifyListeners();
     }
+  }
+
+  Object? _pluginToast(PluginSource plugin, Map<String, Object?> args) {
+    showToast('${plugin.tr(plugin.info.name)} · ${args['text']}');
+    return null;
+  }
+
+  Future<Object?> _pluginDialog(
+    PluginSource plugin,
+    Map<String, Object?> args,
+  ) {
+    final name = plugin.tr(plugin.info.name);
+    return pluginUi.dialog(
+      owner: plugin,
+      pluginId: plugin.id,
+      pluginName: name,
+      title: '${args['title']}',
+      message: '${args['message']}'.isEmpty ? null : '${args['message']}',
+      confirmText: '${args['confirmText']}',
+      cancelText: '${args['cancelText']}',
+      danger: args['danger'] == true,
+    );
   }
 
   /// What to show while a plugin signs in (host.signInPrompt): a QR code and instructions.
@@ -4923,6 +4966,10 @@ class AppState extends ChangeNotifier {
     _engineKey = null;
     _engine?.dispose();
     if (identical(PluginSource.onAsk, _pluginAsk)) PluginSource.onAsk = null;
+    if (identical(PluginSource.onClosing, _pluginClosing)) {
+      PluginSource.onClosing = null;
+    }
+    pluginUi.dispose();
     _cacheInvalidationQueue.dispose();
     _pluginDiagnostics.dispose();
     audioCache.dispose();

@@ -461,6 +461,7 @@
   "signOutConfirmTitle": "\"{name}\"에서 로그아웃할까요?",
   "signOutConfirmMessage": "로그아웃하면 이 소스의 보관함, 플레이리스트 및 추천 항목이 숨겨집니다.\n다시 로그인하면 복원됩니다.",
   "signInDialogTitle": "{name} 로그인",
+  "pluginUiFrom": "{name}에서",
   "signInQrFailed": "QR 코드 생성 실패",
 
   "remoteNeedSignIn": "로그인이 필요합니다",

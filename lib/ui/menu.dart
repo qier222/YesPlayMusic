@@ -7,6 +7,7 @@ import 'package:flutter/widgets.dart';
 
 import '../l10n/l10n.dart';
 import '../theme.dart';
+import 'modal_depth.dart';
 import 'icons.dart';
 import 'scroll_edge_fade.dart';
 import 'tap.dart';
@@ -77,10 +78,12 @@ class MenuSpec {
 final menuOwner = ValueNotifier<Object?>(null);
 
 OverlayEntry? _menuEntry;
+final _menuLease = AppModalLease();
 
 void closeMenu() {
   _menuEntry?.remove();
   _menuEntry = null;
+  _menuLease.release();
   menuOwner.value = null;
 }
 
@@ -93,6 +96,7 @@ void showMenu(
 }) {
   closeMenu();
   final overlay = Overlay.of(context, rootOverlay: true);
+  _menuLease.acquire();
   _menuEntry = OverlayEntry(
     builder: (_) => _MenuLayer(at: global, spec: spec, above: above),
   );

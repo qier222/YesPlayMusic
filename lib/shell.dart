@@ -12,6 +12,7 @@ import 'pages/album.dart';
 import 'pages/coverflow.dart';
 import 'pages/library.dart';
 import 'pages/now_playing.dart';
+import 'pages/plugin_dialog_layer.dart';
 import 'pages/plugin_ui.dart';
 import 'pages/profile.dart';
 import 'pages/remote.dart';
@@ -300,6 +301,9 @@ class _ShellState extends State<Shell> with SingleTickerProviderStateMixin {
             ),
           ),
           Positioned.fill(child: NowPlayingHost(controller: _npController)),
+          // Plugin dialogs live in the Shell rather than in the root Overlay:
+          // app dialogs opened as overlay entries stay above them instead of being removed or replaced.
+          const Positioned.fill(child: PluginDialogLayer()),
           const Positioned.fill(child: SignInPromptLayer()),
           // Toasts sit at the bottom, 12 above the player bar, centered in the page area like the player bar:
           // floating player bar bottom 16 + height 64; on Now Playing the bar's bottom is 32 + height 72.

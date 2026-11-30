@@ -461,6 +461,7 @@
   "signOutConfirmTitle": "¿Cerrar sesión en «{name}»?",
   "signOutConfirmMessage": "Tu biblioteca, playlists y recomendaciones de esta fuente se ocultarán\nhasta que vuelvas a iniciar sesión.",
   "signInDialogTitle": "Iniciar sesión en {name}",
+  "pluginUiFrom": "De {name}",
   "signInQrFailed": "Error al generar el código QR",
 
   "remoteNeedSignIn": "Inicio de sesión requerido",

@@ -1475,6 +1475,11 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String pluginUiFrom(String name) {
+    return '$name에서';
+  }
+
+  @override
   String get signInQrFailed => 'QR 코드 생성 실패';
 
   @override
