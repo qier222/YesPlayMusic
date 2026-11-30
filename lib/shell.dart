@@ -198,68 +198,108 @@ class _CaptionButton extends StatelessWidget {
   }
 }
 
-class Shell extends StatelessWidget {
+class Shell extends StatefulWidget {
   const Shell({super.key});
+
+  @override
+  State<Shell> createState() => _ShellState();
+}
+
+class _ShellState extends State<Shell> with SingleTickerProviderStateMixin {
+  late final AnimationController _npController = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 560),
+    reverseDuration: const Duration(milliseconds: 420),
+  );
+
+  @override
+  void dispose() {
+    _npController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final app = context.app;
     _syncWindowPrefs(app.keepRunning, context.l10n);
     final full = app.path.startsWith('/coverflow');
+    final underlay = Stack(
+      children: [
+        if (full) ...[
+          const Positioned.fill(child: RepaintBoundary(child: PageHost())),
+          const Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: TipScope(
+              child: RepaintBoundary(
+                child: MiniPlayer(onDark: true, collapse: true),
+              ),
+            ),
+          ),
+        ] else ...[
+          // Page, sidebar and player bar each get a RepaintBoundary, so the
+          // player bar's progress updates don't re-record the whole page.
+          // Don't clip the left side of the page: cover shadows etc. can extend under the sidebar instead of being cut at x72.
+          // The sidebar is painted above the page, so icons are unaffected.
+          const Positioned(
+            left: 72,
+            top: 0,
+            right: 0,
+            bottom: 0,
+            child: ClipRect(
+              clipper: _BleedLeft(),
+              child: RepaintBoundary(child: PageHost()),
+            ),
+          ),
+          const Positioned(
+            left: 0,
+            top: 0,
+            bottom: 0,
+            width: 72,
+            child: RepaintBoundary(child: Rail()),
+          ),
+          // The empty area of the top title bar supports dragging and double-click to zoom (avoiding the back button on the left and buttons on the right)
+          const Positioned(
+            left: 168,
+            right: 96,
+            top: 0,
+            height: 72,
+            child: DragWindow(),
+          ),
+          const Positioned(
+            left: 72,
+            right: 0,
+            bottom: 0,
+            child: TipScope(child: RepaintBoundary(child: MiniPlayer())),
+          ),
+        ],
+      ],
+    );
     return Container(
       color: P.ground,
       child: Stack(
         children: [
-          if (full) ...[
-            const Positioned.fill(child: RepaintBoundary(child: PageHost())),
-            const Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: TipScope(
-                child: RepaintBoundary(
-                  child: MiniPlayer(onDark: true, collapse: true),
-                ),
-              ),
+          Positioned.fill(
+            child: AnimatedBuilder(
+              animation: _npController,
+              builder: (context, child) {
+                // Keep the underlay live until the opaque page finishes opening;
+                // npOpen turning false restores it before the closing frames.
+                final culled =
+                    app.npOpen &&
+                    _npController.status == AnimationStatus.completed;
+                return Visibility(
+                  key: const Key('now-playing-underlay'),
+                  visible: !culled,
+                  maintainState: true,
+                  child: child!,
+                );
+              },
+              child: underlay,
             ),
-          ] else ...[
-            // Page, sidebar and player bar each get a RepaintBoundary, so the
-            // player bar's progress updates don't re-record the whole page.
-            // Don't clip the left side of the page: cover shadows etc. can extend under the sidebar instead of being cut at x72.
-            // The sidebar is painted above the page, so icons are unaffected.
-            const Positioned(
-              left: 72,
-              top: 0,
-              right: 0,
-              bottom: 0,
-              child: ClipRect(
-                clipper: _BleedLeft(),
-                child: RepaintBoundary(child: PageHost()),
-              ),
-            ),
-            const Positioned(
-              left: 0,
-              top: 0,
-              bottom: 0,
-              width: 72,
-              child: RepaintBoundary(child: Rail()),
-            ),
-            // The empty area of the top title bar supports dragging and double-click to zoom (avoiding the back button on the left and buttons on the right)
-            const Positioned(
-              left: 168,
-              right: 96,
-              top: 0,
-              height: 72,
-              child: DragWindow(),
-            ),
-            const Positioned(
-              left: 72,
-              right: 0,
-              bottom: 0,
-              child: TipScope(child: RepaintBoundary(child: MiniPlayer())),
-            ),
-          ],
-          const Positioned.fill(child: NowPlayingHost()),
+          ),
+          Positioned.fill(child: NowPlayingHost(controller: _npController)),
           const Positioned.fill(child: SignInPromptLayer()),
           // Toasts sit at the bottom, 12 above the player bar, centered in the page area like the player bar:
           // floating player bar bottom 16 + height 64; on Now Playing the bar's bottom is 32 + height 72.
@@ -1726,19 +1766,16 @@ class _VolumeSegState extends State<VolumeSeg> {
 // ───────────── Now Playing: rises from the bottom ─────────────
 
 class NowPlayingHost extends StatefulWidget {
-  const NowPlayingHost({super.key});
+  const NowPlayingHost({super.key, required this.controller});
+
+  final AnimationController controller;
 
   @override
   State<NowPlayingHost> createState() => _NowPlayingHostState();
 }
 
-class _NowPlayingHostState extends State<NowPlayingHost>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 560),
-    reverseDuration: const Duration(milliseconds: 420),
-  );
+class _NowPlayingHostState extends State<NowPlayingHost> {
+  AnimationController get _c => widget.controller;
 
   @override
   void didChangeDependencies() {
@@ -1750,12 +1787,6 @@ class _NowPlayingHostState extends State<NowPlayingHost>
     if (!open && _c.status != AnimationStatus.reverse && _c.value > 0) {
       _c.reverse();
     }
-  }
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
   }
 
   @override
