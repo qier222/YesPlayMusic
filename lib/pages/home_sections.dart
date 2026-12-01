@@ -1285,7 +1285,7 @@ class SongGrid extends StatefulWidget {
 class _SongGridState extends State<SongGrid> {
   final _c = PageController();
   int _page = 0;
-  static const per = 12, cols = 3, rowH = 56.0;
+  static const per = 12, cols = 3;
 
   @override
   void dispose() {
@@ -1362,7 +1362,7 @@ class _SongGridState extends State<SongGrid> {
         ),
         const SizedBox(height: 12),
         SizedBox(
-          height: rows * rowH,
+          height: rows * trackRowExtent(min: 42.0),
           child: PageView.builder(
             controller: _c,
             itemCount: pages,
@@ -1388,7 +1388,7 @@ class _SongCell extends StatelessWidget {
     final current = app.track.key == t.key;
     final liked = app.liked.contains(t.key);
     final tr = C.trackRow;
-    final rowH = (tr.height * C.densityScale).clamp(42.0, 84.0);
+    final rowH = trackRowHeight(min: 42.0);
     final builtIn = Tap(
       onDoubleTap: off ? null : onPlay,
       onMenu: (p) => showMenu(context, p, trackMenu(context, t)),
@@ -1397,6 +1397,7 @@ class _SongCell extends StatelessWidget {
         child: AnimatedContainer(
           duration: fast,
           height: rowH,
+          margin: const EdgeInsets.symmetric(vertical: kRowGap / 2),
           padding: const EdgeInsets.symmetric(horizontal: 8),
           decoration: squircle(
             12,

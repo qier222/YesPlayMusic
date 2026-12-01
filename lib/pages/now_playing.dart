@@ -1185,6 +1185,7 @@ class _NpRow extends StatelessWidget {
         // 10 on every side of the cover: 45 + 10 × 2
         height: 65,
         width: flexibleWidth ? null : 792,
+        margin: const EdgeInsets.symmetric(vertical: kRowGap / 2),
         padding: const EdgeInsets.symmetric(horizontal: 10),
         decoration: squircle(14, color: h ? hoverColor : ba(0)),
         child: Row(

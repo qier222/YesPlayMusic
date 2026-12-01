@@ -658,6 +658,7 @@ class _SearchResultsState extends State<SearchResults> {
                     builder: (_, h, _) => AnimatedContainer(
                       duration: const Duration(milliseconds: 100),
                       height: 56,
+                      margin: const EdgeInsets.symmetric(vertical: kRowGap / 2),
                       padding: const EdgeInsets.symmetric(horizontal: 8),
                       decoration: squircle(
                         12,
@@ -731,7 +732,8 @@ class _SongRow extends StatelessWidget {
       onMenu: (p) => showMenu(context, p, trackMenu(context, t)),
       builder: (_, h, _) => AnimatedContainer(
         duration: const Duration(milliseconds: 100),
-        height: 56,
+        height: trackRowHeight(),
+        margin: const EdgeInsets.symmetric(vertical: kRowGap / 2),
         padding: const EdgeInsets.symmetric(horizontal: 8),
         decoration: squircle(
           14,

@@ -401,6 +401,9 @@ class _TopSongs extends StatelessWidget {
                         duration: fast,
                         width: 636,
                         height: 46,
+                        margin: const EdgeInsets.symmetric(
+                          vertical: kRowGap / 2,
+                        ),
                         padding: const EdgeInsets.symmetric(horizontal: 10),
                         decoration: squircle(
                           12,

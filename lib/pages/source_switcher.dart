@@ -154,6 +154,7 @@ class _SourceRow extends StatelessWidget {
       builder: (_, h, _) => AnimatedContainer(
         duration: fast,
         height: 56,
+        margin: const EdgeInsets.symmetric(vertical: kRowGap / 2),
         padding: const EdgeInsets.symmetric(horizontal: 10),
         decoration: squircle(
           12,
@@ -202,6 +203,7 @@ class _LinkRow extends StatelessWidget {
     builder: (_, h, _) => AnimatedContainer(
       duration: fast,
       height: 40,
+      margin: const EdgeInsets.symmetric(vertical: kRowGap / 2),
       padding: const EdgeInsets.symmetric(horizontal: 18),
       decoration: squircle(
         10,

@@ -325,8 +325,8 @@ class _TrackRow extends StatelessWidget {
       onMenu: (p) => showMenu(context, p, trackMenu(context, t)),
       builder: (_, h, _) => AnimatedContainer(
         duration: fast,
-        height: 58,
-        margin: const EdgeInsets.only(bottom: 2),
+        height: trackRowHeight(),
+        margin: const EdgeInsets.symmetric(vertical: kRowGap / 2),
         padding: const EdgeInsets.symmetric(horizontal: 10),
         decoration: squircle(
           12,

@@ -631,10 +631,11 @@ class _HotRow extends StatelessWidget {
     final current = app.track.key == track.key;
     final liked = app.liked.contains(track.key);
     void play() => current ? app.togglePlay() : onPlay();
+    final rowH = trackRowHeight();
     return LayoutBuilder(
       // Hover background extends 12 on each side, as in the design; the height must be fixed, or it's vertically unbounded in a scroll view
       builder: (context, box) => SizedBox(
-        height: 52,
+        height: rowH + kRowGap,
         child: OverflowBox(
           alignment: Alignment.center,
           maxWidth: box.maxWidth + 24,
@@ -644,7 +645,8 @@ class _HotRow extends StatelessWidget {
             onMenu: (p) => showMenu(context, p, trackMenu(context, track)),
             builder: (_, h, _) => AnimatedContainer(
               duration: fast,
-              height: 52,
+              height: rowH,
+              margin: const EdgeInsets.symmetric(vertical: kRowGap / 2),
               padding: const EdgeInsets.fromLTRB(28, 0, 16, 0),
               decoration: squircle(
                 14,

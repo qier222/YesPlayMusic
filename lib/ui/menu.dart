@@ -336,7 +336,10 @@ class _MenuRow extends StatelessWidget {
       builder: (_, h, _) => AnimatedContainer(
         duration: const Duration(milliseconds: 80),
         height: 34,
-        margin: const EdgeInsets.symmetric(horizontal: 6),
+        margin: const EdgeInsets.symmetric(
+          horizontal: 6,
+          vertical: kMenuRowGap / 2,
+        ),
         padding: const EdgeInsets.symmetric(horizontal: 10),
         decoration: squircle(
           8,

@@ -120,6 +120,7 @@ class AppearancePicker extends StatelessWidget {
                           decoration: squircle(12, color: P.raised),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
+                            spacing: kSegmentGap,
                             children: [
                               for (final v in variants)
                                 _VariantSegment(

@@ -361,7 +361,7 @@ class _AlbumTrackRow extends StatelessWidget {
     final current = app.track.key == track.key;
     final liked = app.liked.contains(track.key);
     final tr = C.trackRow;
-    final rowH = (tr.height * C.densityScale).clamp(38.0, 84.0);
+    final rowH = trackRowHeight(min: 38.0);
     void play() =>
         current ? app.togglePlay() : app.playAlbum(album.id, start: i);
     final builtIn = Tap(
@@ -370,6 +370,7 @@ class _AlbumTrackRow extends StatelessWidget {
       builder: (_, h, _) => AnimatedContainer(
         duration: fast,
         height: rowH,
+        margin: const EdgeInsets.symmetric(vertical: kRowGap / 2),
         padding: const EdgeInsets.symmetric(horizontal: 10),
         decoration: squircle(
           12,

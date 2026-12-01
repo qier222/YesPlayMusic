@@ -229,6 +229,26 @@ ShapeDecoration squircle(
   );
 }
 
+/// Vertical gap between adjacent interactive rows (track lists, pickers, etc.)
+/// so rounded hover and active pills never stick together.
+const double kRowGap = 4.0;
+
+/// Vertical gap between adjacent items in popup and context menus.
+const double kMenuRowGap = 3.0;
+
+/// Horizontal gap between adjacent segments in segmented controls and pill groups.
+const double kSegmentGap = 4.0;
+
+/// Effective height of a track row from the active appearance's `components.trackRow`
+/// and `components.density`, clamped to `[min, max]`.
+double trackRowHeight({double min = 40.0, double max = 84.0}) =>
+    (C.trackRow.height * C.densityScale).clamp(min, max);
+
+/// Full vertical slot extent of a track row including [kRowGap], for `ListView.itemExtent`
+/// and fixed-height containers so rows never overflow or collide with their slot.
+double trackRowExtent({double min = 40.0, double max = 84.0}) =>
+    trackRowHeight(min: min, max: max) + kRowGap;
+
 /// Corner-aware clipper replacing raw [ClipRSuperellipse] calls so skins control corner style.
 Widget clipShape(
   double radius, {

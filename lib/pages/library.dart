@@ -1335,7 +1335,6 @@ class TicksPainter extends CustomPainter {
 
 const _songsTopPad = 28.0;
 const _songsBottomPad = 200.0;
-const _songRowH = 52.0;
 const _firstMonthH = 36.0;
 const _monthH = 58.0;
 
@@ -1409,8 +1408,8 @@ class _SongsBodyState extends State<_SongsBody> {
         ),
       ),
     );
+    final rowExtent = trackRowExtent();
     if (layout == LibrarySongsLayout.list) {
-      final rowH = (C.trackRow.height * C.densityScale).clamp(40.0, 84.0);
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1426,7 +1425,7 @@ class _SongsBodyState extends State<_SongsBody> {
                   _songsBottomPad,
                 ),
                 itemCount: tracks.length,
-                itemExtent: rowH,
+                itemExtent: rowExtent,
                 itemBuilder: (_, i) {
                   final t = tracks[i];
                   return FadeIn(
@@ -1478,7 +1477,7 @@ class _SongsBodyState extends State<_SongsBody> {
       for (final r in m.month.rows) {
         rows.add((m, r, 0));
         rowStarts.add(y);
-        y += _songRowH;
+        y += rowExtent;
         rowEnds.add(y);
       }
     }
@@ -1543,7 +1542,7 @@ class _SongsBodyState extends State<_SongsBody> {
                       itemCount: rows.length,
                       itemExtentBuilder: (i, _) {
                         final (_, r, gap) = rows[i];
-                        if (r != null) return _songRowH;
+                        if (r != null) return rowExtent;
                         return gap == 0 ? _firstMonthH : _monthH;
                       },
                       itemBuilder: (_, i) {
@@ -1809,7 +1808,7 @@ class _SongRowView extends StatelessWidget {
     final playing = app.track.key == track.key;
     final liked = app.liked.contains(track.key);
     final tr = C.trackRow;
-    final rowH = (tr.height * C.densityScale).clamp(40.0, 84.0);
+    final rowH = trackRowHeight();
     void play() => playing ? app.togglePlay() : onPlay();
     final builtIn = Tap(
       onDoubleTap: play,
@@ -1817,6 +1816,7 @@ class _SongRowView extends StatelessWidget {
       builder: (_, h, _) => AnimatedContainer(
         duration: fast,
         height: rowH,
+        margin: const EdgeInsets.symmetric(vertical: kRowGap / 2),
         decoration: squircle(
           14,
           color: playing || h
