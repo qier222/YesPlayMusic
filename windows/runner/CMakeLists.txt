@@ -26,6 +26,12 @@ add_executable(${BINARY_NAME} WIN32
 apply_standard_settings(${BINARY_NAME})
 target_compile_options(${BINARY_NAME} PRIVATE /utf-8)
 
+# C++/WinRT headers still reference MSVC's pre-standard coroutine types when
+# the runner builds as C++17. Visual Studio 18 turned that deprecation into a
+# hard STL1011 error on the windows-11-arm runners; suppress it here until the
+# runner moves to C++20 coroutines. Kept target-local: plugins compile fine.
+target_compile_definitions(${BINARY_NAME} PRIVATE "_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS")
+
 # Add preprocessor definitions for the build version.
 target_compile_definitions(${BINARY_NAME} PRIVATE "FLUTTER_VERSION=\"${FLUTTER_VERSION}\"")
 target_compile_definitions(${BINARY_NAME} PRIVATE "FLUTTER_VERSION_MAJOR=${FLUTTER_VERSION_MAJOR}")
