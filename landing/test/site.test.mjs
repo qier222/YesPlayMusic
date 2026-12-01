@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { fetchLatestRelease, links, repo } from '../src/lib/site.ts';
+import { links, repo } from '../src/lib/site.ts';
 import worker from '../worker/index.js';
 import zh from '../src/i18n/zh.ts';
 import en from '../src/i18n/en.ts';
@@ -19,47 +19,50 @@ test('plugin guide links match the landing page language', () => {
   assert.equal(links.plugins.zh, `${repo}/blob/main/docs/plugins.zh-CN.md`);
 });
 
-function asset(version, suffix) {
-  const name = `YesPlayMusic-${version}-${suffix}`;
-  return { name, browser_download_url: `${repo}/releases/download/v${version}/${name}` };
-}
-
-test('the latest release provides its version and the packages for each architecture', async () => {
-  const mac = asset('3.2.1', 'macos.dmg');
-  const macIntel = asset('3.2.1', 'macos-x64.dmg');
-  const winSetup = asset('3.2.1', 'windows-x64-setup.exe');
-  const winPortable = asset('3.2.1', 'windows-x64-portable.zip');
-  const linuxX64 = asset('3.2.1', 'linux-x64.tar.gz');
-  const linuxArm64 = asset('3.2.1', 'linux-arm64.tar.gz');
-  const release = await fetchLatestRelease(async url => {
-    assert.equal(url, 'https://api.github.com/repos/qier222/YesPlayMusic/releases/latest');
-    return Response.json({ tag_name: 'v3.2.1', assets: [mac, macIntel, winSetup, winPortable, linuxX64, linuxArm64] });
-  });
-  assert.deepEqual(release, {
-    version: '3.2.1',
-    downloads: {
-      mac: mac.browser_download_url,
-      macIntel: macIntel.browser_download_url,
-      winSetup: winSetup.browser_download_url,
-      winPortable: winPortable.browser_download_url,
-      linuxX64: linuxX64.browser_download_url,
-      linuxArm64: linuxArm64.browser_download_url,
-    },
-  });
+test('the /download/ endpoint redirects to the real asset of the latest release', async () => {
+  const assets = ['macos.dmg', 'macos-x64.dmg', 'windows-x64-setup.exe', 'windows-x64-portable.zip', 'linux-x64.tar.gz', 'linux-arm64.tar.gz']
+    .map((suffix) => ({ name: `YesPlayMusic-3.2.1-${suffix}` }));
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => Response.json({ tag_name: 'v3.2.1', assets });
+  try {
+    for (const suffix of ['macos.dmg', 'macos-x64.dmg', 'windows-x64-setup.exe', 'windows-x64-portable.zip', 'linux-x64.tar.gz', 'linux-arm64.tar.gz']) {
+      const res = await worker.fetch(
+        new Request(`https://yesplaymusic.0xtangerine.com/download/${suffix}`),
+        { ASSETS: { fetch: () => new Response('asset') } },
+      );
+      assert.equal(res.status, 302, suffix);
+      assert.equal(
+        res.headers.get('Location'),
+        `https://github.com/qier222/YesPlayMusic/releases/download/v3.2.1/YesPlayMusic-3.2.1-${suffix}`,
+        suffix,
+      );
+    }
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });
 
-test('unpublished installers and untrusted URLs are omitted', async () => {
-  const mac = asset('3.0.0', 'macos.dmg');
-  const winSetup = asset('3.0.0', 'windows-x64-setup.exe');
-  winSetup.browser_download_url = 'https://example.com/installer.exe';
-  const release = await fetchLatestRelease(async () => Response.json({ assets: [mac, winSetup] }));
-  assert.deepEqual(release?.downloads, { mac: mac.browser_download_url });
+test('the /download/ endpoint falls back to the releases page when the API fails or the asset is missing', async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response(null, { status: 403 });
+  try {
+    const res = await worker.fetch(
+      new Request('https://yesplaymusic.0xtangerine.com/download/macos.dmg'),
+      { ASSETS: { fetch: () => new Response('asset') } },
+    );
+    assert.equal(res.status, 302);
+    assert.equal(res.headers.get('Location'), 'https://github.com/qier222/YesPlayMusic/releases/latest');
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });
 
-test('a rate-limited or failed request allows fallback to the latest release page', async () => {
-  assert.equal(await fetchLatestRelease(async () => new Response(null, { status: 403 })), null);
-  assert.equal(await fetchLatestRelease(async () => { throw new Error('offline'); }), null);
-  assert.equal(links.latestRelease, `${repo}/releases/latest`);
+test('unknown /download/ paths are served as static assets, not redirected', async () => {
+  const res = await worker.fetch(
+    new Request('https://yesplaymusic.0xtangerine.com/download/evil.exe'),
+    { ASSETS: { fetch: () => new Response('static-asset') } },
+  );
+  assert.equal(await res.text(), 'static-asset');
 });
 
 function collectStrings(value, prefix = '') {

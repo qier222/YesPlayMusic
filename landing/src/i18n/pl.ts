@@ -66,23 +66,15 @@ const pl: typeof zh = {
       { name: 'Nazwa produktu', body: 'Jedno zdanie o tym, co robi i dla kogo jest', href: '#' },
     ],
   },
-  footer: { license: 'Open source na licencji GPL-3.0', links: ['GitHub', 'Przewodnik po wtyczkach', 'Lista zmian', 'Zgłoś problem'] },
-  modal: {
+  download: {
+    label: 'POBIERZ',
     title: 'Pobierz YesPlayMusic',
-    pickOs: 'Wybierz system',
-    pickWin: 'Instalator czy wersja przenośna?',
-    pickLinux: 'Wybierz architekturę',
-    setup: 'Instalator (.exe)',
-    portable: 'Wersja przenośna (.zip)',
-    smartscreen: 'Instalator nie ma jeszcze podpisu cyfrowego. Gdy pojawi się SmartScreen, kliknij „Więcej informacji → Uruchom mimo to”.',
-    linuxNote: 'Wymaga libmpv: sudo apt install libmpv2',
-    close: 'Zamknij',
-    cta: { mac: 'Pobierz na macOS', winSetup: 'Pobierz instalator Windows', winPortable: 'Pobierz wersję przenośną', linuxX64: 'Pobierz na Linux (x64)', linuxArm64: 'Pobierz na Linux (arm64)' },
-    os: { mac: ['macOS', 'macOS 12+'], win: ['Windows', '10 / 11'], linux: ['Linux', 'x64 / arm64'] },
-    pickMac: 'Wybierz układ Mac',
-    macArm64: 'Apple Silicon (seria M)',
-    macIntel: 'Intel',
-    latestRelease: 'Zobacz najnowsze wydanie na GitHub',
+    platforms: [
+      { os: 'macOS', detail: 'macOS 12+', assets: [{ label: 'Apple Silicon', url: '/download/macos.dmg' }, { label: 'Intel', url: '/download/macos-x64.dmg' }] },
+      { os: 'Windows', detail: 'Windows 10 / 11', assets: [{ label: 'x64', url: '/download/windows-x64-setup.exe' }, { label: 'ARM64', url: '/download/windows-arm64-setup.exe' }], note: 'Instalator nie ma podpisu kodu; gdy SmartScreen wyświetli ostrzeżenie, kliknij „Więcej informacji → Uruchom mimo to”.' },
+      { os: 'Linux', detail: 'x64 / arm64', assets: [{ label: 'x64', url: '/download/linux-x64.tar.gz' }, { label: 'ARM64', url: '/download/linux-arm64.tar.gz' }], noteBefore: 'Wymaga libmpv2. Zainstaluj menedżerem pakietów swojej dystrybucji, np.:', noteCmd: 'sudo apt install libmpv2', noteAfter: 'W starszych dystrybucjach pakiet nazywa się libmpv1.' },
+    ],
   },
+  footer: { license: 'Open source na licencji GPL-3.0', links: ['GitHub', 'Przewodnik po wtyczkach', 'Lista zmian', 'Zgłoś problem'] },
 };
 export default pl;

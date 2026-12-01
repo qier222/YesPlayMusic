@@ -66,23 +66,15 @@ const th: typeof zh = {
       { name: 'ชื่อผลิตภัณฑ์', body: 'คำอธิบายสั้นๆ ว่าทำอะไรและเหมาะกับใคร', href: '#' },
     ],
   },
-  footer: { license: 'โอเพนซอร์สภายใต้สัญญาอนุญาต GPL-3.0', links: ['GitHub', 'คู่มือปลั๊กอิน', 'บันทึกการเปลี่ยนแปลง', 'แจ้งปัญหา'] },
-  modal: {
+  download: {
+    label: 'ดาวน์โหลด',
     title: 'ดาวน์โหลด YesPlayMusic',
-    pickOs: 'เลือกระบบปฏิบัติการ',
-    pickWin: 'เลือกวิธีติดตั้ง',
-    pickLinux: 'เลือกสถาปัตยกรรม',
-    setup: 'ตัวติดตั้ง (.exe)',
-    portable: 'เวอร์ชันพกพา (.zip)',
-    smartscreen: 'ตัวติดตั้งยังไม่ได้เซ็นโค้ด หาก SmartScreen แจ้งเตือน ให้คลิก "ข้อมูลเพิ่มเติม → เรียกใช้ต่อไป"',
-    linuxNote: 'ต้องติดตั้ง libmpv ในระบบ: sudo apt install libmpv2',
-    close: 'ปิด',
-    cta: { mac: 'ดาวน์โหลดสำหรับ macOS', winSetup: 'ดาวน์โหลดตัวติดตั้ง Windows', winPortable: 'ดาวน์โหลดเวอร์ชันพกพา', linuxX64: 'ดาวน์โหลดสำหรับ Linux (x64)', linuxArm64: 'ดาวน์โหลดสำหรับ Linux (arm64)' },
-    os: { mac: ['macOS', 'macOS 12+'], win: ['Windows', '10 / 11'], linux: ['Linux', 'x64 / arm64'] },
-    pickMac: 'เลือกชิปของ Mac',
-    macArm64: 'Apple Silicon (ตระกูล M)',
-    macIntel: 'Intel',
-    latestRelease: 'ดูเวอร์ชันล่าสุดบน GitHub',
+    platforms: [
+      { os: 'macOS', detail: 'macOS 12+', assets: [{ label: 'Apple Silicon', url: '/download/macos.dmg' }, { label: 'Intel', url: '/download/macos-x64.dmg' }] },
+      { os: 'Windows', detail: 'Windows 10 / 11', assets: [{ label: 'x64', url: '/download/windows-x64-setup.exe' }, { label: 'ARM64', url: '/download/windows-arm64-setup.exe' }], note: 'ตัวติดตั้งไม่มี code signing หาก SmartScreen เตือน ให้คลิก “More info → Run anyway”' },
+      { os: 'Linux', detail: 'x64 / arm64', assets: [{ label: 'x64', url: '/download/linux-x64.tar.gz' }, { label: 'ARM64', url: '/download/linux-arm64.tar.gz' }], noteBefore: 'ต้องมี libmpv2 ติดตั้งด้วยตัวจัดการแพ็กเกจของดิสทริบิวชัน เช่น:', noteCmd: 'sudo apt install libmpv2', noteAfter: 'ในดิสทริบิวชันเก่า แพ็กเกจชื่อ libmpv1' },
+    ],
   },
+  footer: { license: 'โอเพนซอร์สภายใต้สัญญาอนุญาต GPL-3.0', links: ['GitHub', 'คู่มือปลั๊กอิน', 'บันทึกการเปลี่ยนแปลง', 'แจ้งปัญหา'] },
 };
 export default th;

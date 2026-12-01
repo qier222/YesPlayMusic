@@ -23,6 +23,20 @@ const ogLocaleMap: Record<string, string> = {
 };
 const ogLocale = ogLocaleMap[d.htmlLang] ?? 'en_US';
 const ogImage = new URL(`/og/og-${zh ? 'zh' : 'en'}.jpg`, site).href;
+// Structured data for the app itself
+const ldJson = JSON.stringify({
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: 'YesPlayMusic',
+  applicationCategory: 'MultimediaApplication',
+  operatingSystem: 'macOS, Windows, Linux',
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+  downloadUrl: 'https://github.com/qier222/YesPlayMusic/releases/latest',
+  description: d.description,
+  url,
+  author: { '@type': 'Person', name: 'qier222', url: 'https://github.com/qier222' },
+  inLanguage: d.htmlLang,
+});
 ---
 <!doctype html>
 <html lang={d.htmlLang}>
@@ -36,6 +50,7 @@ const ogImage = new URL(`/og/og-${zh ? 'zh' : 'en'}.jpg`, site).href;
     {alt.map((a) => <link rel="alternate" hreflang={a.hreflang} href={a.href} />)}
     <link rel="preload" href="/fonts/archivo-expanded-900.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="canonical" href={url} />
+    <script type="application/ld+json" set:html={ldJson} />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="YesPlayMusic" />
     <meta property="og:url" content={url} />

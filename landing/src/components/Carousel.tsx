@@ -56,7 +56,17 @@ export default function Carousel({ slides, start = 0 }: { slides: Slide[]; start
               }}
               onClick={() => off !== 0 && go(k)}
             >
-              <img src={s.src} alt={s.alt} width={s.width} height={s.height} draggable={false} loading={Math.abs(off) <= 1 ? 'eager' : 'lazy'} />
+              {/* React SSR emits a <link rel="preload"> for every eager image; fetchPriority="low" suppresses it
+                  for the two side slides so only the initial slide (the LCP candidate, "high") gets preloaded */}
+              <img
+                src={s.src}
+                alt={s.alt}
+                width={s.width}
+                height={s.height}
+                draggable={false}
+                loading={Math.abs(off) <= 1 ? 'eager' : 'lazy'}
+                fetchPriority={off === 0 ? 'high' : off !== 0 && Math.abs(off) <= 1 ? 'low' : undefined}
+              />
             </figure>
           );
         })}

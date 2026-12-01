@@ -66,23 +66,15 @@ const nl: typeof zh = {
       { name: 'Productnaam', body: 'Eén zin over wat het doet en voor wie het is', href: '#' },
     ],
   },
-  footer: { license: 'Open source onder GPL-3.0', links: ['GitHub', 'Plug-ingids', 'Changelog', 'Feedback'] },
-  modal: {
+  download: {
+    label: 'DOWNLOADEN',
     title: 'YesPlayMusic downloaden',
-    pickOs: 'Kies je platform',
-    pickWin: 'Installatieprogramma of portable?',
-    pickLinux: 'Kies je architectuur',
-    setup: 'Installatie (.exe)',
-    portable: 'Portable (.zip)',
-    smartscreen: 'Het installatieprogramma is nog niet digitaal ondertekend. Klik bij SmartScreen op "Meer informatie → Toch uitvoeren".',
-    linuxNote: 'Vereist libmpv: sudo apt install libmpv2',
-    close: 'Sluiten',
-    cta: { mac: 'Downloaden voor macOS', winSetup: 'Windows-installatie downloaden', winPortable: 'Portable-versie downloaden', linuxX64: 'Downloaden voor Linux (x64)', linuxArm64: 'Downloaden voor Linux (arm64)' },
-    os: { mac: ['macOS', 'macOS 12+'], win: ['Windows', '10 / 11'], linux: ['Linux', 'x64 / arm64'] },
-    pickMac: 'Kies je Mac-chip',
-    macArm64: 'Apple Silicon (M-serie)',
-    macIntel: 'Intel',
-    latestRelease: 'Bekijk nieuwste release op GitHub',
+    platforms: [
+      { os: 'macOS', detail: 'macOS 12+', assets: [{ label: 'Apple Silicon', url: '/download/macos.dmg' }, { label: 'Intel', url: '/download/macos-x64.dmg' }] },
+      { os: 'Windows', detail: 'Windows 10 / 11', assets: [{ label: 'x64', url: '/download/windows-x64-setup.exe' }, { label: 'ARM64', url: '/download/windows-arm64-setup.exe' }], note: 'De installer is niet digitaal ondertekend; als SmartScreen waarschuwt, klik dan op “Meer informatie → Toch uitvoeren”.' },
+      { os: 'Linux', detail: 'x64 / arm64', assets: [{ label: 'x64', url: '/download/linux-x64.tar.gz' }, { label: 'ARM64', url: '/download/linux-arm64.tar.gz' }], noteBefore: 'Vereist libmpv2. Installeer het met de pakketbeheerder van je distributie, bijv.:', noteCmd: 'sudo apt install libmpv2', noteAfter: 'Op oudere distributies heet het pakket libmpv1.' },
+    ],
   },
+  footer: { license: 'Open source onder GPL-3.0', links: ['GitHub', 'Plug-ingids', 'Changelog', 'Feedback'] },
 };
 export default nl;

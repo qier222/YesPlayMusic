@@ -3,7 +3,6 @@ import Base from '../layouts/Base.astro';
 import Icon from './Icon.astro';
 import LangMenu from './LangMenu';
 import Carousel from './Carousel';
-import DownloadModal from './DownloadModal';
 import { languages, pathOf, t, type Lang } from '../i18n';
 import { links } from '../lib/site';
 
@@ -80,7 +79,7 @@ const pluginJson = `{
     <nav class="nav-right">
       <LangMenu client:idle current={lang} items={langItems} />
       <a class="nav-item github" href={links.repo}><Icon name="github" size={20} /><span class="label">GitHub</span></a>
-      <a class="btn btn-white btn-sm" href={links.latestRelease} data-download="nav">{d.nav.download}</a>
+      <a class="btn btn-white btn-sm" href="#download">{d.nav.download}</a>
     </nav>
   </header>
 
@@ -89,7 +88,7 @@ const pluginJson = `{
       <h1>{d.hero.title[0]}{d.hero.titlePunct && <span class="hang">{d.hero.titlePunct}</span>}<br />{d.hero.title[1]}</h1>
       <p class="hero-sub">{d.hero.subtitle[0]}<br />{d.hero.subtitle[1]}</p>
       <div class="hero-cta">
-        <a class="btn btn-white" href={links.latestRelease} data-download="hero"><Icon name="download" size={20} />{d.hero.download}</a>
+        <a class="btn btn-white" href="#download"><Icon name="download" size={20} />{d.hero.download}</a>
         <a class="btn btn-ghost" href={links.repo}><Icon name="github" size={20} />GitHub</a>
       </div>
       <ul class="sources">
@@ -206,6 +205,26 @@ const pluginJson = `{
         {d.plugins.safety.map(([h, b]) => <li><strong>{h}</strong><p>{b}</p></li>)}
       </ul>
     </section>
+    <section class="section" id="download">
+      <p class="eyebrow">{d.download.label}</p>
+      <h2>{d.download.title}</h2>
+      <div class="platform-cards">
+        {d.download.platforms.map((p) => (
+          <article class="card platform-card">
+            <div class="platform-head"><h3><Icon name={p.os === 'macOS' ? 'apple' : p.os.toLowerCase()} size={22} />{p.os}</h3><span>{p.detail}</span></div>
+            <div class="platform-bottom">
+              {p.note && <p class="asset-note">{p.note}</p>}
+              {p.noteCmd && <p class="asset-note">{p.noteBefore} <code class="cmd">{p.noteCmd}</code> {p.noteAfter}</p>}
+              <div class="asset-btns">
+                {p.assets.map((a) => (
+                  <a class="btn btn-white asset-btn" href={a.url} data-download-asset={a.url}><Icon name="download" size={18} />{a.label}</a>
+                ))}
+              </div>
+            </div>
+          </article>
+        ))}
+      </div>
+    </section>
 
     {/* 「我还做了这些」暂时隐藏，内容填好后去掉这层注释即可
     <section class="section" id="more">
@@ -225,6 +244,15 @@ const pluginJson = `{
       </ul>
     </section>
     */}
+  {/* download_click on the direct asset links; gtag exists only in production (loaded in Base.astro) */}
+  <script is:inline>
+    document.addEventListener('click', (e) => {
+      const a = e.target instanceof Element && e.target.closest('[data-download-asset]');
+      if (a && typeof window.gtag === 'function') {
+        window.gtag('event', 'download_click', { asset: a.getAttribute('data-download-asset'), lang: document.documentElement.lang });
+      }
+    });
+  </script>
   </main>
 
   <footer class="footer">
@@ -235,5 +263,4 @@ const pluginJson = `{
     </nav>
   </footer>
 
-  <DownloadModal client:idle t={d.modal} lang={lang} />
 </Base>
