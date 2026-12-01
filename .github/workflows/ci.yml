@@ -160,7 +160,7 @@ jobs:
             "build/macos/packages/${{ matrix.arch }}/YesPlayMusic.app" \
             "build/macos/packages/${{ matrix.arch }}/YesPlayMusic-macos-${{ matrix.arch }}.zip"
       - if: matrix.os == 'macos' && github.event_name == 'workflow_dispatch'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ci-app-macos-${{ matrix.arch }}
           path: build/macos/packages/${{ matrix.arch }}/YesPlayMusic-macos-${{ matrix.arch }}.zip
