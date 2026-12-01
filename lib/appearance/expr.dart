@@ -18,6 +18,7 @@ const Set<String> allowedSkinKeys = {
   'player.repeat',
   'player.liked',
   'player.hasLyrics',
+  'player.lyricsLoading',
   'player.muted',
   'player.volume',
   'track.mv',
@@ -52,6 +53,7 @@ class SkinContext {
     required this.repeat,
     required this.liked,
     required this.hasLyrics,
+    this.lyricsLoading = false,
     required this.muted,
     required this.volume,
     this.trackMv = false,
@@ -78,6 +80,7 @@ class SkinContext {
   final bool repeat;
   final bool liked;
   final bool hasLyrics;
+  final bool lyricsLoading;
   final bool muted;
   final double volume;
   final bool trackMv;
@@ -104,6 +107,7 @@ class SkinContext {
     'player.repeat' => repeat,
     'player.liked' => liked,
     'player.hasLyrics' => hasLyrics,
+    'player.lyricsLoading' => lyricsLoading,
     'player.muted' => muted,
     'player.volume' => volume,
     'track.mv' => trackMv,

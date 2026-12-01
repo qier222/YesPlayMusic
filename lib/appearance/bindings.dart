@@ -27,6 +27,7 @@ SkinContext skinContextOf(AppState app, Size size) => SkinContext(
   repeat: app.repeat,
   liked: app.isLiked,
   hasLyrics: app.hasLyrics,
+  lyricsLoading: app.lyricsLoading,
   muted: app.muted,
   volume: app.volume,
   trackMv: app.track.mv,

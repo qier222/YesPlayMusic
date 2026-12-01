@@ -15,6 +15,7 @@ void main() {
         'player.repeat',
         'player.liked',
         'player.hasLyrics',
+        'player.lyricsLoading',
         'player.muted',
         'player.volume',
         'track.mv',
