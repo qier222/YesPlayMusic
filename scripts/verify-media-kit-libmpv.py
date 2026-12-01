@@ -1,14 +1,19 @@
 #!/usr/bin/env python3
-"""Download and verify the libmpv archive used by media_kit on Windows.
+"""Download, verify and extract the libmpv archive used by media_kit on Windows.
 
 The pinned media_kit_libs_windows_audio commit verifies this download with MD5
-only. CI places a SHA-256-verified archive where CMake expects it, so the
-plugin reuses this file instead of downloading an unverified copy itself.
+only, and extracts it with `cmake -E tar xzf`. The CMake bundled with Visual
+Studio on the windows-11-arm runners cannot decompress the LZMA payload of the
+aarch64 archive ("Lzma library error: Invalid options"), so this script also
+extracts the archive with 7-Zip into the layout media_kit's CMake expects.
+CMake then sees a populated libmpv directory and skips its broken extract step.
 """
 
 import argparse
 import hashlib
 import os
+import shutil
+import subprocess
 import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
@@ -75,6 +80,51 @@ def ensure_archive(arch: str, build_root: Path) -> Path:
     return dest
 
 
+def prepare_libmpv(archive_path: Path, build_root: Path) -> Path:
+    """Extract libmpv into build_root/libmpv in the layout media_kit expects."""
+    src = build_root / "libmpv"
+    dll = src / "libmpv-2.dll"
+    include = src / "include"
+    if dll.is_file() and include.is_dir() and any(include.iterdir()):
+        print(f"using existing {src}")
+        return src
+
+    seven_zip = next((tool for tool in ("7zz", "7z", "7za") if shutil.which(tool)), None)
+    if seven_zip is None:
+        raise RuntimeError(
+            "7-Zip is required to extract the libmpv archive; "
+            "CMake's built-in extraction cannot decode it on Windows ARM64"
+        )
+
+    tmp = build_root / "libmpv.extract"
+    shutil.rmtree(tmp, ignore_errors=True)
+    tmp.mkdir(parents=True)
+    try:
+        subprocess.run(
+            [seven_zip, "x", "-y", str(archive_path), f"-o{tmp}"],
+            check=True,
+            stdout=subprocess.DEVNULL,
+        )
+        extracted_dll = tmp / "libmpv-2.dll"
+        extracted_include = tmp / "include" / "mpv"
+        if not extracted_dll.is_file() or not extracted_include.is_dir():
+            raise RuntimeError(f"{archive_path.name} does not contain the expected libmpv layout")
+
+        shutil.rmtree(src, ignore_errors=True)
+        src.mkdir(parents=True)
+        extracted_include.replace(include)
+        for artifact in tmp.iterdir():
+            if artifact.is_file():
+                artifact.replace(src / artifact.name)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+    if not dll.is_file() or not include.is_dir() or not any(include.iterdir()):
+        raise RuntimeError(f"failed to prepare {src}")
+    print(f"extracted {src}")
+    return src
+
+
 def check_expected_override(pubspec: Path) -> None:
     text = pubspec.read_text()
     if f"ref: {EXPECTED_MEDIA_KIT_REF}" not in text:
@@ -95,7 +145,8 @@ def main() -> int:
     args = parser.parse_args()
     check_expected_override(Path(__file__).parents[1] / "pubspec.yaml")
     root = args.build_root or Path("build") / "windows" / args.arch
-    ensure_archive(args.arch, root)
+    archive_path = ensure_archive(args.arch, root)
+    prepare_libmpv(archive_path, root)
     return 0
 
 
