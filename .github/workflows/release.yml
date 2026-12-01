@@ -75,6 +75,7 @@ jobs:
       APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
       SPARKLE_PUBLIC_KEY: ${{ vars.SPARKLE_PUBLIC_KEY }}
       SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
     steps:
       - uses: actions/checkout@v4
         with:
@@ -85,6 +86,8 @@ jobs:
           channel: stable
           cache: true
 
+      - name: Print Xcode version
+        run: xcodebuild -version
       - name: Enable Sparkle
         id: sparkle
         if: env.SPARKLE_PUBLIC_KEY != '' && env.SPARKLE_PRIVATE_KEY != ''
@@ -94,6 +97,8 @@ jobs:
 
       - name: Build
         run: scripts/build-macos.sh "$MACOS_ARCH" --build-name "$VERSION" --build-number "$BUILD" ${{ steps.sparkle.outputs.define }}
+      - name: Verify macOS SDK linkage
+        run: scripts/check-macos-sdk.sh "$MACOS_APP"
 
       - name: Import signing certificate
         if: env.MACOS_CERTIFICATE_P12 != ''

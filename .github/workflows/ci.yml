@@ -102,6 +102,10 @@ jobs:
             arch: arm64
             runner: ubuntu-22.04-arm
     runs-on: ${{ matrix.runner }}
+    env:
+      # The macos-15 images ship several Xcodes; pin the macOS jobs to the
+      # newest one so the app links against the macOS 26 SDK.
+      DEVELOPER_DIR: ${{ matrix.os == 'macos' && '/Applications/Xcode_26.3.app/Contents/Developer' || '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
@@ -138,8 +142,21 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev liblzma-dev libmpv-dev binutils
+      - name: Print Xcode version
+        if: matrix.os == 'macos'
+        run: xcodebuild -version
       - if: matrix.os == 'macos'
         run: scripts/build-macos.sh "${{ matrix.arch }}"
+      - name: Verify macOS SDK linkage
+        if: matrix.os == 'macos'
+        run: scripts/check-macos-sdk.sh "build/macos/packages/${{ matrix.arch }}/YesPlayMusic.app"
+      - name: Upload macOS app
+        if: matrix.os == 'macos' && github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-app-macos-${{ matrix.arch }}
+          path: build/macos/packages/${{ matrix.arch }}/YesPlayMusic.app
+          compression-level: 9
       - name: Verify media_kit libmpv archive
         if: matrix.os == 'windows'
         shell: bash
