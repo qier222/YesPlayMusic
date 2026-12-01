@@ -20,7 +20,7 @@ import 'state.dart';
 import 'system.dart';
 import 'version.dart';
 
-const _repo = 'qier222/YesPlayMusic';
+const _repo = 'MaHaoxuantb/YesPlayMusic-Next';
 const _sparkle = bool.fromEnvironment('YPM_SPARKLE');
 
 /// Intel uses a separate feed; Apple Silicon keeps the existing feed URL.

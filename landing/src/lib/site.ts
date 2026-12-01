@@ -1,7 +1,7 @@
 // Google Analytics 4 measurement ID for the landing page
 export const gaMeasurementId = 'G-QNV2Z238M3';
 
-const repository = 'qier222/YesPlayMusic';
+const repository = 'MaHaoxuantb/YesPlayMusic-Next';
 export const repo = `https://github.com/${repository}`;
 
 const suffixes = {

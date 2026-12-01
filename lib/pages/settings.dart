@@ -1269,7 +1269,7 @@ class _StorageState extends State<_Storage> {
 // ───────────── Plugin settings page (Sketch final "v31 / 设置 · 插件（卡片）") ─────────────
 
 const _docsUrl =
-    'https://github.com/qier222/YesPlayMusic/blob/main/docs/plugins.md';
+    'https://github.com/MaHaoxuantb/YesPlayMusic-Next/blob/main/docs/plugins.md';
 const _findPluginsUrl =
     'https://github.com/search?q=topic%3Ayesplaymusic-plugin&type=repositories';
 

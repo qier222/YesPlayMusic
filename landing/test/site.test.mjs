@@ -20,7 +20,7 @@ test('the latest release provides its version and the packages for each architec
   const linuxX64 = asset('3.2.1', 'linux-x64.tar.gz');
   const linuxArm64 = asset('3.2.1', 'linux-arm64.tar.gz');
   const release = await fetchLatestRelease(async url => {
-    assert.equal(url, 'https://api.github.com/repos/qier222/YesPlayMusic/releases/latest');
+    assert.equal(url, 'https://api.github.com/repos/MaHaoxuantb/YesPlayMusic-Next/releases/latest');
     return Response.json({ tag_name: 'v3.2.1', assets: [mac, macIntel, winSetup, winPortable, linuxX64, linuxArm64] });
   });
   assert.deepEqual(release, {
