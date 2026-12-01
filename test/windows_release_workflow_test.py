@@ -11,6 +11,11 @@ class WindowsReleaseWorkflowTest(unittest.TestCase):
         self.assertIn("- arch: arm64\n            runner: windows-11-arm\n            appcast: appcast-windows-arm64.xml", WORKFLOW)
         self.assertIn("name: windows-${{ matrix.arch }}", WORKFLOW)
 
+    def test_macos_release_matrix_keeps_architecture_suffixes(self):
+        self.assertIn('- arch: arm64\n            runner: xcode-27\n            suffix: ""', WORKFLOW)
+        self.assertIn("- arch: x64\n            runner: xcode-27\n            suffix: -x64", WORKFLOW)
+        self.assertIn("MACOS_SUFFIX: ${{ matrix.suffix }}", WORKFLOW)
+
     def test_windows_packaging_uses_architecture_paths_and_asset_names(self):
         self.assertIn('BUILD_DIR="build/windows/$ARCH/runner/Release"', WORKFLOW)
         self.assertIn('"//DAppArch=$ARCH"', WORKFLOW)
