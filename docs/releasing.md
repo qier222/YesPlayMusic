@@ -21,6 +21,34 @@ English | [简体中文](releasing.zh-CN.md)
 
    The release's `latest.yml`, `latest-mac.yml` and `latest-linux.yml` are for the old 0.4.x Electron app. When it sees them it prompts users to download the new version from Releases, so don't delete them. The old code is on the `1.x` branch. If you publish a release from that branch, clear “Set as latest release” so the 3.x updater doesn't read the wrong release.
 
+## Writing release notes
+
+There are two related but distinct outputs:
+
+- **`CHANGELOG.md`**: concise, durable entries. Bilingual on each bullet: Chinese first, then English after ` / ` on the same line. This is the long-term record, so keep bullets compact.
+- **GitHub Release body**: user-facing narrative copy. Chinese first, then `---`, then a complete English version. Follow the 3.0/3.1 releases as the style reference.
+
+Release body style:
+
+- A friendly but polished intro paragraph; no marketing filler.
+- Emoji-prefixed section titles, for example `### ✨ 新功能`, `### 🖥️ 系统集成`, `### 🔌 插件`, `### 💡 改进`, `### 🐛 修复`, `### ⚡ 性能`, `### 📦 下载` (English equivalents in the English half).
+- Bold feature names where they help scanning.
+- No separate "Highlights" section: put important items directly into the feature/system-integration/plugin/improvement/fix/performance section they belong to.
+
+Writing rules:
+
+- Write for users, not developers.
+- Don't list CI, build, test, refactor or docs-only changes unless they are user-visible.
+- Fold small or barely visible changes into concise umbrella bullets under Bug Fixes or Performance.
+- Don't overclaim unverified fixes or platform support; if something is a workaround or mitigation, say so accurately.
+- Keep Chinese and English equivalent in substance, even when phrasing differs naturally.
+- The Downloads section must match what `.github/workflows/release.yml` actually builds; never claim platforms that have not merged or built.
+
+Two automation notes:
+
+- `scripts/release/prepare.py notes` is only a raw draft grouped from commit subjects — a starting point, never final copy.
+- The Release workflow creates the draft release body from the `[x.y.z]` section of `CHANGELOG.md` plus download notes. When using richer narrative copy, paste it into the draft release body before publishing.
+
 ## Required secrets and variables
 
 Add these under the repository's Settings → Secrets and variables → Actions. Without them, the workflow can still build packages, but won't sign or notarize them or enable native automatic updates.
