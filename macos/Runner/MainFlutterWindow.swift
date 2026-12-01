@@ -8,7 +8,7 @@ import WebKit
 class MainFlutterWindow: NSWindow {
   /// Settings → "keep running after closing the window", sent by Dart (prefs).
   /// On, closing (red button, ⌘W) only hides the window; clicking the Dock icon brings it back.
-  static var keepRunning = false
+  static var keepRunning = true
 
   override func close() {
     guard MainFlutterWindow.keepRunning else { return super.close() }

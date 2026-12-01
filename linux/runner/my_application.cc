@@ -370,6 +370,9 @@ static void set_window_size(GtkWindow* window) {
 static void my_application_activate(GApplication* application) {
   MyApplication* self = MY_APPLICATION(application);
 
+  // Same default as Dart's keepRunning until the first prefs sync lands.
+  self->keep_running = TRUE;
+
   // The UI is always dark, so ask the GTK theme for its dark variant too: the
   // titlebar and native dialogs (e.g. the folder picker) then match the app.
   g_object_set(gtk_settings_get_default(), "gtk-application-prefer-dark-theme",

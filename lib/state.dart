@@ -4617,7 +4617,8 @@ class AppState extends ChangeNotifier {
 
   /// Closing the window hides it and keeps the app (and playback) running.
   /// The native side learns about it through _syncWindowPrefs in shell.dart.
-  bool _keepRunning = _prefs()['keepRunning'] == true;
+  /// On by default; only an explicitly saved false turns it off.
+  bool _keepRunning = _prefs()['keepRunning'] != false;
   bool get keepRunning => _keepRunning;
   set keepRunning(bool v) {
     _keepRunning = v;
