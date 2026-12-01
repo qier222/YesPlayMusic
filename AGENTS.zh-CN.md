@@ -8,6 +8,7 @@
 - 应用不内置在线音乐源：所有在线音乐源都由插件提供（见[插件开发指南](docs/plugins.zh-CN.md)）。新增源操作时，更新 `lib/music/source.dart`（`Op` 和 `Source`）、`lib/plugin/plugin_source.dart`（`_known` 和对应的 override），以及 `lib/music/models.dart` 中的模型、`lib/cache/requests.dart` 中的缓存请求和文档。
 - 发布流程和所需的 Secrets 见[发布流程](docs/releasing.zh-CN.md)。
 - 保持提交历史线性，不创建合并提交。更新分支时用 `git rebase main`，不要用 `git merge main`；合入 `main` 时用 `git merge --ff-only <branch>`（失败则先变基）。拉取用 `git pull --rebase`。
+- 在完成逻辑上独立的改动后，按需要及时提交（commit）。
 - 提交消息和代码注释用英文写。
 - 提交消息遵循 Conventional Commits：`type(scope): summary`，例如 `fix(plugin): handle timeout when source is offline`。类型：`feat` `fix` `docs` `refactor` `perf` `test` `chore` `build` `ci`。范围可省略；建议用模块名（`player`、`plugin`、`music`、`cache`、`net`、`ui`、`l10n`、`mcp`、`landing`）。摘要用祈使句，不超过 72 个字符，不加句号。原因不明显时，空一行写正文，Issue 引用放在最后（`Fixes #123`）。破坏性变更用 `!` 标记（`feat(plugin)!: ...`），并加上 `BREAKING CHANGE:` 页脚。
 - 不要硬编码界面文案。在同一改动中，把每个键加入 `lib/l10n/app_zh.arb`（模板，需要 `@description`）和所有其他 `.arb` 文件，再运行 `flutter gen-l10n`。不要让任何语言静默回退。
