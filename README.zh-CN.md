@@ -86,10 +86,10 @@ macOS 和 Windows 正式版分别用 Sparkle 和 WinSparkle 更新；Linux 和�
 | [Jellyfin](https://github.com/qier222/ypm-plugin-jellyfin) | Jellyfin 服务器                                              |
 | [Plex](https://github.com/qier222/ypm-plugin-plex) | Plex 服务器                                                  |
 | [Subsonic](https://github.com/qier222/ypm-plugin-subsonic) | Navidrome、Gonic、Airsonic、Ampache 等兼容 Subsonic 的服务器 |
-| WebDAV   | NAS、Nextcloud、OpenList / AList 等 WebDAV 服务器 |
+| [WebDAV](https://github.com/qier222/ypm-plugin-webdav)   | NAS、Nextcloud、OpenList / AList 等 WebDAV 服务器 |
 | [Last.fm](https://github.com/qier222/ypm-plugin-lastfm) | 用自己的 API key 把听歌记录上报到 Last.fm |
-| ListenBrainz | 把听歌记录上报到 ListenBrainz 或兼容的自建服务 |
-| Discord | 在 Discord 个人资料上显示正在听的歌 |
+| [ListenBrainz](https://github.com/qier222/ypm-plugin-listenbrainz) | 把听歌记录上报到 ListenBrainz 或兼容的自建服务 |
+| [Discord](https://github.com/qier222/ypm-plugin-discord) | 在 Discord 个人资料上显示正在听的歌 |
 
 **第三方插件**：在 GitHub 上搜索 [`yesplaymusic-plugin`](https://github.com/topics/yesplaymusic-plugin) topic。发布插件时也请给仓库加上这个 topic。
 

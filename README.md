@@ -86,10 +86,10 @@ The official macOS and Windows builds use Sparkle and WinSparkle for updates. On
 | [Jellyfin](https://github.com/qier222/ypm-plugin-jellyfin) | Jellyfin servers                                                     |
 | [Plex](https://github.com/qier222/ypm-plugin-plex) | Plex servers                                                         |
 | [Subsonic](https://github.com/qier222/ypm-plugin-subsonic) | Navidrome, Gonic, Airsonic, Ampache and other Subsonic-compatible servers |
-| WebDAV   | WebDAV servers: a NAS, Nextcloud, OpenList / AList and more |
+| [WebDAV](https://github.com/qier222/ypm-plugin-webdav)   | WebDAV servers: a NAS, Nextcloud, OpenList / AList and more |
 | [Last.fm](https://github.com/qier222/ypm-plugin-lastfm) | Scrobbling to Last.fm with your own API key |
-| ListenBrainz | Scrobbling to ListenBrainz and compatible servers |
-| Discord | Show what you're listening to on your Discord profile |
+| [ListenBrainz](https://github.com/qier222/ypm-plugin-listenbrainz) | Scrobbling to ListenBrainz and compatible servers |
+| [Discord](https://github.com/qier222/ypm-plugin-discord) | Show what you're listening to on your Discord profile |
 
 **Third-party plugins**: search GitHub for the [`yesplaymusic-plugin`](https://github.com/topics/yesplaymusic-plugin) topic. Please add this topic to your repository when you publish a plugin.
 
