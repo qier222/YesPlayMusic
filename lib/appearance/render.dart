@@ -1174,13 +1174,14 @@ class _AnimatedSkinAxis extends StatefulWidget {
 class _AnimatedSkinAxisState extends State<_AnimatedSkinAxis>
     with TickerProviderStateMixin {
   final Map<int, AnimationController> _ctrls = {};
+  final Map<int, double> _targets = {};
 
   bool _isAnimatedFlex(SkinNode c) =>
       c.style.animate && c.visible != null && c.style.flex != null;
 
   void _syncControllers({required bool initial}) {
     final kids = widget.node.children;
-    final dur = scaleDuration(const Duration(milliseconds: 360));
+    final dur = scaleDuration(const Duration(milliseconds: 320));
     final keep = <int>{};
     for (var i = 0; i < kids.length; i++) {
       final c = kids[i];
@@ -1194,10 +1195,12 @@ class _AnimatedSkinAxisState extends State<_AnimatedSkinAxis>
           value: target,
           duration: dur,
         );
-      } else if (!initial) {
+        _targets[i] = target;
+      } else if (!initial && _targets[i] != target) {
+        _targets[i] = target;
         if (dur == Duration.zero) {
           existing.value = target;
-        } else if ((existing.value - target).abs() > 0.001) {
+        } else {
           existing.animateTo(
             target,
             duration: dur,
@@ -1208,6 +1211,7 @@ class _AnimatedSkinAxisState extends State<_AnimatedSkinAxis>
     }
     for (final k in _ctrls.keys.where((k) => !keep.contains(k)).toList()) {
       _ctrls.remove(k)?.dispose();
+      _targets.remove(k);
     }
   }
 
@@ -1237,113 +1241,125 @@ class _AnimatedSkinAxisState extends State<_AnimatedSkinAxis>
     final st = widget.node.style;
     final kids = widget.node.children;
 
+    // Pre-build children once per parent build rather than every animation tick.
+    var totalFullFlex = 0;
+    var fullSlotCount = 0;
+    final prebuilt = <int, Widget>{};
+    for (var i = 0; i < kids.length; i++) {
+      final c = kids[i];
+      if (_isAnimatedFlex(c)) {
+        totalFullFlex += c.style.flex!;
+        fullSlotCount++;
+        final inner = _renderNode(
+          context,
+          widget.app,
+          c,
+          widget.ctx,
+          slots: widget.slots,
+          item: widget.item,
+          pal: widget.pal,
+          parentAxis: null,
+          ignoreVisible: true,
+        );
+        if (inner != null) prebuilt[i] = inner;
+      } else {
+        final w = _renderNode(
+          context,
+          widget.app,
+          c,
+          widget.ctx,
+          slots: widget.slots,
+          item: widget.item,
+          pal: widget.pal,
+          parentAxis: widget.axis,
+        );
+        if (w != null) {
+          if (c.style.flex != null) totalFullFlex += c.style.flex!;
+          fullSlotCount++;
+          prebuilt[i] = w;
+        }
+      }
+    }
+
     return AnimatedBuilder(
       animation: Listenable.merge(_ctrls.values),
       builder: (context, _) => LayoutBuilder(
         builder: (context, box) {
           final avail = horizontal ? box.maxWidth : box.maxHeight;
-          var totalFullFlex = 0;
-          var fullSlotCount = 0;
-          for (var i = 0; i < kids.length; i++) {
-            final c = kids[i];
-            if (_isAnimatedFlex(c)) {
-              totalFullFlex += c.style.flex!;
-              fullSlotCount++;
-            } else if (c.visible == null || c.visible!.eval(widget.ctx)) {
-              if (c.style.flex != null) totalFullFlex += c.style.flex!;
-              fullSlotCount++;
-            }
-          }
-
           final out = <Widget>[];
           var hasFlexChild = false;
           var hasPrev = false;
 
           void addGap(double factor) {
-            if (!hasPrev || st.gap <= 0 || factor <= 0.005) return;
+            if (!hasPrev || st.gap <= 0 || factor <= 0.001) return;
             final g = st.gap * factor;
             out.add(horizontal ? SizedBox(width: g) : SizedBox(height: g));
           }
 
           for (var i = 0; i < kids.length; i++) {
             final c = kids[i];
+            final child = prebuilt[i];
+            if (child == null) continue;
             if (_isAnimatedFlex(c)) {
               final t = _ctrls[i]?.value ?? 0.0;
-              if (t <= 0.005) continue;
+              if (t <= 0.001) continue;
               final childFlex = c.style.flex!;
-              final effFlex = (childFlex * 100 * t).round().clamp(
-                1,
-                childFlex * 100,
-              );
-              final inner = _renderNode(
-                context,
-                widget.app,
-                c,
-                widget.ctx,
-                slots: widget.slots,
-                item: widget.item,
-                pal: widget.pal,
-                parentAxis: null,
-                ignoreVisible: true,
-              );
-              if (inner == null) continue;
               addGap(t);
               hasFlexChild = true;
               hasPrev = true;
-              if (t >= 0.995) {
-                out.add(Expanded(flex: childFlex * 100, child: inner));
-              } else {
-                final isVis = c.visible!.eval(widget.ctx);
-                final fullExtent = avail.isFinite && totalFullFlex > 0
-                    ? math.max(
-                        0.0,
-                        (avail - st.gap * math.max(0, fullSlotCount - 1)) *
-                            (childFlex / totalFullFlex),
-                      )
-                    : null;
+              if (t >= 0.999) {
+                out.add(Expanded(flex: childFlex, child: child));
+                continue;
+              }
+              final isVis = _targets[i] == 1.0;
+              final fullExtent = avail.isFinite && totalFullFlex > 0
+                  ? math.max(
+                      0.0,
+                      (avail - st.gap * math.max(0, fullSlotCount - 1)) *
+                          (childFlex / totalFullFlex),
+                    )
+                  : null;
+              final content = IgnorePointer(
+                ignoring: !isVis,
+                child: Opacity(
+                  opacity: t.clamp(0.0, 1.0),
+                  child: ClipRect(
+                    child: fullExtent != null && fullExtent > 0
+                        ? OverflowBox(
+                            alignment: horizontal
+                                ? Alignment.centerLeft
+                                : Alignment.topCenter,
+                            minWidth: horizontal ? fullExtent : null,
+                            maxWidth: horizontal ? fullExtent : null,
+                            minHeight: horizontal ? null : fullExtent,
+                            maxHeight: horizontal ? null : fullExtent,
+                            child: child,
+                          )
+                        : child,
+                  ),
+                ),
+              );
+              if (fullExtent != null) {
+                final curExtent = fullExtent * t;
                 out.add(
-                  Expanded(
-                    flex: effFlex,
-                    child: IgnorePointer(
-                      ignoring: !isVis,
-                      child: Opacity(
-                        opacity: t.clamp(0.0, 1.0),
-                        child: ClipRect(
-                          child: fullExtent != null && fullExtent > 0
-                              ? OverflowBox(
-                                  alignment: horizontal
-                                      ? Alignment.centerLeft
-                                      : Alignment.topCenter,
-                                  minWidth: horizontal ? fullExtent : null,
-                                  maxWidth: horizontal ? fullExtent : null,
-                                  minHeight: horizontal ? null : fullExtent,
-                                  maxHeight: horizontal ? null : fullExtent,
-                                  child: inner,
-                                )
-                              : inner,
-                        ),
-                      ),
-                    ),
+                  SizedBox(
+                    width: horizontal ? curExtent : null,
+                    height: horizontal ? null : curExtent,
+                    child: content,
                   ),
                 );
+              } else {
+                final effFlex = (childFlex * 100 * t).round().clamp(
+                  1,
+                  childFlex * 100,
+                );
+                out.add(Expanded(flex: effFlex, child: content));
               }
             } else {
-              final w = _renderNode(
-                context,
-                widget.app,
-                c,
-                widget.ctx,
-                slots: widget.slots,
-                item: widget.item,
-                pal: widget.pal,
-                parentAxis: widget.axis,
-                flexMultiplier: 100,
-              );
-              if (w == null) continue;
               if (c.style.flex != null) hasFlexChild = true;
               addGap(1.0);
               hasPrev = true;
-              out.add(w);
+              out.add(child);
             }
           }
 
