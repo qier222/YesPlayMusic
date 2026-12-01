@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Icon from './Icon';
 
-type Item = { code: string; label: string; href: string };
+type Item = { code: string; label: string; href: string; hreflang: string };
 
 export default function LangMenu({ current, items, up = false }: { current: string; items: Item[]; up?: boolean }) {
   const [open, setOpen] = useState(false);
@@ -36,7 +36,7 @@ export default function LangMenu({ current, items, up = false }: { current: stri
               role="menuitemradio"
               aria-checked={i.code === current}
               href={i.href}
-              hrefLang={i.code}
+              hrefLang={i.hreflang}
               className={i.code === current ? 'on' : undefined}
               // Remember the manual choice so the worker redirects / to it next time
               onClick={() => (document.cookie = `lang=${i.code}; path=/; max-age=31536000; samesite=lax`)}

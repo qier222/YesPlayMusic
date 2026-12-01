@@ -3,7 +3,7 @@ import Base from '../layouts/Base.astro';
 import Icon from './Icon.astro';
 import LangMenu from './LangMenu';
 import Carousel from './Carousel';
-import { languages, pathOf, t, type Lang } from '../i18n';
+import { languages, pathOf, t, hreflangOf, type Lang } from '../i18n';
 import { links } from '../lib/site';
 
 import appIcon from '../assets/app-icon.webp';
@@ -32,14 +32,14 @@ interface Props { lang: Lang }
 const { lang } = Astro.props;
 const d = t(lang);
 // Screenshots follow the language: Chinese pages use Chinese screenshots; other languages use English screenshots
-const shots = lang === 'zh'
+const shots = lang.startsWith('zh')
   ? { slides: [zhLibrary, zhHome, zhNowPlaying, zhAlbum, zhCoverflow], coverflowBand: zhCoverflowBand, shelf: zhShelf }
   : { slides: [enLibrary, enHome, enNowPlaying, enAlbum, enCoverflow], coverflowBand: enCoverflowBand, shelf: enShelf };
 const { coverflowBand, shelf } = shots;
 const site = Astro.site ?? new URL('https://example.com');
-const langItems = (Object.keys(languages) as Lang[]).map((code) => ({ code, label: languages[code], href: pathOf(code) }));
+const langItems = (Object.keys(languages) as Lang[]).map((code) => ({ code, label: languages[code], href: pathOf(code), hreflang: hreflangOf(code) }));
 const alt = [
-  ...langItems.map((i) => ({ hreflang: i.code === 'zh' ? 'zh-CN' : i.code, href: new URL(i.href, site).href })),
+  ...langItems.map((i) => ({ hreflang: i.hreflang, href: new URL(i.href, site).href })),
   // / redirects by browser language, so mark it as x-default for search engines
   { hreflang: 'x-default', href: new URL('/', site).href },
 ];
@@ -61,7 +61,7 @@ const official = [
   { name: 'Emby', img: emby },
   { name: 'Subsonic', img: subsonic },
 ];
-const pluginGuideUrl = lang === 'zh' ? links.plugins.zh : links.plugins.en;
+const pluginGuideUrl = lang.startsWith('zh') ? links.plugins.zh : links.plugins.en;
 const footerLinks = [links.repo, pluginGuideUrl, links.changelog, links.issues];
 const pluginJson = `{
   "id": "yourname.hello",

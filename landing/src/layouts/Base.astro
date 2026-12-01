@@ -11,8 +11,15 @@ const site = Astro.site ?? Astro.url;
 const url = new URL(Astro.url.pathname, site).href;
 const ogLocaleMap: Record<string, string> = {
   'zh-CN': 'zh_CN',
+  'zh-Hant': 'zh_TW',
   en: 'en_US',
-  'pt-BR': 'pt_BR',
+  ja: 'ja_JP',
+  ko: 'ko_KR',
+  fr: 'fr_FR',
+  de: 'de_DE',
+  es: 'es_ES',
+  ru: 'ru_RU',
+  pt: 'pt_BR',
   id: 'id_ID',
   it: 'it_IT',
   tr: 'tr_TR',

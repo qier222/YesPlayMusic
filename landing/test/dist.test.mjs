@@ -3,7 +3,14 @@ import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { test } from 'node:test';
 import zh from '../src/i18n/zh.ts';
+import zhHant from '../src/i18n/zh-hant.ts';
 import en from '../src/i18n/en.ts';
+import ja from '../src/i18n/ja.ts';
+import ko from '../src/i18n/ko.ts';
+import fr from '../src/i18n/fr.ts';
+import de from '../src/i18n/de.ts';
+import es from '../src/i18n/es.ts';
+import ru from '../src/i18n/ru.ts';
 import pt from '../src/i18n/pt.ts';
 import id from '../src/i18n/id.ts';
 import it from '../src/i18n/it.ts';
@@ -17,10 +24,10 @@ const dist = (p) => readFileSync(new URL(`../dist/${p}`, import.meta.url), 'utf8
 const ldJson = (html) =>
   [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
 
-const dicts = { zh, en, pt, id, it, tr, vi, th, pl, nl };
+const dicts = { zh, 'zh-hant': zhHant, en, ja, ko, fr, de, es, ru, pt, id, it, tr, vi, th, pl, nl };
 const pages = Object.fromEntries(Object.keys(dicts).map((lang) => [lang, dist(`${lang}/index.html`)]));
 
-test('all 10 locale pages are built', () => {
+test('all 17 locale pages are built', () => {
   for (const lang of Object.keys(dicts)) {
     assert.ok(existsSync(new URL(`../dist/${lang}/index.html`, import.meta.url)), `missing dist/${lang}/index.html`);
   }

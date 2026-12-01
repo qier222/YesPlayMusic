@@ -12,14 +12,26 @@
     <link rel="icon" type="image/png" href="/favicon.png" />
     <script is:inline>
       (function () {
-        var supported = ['zh', 'en', 'pt', 'id', 'it', 'tr', 'vi', 'th', 'pl', 'nl'];
-        var m = document.cookie.match(/(?:^|;\s*)lang=([a-z]+)\b/);
+        var supported = ['zh', 'zh-hant', 'en', 'ja', 'ko', 'fr', 'de', 'es', 'ru', 'pt', 'id', 'it', 'tr', 'vi', 'th', 'pl', 'nl'];
+        // Same rule as worker/index.js: zh-Hant / zh-TW / zh-HK / zh-MO go to zh-hant, other zh* to zh
+        function resolve(tag) {
+          var subtags = String(tag).toLowerCase().split('-');
+          var base = subtags[0];
+          if (base === 'zh') {
+            var hant = false;
+            for (var j = 1; j < subtags.length; j++) {
+              if (['hant', 'tw', 'hk', 'mo'].indexOf(subtags[j]) !== -1) hant = true;
+            }
+            return hant ? 'zh-hant' : 'zh';
+          }
+          return supported.indexOf(base) !== -1 ? base : null;
+        }
+        var m = document.cookie.match(/(?:^|;\s*)lang=([a-z-]+)/);
         var lang = m && supported.indexOf(m[1]) !== -1 ? m[1] : null;
         if (!lang) {
           var list = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ''];
           for (var i = 0; i < list.length && !lang; i++) {
-            var base = String(list[i]).toLowerCase().split('-')[0];
-            if (supported.indexOf(base) !== -1) lang = base;
+            lang = resolve(list[i]);
           }
         }
         location.replace('/' + (lang || 'en') + '/' + location.search + location.hash);
@@ -28,6 +40,6 @@
     <noscript><meta http-equiv="refresh" content="0; url=/en/" /></noscript>
   </head>
   <body style="background:#000">
-    <noscript><a href="/zh/">简体中文</a> · <a href="/en/">English</a> · <a href="/pt/">Português</a> · <a href="/id/">Bahasa Indonesia</a> · <a href="/it/">Italiano</a> · <a href="/tr/">Türkçe</a> · <a href="/vi/">Tiếng Việt</a> · <a href="/th/">ไทย</a> · <a href="/pl/">Polski</a> · <a href="/nl/">Nederlands</a></noscript>
+    <noscript><a href="/zh/">简体中文</a> · <a href="/zh-hant/">繁體中文</a> · <a href="/en/">English</a> · <a href="/ja/">日本語</a> · <a href="/ko/">한국어</a> · <a href="/fr/">Français</a> · <a href="/de/">Deutsch</a> · <a href="/es/">Español</a> · <a href="/ru/">Русский</a> · <a href="/pt/">Português</a> · <a href="/id/">Bahasa Indonesia</a> · <a href="/it/">Italiano</a> · <a href="/tr/">Türkçe</a> · <a href="/vi/">Tiếng Việt</a> · <a href="/th/">ไทย</a> · <a href="/pl/">Polski</a> · <a href="/nl/">Nederlands</a></noscript>
   </body>
 </html>

@@ -1,7 +1,7 @@
 // Site summary for AI agents (llmstxt.org).
 import type { APIRoute } from 'astro';
 import { links, repo } from '../lib/site';
-import { t } from '../i18n';
+import { languages, pathOf, t, type Lang } from '../i18n';
 
 const raw = (path: string) => `${repo.replace('github.com', 'raw.githubusercontent.com')}/main/${path}`;
 
@@ -9,6 +9,7 @@ export const GET: APIRoute = ({ site }) => {
   const en = t('en');
   const zh = t('zh');
   const page = (p: string) => new URL(p, site).href;
+  const langLinks = (Object.keys(languages) as Lang[]).map((l) => `- [Website (${languages[l]})](${page(pathOf(l))})`).join('\n');
   const body = `# YesPlayMusic
 
 > ${en.description}
@@ -36,8 +37,7 @@ YesPlayMusic 3.0 is a free, open-source (GPL-3.0) desktop music player rewritten
 
 ## Links
 
-- [Website (English)](${page('/en/')})
-- [网站（简体中文）](${page('/zh/')})
+${langLinks}
 - [Source code](${repo})
 - [Community plugins (GitHub topic yesplaymusic-plugin)](${links.pluginTopic})
 - [Report an issue](${links.issues})

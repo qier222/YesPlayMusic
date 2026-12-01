@@ -2,7 +2,7 @@
 // everything else is served as static assets.
 // Language redirect rule: the language picked in the menu (cookie `lang`) wins; otherwise the first
 // supported language in Accept-Language; otherwise English.
-const LANGS = ['zh', 'en', 'pt', 'id', 'it', 'tr', 'vi', 'th', 'pl', 'nl'];
+const LANGS = ['zh', 'zh-hant', 'en', 'ja', 'ko', 'fr', 'de', 'es', 'ru', 'pt', 'id', 'it', 'tr', 'vi', 'th', 'pl', 'nl'];
 const FALLBACK = 'en';
 
 const REPO = 'https://github.com/qier222/YesPlayMusic';
@@ -22,8 +22,20 @@ const ASSET_SUFFIXES = new Set([
 ]);
 
 function fromCookie(header) {
-  const m = header?.match(/(?:^|;\s*)lang=([a-z]+)/);
+  const m = header?.match(/(?:^|;\s*)lang=([a-z-]+)/);
   return m && LANGS.includes(m[1]) ? m[1] : null;
+}
+
+// Mirrors the app's resolveAppLocale (lib/l10n/l10n.dart): Traditional Chinese (zh-Hant or
+// the TW/HK/MO regions) routes to zh-hant, every other zh* variant to zh.
+function resolveTag(tag) {
+  const subtags = tag.split('-');
+  const base = subtags[0];
+  if (base === 'zh') {
+    const hant = subtags.slice(1).some((x) => ['hant', 'tw', 'hk', 'mo'].includes(x));
+    return hant ? 'zh-hant' : 'zh';
+  }
+  return LANGS.includes(base) ? base : null;
 }
 
 function fromAcceptLanguage(header) {
@@ -38,8 +50,8 @@ function fromAcceptLanguage(header) {
     .filter((p) => p.tag && p.q > 0)
     .sort((a, b) => b.q - a.q || a.i - b.i);
   for (const { tag } of prefs) {
-    const base = tag.split('-')[0];
-    if (LANGS.includes(base)) return base;
+    const lang = resolveTag(tag);
+    if (lang) return lang;
   }
   return null;
 }

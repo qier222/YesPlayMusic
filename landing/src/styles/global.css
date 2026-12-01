@@ -19,6 +19,7 @@
   --w08: rgba(255, 255, 255, 0.08);
   --ink: #18181b;
   --zh: 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC', system-ui, sans-serif;
+  --zh-hant: 'PingFang TC', 'Microsoft JhengHei', 'Noto Sans TC', system-ui, sans-serif;
   --en: 'Inter Variable', 'Inter', system-ui, sans-serif;
   --wide: 'Archivo Expanded', system-ui, sans-serif;
   --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
@@ -30,6 +31,12 @@
 :root:lang(zh) {
   --en: 'Inter Variable', 'Inter', var(--zh);
   --wide: 'Archivo Expanded', var(--zh);
+}
+
+/* Traditional Chinese locales fall back to Traditional Chinese system fonts */
+:root:lang(zh-hant) {
+  --en: 'Inter Variable', 'Inter', var(--zh-hant);
+  --wide: 'Archivo Expanded', var(--zh-hant);
 }
 
 *, *::before, *::after { box-sizing: border-box; }
