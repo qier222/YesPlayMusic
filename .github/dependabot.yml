@@ -1,0 +1,7 @@
+# 让 Dependabot 为 GitHub Actions 开更新 PR（包括按 commit 固定的 winget-releaser）。
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"

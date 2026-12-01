@@ -1,0 +1,35 @@
+# 发布 Release 后自动向 winget-pkgs 提交新版本的清单 PR。
+# 单独的 workflow 而不是 release.yml 的一个 job，因为 release.yml 创建的草稿
+# Release 的资产不是公开可下载的，winget 清单必须等 Publish 之后才能生成。
+# 需要的一次性配置（WINGET_TOKEN、fork）见 docs/releasing.md。
+name: WinGet
+
+on:
+  release:
+    types: [published]
+  # 失败后重跑的方式：Actions 页面手动触发。tag 必须是已发布（非草稿）的 Release 的标签。
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "已发布的 Release 标签，例如 v3.1.0"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    steps:
+      # Pinned to the current v2 tag commit; dependabot (github-actions ecosystem)
+      # can raise update PRs for newer commits.
+      - uses: vedantmgoyal9/winget-releaser@b7370d4d152efdce803a26cc6ca9eee58cb2ad54 # v2
+        with:
+          identifier: qier222.YesPlayMusic
+          # Only the Inno Setup installers; portable zips, dmgs, tarballs and
+          # appcast XML files are not winget installers. Matches both
+          # -windows-x64-setup.exe and -windows-arm64-setup.exe.
+          installers-regex: 'windows-(x64|arm64)-setup\.exe$'
+          # PackageVersion comes from the release tag without the 'v' prefix.
+          release-tag: ${{ inputs.tag || github.event.release.tag_name }}
+          token: ${{ secrets.WINGET_TOKEN }}

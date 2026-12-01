@@ -94,6 +94,33 @@ openssl dsa -in dsa_priv.pem -pubout -out dsa_pub.pem  # 文件内容 → WINDOW
 
 配好之后，正式版会带上 `--dart-define=YPM_SPARKLE=true`，macOS 和 Windows 上由 Sparkle / WinSparkle 每天检查一次更新。自己编译的版本和 Linux 版本在 设置 → 关于 里检查 GitHub 上的最新版本。
 
+### WinGet 提交（winget-pkgs）
+
+`.github/workflows/winget.yml` 在 Release **正式发布（published）** 时运行，
+向 [microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs) 提交新版本的
+清单 PR。需要在 `qier222` 账号上做一次性的配置：
+
+1. 在 <https://github.com/settings/tokens/new> 创建 **classic** 个人访问令牌，
+   勾选 `public_repo` **和** `workflow` 两个 scope（不支持 fine-grained token）。
+   `workflow` scope 让 Action 能在上游改动 workflow 文件时同步 fork；
+   没有它 Action 偶尔会失败，需要手动同步 fork。
+2. 用 **qier222** 账号 fork <https://github.com/microsoft/winget-pkgs>
+   （保持默认 fork 名 `winget-pkgs`）。如果 fork 到其他账号，
+   需要设置 Action 的 `fork-user` 输入。
+3. 在 qier222/YesPlayMusic → Settings → Secrets and variables → Actions 添加
+   名为 `WINGET_TOKEN` 的仓库 secret，值为该令牌。
+
+注意：
+
+- Action 只在 Release *发布* 时运行——草稿 Release 的资产不公开下载，
+  这正是它作为独立 workflow 而不是 `release.yml` 的一个 job 的原因
+  （Release 在手动发布前一直是草稿）。
+- Action 固定到 commit hash；winget-releaser 更新时 Dependabot 会开 PR
+  （见 `.github/dependabot.yml`）。
+- 清单由 [komac](https://github.com/russellbanks/Komac) 根据上一版 winget 清单
+  加新安装包生成。如果生成的 PR 在 winget 校验中失败，需在该 PR 里手动修复——
+  winget-releaser 没有逐字段覆盖的配置项。
+
 ### 官网自动部署（Cloudflare Workers）
 
 `landing/` 的改动合入 `main` 或手动运行 `.github/workflows/landing.yml` 时，工作流会构建并部署官网到 Cloudflare Workers。未配置以下 Secrets 时工作流只执行构建检查，跳过部署。
