@@ -23,7 +23,7 @@ jobs:
     name: Analyze & test
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
@@ -60,7 +60,7 @@ jobs:
       run:
         working-directory: landing
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: "24"
@@ -108,7 +108,7 @@ jobs:
       # use it so the app links against the macOS 27 SDK.
       DEVELOPER_DIR: ${{ matrix.os == 'macos' && '/Applications/Xcode_27.2.app/Contents/Developer' || '' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: subosito/flutter-action@v2
         if: matrix.name != 'linux-arm64' && matrix.name != 'windows-arm64'
         with:
