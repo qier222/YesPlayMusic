@@ -80,11 +80,11 @@ jobs:
           - name: macos-arm64
             os: macos
             arch: arm64
-            runner: macos-26
+            runner: xcode-27
           - name: macos-x64
             os: macos
             arch: x64
-            runner: macos-15-intel
+            runner: xcode-27
           - name: windows-x64
             os: windows
             arch: x64
@@ -103,11 +103,10 @@ jobs:
             runner: ubuntu-22.04-arm
     runs-on: ${{ matrix.runner }}
     env:
-      # The macos-15 images ship several Xcodes; pin the macOS jobs to the
-      # newest one so the app links against the macOS 26 SDK. The arm64
-      # runner runs macOS 26 because Xcode 26's asset catalog compiler
-      # crashes on the macOS 15 arm64 image.
-      DEVELOPER_DIR: ${{ matrix.os == 'macos' && '/Applications/Xcode_26.3.app/Contents/Developer' || '' }}
+      # Xcode 27.2 ships only on the arm64-only xcode-27 image. macOS builds
+      # (including x64, which Xcode cross-compiles on the arm64 runner) must
+      # use it so the app links against the macOS 27 SDK.
+      DEVELOPER_DIR: ${{ matrix.os == 'macos' && '/Applications/Xcode_27.2.app/Contents/Developer' || '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2

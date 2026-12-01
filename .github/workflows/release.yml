@@ -56,11 +56,10 @@ jobs:
       matrix:
         include:
           - arch: arm64
-            runner: macos-26
+            runner: xcode-27
             suffix: ""
           - arch: x64
-            runner: macos-15-intel
-            suffix: -x64
+            runner: xcode-27
     env:
       MACOS_ARCH: ${{ matrix.arch }}
       MACOS_APP: build/macos/packages/${{ matrix.arch }}/YesPlayMusic.app
@@ -75,7 +74,7 @@ jobs:
       APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
       SPARKLE_PUBLIC_KEY: ${{ vars.SPARKLE_PUBLIC_KEY }}
       SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
-      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
     steps:
       - uses: actions/checkout@v4
         with:

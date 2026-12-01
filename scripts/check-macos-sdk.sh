@@ -20,8 +20,8 @@ if [ -z "$sdk" ]; then
 fi
 
 sdk_major=${sdk%%.*}
-if [ "$sdk_major" -lt 26 ]; then
-  echo "Linked macOS SDK $sdk is older than 26" >&2
+if [ "$sdk_major" -lt 27 ]; then
+  echo "Linked macOS SDK $sdk is older than 27" >&2
   exit 1
 fi
 
