@@ -4,6 +4,7 @@
 // All fields are optional and merge cleanly on top of the built-in dark or light base.
 
 import 'dart:convert';
+
 import '../platform/io.dart';
 
 import 'package:flutter/widgets.dart';
@@ -422,6 +423,38 @@ class VariantSpec {
   final AppearanceTokens tokens;
 }
 
+@immutable
+class AppearanceOptionChoice {
+  const AppearanceOptionChoice({required this.value, required this.label});
+  final String value;
+  final String label;
+}
+
+/// A data-only user-configurable option declared by an appearance plugin in `appearance.json`.
+/// Bound to a `components.<...>` path so user choices override component layout/styling without code.
+@immutable
+class AppearanceOption {
+  const AppearanceOption({
+    required this.key,
+    required this.target,
+    required this.label,
+    this.help = '',
+    this.type = 'select',
+    this.defaultValue = '',
+    this.choices = const [],
+  });
+
+  final String key;
+  final String target;
+  final String label;
+  final String help;
+
+  /// `'select'` or `'boolean'`.
+  final String type;
+  final String defaultValue;
+  final List<AppearanceOptionChoice> choices;
+}
+
 /// Fully parsed appearance package specification (before decoding fonts/icons).
 @immutable
 class AppearanceSpec {
@@ -431,6 +464,8 @@ class AppearanceSpec {
     this.icons = const IconPackSpec(),
     this.images = const {},
     this.components = ComponentsConfig.defaults,
+    this.rawComponents = const {},
+    this.options = const [],
     this.surfaces = const {},
     this.localesDir = '',
     this.warnings = const [],
@@ -441,9 +476,36 @@ class AppearanceSpec {
   final IconPackSpec icons;
   final Map<String, String> images; // key -> relative file path
   final ComponentsConfig components;
+  final Map<String, Object?> rawComponents;
+  final List<AppearanceOption> options;
   final Map<String, SurfaceTemplate> surfaces;
   final String localesDir;
   final List<String> warnings;
+
+  /// Resolves [ComponentsConfig] by merging user-chosen [optionValues] onto [rawComponents].
+  ComponentsConfig resolveComponents(Map<String, String> optionValues) {
+    if (options.isEmpty) return components;
+    final merged = _deepCopyMap(rawComponents);
+    var changed = false;
+    for (final opt in options) {
+      final raw = optionValues[opt.key] ?? opt.defaultValue;
+      if (raw.isEmpty && opt.type != 'boolean') continue;
+      final Object? value;
+      if (opt.type == 'boolean') {
+        value = raw == 'true';
+      } else {
+        final valid = opt.choices.any((c) => c.value == raw);
+        final resolved = valid ? raw : opt.defaultValue;
+        if (resolved.isEmpty) continue;
+        value = resolved;
+      }
+      if (_setComponentPath(merged, opt.target, value)) {
+        changed = true;
+      }
+    }
+    if (!changed) return components;
+    return ComponentsConfig.fromJson(merged, <String>[]);
+  }
 
   VariantSpec variantById(String? id, {bool? preferDark}) {
     if (variants.isEmpty) {
@@ -493,6 +555,7 @@ class AppearanceSpec {
         'icons',
         'images',
         'components',
+        'options',
         'surfaces',
         'locales',
       },
@@ -649,9 +712,15 @@ class AppearanceSpec {
     // 5. Components
     var components = ComponentsConfig.defaults;
     final compObj = _resolveObjectOrFile(dir, raw['components'], 'components');
+    final rawComponents = compObj != null
+        ? _deepCopyMap(compObj)
+        : const <String, Object?>{};
     if (compObj != null) {
       components = ComponentsConfig.fromJson(compObj, warnings);
     }
+
+    // 5b. Data-only user options bound to components.* paths
+    final options = _parseOptions(raw['options'], warnings);
 
     // 6. Surfaces
     final surfaces = <String, SurfaceTemplate>{};
@@ -685,6 +754,8 @@ class AppearanceSpec {
       icons: icons,
       images: images,
       components: components,
+      rawComponents: rawComponents,
+      options: options,
       surfaces: surfaces,
       localesDir: localesDir,
       warnings: warnings,
@@ -744,3 +815,94 @@ double _clampD(Object? v, double min, double max, double fallback) =>
 
 int _clampI(Object? v, int min, int max, int fallback) =>
     v is num && v.isFinite ? v.round().clamp(min, max) : fallback;
+
+final _optionTargetRe = RegExp(r'^components(?:\.[a-zA-Z][a-zA-Z0-9_]*)+$');
+
+List<AppearanceOption> _parseOptions(Object? raw, List<String> warnings) {
+  if (raw is! List) return const [];
+  final out = <AppearanceOption>[];
+  final seen = <String>{};
+  for (final item in raw) {
+    if (item is! Map<String, Object?>) continue;
+    final key = item['key'] is String ? (item['key'] as String).trim() : '';
+    final target = item['target'] is String
+        ? (item['target'] as String).trim()
+        : '';
+    final label = item['label'] is String
+        ? (item['label'] as String).trim()
+        : '';
+    if (key.isEmpty || label.isEmpty || !_optionTargetRe.hasMatch(target)) {
+      warnings.add('Invalid appearance option "$key" ignored');
+      continue;
+    }
+    if (!seen.add(key)) continue;
+    final type = item['type'] == 'boolean' ? 'boolean' : 'select';
+    final help = item['help'] is String ? (item['help'] as String).trim() : '';
+    final defaultRaw = item['default'];
+    final defaultValue = defaultRaw is bool
+        ? (defaultRaw ? 'true' : 'false')
+        : (defaultRaw is String ? defaultRaw : '');
+    final choices = <AppearanceOptionChoice>[];
+    if (type == 'select') {
+      final rawChoices = item['choices'] ?? item['options'];
+      if (rawChoices is List) {
+        for (final c in rawChoices) {
+          if (c is! Map<String, Object?>) continue;
+          final v = c['value'] is String ? c['value'] as String : '';
+          final l = c['label'] is String ? (c['label'] as String).trim() : '';
+          if (v.isEmpty || l.isEmpty) continue;
+          choices.add(AppearanceOptionChoice(value: v, label: l));
+        }
+      }
+      if (choices.isEmpty) {
+        warnings.add('Select appearance option "$key" has no choices');
+        continue;
+      }
+    }
+    out.add(
+      AppearanceOption(
+        key: key,
+        target: target,
+        label: label,
+        help: help,
+        type: type,
+        defaultValue: defaultValue.isNotEmpty
+            ? defaultValue
+            : (type == 'boolean' ? 'false' : choices.first.value),
+        choices: choices,
+      ),
+    );
+  }
+  return out;
+}
+
+Map<String, Object?> _deepCopyMap(Map<String, Object?> src) => {
+  for (final e in src.entries)
+    e.key: e.value is Map<String, Object?>
+        ? _deepCopyMap(e.value as Map<String, Object?>)
+        : e.value,
+};
+
+bool _setComponentPath(
+  Map<String, Object?> root,
+  String target,
+  Object? value,
+) {
+  if (!target.startsWith('components.')) return false;
+  final segs = target.substring('components.'.length).split('.');
+  if (segs.isEmpty || segs.any((s) => s.isEmpty)) return false;
+  var cur = root;
+  for (var i = 0; i < segs.length - 1; i++) {
+    final k = segs[i];
+    final next = cur[k];
+    if (next is Map<String, Object?>) {
+      cur = next;
+    } else {
+      final created = <String, Object?>{};
+      cur[k] = created;
+      cur = created;
+    }
+  }
+  cur[segs.last] = value;
+  return true;
+}

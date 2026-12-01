@@ -89,7 +89,8 @@
 
 - **Tokens**：支持 `colors`、`swatches`、`cover`（专辑封面取色开关与强度）、`type`（字重偏移、字号缩放、字距、CJK 字重开关）、`shape`（`squircle`/`rounded`/`sharp`、圆角缩放、描边）和 `motion`（时长缩放、回弹、切页动画）。
 - **字体 / 图标 / 图片**：`fonts` 支持系统字体或打包 `.ttf`/`.otf`；`icons` 按图标名称覆盖 `Ico`；`images` 声明可供模板引用的本地图片。
-- **组件选项（`components`）**：支持 `rail`、`playerBar`（含 `floating` / `docked`）、`trackRow`、`cards`、`nowPlaying` 和 `density`。
+- **组件选项（`components`）**：支持 `rail`、`playerBar`（含 `floating` / `docked`）、`trackRow`、`cards`、`nowPlaying`、`artistPage`（`discography`: `shelf` / `grid`）、`library`（`artists`: `cloud` / `grid`）和 `density`。
+- **用户可配选项（`options`）**：可在 `appearance.json` 顶层声明 `options` 数组（支持 `select` 与 `boolean` 类型），通过 `target` 指向任意 `components.*` 字段；用户可在「设置 → 插件」中打开该外观插件的设置弹窗进行调整，标签与说明均支持通过 `locales/<lang>.json` 本地化。
 - **界面模板（`surfaces`）**：可替换 `shell`、`rail`、`playerBar`、`nowPlaying`、`trackRow`、`albumCard`、`playlistCard`、`artistBubble`、`pageHeader`、`toast`。`shell` 必须包含且仅包含一个 `slot.page` 且至少包含一个 `nav.settings`。条件表达式与 `onTap` 动作均受严格白名单与复杂度上限约束。
 
 ## 恢复与安全模式

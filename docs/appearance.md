@@ -109,7 +109,36 @@ All fields are optional and merge over the variant's `base` (`"dark"` or `"light
 - `trackRow`: `height` (40–80), `showCover`, `zebra`, `divider`.
 - `cards`: `coverRadius` (0–32), `shadow` (`soft` | `none` | `strong`), `titleLines` (1–3).
 - `nowPlaying`: `layout` (`split` | `centered` | `lyricsFirst`), `background` (`coverGradient` | `coverBlur` | `solid`), `lyricsAlign` (`start` | `center`), `inactiveLyricOpacity` (0.1–0.8).
+- `artistPage`: `discography` (`shelf` | `grid`, default `shelf`).
+- `library`: `artists` (`cloud` | `grid`, default `cloud`).
 - `density`: `compact` | `default` | `comfortable`.
+
+## User-configurable options (`options`)
+
+An appearance plugin may declare a top-level `options` array in `appearance.json` to let users customize specific `components.*` fields from its Settings dialog in **Settings → Plugins**:
+
+```json
+{
+  "options": [
+    {
+      "key": "artistDiscography",
+      "target": "components.artistPage.discography",
+      "label": "Artist discography layout",
+      "help": "Choose between a horizontal shelf or a multi-row grid.",
+      "type": "select",
+      "default": "grid",
+      "choices": [
+        { "value": "grid", "label": "Multi-row grid" },
+        { "value": "shelf", "label": "Horizontal shelf" }
+      ]
+    }
+  ]
+}
+```
+
+- Supported `type` values: `"select"` (requires non-empty `choices`) and `"boolean"` (`"true"` / `"false"`).
+- `target` must be a dotted path under `components.*` (e.g. `components.artistPage.discography`, `components.library.artists`, `components.trackRow.zebra`).
+- `label`, `help`, and choice `label` strings are localized through the plugin's `locales/<lang>.json` files.
 
 ## Surface templates (`surfaces`)
 

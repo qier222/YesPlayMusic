@@ -6,6 +6,7 @@
 //   the user explicitly activates an appearance.
 
 import '../platform/io.dart';
+
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart' as crypto;
@@ -42,6 +43,7 @@ class ActiveAppearance {
   const ActiveAppearance({
     required this.installed,
     required this.variant,
+    required this.components,
     required this.fontFamilies,
     required this.iconFiles,
     required this.iconTint,
@@ -50,6 +52,7 @@ class ActiveAppearance {
 
   final InstalledAppearance installed;
   final VariantSpec variant;
+  final ComponentsConfig components;
 
   /// Resolved font family names for slots `body`, `semi`, `wide` (null = built-in Archivo).
   final Map<String, String> fontFamilies;
@@ -62,7 +65,6 @@ class ActiveAppearance {
   final Map<String, File> imageFiles;
 
   AppearanceTokens get tokens => variant.tokens;
-  ComponentsConfig get components => installed.spec.components;
   Map<String, SurfaceTemplate> get surfaces => installed.spec.surfaces;
   String get id => installed.id;
   String get variantId => variant.id;
@@ -146,9 +148,11 @@ Future<ActiveAppearance> activateAppearance(
   String? variantId,
   bool? preferDark,
   bool loadFonts = true,
+  Map<String, String> optionValues = const {},
 }) async {
   final spec = installed.spec;
   final variant = spec.variantById(variantId, preferDark: preferDark);
+  final components = spec.resolveComponents(optionValues);
 
   // 1. Resolve & register font slots
   final resolvedFamilies = <String, String>{};
@@ -238,6 +242,7 @@ Future<ActiveAppearance> activateAppearance(
   return ActiveAppearance(
     installed: installed,
     variant: variant,
+    components: components,
     fontFamilies: resolvedFamilies,
     iconFiles: iconFiles,
     iconTint: spec.icons.tint,

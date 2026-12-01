@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
+import 'package:yesplaymusic/appearance/components.dart';
 import 'package:yesplaymusic/appearance/spec.dart';
 import 'package:yesplaymusic/appearance/validator.dart';
 import 'package:yesplaymusic/plugin/manifest.dart';
@@ -118,5 +119,93 @@ void main() {
       () => AppearanceSpec.parseFromDir(dir.path, mf),
       throwsA(isA<AppearanceError>()),
     );
+  });
+
+  test('parses artistPage/library layouts and resolves user options', () {
+    final dir = Directory.systemTemp.createTempSync('ypm-spec-options-');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    const mfRaw = '{"id":"alice.opts","kind":"appearance","name":"Opts"}';
+    File(p.join(dir.path, 'plugin.json')).writeAsStringSync(mfRaw);
+    File(p.join(dir.path, 'appearance.json')).writeAsStringSync(
+      jsonEncode({
+        'components': {
+          'artistPage': {'discography': 'grid'},
+          'library': {'artists': 'grid'},
+          'trackRow': {'zebra': false},
+        },
+        'options': [
+          {
+            'key': 'discography',
+            'target': 'components.artistPage.discography',
+            'label': 'Discography',
+            'type': 'select',
+            'default': 'grid',
+            'choices': [
+              {'value': 'grid', 'label': 'Grid'},
+              {'value': 'shelf', 'label': 'Shelf'},
+            ],
+          },
+          {
+            'key': 'artists',
+            'target': 'components.library.artists',
+            'label': 'Artists',
+            'type': 'select',
+            'default': 'grid',
+            'choices': [
+              {'value': 'grid', 'label': 'Grid'},
+              {'value': 'cloud', 'label': 'Cloud'},
+            ],
+          },
+          {
+            'key': 'zebra',
+            'target': 'components.trackRow.zebra',
+            'label': 'Zebra rows',
+            'type': 'boolean',
+            'default': 'false',
+          },
+          // Invalid target outside components.* should be ignored with a warning
+          {
+            'key': 'bad',
+            'target': 'tokens.colors.ground',
+            'label': 'Bad',
+            'type': 'boolean',
+          },
+        ],
+      }),
+    );
+
+    final mf = PluginManifest.parse(mfRaw);
+    final spec = AppearanceSpec.parseFromDir(dir.path, mf);
+
+    // Defaults from appearance.json
+    expect(spec.components.artistPage.discography, DiscographyLayout.grid);
+    expect(spec.components.library.artists, LibraryArtistsLayout.grid);
+    expect(spec.components.trackRow.zebra, isFalse);
+    expect(spec.options.length, 3);
+    expect(spec.warnings, isNotEmpty);
+
+    // Built-in default remains unchanged
+    expect(
+      const ComponentsConfig().artistPage.discography,
+      DiscographyLayout.shelf,
+    );
+    expect(
+      const ComponentsConfig().library.artists,
+      LibraryArtistsLayout.cloud,
+    );
+
+    // User overrides applied via resolveComponents
+    final resolved = spec.resolveComponents({
+      'discography': 'shelf',
+      'artists': 'cloud',
+      'zebra': 'true',
+    });
+    expect(resolved.artistPage.discography, DiscographyLayout.shelf);
+    expect(resolved.library.artists, LibraryArtistsLayout.cloud);
+    expect(resolved.trackRow.zebra, isTrue);
+
+    // Disallowed select value falls back to base component value
+    final invalid = spec.resolveComponents({'discography': 'unknown'});
+    expect(invalid.artistPage.discography, DiscographyLayout.grid);
   });
 }

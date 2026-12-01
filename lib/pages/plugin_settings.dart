@@ -6,11 +6,14 @@
 // "true"/"". Disabled plugins aren't running, so settings are written straight into their settings.json.
 
 import 'dart:convert';
+
 import '../platform/io.dart';
 
 import 'package:flutter/widgets.dart';
 import 'package:path/path.dart' as p;
 
+import '../appearance/loader.dart';
+import '../appearance/spec.dart';
 import '../l10n/l10n.dart';
 import '../music/models.dart' as m;
 import '../music/source.dart';
@@ -23,6 +26,227 @@ import '../theme.dart';
 import '../ui.dart';
 import 'common.dart';
 import 'plugin_ui.dart';
+
+/// Opens settings for a data-only Appearance plugin that declares `options` in appearance.json.
+void showAppearanceSettings(
+  BuildContext context,
+  InstalledAppearance appearance,
+) {
+  showPluginDialog(
+    context,
+    width: 560,
+    builder: (close) =>
+        _AppearanceSettings(appearance: appearance, onClose: close),
+  );
+}
+
+class _AppearanceSettings extends StatefulWidget {
+  const _AppearanceSettings({required this.appearance, required this.onClose});
+  final InstalledAppearance appearance;
+  final VoidCallback onClose;
+
+  @override
+  State<_AppearanceSettings> createState() => _AppearanceSettingsState();
+}
+
+class _AppearanceSettingsState extends State<_AppearanceSettings> {
+  InstalledAppearance get _a => widget.appearance;
+  List<AppearanceOption> get _options => _a.spec.options;
+
+  late final Map<String, String> _values = () {
+    final saved = context.appRead.appearanceOptions(_a.id);
+    return {for (final o in _options) o.key: saved[o.key] ?? o.defaultValue};
+  }();
+
+  var _saving = false;
+
+  Future<void> _save() async {
+    if (_saving) return;
+    setState(() => _saving = true);
+    try {
+      await context.appRead.setAppearanceOptions(_a.id, _values);
+      showToast(L.stateSaved);
+      widget.onClose();
+    } catch (e) {
+      showToast(L.stateSaveFailed('$e'));
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final app = context.app;
+    final l = context.l10n;
+    final isCurrent = app.activeAppearance?.id == _a.id;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(32, 32, 32, 0),
+          child: PluginDialogHeader(
+            manifest: _a.manifest,
+            dir: _a.dir,
+            onClose: widget.onClose,
+            badges: [
+              UiBadge(l.appearanceKind),
+              if (isCurrent) UiBadge(l.appearanceInUse, accented: true),
+            ],
+          ),
+        ),
+        Flexible(
+          child: ScrollEdgeFade(
+            fadeEnd: false,
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(32, 28, 32, 28),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  sectionLabel(l.pluginSettingsTitle),
+                  for (final opt in _options) ...[
+                    const SizedBox(height: 16),
+                    _item(opt),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+        Container(height: 1, color: P.dark ? wa(0.06) : P.line),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(32, 24, 32, 32),
+          child: Row(
+            children: [
+              const Spacer(),
+              SizedBox(
+                width: 96,
+                child: Btn(
+                  label: l.actionCancel,
+                  size: BtnSize.l,
+                  expand: true,
+                  onTap: widget.onClose,
+                ),
+              ),
+              const SizedBox(width: 8),
+              SizedBox(
+                width: 96,
+                child: Btn(
+                  label: _saving ? l.actionSaving : l.actionSave,
+                  size: BtnSize.l,
+                  kind: BtnKind.primary,
+                  expand: true,
+                  enabled: !_saving,
+                  onTap: _save,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _item(AppearanceOption opt) {
+    final label = opt.label.isEmpty ? opt.key : pluginTr(_a.dir, opt.label);
+    final help = opt.help.isEmpty
+        ? null
+        : tx(
+            pluginTr(_a.dir, opt.help),
+            12,
+            w: w500,
+            c: P.faint,
+            lines: 3,
+            h: 1.5,
+          );
+    if (opt.type == 'boolean') {
+      return Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                tx(label, 14, w: w500),
+                if (help != null) ...[const SizedBox(height: 2), help],
+              ],
+            ),
+          ),
+          const SizedBox(width: 16),
+          Toggle(
+            value: _values[opt.key] == 'true',
+            onChanged: (v) =>
+                setState(() => _values[opt.key] = v ? 'true' : 'false'),
+          ),
+        ],
+      );
+    }
+    final cur = opt.choices
+        .where((c) => c.value == _values[opt.key])
+        .firstOrNull;
+    return Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              tx(label, 14, w: w500),
+              if (help != null) ...[const SizedBox(height: 2), help],
+            ],
+          ),
+        ),
+        const SizedBox(width: 16),
+        Builder(
+          builder: (ctx) => Tap(
+            onTap: () => menuBelow(
+              ctx,
+              MenuSpec(
+                groups: [
+                  [
+                    for (final c in opt.choices)
+                      MenuItem(
+                        '',
+                        c.label.isEmpty ? c.value : pluginTr(_a.dir, c.label),
+                        checked: c.value == _values[opt.key],
+                        onTap: () => setState(() => _values[opt.key] = c.value),
+                      ),
+                  ],
+                ],
+              ),
+            ),
+            builder: (_, h, _) => AnimatedContainer(
+              duration: fast,
+              width: 160,
+              height: 40,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              decoration: squircle(
+                20,
+                color: P.dark
+                    ? (h ? wa(0.12) : wa(0.08))
+                    : (h ? ba(0.10) : ba(0.06)),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: tx(
+                      cur == null
+                          ? context.l10n.statePleaseSelect
+                          : (cur.label.isEmpty
+                                ? cur.value
+                                : pluginTr(_a.dir, cur.label)),
+                      14,
+                      w: w500,
+                      c: cur == null ? P.faint : P.ink,
+                    ),
+                  ),
+                  Ico('chevron-down', size: 16, color: P.muted),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
 
 /// Opens plugin settings. [running] is the running plugin; pass null for disabled plugins.
 void showPluginSettings(

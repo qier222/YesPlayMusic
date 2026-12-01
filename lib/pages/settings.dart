@@ -2403,6 +2403,8 @@ class _AppearanceCard extends StatelessWidget {
       showToast(L.pluginDisabledToast(name));
     }
 
+    void settings() => showAppearanceSettings(context, a);
+
     return _PluginCard(
       icon: PluginIcon(id: a.id, name: name, image: pluginIconPath(mf, a.dir)),
       name: name,
@@ -2425,8 +2427,11 @@ class _AppearanceCard extends StatelessWidget {
         if (!isCurrent)
           Btn(label: l.appearanceManage, size: BtnSize.s, onTap: activate),
       ],
+      onSettings: a.spec.options.isEmpty ? null : settings,
       menu: () => MenuSpec(
         groups: [
+          if (a.spec.options.isNotEmpty)
+            [MenuItem('gear', l.pluginSettingsEllipsis, onTap: settings)],
           [
             MenuItem('pause', l.pluginDisable, onTap: disable),
             MenuItem(
@@ -3156,13 +3161,7 @@ class _WebUiTabState extends State<_WebUiTab> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 if (!cfg.allowLan || !srv.running || primaryLanUrl.isEmpty)
-                  tx(
-                    l.webUiLanDisabledHint,
-                    13,
-                    w: w500,
-                    c: P.muted,
-                    lines: 4,
-                  )
+                  tx(l.webUiLanDisabledHint, 13, w: w500, c: P.muted, lines: 4)
                 else ...[
                   Center(
                     child: Container(

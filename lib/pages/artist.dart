@@ -208,7 +208,9 @@ class _ArtistPageState extends State<ArtistPage> {
                           ],
                           const Spacer(),
                           // Over one screen (6 cards) it pages horizontally, with no "All"
-                          if (tabs[tab].$2.length > 6)
+                          if (C.artistPage.discography ==
+                                  DiscographyLayout.shelf &&
+                              tabs[tab].$2.length > 6)
                             _DiscPager(
                               key: ValueKey(tab),
                               controller: _disc(tab),
@@ -221,10 +223,31 @@ class _ArtistPageState extends State<ArtistPage> {
                       transitionBuilder: fadeOnly,
                       duration: const Duration(milliseconds: 260),
                       child: LayoutBuilder(
-                        key: ValueKey(tab),
+                        key: ValueKey((tab, C.artistPage.discography)),
                         builder: (context, c) {
-                          final w = (c.maxWidth - 20 * 5) / 6;
                           final discs = tabs[tab].$2;
+                          if (C.artistPage.discography ==
+                              DiscographyLayout.grid) {
+                            final cols = ((c.maxWidth + 20) / (170 + 20))
+                                .floor()
+                                .clamp(2, 6);
+                            final w = (c.maxWidth - 20 * (cols - 1)) / cols;
+                            return Wrap(
+                              spacing: 20,
+                              runSpacing: 24,
+                              children: [
+                                for (final (i, disc) in discs.indexed)
+                                  SizedBox(
+                                    width: w,
+                                    child: FadeIn(
+                                      delay: (i < 12 ? i : 12) * 25,
+                                      child: _DiscCard(d: disc),
+                                    ),
+                                  ),
+                              ],
+                            );
+                          }
+                          final w = (c.maxWidth - 20 * 5) / 6;
                           final scale = MediaQuery.textScalerOf(context);
                           return SizedBox(
                             height:

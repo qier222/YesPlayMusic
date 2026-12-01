@@ -22,6 +22,10 @@ enum LyricsAlign { start, center }
 
 enum Density { compact, normal, comfortable }
 
+enum DiscographyLayout { shelf, grid }
+
+enum LibraryArtistsLayout { cloud, grid }
+
 @immutable
 class RailConfig {
   const RailConfig({
@@ -280,6 +284,62 @@ class NowPlayingConfig {
 }
 
 @immutable
+class ArtistPageConfig {
+  const ArtistPageConfig({this.discography = DiscographyLayout.shelf});
+
+  final DiscographyLayout discography;
+
+  static const defaults = ArtistPageConfig();
+
+  factory ArtistPageConfig.fromJson(
+    Map<String, Object?> j,
+    List<String> warnings,
+  ) {
+    _warnUnknown(j, const {'discography'}, 'artistPage', warnings);
+    return ArtistPageConfig(
+      discography: _enumOf(
+        j['discography'],
+        const {
+          'shelf': DiscographyLayout.shelf,
+          'grid': DiscographyLayout.grid,
+        },
+        defaults.discography,
+        'artistPage.discography',
+        warnings,
+      ),
+    );
+  }
+}
+
+@immutable
+class LibraryConfig {
+  const LibraryConfig({this.artists = LibraryArtistsLayout.cloud});
+
+  final LibraryArtistsLayout artists;
+
+  static const defaults = LibraryConfig();
+
+  factory LibraryConfig.fromJson(
+    Map<String, Object?> j,
+    List<String> warnings,
+  ) {
+    _warnUnknown(j, const {'artists'}, 'library', warnings);
+    return LibraryConfig(
+      artists: _enumOf(
+        j['artists'],
+        const {
+          'cloud': LibraryArtistsLayout.cloud,
+          'grid': LibraryArtistsLayout.grid,
+        },
+        defaults.artists,
+        'library.artists',
+        warnings,
+      ),
+    );
+  }
+}
+
+@immutable
 class ComponentsConfig {
   const ComponentsConfig({
     this.rail = RailConfig.defaults,
@@ -287,6 +347,8 @@ class ComponentsConfig {
     this.trackRow = TrackRowConfig.defaults,
     this.cards = CardsConfig.defaults,
     this.nowPlaying = NowPlayingConfig.defaults,
+    this.artistPage = ArtistPageConfig.defaults,
+    this.library = LibraryConfig.defaults,
     this.density = Density.normal,
   });
 
@@ -295,6 +357,8 @@ class ComponentsConfig {
   final TrackRowConfig trackRow;
   final CardsConfig cards;
   final NowPlayingConfig nowPlaying;
+  final ArtistPageConfig artistPage;
+  final LibraryConfig library;
   final Density density;
 
   static const defaults = ComponentsConfig();
@@ -311,7 +375,16 @@ class ComponentsConfig {
   ) {
     _warnUnknown(
       j,
-      const {'rail', 'playerBar', 'trackRow', 'cards', 'nowPlaying', 'density'},
+      const {
+        'rail',
+        'playerBar',
+        'trackRow',
+        'cards',
+        'nowPlaying',
+        'artistPage',
+        'library',
+        'density',
+      },
       'components',
       warnings,
     );
@@ -333,6 +406,12 @@ class ComponentsConfig {
       nowPlaying: sub('nowPlaying') != null
           ? NowPlayingConfig.fromJson(sub('nowPlaying')!, warnings)
           : NowPlayingConfig.defaults,
+      artistPage: sub('artistPage') != null
+          ? ArtistPageConfig.fromJson(sub('artistPage')!, warnings)
+          : ArtistPageConfig.defaults,
+      library: sub('library') != null
+          ? LibraryConfig.fromJson(sub('library')!, warnings)
+          : LibraryConfig.defaults,
       density: _enumOf(
         j['density'],
         const {

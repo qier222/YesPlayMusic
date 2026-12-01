@@ -2115,7 +2115,54 @@ class _ArtistsBody extends StatelessWidget {
       context.l10n.libraryNoArtists,
     );
     if (empty != null) return empty;
-    return _ArtistCloud(artists: lib.artists);
+    return switch (C.library.artists) {
+      LibraryArtistsLayout.cloud => _ArtistCloud(artists: lib.artists),
+      LibraryArtistsLayout.grid => _ArtistGrid(artists: lib.artists),
+    };
+  }
+}
+
+/// Uniform multi-row grid of circular artist cards.
+class _ArtistGrid extends StatelessWidget {
+  const _ArtistGrid({required this.artists});
+  final List<LibraryArtist> artists;
+
+  @override
+  Widget build(BuildContext context) {
+    final app = context.app;
+    return LayoutBuilder(
+      builder: (context, box) {
+        final available = (box.maxWidth - 80).clamp(240.0, double.infinity);
+        const gap = 24.0;
+        final cols = ((available + gap) / (156 + gap)).floor().clamp(3, 6);
+        final tileW = ((available - (cols - 1) * gap) / cols).floorToDouble();
+        final avatarSize = math.min(tileW, 148.0);
+        return ScrollEdgeFade(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(40, 16, 40, 120),
+            child: Wrap(
+              spacing: gap,
+              runSpacing: 28,
+              children: [
+                for (final (i, a) in artists.indexed)
+                  SizedBox(
+                    width: tileW,
+                    child: FadeIn(
+                      delay: math.min(i, 24) * 25,
+                      dy: 12,
+                      child: _BubbleView(
+                        bubble: Bubble(a.name, a.cover, avatarSize),
+                        route: a.route,
+                        selected: a.name == app.track.artist,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
   }
 }
 

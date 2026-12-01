@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 import 'dart:convert';
+
 import 'platform/io.dart';
 
 import 'package:flutter/foundation.dart' show kIsWeb, listEquals;
@@ -1120,11 +1121,13 @@ class AppState extends ChangeNotifier {
         // Already gone
       }
     }
+    _appearanceOptions.remove(id);
     _savePrefs({
       'disabledPlugins': (_disabledIds..remove(id)).toList()..sort(),
       'allowPrograms': (allowPrograms..remove(id)).toList()..sort(),
       'autoUpdatePlugins': (autoUpdatePlugins..remove(id)).toList()..sort(),
       'pluginOrigins': pluginOrigins..remove(id),
+      'appearanceOptions': _appearanceOptions,
     });
     pluginUpdates.remove(id);
     _dropCache(id);
@@ -4212,6 +4215,45 @@ class AppState extends ChangeNotifier {
     applyTheme();
   }
 
+  /// User-configured option overrides per appearance plugin id.
+  final Map<String, Map<String, String>> _appearanceOptions = {
+    for (final e
+        in ((_prefs()['appearanceOptions'] as Map?) ?? const {}).entries)
+      if (e.key is String && e.value is Map)
+        e.key as String: {
+          for (final kv in (e.value as Map).entries)
+            if (kv.key is String && kv.value != null)
+              kv.key as String: '${kv.value}',
+        },
+  };
+
+  /// Saved option overrides for the appearance plugin [id].
+  Map<String, String> appearanceOptions(String id) =>
+      Map.unmodifiable(_appearanceOptions[id] ?? const {});
+
+  /// Persists user-configured option values for the appearance plugin [id]
+  /// and re-applies it immediately if it is currently active.
+  Future<void> setAppearanceOptions(
+    String id,
+    Map<String, String> values,
+  ) async {
+    final cleaned = {
+      for (final e in values.entries)
+        if (e.key.isNotEmpty) e.key: e.value,
+    };
+    if (cleaned.isEmpty) {
+      _appearanceOptions.remove(id);
+    } else {
+      _appearanceOptions[id] = cleaned;
+    }
+    _savePrefs({'appearanceOptions': _appearanceOptions});
+    if (activeAppearance?.id == id) {
+      await _syncActiveAppearance(loadFonts: false);
+    } else {
+      notifyListeners();
+    }
+  }
+
   Future<void> _syncActiveAppearance({bool loadFonts = true}) async {
     if (safeMode) {
       activeAppearance = null;
@@ -4255,6 +4297,7 @@ class AppState extends ChangeNotifier {
         variantId: appearanceFollowSystem ? null : variant,
         preferDark: appearanceFollowSystem ? _systemDark : null,
         loadFonts: loadFonts,
+        optionValues: appearanceOptions(found.id),
       );
       brokenSurfaces.clear();
       _surfaceFailureCount = 0;
@@ -4304,6 +4347,7 @@ class AppState extends ChangeNotifier {
       variantId: follow ? null : resolvedVariant,
       preferDark: follow ? _systemDark : null,
       loadFonts: loadFonts,
+      optionValues: appearanceOptions(found.id),
     );
     activeAppearance = activated;
     brokenSurfaces.clear();
@@ -4592,9 +4636,7 @@ class AppState extends ChangeNotifier {
         final infoRaw = raw['info'];
         if (infoRaw is! Map) continue;
         final info = m.SourceInfo.fromJson(infoRaw.cast<String, dynamic>());
-        final ops = {
-          for (final o in (raw['ops'] as List? ?? const [])) '$o',
-        };
+        final ops = {for (final o in (raw['ops'] as List? ?? const [])) '$o'};
         if (sources[info.id] == null) {
           sources.add(WebRemoteSource(info: info, ops: ops));
         }
@@ -4606,7 +4648,8 @@ class AppState extends ChangeNotifier {
         setSource(sources.all.first.id);
       }
       if (boot['playback'] is Map) {
-        _lastDesktopPlayback = (boot['playback'] as Map).cast<String, dynamic>();
+        _lastDesktopPlayback = (boot['playback'] as Map)
+            .cast<String, dynamic>();
         if (webRemoteControl) {
           _applyDesktopPlayback(_lastDesktopPlayback!);
         }
