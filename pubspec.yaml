@@ -31,6 +31,15 @@ dependencies:
   pointycastle: ^4.0.0
   qr_flutter: ^4.1.0
 
+dependency_overrides:
+  # Temporary until a pub.dev release of media_kit_libs_windows_audio includes
+  # Windows ARM64 libmpv support. Keep this pinned to an exact upstream commit.
+  media_kit_libs_windows_audio:
+    git:
+      url: https://github.com/media-kit/media-kit.git
+      ref: e9abf3b9114fdb565b13a4c194d776c70e416e7d
+      path: libs/windows/media_kit_libs_windows_audio
+
 dev_dependencies:
   flutter_test:
     sdk: flutter

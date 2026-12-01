@@ -1,11 +1,12 @@
-; Windows 安装包（Inno Setup 6）。CI 里这样用：
-;   iscc /DAppVersion=3.0.0 /DSourceDir=<Release 目录的绝对路径> windows\packaging\installer.iss
+; Windows installer (Inno Setup 6). CI usage:
+;   iscc /DAppVersion=3.0.0 /DAppArch=x64 /DSourceDir=<absolute Release directory> \
+;     /DOutputBaseFilename=<output base name> windows\packaging\installer.iss
 
 #ifndef AppVersion
   #define AppVersion "0.0.0"
 #endif
-#ifndef SourceDir
-  #define SourceDir "..\..\build\windows\x64\runner\Release"
+#ifndef AppArch
+  #define AppArch "x64"
 #endif
 #define AppUserModelId "0xTangerine.YesPlayMusic"
 
@@ -22,14 +23,32 @@ DefaultGroupName=YesPlayMusic
 DisableProgramGroupPage=yes
 LicenseFile=..\..\LICENSE
 OutputDir=..\..\dist
+#ifdef OutputBaseFilename
+OutputBaseFilename={#OutputBaseFilename}
+#elif AppArch == "arm64"
+OutputBaseFilename=YesPlayMusic-{#AppVersion}-windows-arm64-setup
+#elif AppArch == "x64"
 OutputBaseFilename=YesPlayMusic-{#AppVersion}-windows-x64-setup
+#else
+#error Unsupported AppArch; expected x64 or arm64
+#endif
 SetupIconFile=..\runner\resources\app_icon.ico
 UninstallDisplayIcon={app}\YesPlayMusic.exe
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
+#if AppArch == "arm64"
+; Inno Setup 6.3 architecture identifier for native Arm64 Windows.
+ArchitecturesAllowed=arm64
+ArchitecturesInstallIn64BitMode=arm64
+#elif AppArch == "x64"
+; x64compatible also permits x64 emulation on Arm64 Windows, preserving the
+; behavior of existing x64 installers.
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
+#else
+#error Unsupported AppArch; expected x64 or arm64
+#endif
 PrivilegesRequiredOverridesAllowed=dialog
 CloseApplications=yes
 
@@ -40,7 +59,15 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
 [Files]
+#ifdef SourceDir
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+#elif AppArch == "arm64"
+Source: "..\..\build\windows\arm64\runner\Release\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+#elif AppArch == "x64"
+Source: "..\..\build\windows\x64\runner\Release\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+#else
+#error Unsupported AppArch; expected x64 or arm64
+#endif
 
 [Icons]
 Name: "{autoprograms}\YesPlayMusic"; Filename: "{app}\YesPlayMusic.exe"; AppUserModelID: "{#AppUserModelId}"

@@ -51,6 +51,7 @@ jobs:
             linux/test/web_sign_in_child_test.cc -o "$RUNNER_TEMP/web_sign_in_child_test_nopidfd" \
             $(pkg-config --libs glib-2.0)
           "$RUNNER_TEMP/web_sign_in_child_test_nopidfd"
+      - run: python3 -m unittest discover -s test -p '*_test.py'
 
   landing:
     name: Landing page
@@ -84,9 +85,14 @@ jobs:
             os: macos
             arch: x64
             runner: macos-15-intel
-          - name: windows
+          - name: windows-x64
             os: windows
+            arch: x64
             runner: windows-2022
+          - name: windows-arm64
+            os: windows
+            arch: arm64
+            runner: windows-11-arm
           - name: linux-x64
             os: linux
             arch: x64
@@ -99,7 +105,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
-        if: matrix.name != 'linux-arm64'
+        if: matrix.name != 'linux-arm64' && matrix.name != 'windows-arm64'
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
@@ -110,6 +116,23 @@ jobs:
         run: |
           git clone --depth 1 -b "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
           echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      # The Windows SDK archive is x64-only. Bootstrapping a Git checkout on a
+      # native ARM64 runner downloads the ARM64 Dart SDK and engine artifacts.
+      - name: Install Flutter (Windows arm64)
+        if: matrix.name == 'windows-arm64'
+        shell: pwsh
+        run: |
+          git clone --depth 1 -b "$env:FLUTTER_VERSION" https://github.com/flutter/flutter.git "$env:RUNNER_TEMP\flutter"
+          $flutterBin = "$env:RUNNER_TEMP\flutter\bin"
+          echo "$flutterBin" >> "$env:GITHUB_PATH"
+          echo "FLUTTER_HOST_ARCH=arm64" >> "$env:GITHUB_ENV"
+          $env:PATH = "$flutterBin;$env:PATH"
+          $env:FLUTTER_HOST_ARCH = "arm64"
+          flutter --version
+          $dartVersion = dart --version 2>&1 | Out-String
+          if ($dartVersion -notmatch 'windows_arm64') {
+            throw "Expected a Windows arm64 Dart SDK, got: $dartVersion"
+          }
       - name: Install Linux dependencies
         if: matrix.os == 'linux'
         run: |
@@ -117,6 +140,10 @@ jobs:
           sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev liblzma-dev libmpv-dev binutils
       - if: matrix.os == 'macos'
         run: scripts/build-macos.sh "${{ matrix.arch }}"
+      - name: Verify media_kit libmpv archive
+        if: matrix.os == 'windows'
+        shell: bash
+        run: python scripts/verify-media-kit-libmpv.py "${{ matrix.arch }}" --build-root "build/windows/${{ matrix.arch }}"
       - if: matrix.os != 'macos'
         run: flutter build ${{ matrix.os }} --release
       - name: Check Linux unwinder order

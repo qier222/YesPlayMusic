@@ -15,7 +15,7 @@
    git push origin main v3.0.1
    ```
 
-4. GitHub Actions 的 Release 工作流会为 macOS（Apple Silicon arm64、Intel x64）、Windows（x64）和 Linux（x64、arm64）构建安装包，创建一个**草稿** Release。下载装一下确认没问题，然后在 GitHub 上点 **Publish release**。发布并设为最新版本后，启用了 Sparkle / WinSparkle 的应用才能从 `releases/latest/download/appcast-*.xml` 收到更新；其他构建在 设置 → 关于 里提示新版本。Apple Silicon 保留 `appcast-macos.xml`，Intel 使用 `appcast-macos-x64.xml`，两者分别指向对应架构的 ZIP。
+4. GitHub Actions 的 Release 工作流会为 macOS（Apple Silicon arm64、Intel x64）、Windows（x64、arm64）和 Linux（x64、arm64）构建安装包，创建一个**草稿** Release。下载装一下确认没问题，然后在 GitHub 上点 **Publish release**。发布并设为最新版本后，启用了 Sparkle / WinSparkle 的应用才能从 `releases/latest/download/appcast-*.xml` 收到更新；其他构建在 设置 → 关于 里提示新版本。Apple Silicon 保留 `appcast-macos.xml`，Intel 使用 `appcast-macos-x64.xml`。Windows x64 为了兼容已安装的应用保留 `appcast-windows.xml`，Windows arm64 使用 `appcast-windows-arm64.xml`；每个更新源都指向对应架构的安装包。
 
    官网下载页会读取 GitHub 最新正式版的安装包，不用为每次发版重新部署网站。
 
@@ -108,7 +108,7 @@ openssl dsa -in dsa_priv.pem -pubout -out dsa_pub.pem  # 文件内容 → WINDOW
 ```sh
 scripts/build-macos.sh arm64      # build/macos/packages/arm64/YesPlayMusic.app
 scripts/build-macos.sh x64        # build/macos/packages/x64/YesPlayMusic.app
-flutter build windows --release   # build\windows\x64\runner\Release\
+flutter build windows --release   # build\windows\x64\runner\Release\（arm64 机器上是 build\windows\arm64\runner\Release\）
 flutter build linux --release     # build/linux/x64/release/bundle/（arm64 机器上是 build/linux/arm64/...）
 ```
 
@@ -117,3 +117,7 @@ Linux 构建需要：`clang cmake ninja-build pkg-config libgtk-3-dev libwebkit2
 macOS 两种架构分别构建，不生成通用包。脚本可以透传 Flutter 构建参数，例如 `scripts/build-macos.sh x64 --build-name 3.0.1 --build-number 30001`。它会检查主程序仅包含指定架构，内置原生库也支持该架构，然后把应用复制到独立目录。直接运行 `flutter build macos --release` 时默认只构建当前 Mac 的架构。
 
 Release 工作流分别生成 Apple Silicon 的 `-macos.dmg` / `-macos.zip` 和 Intel 的 `-macos-x64.dmg` / `-macos-x64.zip`。两者分别读取 `appcast-macos.xml` 和 `appcast-macos-x64.xml`，不会互相下载对方的更新包。CI 在对应架构的运行器上验证构建。
+
+Windows x64 和 arm64 也分别在不同架构的运行器上原生构建。Release 资产包括 `YesPlayMusic-<版本>-windows-x64-setup.exe`、`YesPlayMusic-<版本>-windows-x64-portable.zip`、`YesPlayMusic-<版本>-windows-arm64-setup.exe` 和 `YesPlayMusic-<版本>-windows-arm64-portable.zip`。在上游 pub.dev 版本包含 ARM64 支持前，Windows arm64 暂时依赖 `pubspec.yaml` 里的 `media_kit_libs_windows_audio` Git override。Windows arm64 上不要下载仅支持 x64 的 Flutter SDK 压缩包，请参照 CI 克隆 Flutter 的发布标签。
+
+固定版本的 media_kit CMake 脚本只用 MD5 校验下载的 libmpv 压缩包。CI 和 Release 构建会先运行 `scripts/verify-media-kit-libmpv.py <架构>`，把经过 SHA-256 校验的压缩包放到 CMake 预期的位置，插件随后会直接复用它。如果本地直接运行 `flutter build windows` 而没有先做这一步，仍然只能依赖上游较弱的 MD5 校验。

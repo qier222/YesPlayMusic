@@ -164,9 +164,22 @@ jobs:
           path: dist/*
 
   windows:
+    name: Windows (${{ matrix.arch }})
     needs: version
-    runs-on: windows-2022
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            runner: windows-2022
+            appcast: appcast-windows.xml
+          - arch: arm64
+            runner: windows-11-arm
+            appcast: appcast-windows-arm64.xml
+    runs-on: ${{ matrix.runner }}
     env:
+      ARCH: ${{ matrix.arch }}
+      APPCAST: ${{ matrix.appcast }}
       VERSION: ${{ needs.version.outputs.version }}
       BUILD: ${{ needs.version.outputs.build }}
       WINDOWS_DSA_PUBLIC_KEY: ${{ vars.WINDOWS_DSA_PUBLIC_KEY }}
@@ -179,10 +192,28 @@ jobs:
         with:
           ref: ${{ env.TAG }}
       - uses: subosito/flutter-action@v2
+        if: matrix.arch == 'x64'
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
+      # The Windows SDK archive is x64-only. Bootstrapping a Git checkout on a
+      # native ARM64 runner downloads the ARM64 Dart SDK and engine artifacts.
+      - name: Install Flutter (Windows arm64)
+        if: matrix.arch == 'arm64'
+        shell: pwsh
+        run: |
+          git clone --depth 1 -b "$env:FLUTTER_VERSION" https://github.com/flutter/flutter.git "$env:RUNNER_TEMP\flutter"
+          $flutterBin = "$env:RUNNER_TEMP\flutter\bin"
+          echo "$flutterBin" >> "$env:GITHUB_PATH"
+          echo "FLUTTER_HOST_ARCH=arm64" >> "$env:GITHUB_ENV"
+          $env:PATH = "$flutterBin;$env:PATH"
+          $env:FLUTTER_HOST_ARCH = "arm64"
+          flutter --version
+          $dartVersion = dart --version 2>&1 | Out-String
+          if ($dartVersion -notmatch 'windows_arm64') {
+            throw "Expected a Windows arm64 Dart SDK, got: $dartVersion"
+          }
 
       - name: Enable WinSparkle
         id: sparkle
@@ -192,22 +223,29 @@ jobs:
           printf '\nDSAPub DSAPEM "../../dsa_pub.pem"\n' >> windows/runner/Runner.rc
           echo "define=--dart-define=YPM_SPARKLE=true" >> "$GITHUB_OUTPUT"
 
+      - name: Verify media_kit libmpv archive
+        run: python scripts/verify-media-kit-libmpv.py "$ARCH" --build-root "build/windows/$ARCH"
+
       - name: Build
         run: flutter build windows --release --build-name "$VERSION" --build-number "$BUILD" ${{ steps.sparkle.outputs.define }}
 
       - name: Package
         run: |
           mkdir -p dist
-          REL="$(cygpath -w "$PWD/build/windows/x64/runner/Release")"
+          BUILD_DIR="build/windows/$ARCH/runner/Release"
+          test -f "$BUILD_DIR/YesPlayMusic.exe"
+          OUTPUT_BASE="YesPlayMusic-$VERSION-windows-$ARCH-setup"
+          REL="$(cygpath -w "$PWD/$BUILD_DIR")"
           ISCC="/c/Program Files (x86)/Inno Setup 6/ISCC.exe"
           [ -x "$ISCC" ] || choco install innosetup --no-progress -y
-          "$ISCC" "//DAppVersion=$VERSION" "//DSourceDir=$REL" windows/packaging/installer.iss
-          (cd build/windows/x64/runner/Release && 7z a -tzip "$GITHUB_WORKSPACE/dist/YesPlayMusic-$VERSION-windows-x64-portable.zip" .)
+          "$ISCC" "//DAppVersion=$VERSION" "//DAppArch=$ARCH" "//DSourceDir=$REL" "//DOutputBaseFilename=$OUTPUT_BASE" windows/packaging/installer.iss
+          (cd "$BUILD_DIR" && 7z a -tzip "$GITHUB_WORKSPACE/dist/YesPlayMusic-$VERSION-windows-$ARCH-portable.zip" .)
 
       - name: Appcast
         if: steps.sparkle.outcome == 'success'
         run: |
-          EXE="dist/YesPlayMusic-$VERSION-windows-x64-setup.exe"
+          EXE="dist/YesPlayMusic-$VERSION-windows-$ARCH-setup.exe"
+          test -f "$EXE"
           printf '%s\n' "$WINDOWS_DSA_PRIVATE_KEY" > "$RUNNER_TEMP/dsa_priv.pem"
           # WinSparkle 的 DSA 签名：对文件的 SHA-1 再做 DSA(SHA-1) 签名
           SIG=$(openssl dgst -sha1 -binary < "$EXE" | openssl dgst -sha1 -sign "$RUNNER_TEMP/dsa_priv.pem" | openssl enc -base64 -A)
@@ -215,11 +253,11 @@ jobs:
           python scripts/release/appcast.py --os windows --version "$VERSION" --build "$VERSION+$BUILD" \
             --url "https://github.com/${{ github.repository }}/releases/download/$TAG/$(basename "$EXE")" \
             --length "$(stat -c%s "$EXE")" --signature "sparkle:dsaSignature=\"$SIG\"" \
-            --notes "https://github.com/${{ github.repository }}/releases/tag/$TAG" > dist/appcast-windows.xml
+            --notes "https://github.com/${{ github.repository }}/releases/tag/$TAG" > "dist/$APPCAST"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: windows
+          name: windows-${{ matrix.arch }}
           path: dist/*
 
   linux:
@@ -299,7 +337,8 @@ jobs:
 
           - macOS：Apple Silicon 下载 `-macos.dmg`，Intel 下载 `-macos-x64.dmg`；分别构建，不提供通用包。
             For macOS, download `-macos.dmg` for Apple Silicon or `-macos-x64.dmg` for Intel.
-          - Windows：下载 `-setup.exe` 安装，或 `-portable.zip` 解压即用。
+          - Windows：Intel/AMD x64 电脑下载 `-windows-x64-setup.exe` 或 `-windows-x64-portable.zip`；Windows on ARM 设备下载 `-windows-arm64-setup.exe` 或 `-windows-arm64-portable.zip`。
+            For Windows, download `-windows-x64-setup.exe` or `-windows-x64-portable.zip` for Intel/AMD PCs, or `-windows-arm64-setup.exe` or `-windows-arm64-portable.zip` for Windows on ARM devices.
           - Linux：按架构下载 `-linux-x64.tar.gz` 或 `-linux-arm64.tar.gz`，需要系统装有 libmpv（Debian / Ubuntu：`sudo apt install libmpv2`，较旧的系统是 `libmpv1`）。插件网页登录还需要 WebKitGTK 4.1（Debian / Ubuntu：`sudo apt install libwebkit2gtk-4.1-0`）；没有它应用仍能运行。
             For Linux, `host.webSignIn` additionally needs WebKitGTK 4.1 (`libwebkit2gtk-4.1-0`); the app itself still runs without it.
           EOF

@@ -461,13 +461,14 @@ packages:
     source: hosted
     version: "1.1.4"
   media_kit_libs_windows_audio:
-    dependency: transitive
+    dependency: "direct overridden"
     description:
-      name: media_kit_libs_windows_audio
-      sha256: c2fd558cc87b9d89a801141fcdffe02e338a3b21a41a18fbd63d5b221a1b8e53
-      url: "https://pub.dev"
-    source: hosted
-    version: "1.0.9"
+      path: "libs/windows/media_kit_libs_windows_audio"
+      ref: e9abf3b9114fdb565b13a4c194d776c70e416e7d
+      resolved-ref: e9abf3b9114fdb565b13a4c194d776c70e416e7d
+      url: "https://github.com/media-kit/media-kit.git"
+    source: git
+    version: "1.0.10"
   meta:
     dependency: transitive
     description:

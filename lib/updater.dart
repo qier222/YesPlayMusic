@@ -23,10 +23,12 @@ import 'version.dart';
 const _repo = 'qier222/YesPlayMusic';
 const _sparkle = bool.fromEnvironment('YPM_SPARKLE');
 
-/// Intel uses a separate feed; Apple Silicon keeps the existing feed URL.
+/// Intel and Windows ARM64 use separate feeds; Apple Silicon and Windows x64
+/// keep the existing feed URLs for compatibility with already installed apps.
 String appcastFileName(Abi abi) => switch (abi) {
   Abi.macosX64 => 'appcast-macos-x64.xml',
   Abi.macosArm64 => 'appcast-macos.xml',
+  Abi.windowsArm64 => 'appcast-windows-arm64.xml',
   _ => 'appcast-windows.xml',
 };
 
