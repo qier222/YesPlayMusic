@@ -2200,6 +2200,71 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get pluginFindMoreGithub => '在 GitHub 上发现更多';
+
+  @override
+  String get settingsWebUi => 'WebUI';
+
+  @override
+  String get webUiEnable => '启用 WebUI 服务';
+
+  @override
+  String get webUiEnableHint => '在浏览器中打开播放界面，支持浏览器播放或远程控制桌面端';
+
+  @override
+  String webUiRunning(String url) {
+    return '运行中 · $url';
+  }
+
+  @override
+  String get webUiStopped => '已停止';
+
+  @override
+  String webUiClients(int count) {
+    return '$count 个连接';
+  }
+
+  @override
+  String get webUiOpenBrowser => '在浏览器中打开';
+
+  @override
+  String get webUiCopyUrl => '复制链接';
+
+  @override
+  String get webUiListenPort => '监听端口';
+
+  @override
+  String get webUiPortHint => '默认 27232（1024–65535）';
+
+  @override
+  String get webUiAllowLan => '允许局域网访问';
+
+  @override
+  String get webUiAllowLanHint => '绑定 0.0.0.0，同一 Wi-Fi 下的手机或其他设备可通过令牌访问';
+
+  @override
+  String get webUiToken => '访问令牌';
+
+  @override
+  String get webUiTokenHint => '局域网设备连接时用于验证，二维码已自动包含此令牌';
+
+  @override
+  String get webUiRegenerate => '重新生成';
+
+  @override
+  String get webUiLanAccess => '局域网与二维码';
+
+  @override
+  String get webUiLanDisabledHint => '开启“允许局域网访问”后，可生成二维码供同一网络下的手机或平板扫码打开';
+
+  @override
+  String get webUiBundleMissing =>
+      '未找到 WebUI 前端文件，请先执行 flutter build web -t lib/main_web.dart';
+
+  @override
+  String get webUiOutputBrowser => '当前在浏览器播放（点击切换为控制桌面端）';
+
+  @override
+  String get webUiOutputDesktop => '当前控制桌面端播放（点击切换为浏览器播放）';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -4397,4 +4462,69 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get pluginFindMoreGithub => '在 GitHub 上探索更多';
+
+  @override
+  String get settingsWebUi => 'WebUI';
+
+  @override
+  String get webUiEnable => '啟用 WebUI 服務';
+
+  @override
+  String get webUiEnableHint => '在瀏覽器中開啟播放介面，支援瀏覽器播放或遠端控制桌面端';
+
+  @override
+  String webUiRunning(String url) {
+    return '執行中 · $url';
+  }
+
+  @override
+  String get webUiStopped => '已停止';
+
+  @override
+  String webUiClients(int count) {
+    return '$count 個連線';
+  }
+
+  @override
+  String get webUiOpenBrowser => '在瀏覽器中開啟';
+
+  @override
+  String get webUiCopyUrl => '複製連結';
+
+  @override
+  String get webUiListenPort => '監聽連接埠';
+
+  @override
+  String get webUiPortHint => '預設 27232（1024–65535）';
+
+  @override
+  String get webUiAllowLan => '允許區域網路存取';
+
+  @override
+  String get webUiAllowLanHint => '繫結 0.0.0.0，同一 Wi-Fi 下的手機或其他裝置可透過權杖存取';
+
+  @override
+  String get webUiToken => '存取權杖';
+
+  @override
+  String get webUiTokenHint => '區域網路裝置連線時用於驗證，QR 碼已自動包含此權杖';
+
+  @override
+  String get webUiRegenerate => '重新產生';
+
+  @override
+  String get webUiLanAccess => '區域網路與 QR 碼';
+
+  @override
+  String get webUiLanDisabledHint => '開啟「允許區域網路存取」後，可產生 QR 碼供同一網路下的手機或平板掃描開啟';
+
+  @override
+  String get webUiBundleMissing =>
+      '找不到 WebUI 前端檔案，請先執行 flutter build web -t lib/main_web.dart';
+
+  @override
+  String get webUiOutputBrowser => '目前在瀏覽器播放（點擊切換為控制桌面端）';
+
+  @override
+  String get webUiOutputDesktop => '目前控制桌面端播放（點擊切換為瀏覽器播放）';
 }

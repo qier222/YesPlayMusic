@@ -2281,4 +2281,75 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get pluginFindMoreGithub => 'En trouver plus sur GitHub';
+
+  @override
+  String get settingsWebUi => 'WebUI';
+
+  @override
+  String get webUiEnable => 'Activer le serveur WebUI';
+
+  @override
+  String get webUiEnableHint =>
+      'Ouvrir le lecteur dans un navigateur pour écouter ou télécommander le bureau';
+
+  @override
+  String webUiRunning(String url) {
+    return 'Actif · $url';
+  }
+
+  @override
+  String get webUiStopped => 'Arrêté';
+
+  @override
+  String webUiClients(int count) {
+    return '$count connecté(s)';
+  }
+
+  @override
+  String get webUiOpenBrowser => 'Ouvrir dans le navigateur';
+
+  @override
+  String get webUiCopyUrl => 'Copier l’URL';
+
+  @override
+  String get webUiListenPort => 'Port d’écoute';
+
+  @override
+  String get webUiPortHint => 'Par défaut 27232 (1024–65535)';
+
+  @override
+  String get webUiAllowLan => 'Autoriser l’accès LAN';
+
+  @override
+  String get webUiAllowLanHint =>
+      'Écouter sur 0.0.0.0 pour connecter les appareils sur le même Wi-Fi avec un jeton';
+
+  @override
+  String get webUiToken => 'Jeton d’accès';
+
+  @override
+  String get webUiTokenHint =>
+      'Requis pour les appareils LAN ; inclus automatiquement dans le QR code';
+
+  @override
+  String get webUiRegenerate => 'Régénérer';
+
+  @override
+  String get webUiLanAccess => 'Accès LAN et QR code';
+
+  @override
+  String get webUiLanDisabledHint =>
+      'Activez l’accès LAN pour générer un QR code pour les appareils du même réseau';
+
+  @override
+  String get webUiBundleMissing =>
+      'Bundle WebUI introuvable. Exécutez flutter build web -t lib/main_web.dart';
+
+  @override
+  String get webUiOutputBrowser =>
+      'Lecture dans le navigateur (cliquer pour contrôler le bureau)';
+
+  @override
+  String get webUiOutputDesktop =>
+      'Contrôle du bureau (cliquer pour lire dans le navigateur)';
 }

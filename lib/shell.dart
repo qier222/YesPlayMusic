@@ -1,6 +1,7 @@
-import 'dart:io';
+import 'platform/io.dart';
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -857,6 +858,20 @@ class _MiniPlayerState extends State<MiniPlayer> {
                         onDark: onDark,
                         onTap: () => app.openNowPlaying(NpTab.queue),
                       ),
+                      if (kIsWeb) ...[
+                        SizedBox(width: gap),
+                        _IconSeg(
+                          icon: app.webRemoteControl ? 'broadcast' : 'globe',
+                          tip: app.webRemoteControl
+                              ? context.l10n.webUiOutputDesktop
+                              : context.l10n.webUiOutputBrowser,
+                          color: app.webRemoteControl ? accent : pal.ink,
+                          dot: app.webRemoteControl,
+                          onDark: onDark,
+                          onTap: () =>
+                              app.setWebRemoteControl(!app.webRemoteControl),
+                        ),
+                      ],
                     ],
                   ],
                 ),

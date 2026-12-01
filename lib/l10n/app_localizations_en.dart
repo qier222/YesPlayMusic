@@ -2259,4 +2259,75 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pluginFindMoreGithub => 'Find more on GitHub';
+
+  @override
+  String get settingsWebUi => 'WebUI';
+
+  @override
+  String get webUiEnable => 'Enable WebUI server';
+
+  @override
+  String get webUiEnableHint =>
+      'Open the player in a browser to listen locally or remote-control desktop playback';
+
+  @override
+  String webUiRunning(String url) {
+    return 'Running · $url';
+  }
+
+  @override
+  String get webUiStopped => 'Stopped';
+
+  @override
+  String webUiClients(int count) {
+    return '$count connected';
+  }
+
+  @override
+  String get webUiOpenBrowser => 'Open in Browser';
+
+  @override
+  String get webUiCopyUrl => 'Copy URL';
+
+  @override
+  String get webUiListenPort => 'Listening port';
+
+  @override
+  String get webUiPortHint => 'Default 27232 (1024–65535)';
+
+  @override
+  String get webUiAllowLan => 'Allow LAN access';
+
+  @override
+  String get webUiAllowLanHint =>
+      'Bind to 0.0.0.0 so phones and other devices on the same Wi-Fi can connect with a token';
+
+  @override
+  String get webUiToken => 'Access token';
+
+  @override
+  String get webUiTokenHint =>
+      'Required for LAN devices; automatically included in the QR code';
+
+  @override
+  String get webUiRegenerate => 'Regenerate';
+
+  @override
+  String get webUiLanAccess => 'LAN Access & QR Code';
+
+  @override
+  String get webUiLanDisabledHint =>
+      'Turn on LAN access to generate a QR code for phones and tablets on the same network';
+
+  @override
+  String get webUiBundleMissing =>
+      'WebUI bundle not found. Build it with flutter build web -t lib/main_web.dart';
+
+  @override
+  String get webUiOutputBrowser =>
+      'Playing in Browser (click to switch to Desktop)';
+
+  @override
+  String get webUiOutputDesktop =>
+      'Controlling Desktop (click to switch to Browser)';
 }

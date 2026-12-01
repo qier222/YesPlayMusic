@@ -1,6 +1,7 @@
-import 'dart:io';
+import 'platform/io.dart';
 import 'dart:ui' show AppExitResponse;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -102,9 +103,11 @@ class _YesPlayMusicState extends State<YesPlayMusic>
     _syncBrightness();
     state.addListener(_onState);
     _keys.attach();
-    _globalKeys.attach();
-    _media.attach();
-    _notifications.attach();
+    if (!kIsWeb) {
+      _globalKeys.attach();
+      _media.attach();
+      _notifications.attach();
+    }
     // Refetch the library when the window comes back to the front (a song may have just been liked in the official client)
     _lifecycle = AppLifecycleListener(
       onResume: state.onAppResume,
@@ -118,11 +121,16 @@ class _YesPlayMusicState extends State<YesPlayMusic>
         return AppExitResponse.exit;
       },
     );
-    state.initLocalLibrary();
-    state.loadPlugins();
-    state.startMcpIfEnabled();
-    Updater.instance.start();
-    Analytics.instance.start(snapshot: state.analyticsSnapshot);
+    if (kIsWeb) {
+      state.initWebClient();
+    } else {
+      state.initLocalLibrary();
+      state.loadPlugins();
+      state.startMcpIfEnabled();
+      state.startWebUiIfEnabled();
+      Updater.instance.start();
+      Analytics.instance.start(snapshot: state.analyticsSnapshot);
+    }
   }
 
   void _syncBrightness() {

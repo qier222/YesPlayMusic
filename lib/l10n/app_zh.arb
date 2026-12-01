@@ -7,7 +7,6 @@
   "navSearchPage": "搜索页",
   "navSettings": "设置",
   "navProfile": "个人主页",
-
   "actionPlay": "播放",
   "actionPause": "暂停",
   "actionPlayAll": "播放全部",
@@ -72,7 +71,6 @@
   "actionManagePlugins": "管理插件",
   "actionGoSearch": "去搜索",
   "actionLoadMore": "加载更多",
-
   "stateLoading": "正在加载…",
   "stateLoadingShort": "加载中…",
   "stateLoadFailed": "加载失败",
@@ -88,10 +86,11 @@
   "stateSaveFailed": "保存失败：{error}",
   "@stateSaveFailed": {
     "placeholders": {
-      "error": { "type": "String" }
+      "error": {
+        "type": "String"
+      }
     }
   },
-
   "miniShuffleOn": "随机播放：开",
   "miniRepeatOn": "列表循环",
   "miniRepeatOne": "单曲循环",
@@ -102,14 +101,15 @@
   "miniQueue": "播放队列",
   "miniOpenNowPlaying": "打开正在播放",
   "miniMute": "静音",
-
   "npTitle": "正在播放",
   "npComments": "评论",
   "npSimilar": "相似歌曲",
   "npSimilarTo": "和 {title} 相似",
   "@npSimilarTo": {
     "placeholders": {
-      "title": { "type": "String" }
+      "title": {
+        "type": "String"
+      }
     }
   },
   "npNoSimilar": "没有找到相似的歌曲",
@@ -118,7 +118,6 @@
   "npFromPrefix": "来自 ",
   "npViewAlbum": "查看专辑",
   "npViewArtist": "查看艺人",
-
   "menuPlayNext": "下一首播放",
   "menuAddedNext": "将在下一首播放",
   "menuAddToQueue": "加入播放队列",
@@ -130,7 +129,6 @@
   "menuPlaySimilar": "播放相似歌曲",
   "menuDislike": "不喜欢",
   "menuRemoveFromPlaylist": "从歌单中删除",
-
   "shortcutGroupPlayback": "播放",
   "shortcutGroupUi": "界面",
   "shortcutGroupMediaKeys": "媒体键",
@@ -154,14 +152,12 @@
   "menuBarSettings": "设置…",
   "menuBarView": "显示",
   "menuBarWindow": "窗口",
-
   "swatchLilac": "丁香紫",
   "swatchSky": "天蓝",
   "swatchMint": "薄荷",
   "swatchSun": "日光",
   "swatchRose": "玫瑰",
   "swatchFlame": "橙焰",
-
   "settingsGeneral": "通用",
   "settingsShortcuts": "快捷键",
   "settingsPlugins": "插件",
@@ -199,11 +195,12 @@
   },
   "settingsDynamicIsland": "灵动岛",
   "settingsDynamicIslandHint": "在屏幕顶部的刘海处显示正在播放，鼠标移上去展开控制",
-
   "aboutDownloadVersion": "下载 {version}",
   "@aboutDownloadVersion": {
     "placeholders": {
-      "version": { "type": "String" }
+      "version": {
+        "type": "String"
+      }
     }
   },
   "aboutChecking": "正在检查…",
@@ -214,7 +211,9 @@
   "aboutVersion": "版本 {version}",
   "@aboutVersion": {
     "placeholders": {
-      "version": { "type": "String" }
+      "version": {
+        "type": "String"
+      }
     }
   },
   "aboutLogs": "日志文件",
@@ -224,52 +223,64 @@
   "updaterNewVersion": "发现新版本 {version}",
   "@updaterNewVersion": {
     "placeholders": {
-      "version": { "type": "String" }
+      "version": {
+        "type": "String"
+      }
     }
   },
   "updaterUpToDate": "已经是最新版本",
   "updaterCheckFailed": "检查更新失败",
-
   "storageClearTitle": "清除 {size} 缓存？",
   "@storageClearTitle": {
     "placeholders": {
-      "size": { "type": "String" }
+      "size": {
+        "type": "String"
+      }
     }
   },
   "storageClearMessage": "API、音频和图片的缓存都会清除，\n之后用到时再重新获取。",
   "storageCleared": "已清除 {size} 缓存",
   "@storageCleared": {
     "placeholders": {
-      "size": { "type": "String" }
+      "size": {
+        "type": "String"
+      }
     }
   },
   "storageLimit": "/ {size} 缓存上限",
   "@storageLimit": {
     "placeholders": {
-      "size": { "type": "String" }
+      "size": {
+        "type": "String"
+      }
     }
   },
   "storageApi": "API {size}",
   "@storageApi": {
     "placeholders": {
-      "size": { "type": "String" }
+      "size": {
+        "type": "String"
+      }
     }
   },
   "storageAudio": "音频 {size}",
   "@storageAudio": {
     "placeholders": {
-      "size": { "type": "String" }
+      "size": {
+        "type": "String"
+      }
     }
   },
   "storageImage": "图片 {size}",
   "@storageImage": {
     "placeholders": {
-      "size": { "type": "String" }
+      "size": {
+        "type": "String"
+      }
     }
   },
   "storageClearing": "正在清除…",
   "storageClearCache": "清除缓存",
-
   "sourceMusicSource": "音乐来源",
   "sourceLocal": "本地音乐",
   "sourceLocalDesc": "播放电脑上的音乐文件",
@@ -280,8 +291,12 @@
   "sourceFolderAlbums": "{folders} 个文件夹，{albums} 张专辑",
   "@sourceFolderAlbums": {
     "placeholders": {
-      "folders": { "type": "int" },
-      "albums": { "type": "int" }
+      "folders": {
+        "type": "int"
+      },
+      "albums": {
+        "type": "int"
+      }
     }
   },
   "sourceAddFolderEllipsis": "添加音乐文件夹…",
@@ -296,7 +311,9 @@
   "sourceSwitchedTo": "已切换到「{name}」",
   "@sourceSwitchedTo": {
     "placeholders": {
-      "name": { "type": "String" }
+      "name": {
+        "type": "String"
+      }
     }
   },
   "sourceFolderAlreadyScanned": "这个文件夹已经在扫描范围里了",
@@ -305,14 +322,20 @@
   "@sourceScanningCount": {
     "description": "Scan progress: number of audio files read so far",
     "placeholders": {
-      "count": { "type": "int", "format": "decimalPattern" }
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
     }
   },
   "sourceFoldersUnreadable": "{count} 个文件夹无法读取，已跳过",
   "@sourceFoldersUnreadable": {
     "description": "Toast after a scan: music folders that failed or stopped responding were skipped",
     "placeholders": {
-      "count": { "type": "int", "format": "decimalPattern" }
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
     }
   },
   "sourceFolderUnreadable": "无法读取，已跳过",
@@ -324,11 +347,12 @@
     "description": "Button that stops a running local music scan"
   },
   "sourceNotFound": "没有找到这个音乐源",
-
   "pluginsLoadedToast": "已加载 {count} 个插件",
   "@pluginsLoadedToast": {
     "placeholders": {
-      "count": { "type": "int" }
+      "count": {
+        "type": "int"
+      }
     }
   },
   "pluginFind": "查找插件",
@@ -344,44 +368,58 @@
   "pluginUninstallTitle": "卸载「{name}」？",
   "@pluginUninstallTitle": {
     "placeholders": {
-      "name": { "type": "String" }
+      "name": {
+        "type": "String"
+      }
     }
   },
   "pluginUninstallMessage": "插件的设置和登录状态会一起删除",
   "pluginUninstalled": "已卸载「{name}」",
   "@pluginUninstalled": {
     "placeholders": {
-      "name": { "type": "String" }
+      "name": {
+        "type": "String"
+      }
     }
   },
   "pluginUpdateAvailable": "可更新到 {version}",
   "@pluginUpdateAvailable": {
     "placeholders": {
-      "version": { "type": "String" }
+      "version": {
+        "type": "String"
+      }
     }
   },
   "pluginNeedSetting": "需要填写{field}",
   "@pluginNeedSetting": {
     "placeholders": {
-      "field": { "type": "String" }
+      "field": {
+        "type": "String"
+      }
     }
   },
   "pluginSignedInAs": "已登录 {name}",
   "@pluginSignedInAs": {
     "placeholders": {
-      "name": { "type": "String" }
+      "name": {
+        "type": "String"
+      }
     }
   },
   "pluginDisabledToast": "已停用「{name}」",
   "@pluginDisabledToast": {
     "placeholders": {
-      "name": { "type": "String" }
+      "name": {
+        "type": "String"
+      }
     }
   },
   "pluginEnabledToast": "已启用「{name}」",
   "@pluginEnabledToast": {
     "placeholders": {
-      "name": { "type": "String" }
+      "name": {
+        "type": "String"
+      }
     }
   },
   "pluginHasUpdate": "有更新",
@@ -398,11 +436,17 @@
   "pluginEmptyHint": "支持 GitHub 链接",
   "pluginSettingsTitle": "插件设置",
   "pluginTestConnection": "测试连接",
-  "@pluginTestConnection": { "description": "Button in plugin settings that tries the unsaved settings" },
+  "@pluginTestConnection": {
+    "description": "Button in plugin settings that tries the unsaved settings"
+  },
   "pluginTesting": "正在测试…",
-  "@pluginTesting": { "description": "Shown on the Test Connection button while the test runs" },
+  "@pluginTesting": {
+    "description": "Shown on the Test Connection button while the test runs"
+  },
   "pluginTestOk": "连接成功",
-  "@pluginTestOk": { "description": "Result of Test Connection when it succeeds without a message" },
+  "@pluginTestOk": {
+    "description": "Result of Test Connection when it succeeds without a message"
+  },
   "pluginSectionAccount": "账号",
   "pluginSectionCapabilities": "能力",
   "pluginSectionPermissions": "权限",
@@ -413,19 +457,25 @@
   "pluginUpdatedToast": "已更新「{name}」",
   "@pluginUpdatedToast": {
     "placeholders": {
-      "name": { "type": "String" }
+      "name": {
+        "type": "String"
+      }
     }
   },
   "pluginInstalledToast": "已安装「{name}」",
   "@pluginInstalledToast": {
     "placeholders": {
-      "name": { "type": "String" }
+      "name": {
+        "type": "String"
+      }
     }
   },
   "pluginInstallFailed": "安装失败：{error}",
   "@pluginInstallFailed": {
     "placeholders": {
-      "error": { "type": "String" }
+      "error": {
+        "type": "String"
+      }
     }
   },
   "pluginInstallPrompt": "粘贴 GitHub 仓库地址，\n或者插件的下载链接",
@@ -437,7 +487,9 @@
   "pluginPublishedAgo": "，{ago}发布",
   "@pluginPublishedAgo": {
     "placeholders": {
-      "ago": { "type": "String" }
+      "ago": {
+        "type": "String"
+      }
     }
   },
   "pluginLocalFolder": "本地文件夹",
@@ -445,7 +497,9 @@
   "pluginInstalledVersion": "已安装 {version}",
   "@pluginInstalledVersion": {
     "placeholders": {
-      "version": { "type": "String" }
+      "version": {
+        "type": "String"
+      }
     }
   },
   "pluginPermissionsNeeded": "需要这些权限",
@@ -461,16 +515,22 @@
   "pluginPermProcessDetail": "{programs}，默认关闭，可在插件设置中开启",
   "@pluginPermProcessDetail": {
     "placeholders": {
-      "programs": { "type": "String" }
+      "programs": {
+        "type": "String"
+      }
     }
   },
   "pluginPermIpc": "连接本机应用",
-  "@pluginPermIpc": { "description": "Install dialog permission row: the plugin connects to local apps over IPC" },
+  "@pluginPermIpc": {
+    "description": "Install dialog permission row: the plugin connects to local apps over IPC"
+  },
   "pluginPermIpcDetail": "和本机其他应用通信：{names}",
   "@pluginPermIpcDetail": {
     "description": "Install dialog permission detail; names are the IPC channel names the plugin may use",
     "placeholders": {
-      "names": { "type": "String" }
+      "names": {
+        "type": "String"
+      }
     }
   },
   "pluginPermStorage": "保存数据",
@@ -483,21 +543,29 @@
   "pluginCanAccessHosts": "可访问 {hosts}",
   "@pluginCanAccessHosts": {
     "placeholders": {
-      "hosts": { "type": "String" }
+      "hosts": {
+        "type": "String"
+      }
     }
   },
   "pluginCanAccessHostsMore": "可访问 {hosts} 等 {count} 个",
   "@pluginCanAccessHostsMore": {
     "placeholders": {
-      "hosts": { "type": "String" },
-      "count": { "type": "int" }
+      "hosts": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
     }
   },
   "pluginOnlyYourServer": "只访问你在设置里填写的服务器",
   "pluginAndYourServer": "{hosts}，以及你在设置里填写的服务器",
   "@pluginAndYourServer": {
     "placeholders": {
-      "hosts": { "type": "String" }
+      "hosts": {
+        "type": "String"
+      }
     }
   },
   "pluginAnyProgram": "任意本机程序",
@@ -506,16 +574,25 @@
   "officialSubsonicDesc": "连接 Navidrome 等 Subsonic 服务器",
   "officialEmbyDesc": "连接 Emby 服务器",
   "officialLastfmDesc": "把听过的歌记到 Last.fm",
-  "@officialLastfmDesc": { "description": "Description of the official Last.fm plugin" },
+  "@officialLastfmDesc": {
+    "description": "Description of the official Last.fm plugin"
+  },
   "officialListenbrainzDesc": "把听过的歌记到 ListenBrainz 或自建服务",
-  "@officialListenbrainzDesc": { "description": "Description of the official ListenBrainz plugin" },
+  "@officialListenbrainzDesc": {
+    "description": "Description of the official ListenBrainz plugin"
+  },
   "officialDiscordDesc": "在 Discord 上显示正在听的歌",
-  "@officialDiscordDesc": { "description": "Description of the official Discord plugin" },
+  "@officialDiscordDesc": {
+    "description": "Description of the official Discord plugin"
+  },
   "officialWebdavDesc": "播放 NAS、Nextcloud、OpenList 等 WebDAV 服务器上的音乐",
-  "@officialWebdavDesc": { "description": "Description of the official WebDAV plugin" },
+  "@officialWebdavDesc": {
+    "description": "Description of the official WebDAV plugin"
+  },
   "officialClassicYpmDesc": "还原经典 YesPlayMusic 灰阶外观、字体与底部播放栏",
-  "@officialClassicYpmDesc": { "description": "Description of the Classic YesPlayMusic appearance plugin" },
-
+  "@officialClassicYpmDesc": {
+    "description": "Description of the Classic YesPlayMusic appearance plugin"
+  },
   "capSuggest": "搜索建议",
   "capLyrics": "歌词",
   "capPlaylist": "歌单",
@@ -527,29 +604,38 @@
   "capSimilar": "相似推荐",
   "capHistory": "播放记录",
   "capScrobble": "听歌上报",
-  "@capScrobble": { "description": "Plugin capability chip: reports listens to services like Last.fm" },
+  "@capScrobble": {
+    "description": "Plugin capability chip: reports listens to services like Last.fm"
+  },
   "capPlaybackStatus": "播放状态",
-  "@capPlaybackStatus": { "description": "Plugin capability chip: receives playback state (e.g. for Discord status)" },
+  "@capPlaybackStatus": {
+    "description": "Plugin capability chip: receives playback state (e.g. for Discord status)"
+  },
   "capDislike": "不感兴趣",
   "capTrackMenu": "歌曲菜单",
-
   "mcpPortRangeError": "端口号需在 1024 ~ 65535 之间",
   "mcpPortUpdated": "已更新端口为 {port}",
   "@mcpPortUpdated": {
     "placeholders": {
-      "port": { "type": "int" }
+      "port": {
+        "type": "int"
+      }
     }
   },
   "mcpCopiedLabel": "已复制 {label}",
   "@mcpCopiedLabel": {
     "placeholders": {
-      "label": { "type": "String" }
+      "label": {
+        "type": "String"
+      }
     }
   },
   "mcpRunning": "运行中 · {url}",
   "@mcpRunning": {
     "placeholders": {
-      "url": { "type": "String" }
+      "url": {
+        "type": "String"
+      }
     }
   },
   "mcpStopped": "已停止",
@@ -558,7 +644,9 @@
   "mcpSessions": "{count} 会话",
   "@mcpSessions": {
     "placeholders": {
-      "count": { "type": "int" }
+      "count": {
+        "type": "int"
+      }
     }
   },
   "mcpListenPort": "监听端口",
@@ -567,14 +655,20 @@
   "mcpLazyHintOn": "初始仅暴露 {core} 个核心工具 + 按需发现 {lazy} 个扩展工具",
   "@mcpLazyHintOn": {
     "placeholders": {
-      "core": { "type": "int" },
-      "lazy": { "type": "int" }
+      "core": {
+        "type": "int"
+      },
+      "lazy": {
+        "type": "int"
+      }
     }
   },
   "mcpLazyHintOff": "全量暴露当前音乐来源支持的全部 {total} 个工具",
   "@mcpLazyHintOff": {
     "placeholders": {
-      "total": { "type": "int" }
+      "total": {
+        "type": "int"
+      }
     }
   },
   "mcpReadOnly": "只读安全模式",
@@ -593,11 +687,14 @@
   "mcpPortStartFailed": "端口 {port} 启动失败：{error}",
   "@mcpPortStartFailed": {
     "placeholders": {
-      "port": { "type": "int" },
-      "error": { "type": "String" }
+      "port": {
+        "type": "int"
+      },
+      "error": {
+        "type": "String"
+      }
     }
   },
-
   "tabSongs": "歌曲",
   "tabAlbums": "专辑",
   "tabPlaylists": "歌单",
@@ -616,54 +713,71 @@
   "libraryEarlier": "更早",
   "libraryCreatedByMe": "我创建的",
   "libraryCollected": "收藏的",
-
   "countTracks": "{count} 首",
   "@countTracks": {
     "placeholders": {
-      "count": { "type": "int" }
+      "count": {
+        "type": "int"
+      }
     }
   },
   "countSongs": "{count} 首歌曲",
   "@countSongs": {
     "placeholders": {
-      "count": { "type": "int" }
+      "count": {
+        "type": "int"
+      }
     }
   },
   "countAlbums": "{count} 张专辑",
   "@countAlbums": {
     "placeholders": {
-      "count": { "type": "int" }
+      "count": {
+        "type": "int"
+      }
     }
   },
   "countPlays": "{count} 次",
   "@countPlays": {
     "placeholders": {
-      "count": { "type": "String" }
+      "count": {
+        "type": "String"
+      }
     }
   },
   "countComments": "{count} 条评论",
   "@countComments": {
     "placeholders": {
-      "count": { "type": "String" }
+      "count": {
+        "type": "String"
+      }
     }
   },
   "durationHours": "{count} 小时",
   "@durationHours": {
     "placeholders": {
-      "count": { "type": "int" }
+      "count": {
+        "type": "int"
+      }
     }
   },
   "durationMinutes": "{count} 分钟",
   "@durationMinutes": {
     "placeholders": {
-      "count": { "type": "int" }
+      "count": {
+        "type": "int"
+      }
     }
   },
   "albumTracksDuration": "{tracks} 首 · {minutes} 分钟",
   "@albumTracksDuration": {
     "placeholders": {
-      "tracks": { "type": "int" },
-      "minutes": { "type": "int" }
+      "tracks": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
     }
   },
   "albumNotFound": "找不到这张专辑",
@@ -674,21 +788,25 @@
   "albumReleasedIn": "发行于 {year} 年",
   "@albumReleasedIn": {
     "placeholders": {
-      "year": { "type": "int" }
+      "year": {
+        "type": "int"
+      }
     }
   },
-
   "albumReleasedOn": "发行于 {date}",
   "@albumReleasedOn": {
     "placeholders": {
-      "date": { "type": "String" }
+      "date": {
+        "type": "String"
+      }
     }
   },
-
   "artistFollowed": "已关注 {name}",
   "@artistFollowed": {
     "placeholders": {
-      "name": { "type": "String" }
+      "name": {
+        "type": "String"
+      }
     }
   },
   "artistUnfollowed": "已取消关注",
@@ -698,13 +816,14 @@
   "artistHotTracksOf": "{name} 的热门歌曲",
   "@artistHotTracksOf": {
     "placeholders": {
-      "name": { "type": "String" }
+      "name": {
+        "type": "String"
+      }
     }
   },
   "artistLatestRelease": "最新发布",
   "artistHotTracks": "热门歌曲",
   "artistSinglesAndEps": "单曲与 EP",
-
   "playlistSearchPlaceholder": "在歌单内搜索",
   "playlistColTitle": "标题",
   "playlistColAlbum": "专辑",
@@ -713,17 +832,22 @@
   "playlistNoMatch": "没有找到「{query}」",
   "@playlistNoMatch": {
     "placeholders": {
-      "query": { "type": "String" }
+      "query": {
+        "type": "String"
+      }
     }
   },
   "playlistTagCount": "「{tag}」有 {count} 首",
   "@playlistTagCount": {
     "placeholders": {
-      "tag": { "type": "String" },
-      "count": { "type": "int" }
+      "tag": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
     }
   },
-
   "searchPlaceholder": "搜索歌曲、专辑、歌手和歌单",
   "searchUnsupported": "这个插件不支持搜索。",
   "searchRecent": "最近搜索",
@@ -737,40 +861,51 @@
   "searchNoResults": "没有找到「{query}」",
   "@searchNoResults": {
     "placeholders": {
-      "query": { "type": "String" }
+      "query": {
+        "type": "String"
+      }
     }
   },
   "searchViewAllSongs": "查看全部 {count} 首歌",
   "@searchViewAllSongs": {
     "placeholders": {
-      "count": { "type": "int" }
+      "count": {
+        "type": "int"
+      }
     }
   },
   "searchViewAllAlbums": "查看全部 {count} 张专辑",
   "@searchViewAllAlbums": {
     "placeholders": {
-      "count": { "type": "int" }
+      "count": {
+        "type": "int"
+      }
     }
   },
   "searchAllCount": "全部 {count}",
   "@searchAllCount": {
     "placeholders": {
-      "count": { "type": "int" }
+      "count": {
+        "type": "int"
+      }
     }
   },
   "searchQueueName": "搜索「{query}」",
   "@searchQueueName": {
     "placeholders": {
-      "query": { "type": "String" }
+      "query": {
+        "type": "String"
+      }
     }
   },
   "searchMcpQueueName": "搜索：{query}",
   "@searchMcpQueueName": {
     "placeholders": {
-      "query": { "type": "String" }
+      "query": {
+        "type": "String"
+      }
     }
   },
-
   "commentSortHot": "热门",
   "commentSortLatest": "最新",
   "commentWrite": "写评论",
@@ -789,53 +924,64 @@
   "commentReplyPlaceholder": "回复 {name}…",
   "@commentReplyPlaceholder": {
     "placeholders": {
-      "name": { "type": "String" }
+      "name": {
+        "type": "String"
+      }
     }
   },
-
   "profileLocalUnsupported": "本地音乐没有个人主页。",
   "profileSourceUnsupported": "「{name}」没有个人主页。",
   "@profileSourceUnsupported": {
     "placeholders": {
-      "name": { "type": "String" }
+      "name": {
+        "type": "String"
+      }
     }
   },
   "profileSignInHint": "登录「{name}」后可以看到你的个人主页。",
   "@profileSignInHint": {
     "placeholders": {
-      "name": { "type": "String" }
+      "name": {
+        "type": "String"
+      }
     }
   },
   "profileTopArtists": "最常听的艺人",
   "profileMostPlayed": "最常听",
   "profileMyPlaylists": "我创建的歌单",
-
   "signOutConfirmTitle": "退出「{name}」？",
   "@signOutConfirmTitle": {
     "placeholders": {
-      "name": { "type": "String" }
+      "name": {
+        "type": "String"
+      }
     }
   },
   "signOutConfirmMessage": "退出后这个源的音乐库、歌单和推荐都看不到了，\n重新登录就能回来。",
   "signInDialogTitle": "登录{name}",
   "@signInDialogTitle": {
     "placeholders": {
-      "name": { "type": "String" }
+      "name": {
+        "type": "String"
+      }
     }
   },
   "signInQrFailed": "二维码生成失败",
-
   "remoteNeedSignIn": "需要先登录",
   "remoteErrorKind": "出错了（{kind}）",
   "@remoteErrorKind": {
     "placeholders": {
-      "kind": { "type": "String" }
+      "kind": {
+        "type": "String"
+      }
     }
   },
   "remotePluginMissing": "插件 {id} 没有加载。可以在设置里重新加载插件。",
   "@remotePluginMissing": {
     "placeholders": {
-      "id": { "type": "String" }
+      "id": {
+        "type": "String"
+      }
     }
   },
   "remoteSwitchToLocalHint": "可以在设置里换回本地音乐",
@@ -843,47 +989,54 @@
   "remoteNoHome": "这个插件没有首页，可以用搜索找歌。",
   "remoteNoContent": "这里暂时没有内容。",
   "remotePlayAlbumFailed": "没能播放这张专辑，稍后再试",
-
   "greetingLateNight": "夜深了",
   "greetingMorning": "早上好",
   "greetingNoon": "中午好",
   "greetingAfternoon": "下午好",
   "greetingEvening": "晚上好",
-
   "localRecentlyAdded": "最近添加",
   "localEmptyHint": "还没有歌曲，去设置里添加音乐文件夹",
   "localArtistNotFound": "找不到这位艺人",
   "localFileMovedOrDeleted": "文件已被移动或删除",
-
   "timeJustNow": "刚刚",
   "timeMinutesAgo": "{count} 分钟前",
   "@timeMinutesAgo": {
     "placeholders": {
-      "count": { "type": "int" }
+      "count": {
+        "type": "int"
+      }
     }
   },
   "timeHoursAgo": "{count} 小时前",
   "@timeHoursAgo": {
     "placeholders": {
-      "count": { "type": "int" }
+      "count": {
+        "type": "int"
+      }
     }
   },
   "timeDaysAgo": "{count} 天前",
   "@timeDaysAgo": {
     "placeholders": {
-      "count": { "type": "int" }
+      "count": {
+        "type": "int"
+      }
     }
   },
   "timeMonthsAgo": "{count} 个月前",
   "@timeMonthsAgo": {
     "placeholders": {
-      "count": { "type": "int" }
+      "count": {
+        "type": "int"
+      }
     }
   },
   "timeYearsAgo": "{count} 年前",
   "@timeYearsAgo": {
     "placeholders": {
-      "count": { "type": "int" }
+      "count": {
+        "type": "int"
+      }
     }
   },
   "timeToday": "今天",
@@ -891,36 +1044,53 @@
   "dateYear": "{year} 年",
   "@dateYear": {
     "placeholders": {
-      "year": { "type": "int" }
+      "year": {
+        "type": "int"
+      }
     }
   },
   "dateYearMonth": "{year} 年 {month} 月",
   "@dateYearMonth": {
     "placeholders": {
-      "year": { "type": "int" },
-      "month": { "type": "int" }
+      "year": {
+        "type": "int"
+      },
+      "month": {
+        "type": "int"
+      }
     }
   },
   "dateMonthDay": "{month} 月 {day} 日",
   "@dateMonthDay": {
     "placeholders": {
-      "month": { "type": "int" },
-      "day": { "type": "int" }
+      "month": {
+        "type": "int"
+      },
+      "day": {
+        "type": "int"
+      }
     }
   },
   "dateYearMonthDay": "{year} 年 {month} 月 {day} 日",
   "@dateYearMonthDay": {
     "placeholders": {
-      "year": { "type": "int" },
-      "month": { "type": "int" },
-      "day": { "type": "int" }
+      "year": {
+        "type": "int"
+      },
+      "month": {
+        "type": "int"
+      },
+      "day": {
+        "type": "int"
+      }
     }
   },
-
   "toastSignedInAs": "已登录：{name}",
   "@toastSignedInAs": {
     "placeholders": {
-      "name": { "type": "String" }
+      "name": {
+        "type": "String"
+      }
     }
   },
   "toastNotSignedIn": "没有登录",
@@ -930,43 +1100,57 @@
   "toastPlaybackError": "播放出错：{error}",
   "@toastPlaybackError": {
     "placeholders": {
-      "error": { "type": "String" }
+      "error": {
+        "type": "String"
+      }
     }
   },
   "toastCannotPlayTrack": "无法播放「{title}」",
   "@toastCannotPlayTrack": {
     "placeholders": {
-      "title": { "type": "String" }
+      "title": {
+        "type": "String"
+      }
     }
   },
   "toastStationEmpty": "{name} 暂时没有歌",
   "@toastStationEmpty": {
     "placeholders": {
-      "name": { "type": "String" }
+      "name": {
+        "type": "String"
+      }
     }
   },
   "toastStationOpenFailed": "{name} 打不开",
   "@toastStationOpenFailed": {
     "placeholders": {
-      "name": { "type": "String" }
+      "name": {
+        "type": "String"
+      }
     }
   },
   "toastAddedToPlaylist": "已添加到「{name}」",
   "@toastAddedToPlaylist": {
     "placeholders": {
-      "name": { "type": "String" }
+      "name": {
+        "type": "String"
+      }
     }
   },
   "toastAddToPlaylistFailed": "没能添加到「{name}」",
   "@toastAddToPlaylistFailed": {
     "placeholders": {
-      "name": { "type": "String" }
+      "name": {
+        "type": "String"
+      }
     }
   },
   "toastPlaylistCreated": "已新建歌单「{name}」",
   "@toastPlaylistCreated": {
     "placeholders": {
-      "name": { "type": "String" }
+      "name": {
+        "type": "String"
+      }
     }
   },
   "toastCreatePlaylistFailed": "没能新建歌单",
@@ -976,21 +1160,27 @@
   "toastSimilarQueueName": "「{title}」的相似歌曲",
   "@toastSimilarQueueName": {
     "placeholders": {
-      "title": { "type": "String" }
+      "title": {
+        "type": "String"
+      }
     }
   },
   "toastFindSimilarFailed": "没能找到相似的歌",
   "toastActionFailed": "「{title}」没有成功",
   "@toastActionFailed": {
     "placeholders": {
-      "title": { "type": "String" }
+      "title": {
+        "type": "String"
+      }
     }
   },
   "toastDisliked": "以后少推荐这样的歌",
   "toastDislikeFailed": "没能告诉{name}",
   "@toastDislikeFailed": {
     "placeholders": {
-      "name": { "type": "String" }
+      "name": {
+        "type": "String"
+      }
     }
   },
   "toastLikeFailed": "没能喜欢这首歌",
@@ -1000,7 +1190,9 @@
   "toastAlbumSaved": "已收藏「{title}」",
   "@toastAlbumSaved": {
     "placeholders": {
-      "title": { "type": "String" }
+      "title": {
+        "type": "String"
+      }
     }
   },
   "toastAlbumUnsaved": "已取消收藏",
@@ -1016,25 +1208,32 @@
   "@toastPlaylistSaved": {
     "description": "Toast when a playlist is saved",
     "placeholders": {
-      "title": { "type": "String" }
+      "title": {
+        "type": "String"
+      }
     }
   },
   "toastPlaylistUnsaved": "已取消收藏",
   "@toastPlaylistUnsaved": {
     "description": "Toast when a playlist is unsaved"
   },
-
   "pluginErrIdTaken": "id {id} 已被占用",
   "@pluginErrIdTaken": {
     "placeholders": {
-      "id": { "type": "String" }
+      "id": {
+        "type": "String"
+      }
     }
   },
   "pluginErrMinAppVersion": "需要 YesPlayMusic {required} 或更新的版本，当前是 {current}",
   "@pluginErrMinAppVersion": {
     "placeholders": {
-      "required": { "type": "String" },
-      "current": { "type": "String" }
+      "required": {
+        "type": "String"
+      },
+      "current": {
+        "type": "String"
+      }
     }
   },
   "pluginErrEmptyLink": "请填写链接",
@@ -1042,39 +1241,51 @@
   "pluginErrDownloadNetwork": "下载失败，请检查网络：{error}",
   "@pluginErrDownloadNetwork": {
     "placeholders": {
-      "error": { "type": "String" }
+      "error": {
+        "type": "String"
+      }
     }
   },
   "pluginErrRepoNotFound": "找不到 GitHub 仓库 {slug}",
   "@pluginErrRepoNotFound": {
     "placeholders": {
-      "slug": { "type": "String" }
+      "slug": {
+        "type": "String"
+      }
     }
   },
   "pluginErrNoManifestInPath": "{path} 里没有 plugin.json",
   "@pluginErrNoManifestInPath": {
     "placeholders": {
-      "path": { "type": "String" }
+      "path": {
+        "type": "String"
+      }
     }
   },
   "pluginErrNoManifestInLink": "这个链接里没有找到 plugin.json",
   "pluginErrMissingEntry": "插件缺少入口文件 {file}",
   "@pluginErrMissingEntry": {
     "placeholders": {
-      "file": { "type": "String" }
+      "file": {
+        "type": "String"
+      }
     }
   },
   "pluginErrNotFoundUrl": "找不到 {url}",
   "@pluginErrNotFoundUrl": {
     "placeholders": {
-      "url": { "type": "String" }
+      "url": {
+        "type": "String"
+      }
     }
   },
   "pluginErrGithubRateLimit": "GitHub 暂时拒绝了请求（可能是访问太频繁），请稍后再试",
   "pluginErrDownloadHttp": "下载失败：HTTP {code}",
   "@pluginErrDownloadHttp": {
     "placeholders": {
-      "code": { "type": "int" }
+      "code": {
+        "type": "int"
+      }
     }
   },
   "pluginErrTooLarge": "插件太大了（超过 50 MB）",
@@ -1082,14 +1293,18 @@
   "pluginErrManifestJson": "plugin.json 不是合法 JSON：{error}",
   "@pluginErrManifestJson": {
     "placeholders": {
-      "error": { "type": "String" }
+      "error": {
+        "type": "String"
+      }
     }
   },
   "pluginErrManifestObject": "plugin.json 应该是一个对象",
   "pluginErrManifestIdChars": "id \"{id}\" 只能用小写字母、数字和 . _ -",
   "@pluginErrManifestIdChars": {
     "placeholders": {
-      "id": { "type": "String" }
+      "id": {
+        "type": "String"
+      }
     }
   },
   "pluginErrManifestIdLocal": "id \"local\" 是保留的",
@@ -1097,70 +1312,98 @@
   "pluginErrManifestMain": "main \"{file}\" 应该是插件目录里的 .js 文件",
   "@pluginErrManifestMain": {
     "placeholders": {
-      "file": { "type": "String" }
+      "file": {
+        "type": "String"
+      }
     }
   },
   "pluginErrManifestIcon": "icon \"{file}\" 应该是插件目录里的 png、jpg 或 webp 文件",
   "@pluginErrManifestIcon": {
     "placeholders": {
-      "file": { "type": "String" }
+      "file": {
+        "type": "String"
+      }
     }
   },
   "pluginErrStopped": "{name} 已停止",
   "@pluginErrStopped": {
     "placeholders": {
-      "name": { "type": "String" }
+      "name": {
+        "type": "String"
+      }
     }
   },
   "pluginErrNoManifestDir": "{dir}：没有 plugin.json",
   "@pluginErrNoManifestDir": {
     "placeholders": {
-      "dir": { "type": "String" }
+      "dir": {
+        "type": "String"
+      }
     }
   },
   "pluginErrMinVersionSimple": "{name} 需要 YesPlayMusic {version} 或更新的版本",
   "@pluginErrMinVersionSimple": {
     "placeholders": {
-      "name": { "type": "String" },
-      "version": { "type": "String" }
+      "name": {
+        "type": "String"
+      },
+      "version": {
+        "type": "String"
+      }
     }
   },
   "pluginErrProcessExited": "{name}：插件进程意外退出",
   "@pluginErrProcessExited": {
     "placeholders": {
-      "name": { "type": "String" }
+      "name": {
+        "type": "String"
+      }
     }
   },
   "pluginErrNotObject": "{name}.{op} 返回的不是对象",
   "@pluginErrNotObject": {
     "placeholders": {
-      "name": { "type": "String" },
-      "op": { "type": "String" }
+      "name": {
+        "type": "String"
+      },
+      "op": {
+        "type": "String"
+      }
     }
   },
   "pluginErrNotArray": "{name}.{op} 返回的不是数组",
   "@pluginErrNotArray": {
     "placeholders": {
-      "name": { "type": "String" },
-      "op": { "type": "String" }
+      "name": {
+        "type": "String"
+      },
+      "op": {
+        "type": "String"
+      }
     }
   },
   "pluginErrInvalidStreamUrl": "{name} 给的播放地址无效",
   "@pluginErrInvalidStreamUrl": {
     "placeholders": {
-      "name": { "type": "String" }
+      "name": {
+        "type": "String"
+      }
     }
   },
   "pluginErrDuplicateId": "和其他插件的 id 重复：{id}",
   "@pluginErrDuplicateId": {
     "placeholders": {
-      "id": { "type": "String" }
+      "id": {
+        "type": "String"
+      }
     }
   },
   "pluginErrTimeoutDisabled": "插件运行超过 {seconds} 秒没有返回，已停用",
   "@pluginErrTimeoutDisabled": {
     "placeholders": {
-      "seconds": { "type": "int" }
+      "seconds": {
+        "type": "int"
+      }
     }
   },
   "pluginErrOomDisabled": "插件内存用尽，已停用",
@@ -1168,22 +1411,32 @@
   "pluginErrOpTimeout": "{op} 超时（{seconds} 秒）",
   "@pluginErrOpTimeout": {
     "placeholders": {
-      "op": { "type": "String" },
-      "seconds": { "type": "int" }
+      "op": {
+        "type": "String"
+      },
+      "seconds": {
+        "type": "int"
+      }
     }
   },
   "pluginErrClosed": "插件已关闭",
   "sourceErrUnsupported": "{name} 不支持 {op}",
   "@sourceErrUnsupported": {
     "placeholders": {
-      "name": { "type": "String" },
-      "op": { "type": "String" }
+      "name": {
+        "type": "String"
+      },
+      "op": {
+        "type": "String"
+      }
     }
   },
   "sourceErrNotFound": "找不到源 {source}",
   "@sourceErrNotFound": {
     "placeholders": {
-      "source": { "type": "String" }
+      "source": {
+        "type": "String"
+      }
     }
   },
   "actionReplace": "替换",
@@ -1194,15 +1447,21 @@
   "@pluginIdConflict": {
     "description": "Install dialog warning: a plugin with the same id from a different source is installed",
     "placeholders": {
-      "name": { "type": "String" },
-      "source": { "type": "String" }
+      "name": {
+        "type": "String"
+      },
+      "source": {
+        "type": "String"
+      }
     }
   },
   "pluginIdConflictUnknown": "已安装的「{name}」和这个插件 id 相同，但无法确认来自同一个地方。替换后会清除它的设置、登录状态和已授予的权限。",
   "@pluginIdConflictUnknown": {
     "description": "Install dialog warning: a plugin with the same id is installed and its source is unknown (local folder or placed manually)",
     "placeholders": {
-      "name": { "type": "String" }
+      "name": {
+        "type": "String"
+      }
     }
   },
   "pluginCheckUpdate": "检查更新",
@@ -1268,114 +1527,217 @@
     }
   },
   "settingsReplayGain": "音量均衡",
-  "@settingsReplayGain": { "description": "Settings > Playback row title: volume normalization (ReplayGain)" },
+  "@settingsReplayGain": {
+    "description": "Settings > Playback row title: volume normalization (ReplayGain)"
+  },
   "settingsReplayGainHint": "让不同歌曲听起来一样响",
-  "@settingsReplayGainHint": { "description": "First line of the volume normalization info dialog: what the feature does" },
+  "@settingsReplayGainHint": {
+    "description": "First line of the volume normalization info dialog: what the feature does"
+  },
   "gainModeOff": "关闭",
-  "@gainModeOff": { "description": "Volume normalization mode: off" },
+  "@gainModeOff": {
+    "description": "Volume normalization mode: off"
+  },
   "gainModeTrack": "按单曲",
-  "@gainModeTrack": { "description": "Volume normalization mode: per-track gain" },
+  "@gainModeTrack": {
+    "description": "Volume normalization mode: per-track gain"
+  },
   "gainModeAlbum": "按专辑",
-  "@gainModeAlbum": { "description": "Volume normalization mode: per-album gain" },
+  "@gainModeAlbum": {
+    "description": "Volume normalization mode: per-album gain"
+  },
   "gainModeSmart": "智能",
-  "@gainModeSmart": { "description": "Volume normalization mode: album gain when an album plays in order, track gain otherwise" },
+  "@gainModeSmart": {
+    "description": "Volume normalization mode: album gain when an album plays in order, track gain otherwise"
+  },
   "gainModeOffInfo": "按歌曲本来的音量播放，不做调整。",
-  "@gainModeOffInfo": { "description": "Info dialog: explains the Off mode" },
+  "@gainModeOffInfo": {
+    "description": "Info dialog: explains the Off mode"
+  },
   "gainModeTrackInfo": "每首歌各自调到差不多的响度。适合随机播放，或者歌单里的歌来自不同专辑。",
-  "@gainModeTrackInfo": { "description": "Info dialog: explains the Per Track mode" },
+  "@gainModeTrackInfo": {
+    "description": "Info dialog: explains the Per Track mode"
+  },
   "gainModeAlbumInfo": "整张专辑一起调，专辑里歌曲之间的轻重对比保持原样。适合完整地听专辑。",
-  "@gainModeAlbumInfo": { "description": "Info dialog: explains the Per Album mode" },
+  "@gainModeAlbumInfo": {
+    "description": "Info dialog: explains the Per Album mode"
+  },
   "gainModeSmartInfo": "按顺序播放一张专辑时用「按专辑」，其他时候（随机、歌单、电台）用「按单曲」。",
-  "@gainModeSmartInfo": { "description": "Info dialog: explains the Smart mode" },
+  "@gainModeSmartInfo": {
+    "description": "Info dialog: explains the Smart mode"
+  },
   "gainModeNote": "歌曲文件里要有 ReplayGain 标签，或者插件提供了响度信息；都没有的歌曲不调整。",
-  "@gainModeNote": { "description": "Info dialog footnote: which tracks can be normalized" },
+  "@gainModeNote": {
+    "description": "Info dialog footnote: which tracks can be normalized"
+  },
   "settingsEqualizer": "均衡器",
-  "@settingsEqualizer": { "description": "Settings section title for the 10-band equalizer" },
+  "@settingsEqualizer": {
+    "description": "Settings section title for the 10-band equalizer"
+  },
   "eqPresetFlat": "平直",
-  "@eqPresetFlat": { "description": "Equalizer preset: flat (all bands at 0 dB)" },
+  "@eqPresetFlat": {
+    "description": "Equalizer preset: flat (all bands at 0 dB)"
+  },
   "eqPresetPop": "流行",
-  "@eqPresetPop": { "description": "Equalizer preset: pop" },
+  "@eqPresetPop": {
+    "description": "Equalizer preset: pop"
+  },
   "eqPresetRock": "摇滚",
-  "@eqPresetRock": { "description": "Equalizer preset: rock" },
+  "@eqPresetRock": {
+    "description": "Equalizer preset: rock"
+  },
   "eqPresetVocal": "人声",
-  "@eqPresetVocal": { "description": "Equalizer preset: vocal" },
+  "@eqPresetVocal": {
+    "description": "Equalizer preset: vocal"
+  },
   "eqPresetBassBoost": "低音增强",
-  "@eqPresetBassBoost": { "description": "Equalizer preset: bass boost" },
+  "@eqPresetBassBoost": {
+    "description": "Equalizer preset: bass boost"
+  },
   "eqPresetTrebleBoost": "高音增强",
-  "@eqPresetTrebleBoost": { "description": "Equalizer preset: treble boost" },
+  "@eqPresetTrebleBoost": {
+    "description": "Equalizer preset: treble boost"
+  },
   "eqPresetClassical": "古典",
-  "@eqPresetClassical": { "description": "Equalizer preset: classical" },
+  "@eqPresetClassical": {
+    "description": "Equalizer preset: classical"
+  },
   "eqPresetJazz": "爵士",
-  "@eqPresetJazz": { "description": "Equalizer preset: jazz" },
+  "@eqPresetJazz": {
+    "description": "Equalizer preset: jazz"
+  },
   "eqPresetElectronic": "电子",
-  "@eqPresetElectronic": { "description": "Equalizer preset: electronic" },
+  "@eqPresetElectronic": {
+    "description": "Equalizer preset: electronic"
+  },
   "eqPresetCustom": "自定义",
-  "@eqPresetCustom": { "description": "Equalizer preset: the user's own band settings" },
+  "@eqPresetCustom": {
+    "description": "Equalizer preset: the user's own band settings"
+  },
   "sleepTimer": "睡眠定时",
-  "@sleepTimer": { "description": "Now Playing more menu: sleep timer submenu" },
+  "@sleepTimer": {
+    "description": "Now Playing more menu: sleep timer submenu"
+  },
   "sleepMinutes": "{n} 分钟",
   "@sleepMinutes": {
     "description": "Sleep timer menu item: stop playback after n minutes (abbreviated unit, no plural)",
-    "placeholders": { "n": { "type": "int" } }
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
   },
   "sleepCustom": "自定义…",
-  "@sleepCustom": { "description": "Sleep timer menu item: enter a custom number of minutes" },
+  "@sleepCustom": {
+    "description": "Sleep timer menu item: enter a custom number of minutes"
+  },
   "sleepAfterTrack": "放完这首",
-  "@sleepAfterTrack": { "description": "Sleep timer menu item: stop when the current track ends" },
+  "@sleepAfterTrack": {
+    "description": "Sleep timer menu item: stop when the current track ends"
+  },
   "sleepOff": "关闭定时",
-  "@sleepOff": { "description": "Sleep timer menu item: cancel the timer" },
+  "@sleepOff": {
+    "description": "Sleep timer menu item: cancel the timer"
+  },
   "sleepLeft": "剩余 {time}",
   "@sleepLeft": {
     "description": "Appended to the cancel item: time left, e.g. 23:41",
-    "placeholders": { "time": { "type": "String" } }
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
   },
   "sleepCustomTitle": "定时停止播放",
-  "@sleepCustomTitle": { "description": "Custom sleep timer dialog title" },
+  "@sleepCustomTitle": {
+    "description": "Custom sleep timer dialog title"
+  },
   "sleepCustomPlaceholder": "分钟数",
-  "@sleepCustomPlaceholder": { "description": "Custom sleep timer dialog input placeholder: number of minutes" },
+  "@sleepCustomPlaceholder": {
+    "description": "Custom sleep timer dialog input placeholder: number of minutes"
+  },
   "sleepCustomAction": "开始",
-  "@sleepCustomAction": { "description": "Custom sleep timer dialog confirm button" },
+  "@sleepCustomAction": {
+    "description": "Custom sleep timer dialog confirm button"
+  },
   "toastSleepIn": "{n} 分钟后停止播放",
   "@toastSleepIn": {
     "description": "Toast after starting the sleep timer",
-    "placeholders": { "n": { "type": "int" } }
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
   },
   "toastSleepAfterTrack": "放完这首后停止播放",
-  "@toastSleepAfterTrack": { "description": "Toast after choosing to stop after the current track" },
+  "@toastSleepAfterTrack": {
+    "description": "Toast after choosing to stop after the current track"
+  },
   "toastSleepOff": "已关闭睡眠定时",
-  "@toastSleepOff": { "description": "Toast after cancelling the sleep timer" },
+  "@toastSleepOff": {
+    "description": "Toast after cancelling the sleep timer"
+  },
   "shortcutEnableGlobal": "启用全局快捷键",
-  "@shortcutEnableGlobal": { "description": "Shortcuts settings toggle label for enabling system-wide hotkeys" },
+  "@shortcutEnableGlobal": {
+    "description": "Shortcuts settings toggle label for enabling system-wide hotkeys"
+  },
   "shortcutResetDefaults": "恢复默认",
-  "@shortcutResetDefaults": { "description": "Button to restore default shortcut bindings" },
+  "@shortcutResetDefaults": {
+    "description": "Button to restore default shortcut bindings"
+  },
   "shortcutColumnAction": "操作",
-  "@shortcutColumnAction": { "description": "Shortcuts table column header for action name" },
+  "@shortcutColumnAction": {
+    "description": "Shortcuts table column header for action name"
+  },
   "shortcutScopeApp": "应用内",
-  "@shortcutScopeApp": { "description": "Shortcuts column header and popover scope label for in-app shortcuts" },
+  "@shortcutScopeApp": {
+    "description": "Shortcuts column header and popover scope label for in-app shortcuts"
+  },
   "shortcutScopeGlobal": "全局",
-  "@shortcutScopeGlobal": { "description": "Shortcuts column header and popover scope label for global shortcuts" },
+  "@shortcutScopeGlobal": {
+    "description": "Shortcuts column header and popover scope label for global shortcuts"
+  },
   "shortcutUnset": "未设置",
-  "@shortcutUnset": { "description": "Placeholder text for an unbound shortcut slot" },
+  "@shortcutUnset": {
+    "description": "Placeholder text for an unbound shortcut slot"
+  },
   "shortcutOpenSearch": "打开搜索",
-  "@shortcutOpenSearch": { "description": "Shortcut action label for opening search" },
+  "@shortcutOpenSearch": {
+    "description": "Shortcut action label for opening search"
+  },
   "shortcutModifiers": "修饰键",
-  "@shortcutModifiers": { "description": "Shortcut editor popover section label for modifier keys" },
+  "@shortcutModifiers": {
+    "description": "Shortcut editor popover section label for modifier keys"
+  },
   "shortcutMainKey": "主键",
-  "@shortcutMainKey": { "description": "Shortcut editor popover section label for main key" },
+  "@shortcutMainKey": {
+    "description": "Shortcut editor popover section label for main key"
+  },
   "shortcutMoreKeys": "更多按键",
-  "@shortcutMoreKeys": { "description": "Toggle in shortcut editor to view function and symbol keys" },
+  "@shortcutMoreKeys": {
+    "description": "Toggle in shortcut editor to view function and symbol keys"
+  },
   "shortcutCommonKeys": "常用按键",
-  "@shortcutCommonKeys": { "description": "Toggle in shortcut editor to return to common QWERTY keys" },
+  "@shortcutCommonKeys": {
+    "description": "Toggle in shortcut editor to return to common QWERTY keys"
+  },
   "shortcutClear": "清除",
-  "@shortcutClear": { "description": "Button in shortcut editor popover to unbind the shortcut" },
+  "@shortcutClear": {
+    "description": "Button in shortcut editor popover to unbind the shortcut"
+  },
   "shortcutReplace": "替换",
-  "@shortcutReplace": { "description": "Confirm button label when replacing a conflicting shortcut" },
+  "@shortcutReplace": {
+    "description": "Confirm button label when replacing a conflicting shortcut"
+  },
   "shortcutConflictUsedBy": "已用于「{action}」",
   "@shortcutConflictUsedBy": {
     "description": "Inline conflict notice in shortcut editor showing which action already uses the key",
-    "placeholders": { "action": { "type": "String" } }
+    "placeholders": {
+      "action": {
+        "type": "String"
+      }
+    }
   },
-
   "pluginErrManifestKind": "不支持的插件类型 \"{kind}\"",
   "@pluginErrManifestKind": {
     "description": "Manifest error when kind is neither code nor appearance",
@@ -1636,7 +1998,6 @@
       }
     }
   },
-
   "settingsShowSidebarLogo": "侧边栏显示应用图标",
   "@settingsShowSidebarLogo": {
     "description": "Toggle in Settings -> General -> Appearance to show or hide the brand logo at the top of the sidebar"
@@ -1676,5 +2037,95 @@
   "pluginFindMoreGithub": "在 GitHub 上发现更多",
   "@pluginFindMoreGithub": {
     "description": "Button at the bottom of the Official Plugins popup that opens GitHub to discover more community plugins"
+  },
+  "settingsWebUi": "WebUI",
+  "@settingsWebUi": {
+    "description": "Settings navigation label for WebUI mode"
+  },
+  "webUiEnable": "启用 WebUI 服务",
+  "@webUiEnable": {
+    "description": "Toggle to enable the local WebUI HTTP server"
+  },
+  "webUiEnableHint": "在浏览器中打开播放界面，支持浏览器播放或远程控制桌面端",
+  "@webUiEnableHint": {
+    "description": "Hint explaining WebUI server mode"
+  },
+  "webUiRunning": "运行中 · {url}",
+  "@webUiRunning": {
+    "description": "Status text when WebUI server is running",
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "webUiStopped": "已停止",
+  "@webUiStopped": {
+    "description": "Status text when WebUI server is stopped"
+  },
+  "webUiClients": "{count} 个连接",
+  "@webUiClients": {
+    "description": "Number of connected WebUI browser clients",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "webUiOpenBrowser": "在浏览器中打开",
+  "@webUiOpenBrowser": {
+    "description": "Button to open the WebUI URL in the default browser"
+  },
+  "webUiCopyUrl": "复制链接",
+  "@webUiCopyUrl": {
+    "description": "Button to copy the WebUI URL"
+  },
+  "webUiListenPort": "监听端口",
+  "@webUiListenPort": {
+    "description": "Label for WebUI listening port"
+  },
+  "webUiPortHint": "默认 27232（1024–65535）",
+  "@webUiPortHint": {
+    "description": "Hint for WebUI port range"
+  },
+  "webUiAllowLan": "允许局域网访问",
+  "@webUiAllowLan": {
+    "description": "Toggle to bind WebUI server to 0.0.0.0 for LAN access"
+  },
+  "webUiAllowLanHint": "绑定 0.0.0.0，同一 Wi-Fi 下的手机或其他设备可通过令牌访问",
+  "@webUiAllowLanHint": {
+    "description": "Hint for LAN access toggle"
+  },
+  "webUiToken": "访问令牌",
+  "@webUiToken": {
+    "description": "Label for WebUI LAN access token"
+  },
+  "webUiTokenHint": "局域网设备连接时用于验证，二维码已自动包含此令牌",
+  "@webUiTokenHint": {
+    "description": "Hint for WebUI access token"
+  },
+  "webUiRegenerate": "重新生成",
+  "@webUiRegenerate": {
+    "description": "Button to regenerate WebUI access token"
+  },
+  "webUiLanAccess": "局域网与二维码",
+  "@webUiLanAccess": {
+    "description": "Section title for LAN URL and QR code"
+  },
+  "webUiLanDisabledHint": "开启“允许局域网访问”后，可生成二维码供同一网络下的手机或平板扫码打开",
+  "@webUiLanDisabledHint": {
+    "description": "Placeholder text when LAN access is disabled"
+  },
+  "webUiBundleMissing": "未找到 WebUI 前端文件，请先执行 flutter build web -t lib/main_web.dart",
+  "@webUiBundleMissing": {
+    "description": "Warning shown when Flutter Web bundle is missing"
+  },
+  "webUiOutputBrowser": "当前在浏览器播放（点击切换为控制桌面端）",
+  "@webUiOutputBrowser": {
+    "description": "Tooltip when WebUI audio output is set to browser"
+  },
+  "webUiOutputDesktop": "当前控制桌面端播放（点击切换为浏览器播放）",
+  "@webUiOutputDesktop": {
+    "description": "Tooltip when WebUI audio output is set to desktop remote control"
   }
 }

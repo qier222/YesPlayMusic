@@ -7,7 +7,6 @@
   "navSearchPage": "Поиск",
   "navSettings": "Настройки",
   "navProfile": "Профиль",
-
   "actionPlay": "Воспроизвести",
   "actionPause": "Пауза",
   "actionPlayAll": "Воспроизвести всё",
@@ -60,7 +59,6 @@
   "actionManagePlugins": "Управление плагинами",
   "actionGoSearch": "Перейти к поиску",
   "actionLoadMore": "Загрузить ещё",
-
   "stateLoading": "Загрузка…",
   "stateLoadingShort": "Загрузка…",
   "stateLoadFailed": "Ошибка загрузки",
@@ -74,7 +72,6 @@
   "stateCopied": "Скопировано",
   "stateSaved": "Сохранено",
   "stateSaveFailed": "Ошибка сохранения: {error}",
-
   "miniShuffleOn": "Перемешивание: вкл.",
   "miniRepeatOn": "Повторять всё",
   "miniRepeatOne": "Повторять трек",
@@ -82,7 +79,6 @@
   "miniQueue": "Очередь",
   "miniOpenNowPlaying": "Открыть текущий трек",
   "miniMute": "Без звука",
-
   "npTitle": "Сейчас играет",
   "npComments": "Комментарии",
   "npSimilar": "Похожие",
@@ -93,7 +89,6 @@
   "npFromPrefix": "Из ",
   "npViewAlbum": "К альбому",
   "npViewArtist": "К исполнителю",
-
   "menuPlayNext": "Воспроизвести следующим",
   "menuAddedNext": "Будет воспроизведён следующим",
   "menuAddToQueue": "Добавить в очередь",
@@ -105,7 +100,6 @@
   "menuPlaySimilar": "Воспроизвести похожие",
   "menuDislike": "Не нравится",
   "menuRemoveFromPlaylist": "Удалить из плейлиста",
-
   "shortcutGroupPlayback": "Воспроизведение",
   "shortcutGroupUi": "Интерфейс",
   "shortcutGroupMediaKeys": "Медиаклавиши",
@@ -129,14 +123,12 @@
   "menuBarSettings": "Настройки…",
   "menuBarView": "Вид",
   "menuBarWindow": "Окно",
-
   "swatchLilac": "Сирень",
   "swatchSky": "Небо",
   "swatchMint": "Мята",
   "swatchSun": "Солнце",
   "swatchRose": "Роза",
   "swatchFlame": "Пламя",
-
   "settingsGeneral": "Основные",
   "settingsShortcuts": "Горячие клавиши",
   "settingsPlugins": "Плагины",
@@ -156,7 +148,6 @@
   "trayQuit": "Выйти",
   "settingsDynamicIsland": "Динамический остров",
   "settingsDynamicIslandHint": "Показывать текущий трек у выреза вверху экрана; наведите курсор, чтобы открыть управление",
-
   "aboutDownloadVersion": "Скачать {version}",
   "aboutChecking": "Проверка…",
   "aboutCheckUpdate": "Проверить обновления",
@@ -171,7 +162,6 @@
   "updaterNewVersion": "Доступна новая версия {version}",
   "updaterUpToDate": "Установлена последняя версия",
   "updaterCheckFailed": "Не удалось проверить обновления",
-
   "storageClearTitle": "Очистить {size} кэша?",
   "storageClearMessage": "Кэш API, аудио и изображений будет очищен\nи загружен заново при необходимости.",
   "storageCleared": "Очищено {size} кэша",
@@ -181,7 +171,6 @@
   "storageImage": "Изображения {size}",
   "storageClearing": "Очистка…",
   "storageClearCache": "Очистить кэш",
-
   "sourceMusicSource": "Источник музыки",
   "sourceLocal": "Локальная музыка",
   "sourceLocalDesc": "Воспроизведение аудиофайлов с компьютера",
@@ -207,7 +196,6 @@
   "sourceFolderUnreadable": "Не читается, пропущена",
   "sourceCancelScan": "Отменить сканирование",
   "sourceNotFound": "Источник музыки не найден",
-
   "pluginsLoadedToast": "Загружено плагинов: {count}",
   "pluginFind": "Найти плагины",
   "pluginInstallTitle": "Установить плагин",
@@ -297,7 +285,6 @@
   "officialDiscordDesc": "Показывает в Discord, что вы слушаете",
   "officialWebdavDesc": "Музыка с WebDAV-серверов: NAS, Nextcloud, OpenList и др.",
   "officialClassicYpmDesc": "Классический облик YesPlayMusic: серые темы, шрифт Barlow и нижняя панель плеера",
-
   "capSuggest": "Подсказки",
   "capLyrics": "Тексты",
   "capPlaylist": "Плейлисты",
@@ -312,7 +299,6 @@
   "capPlaybackStatus": "Состояние воспроизведения",
   "capDislike": "Не интересно",
   "capTrackMenu": "Меню трека",
-
   "mcpPortRangeError": "Порт должен быть от 1024 до 65535",
   "mcpPortUpdated": "Порт обновлён на {port}",
   "mcpCopiedLabel": "Скопировано: {label}",
@@ -340,7 +326,6 @@
   "mcpCopyStdioConfig": "Копировать Stdio-конфиг",
   "mcpStdioConfigLabel": "Конфигурация Stdio-моста",
   "mcpPortStartFailed": "Не удалось запустить на порту {port}: {error}",
-
   "tabSongs": "Треки",
   "tabAlbums": "Альбомы",
   "tabPlaylists": "Плейлисты",
@@ -359,7 +344,6 @@
   "libraryEarlier": "Ранее",
   "libraryCreatedByMe": "Мои",
   "libraryCollected": "Сохранённые",
-
   "countTracks": "{count} треков",
   "countSongs": "{count} треков",
   "countAlbums": "{count} альбомов",
@@ -375,7 +359,6 @@
   "albumTracksTitle": "Треки",
   "albumReleasedIn": "Выпущен в {year}",
   "albumReleasedOn": "Выпущен {date}",
-
   "artistFollowed": "Вы подписались на {name}",
   "artistUnfollowed": "Подписка отменена",
   "artistFollowFailed": "Не удалось подписаться, попробуйте позже",
@@ -385,7 +368,6 @@
   "artistLatestRelease": "Последний релиз",
   "artistHotTracks": "Популярные треки",
   "artistSinglesAndEps": "Синглы и EP",
-
   "playlistSearchPlaceholder": "Поиск в плейлисте",
   "playlistColTitle": "Название",
   "playlistColAlbum": "Альбом",
@@ -393,7 +375,6 @@
   "playlistEmpty": "В плейлисте пока нет треков",
   "playlistNoMatch": "Ничего не найдено по запросу «{query}»",
   "playlistTagCount": "«{tag}»: {count} треков",
-
   "searchPlaceholder": "Поиск треков, альбомов, исполнителей и плейлистов",
   "searchUnsupported": "Этот плагин не поддерживает поиск.",
   "searchRecent": "Недавние запросы",
@@ -410,7 +391,6 @@
   "searchAllCount": "Все ({count})",
   "searchQueueName": "Поиск «{query}»",
   "searchMcpQueueName": "Поиск: {query}",
-
   "commentSortHot": "Популярные",
   "commentSortLatest": "Новые",
   "commentWrite": "Написать комментарий",
@@ -427,19 +407,16 @@
   "commentPost": "Отправить",
   "commentPlaceholder": "Напишите комментарий…",
   "commentReplyPlaceholder": "Ответить {name}…",
-
   "profileLocalUnsupported": "У локальной музыки нет страницы профиля.",
   "profileSourceUnsupported": "У «{name}» нет страницы профиля.",
   "profileSignInHint": "Войдите в «{name}», чтобы открыть профиль.",
   "profileTopArtists": "Любимые исполнители",
   "profileMostPlayed": "Чаще всего слушаете",
   "profileMyPlaylists": "Мои плейлисты",
-
   "signOutConfirmTitle": "Выйти из «{name}»?",
   "signOutConfirmMessage": "Медиатека, плейлисты и рекомендации этого источника будут скрыты\nдо повторного входа.",
   "signInDialogTitle": "Вход в {name}",
   "signInQrFailed": "Не удалось создать QR-код",
-
   "remoteNeedSignIn": "Требуется вход",
   "remoteErrorKind": "Ошибка ({kind})",
   "remotePluginMissing": "Плагин {id} не загружен. Перезагрузите его в настройках.",
@@ -448,18 +425,15 @@
   "remoteNoHome": "У плагина нет главной страницы. Воспользуйтесь поиском.",
   "remoteNoContent": "Здесь пока ничего нет.",
   "remotePlayAlbumFailed": "Не удалось воспроизвести альбом, попробуйте позже",
-
   "greetingLateNight": "Доброй ночи",
   "greetingMorning": "Доброе утро",
   "greetingNoon": "Добрый день",
   "greetingAfternoon": "Добрый день",
   "greetingEvening": "Добрый вечер",
-
   "localRecentlyAdded": "Недавно добавленные",
   "localEmptyHint": "Треков пока нет. Добавьте папку с музыкой в настройках",
   "localArtistNotFound": "Исполнитель не найден",
   "localFileMovedOrDeleted": "Файл перемещён или удалён",
-
   "timeJustNow": "Только что",
   "timeMinutesAgo": "{count} мин. назад",
   "timeHoursAgo": "{count} ч. назад",
@@ -472,7 +446,6 @@
   "dateYearMonth": "{month}.{year}",
   "dateMonthDay": "{day}.{month}",
   "dateYearMonthDay": "{day}.{month}.{year}",
-
   "toastSignedInAs": "Выполнен вход: {name}",
   "toastNotSignedIn": "Вход не выполнен",
   "toastSignOutFailed": "Не удалось выйти",
@@ -504,7 +477,6 @@
   "toastUnsavePlaylistFailed": "Не удалось удалить плейлист",
   "toastPlaylistSaved": "«{title}» сохранён",
   "toastPlaylistUnsaved": "Удалено из медиатеки",
-
   "pluginErrIdTaken": "id {id} уже занят",
   "pluginErrMinAppVersion": "Требуется YesPlayMusic {required} или новее (текущая: {current})",
   "pluginErrEmptyLink": "Введите ссылку",
@@ -601,7 +573,6 @@
   "shortcutClear": "Очистить",
   "shortcutReplace": "Заменить",
   "shortcutConflictUsedBy": "Занято: «{action}»",
-
   "pluginErrManifestKind": "Неподдерживаемый тип плагина \"{kind}\"",
   "appearanceErrField": "Плагин оформления не может указывать поле \"{field}\"",
   "appearanceErrPermissions": "Плагин оформления не может запрашивать разрешения",
@@ -641,7 +612,6 @@
   "appearanceRevertedToast": "Возвращено прежнее оформление",
   "appearanceDisabledFallbackToast": "Оформление отключено из-за повторяющихся ошибок макета",
   "appearanceSurfaceFallback": "Резервный вид для: {surfaces}",
-
   "settingsShowSidebarLogo": "Показывать логотип на боковой панели",
   "pluginFilterAll": "Все",
   "pluginFilterMusicProvider": "Источник музыки",
@@ -651,5 +621,25 @@
   "pluginFilterDisabled": "Отключённые",
   "pluginFilterFailed": "С ошибкой",
   "pluginFilterEmpty": "Нет плагинов, соответствующих этому фильтру.",
-  "pluginFindMoreGithub": "Найти больше на GitHub"
+  "pluginFindMoreGithub": "Найти больше на GitHub",
+  "settingsWebUi": "WebUI",
+  "webUiEnable": "Включить сервер WebUI",
+  "webUiEnableHint": "Открыть плеер в браузере для прослушивания или удалённого управления",
+  "webUiRunning": "Работает · {url}",
+  "webUiStopped": "Остановлен",
+  "webUiClients": "Подключено: {count}",
+  "webUiOpenBrowser": "Открыть в браузере",
+  "webUiCopyUrl": "Копировать URL",
+  "webUiListenPort": "Порт",
+  "webUiPortHint": "По умолчанию 27232 (1024–65535)",
+  "webUiAllowLan": "Разрешить доступ по LAN",
+  "webUiAllowLanHint": "Привязка к 0.0.0.0 для подключения устройств в той же сети Wi-Fi по токену",
+  "webUiToken": "Токен доступа",
+  "webUiTokenHint": "Нужен для устройств в LAN; автоматически включён в QR-код",
+  "webUiRegenerate": "Обновить",
+  "webUiLanAccess": "Доступ по LAN и QR-код",
+  "webUiLanDisabledHint": "Включите доступ по LAN, чтобы сгенерировать QR-код для телефонов и планшетов",
+  "webUiBundleMissing": "Сборка WebUI не найдена. Выполните flutter build web -t lib/main_web.dart",
+  "webUiOutputBrowser": "Воспроизведение в браузере (нажмите для управления ПК)",
+  "webUiOutputDesktop": "Управление ПК (нажмите для воспроизведения в браузере)"
 }

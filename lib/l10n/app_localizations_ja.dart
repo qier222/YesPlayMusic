@@ -2215,4 +2215,70 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get pluginFindMoreGithub => 'GitHub でさらに探す';
+
+  @override
+  String get settingsWebUi => 'WebUI';
+
+  @override
+  String get webUiEnable => 'WebUI サーバーを有効にする';
+
+  @override
+  String get webUiEnableHint => 'ブラウザでプレイヤーを開き、ブラウザ再生またはデスクトップのリモート操作を行えます';
+
+  @override
+  String webUiRunning(String url) {
+    return '稼働中 · $url';
+  }
+
+  @override
+  String get webUiStopped => '停止中';
+
+  @override
+  String webUiClients(int count) {
+    return '$count 件接続中';
+  }
+
+  @override
+  String get webUiOpenBrowser => 'ブラウザで開く';
+
+  @override
+  String get webUiCopyUrl => 'URL をコピー';
+
+  @override
+  String get webUiListenPort => '待受ポート';
+
+  @override
+  String get webUiPortHint => '既定 27232（1024–65535）';
+
+  @override
+  String get webUiAllowLan => 'LAN アクセスを許可';
+
+  @override
+  String get webUiAllowLanHint => '0.0.0.0 にバインドし、同じ Wi-Fi 上の端末からトークン付きで接続できます';
+
+  @override
+  String get webUiToken => 'アクセストークン';
+
+  @override
+  String get webUiTokenHint => 'LAN 端末の認証に必要です。QR コードには自動で含まれます';
+
+  @override
+  String get webUiRegenerate => '再生成';
+
+  @override
+  String get webUiLanAccess => 'LAN アクセスと QR コード';
+
+  @override
+  String get webUiLanDisabledHint =>
+      '「LAN アクセスを許可」をオンにすると、同じネットワークの端末用 QR コードが表示されます';
+
+  @override
+  String get webUiBundleMissing =>
+      'WebUI バンドルが見つかりません。flutter build web -t lib/main_web.dart を実行してください';
+
+  @override
+  String get webUiOutputBrowser => 'ブラウザで再生中（クリックしてデスクトップ操作へ切替）';
+
+  @override
+  String get webUiOutputDesktop => 'デスクトップを操作中（クリックしてブラウザ再生へ切替）';
 }

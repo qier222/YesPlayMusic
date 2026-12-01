@@ -7,7 +7,6 @@
   "navSearchPage": "搜尋頁",
   "navSettings": "設定",
   "navProfile": "個人主頁",
-
   "actionPlay": "播放",
   "actionPause": "暫停",
   "actionPlayAll": "播放全部",
@@ -60,7 +59,6 @@
   "actionManagePlugins": "管理外掛",
   "actionGoSearch": "前往搜尋",
   "actionLoadMore": "載入更多",
-
   "stateLoading": "正在載入…",
   "stateLoadingShort": "載入中…",
   "stateLoadFailed": "載入失敗",
@@ -74,7 +72,6 @@
   "stateCopied": "已複製",
   "stateSaved": "已儲存",
   "stateSaveFailed": "儲存失敗：{error}",
-
   "miniShuffleOn": "隨機播放：開",
   "miniRepeatOn": "重複播放全部",
   "miniRepeatOne": "單曲重複播放",
@@ -82,7 +79,6 @@
   "miniQueue": "播放佇列",
   "miniOpenNowPlaying": "開啟正在播放",
   "miniMute": "靜音",
-
   "npTitle": "正在播放",
   "npComments": "評論",
   "npSimilar": "相似歌曲",
@@ -93,7 +89,6 @@
   "npFromPrefix": "來自 ",
   "npViewAlbum": "檢視專輯",
   "npViewArtist": "檢視藝人",
-
   "menuPlayNext": "下一首播放",
   "menuAddedNext": "將在下一首播放",
   "menuAddToQueue": "加入播放佇列",
@@ -105,7 +100,6 @@
   "menuPlaySimilar": "播放相似歌曲",
   "menuDislike": "不喜歡",
   "menuRemoveFromPlaylist": "從歌單中移除",
-
   "shortcutGroupPlayback": "播放",
   "shortcutGroupUi": "介面",
   "shortcutGroupMediaKeys": "媒體鍵",
@@ -129,14 +123,12 @@
   "menuBarSettings": "設定…",
   "menuBarView": "顯示",
   "menuBarWindow": "視窗",
-
   "swatchLilac": "丁香紫",
   "swatchSky": "天藍",
   "swatchMint": "薄荷",
   "swatchSun": "日光",
   "swatchRose": "玫瑰",
   "swatchFlame": "橙焰",
-
   "settingsGeneral": "一般",
   "settingsShortcuts": "快速鍵",
   "settingsPlugins": "外掛",
@@ -156,7 +148,6 @@
   "trayQuit": "結束",
   "settingsDynamicIsland": "動態島",
   "settingsDynamicIslandHint": "在螢幕頂部的瀏海處顯示正在播放，滑鼠移上去展開控制",
-
   "aboutDownloadVersion": "下載 {version}",
   "aboutChecking": "正在檢查…",
   "aboutCheckUpdate": "檢查更新",
@@ -171,7 +162,6 @@
   "updaterNewVersion": "發現新版本 {version}",
   "updaterUpToDate": "已是最新版本",
   "updaterCheckFailed": "檢查更新失敗",
-
   "storageClearTitle": "清除 {size} 快取？",
   "storageClearMessage": "API、音訊與圖片快取都會清除，\n之後用到時會重新取得。",
   "storageCleared": "已清除 {size} 快取",
@@ -181,7 +171,6 @@
   "storageImage": "圖片 {size}",
   "storageClearing": "正在清除…",
   "storageClearCache": "清除快取",
-
   "sourceMusicSource": "音樂來源",
   "sourceLocal": "本機音樂",
   "sourceLocalDesc": "播放電腦上的音樂檔案",
@@ -207,7 +196,6 @@
   "sourceFolderUnreadable": "無法讀取，已略過",
   "sourceCancelScan": "取消掃描",
   "sourceNotFound": "找不到此音樂來源",
-
   "pluginsLoadedToast": "已載入 {count} 個外掛",
   "pluginFind": "尋找外掛",
   "pluginInstallTitle": "安裝外掛",
@@ -297,7 +285,6 @@
   "officialDiscordDesc": "在 Discord 上顯示正在聽的歌",
   "officialWebdavDesc": "播放 NAS、Nextcloud、OpenList 等 WebDAV 伺服器上的音樂",
   "officialClassicYpmDesc": "還原經典 YesPlayMusic 灰階外觀、字體與底部播放列",
-
   "capSuggest": "搜尋建議",
   "capLyrics": "歌詞",
   "capPlaylist": "歌單",
@@ -312,7 +299,6 @@
   "capPlaybackStatus": "播放狀態",
   "capDislike": "不感興趣",
   "capTrackMenu": "歌曲選單",
-
   "mcpPortRangeError": "連接埠需在 1024 ~ 65535 之間",
   "mcpPortUpdated": "已更新連接埠為 {port}",
   "mcpCopiedLabel": "已複製 {label}",
@@ -340,7 +326,6 @@
   "mcpCopyStdioConfig": "複製 Stdio 橋接設定",
   "mcpStdioConfigLabel": "Stdio 橋接設定",
   "mcpPortStartFailed": "連接埠 {port} 啟動失敗：{error}",
-
   "tabSongs": "歌曲",
   "tabAlbums": "專輯",
   "tabPlaylists": "歌單",
@@ -359,7 +344,6 @@
   "libraryEarlier": "更早",
   "libraryCreatedByMe": "我建立的",
   "libraryCollected": "收藏的",
-
   "countTracks": "{count} 首",
   "countSongs": "{count} 首歌曲",
   "countAlbums": "{count} 張專輯",
@@ -375,7 +359,6 @@
   "albumTracksTitle": "曲目",
   "albumReleasedIn": "發行於 {year} 年",
   "albumReleasedOn": "發行於 {date}",
-
   "artistFollowed": "已追蹤 {name}",
   "artistUnfollowed": "已取消追蹤",
   "artistFollowFailed": "無法追蹤，請稍後再試",
@@ -385,7 +368,6 @@
   "artistLatestRelease": "最新發行",
   "artistHotTracks": "熱門歌曲",
   "artistSinglesAndEps": "單曲與 EP",
-
   "playlistSearchPlaceholder": "在歌單內搜尋",
   "playlistColTitle": "標題",
   "playlistColAlbum": "專輯",
@@ -393,7 +375,6 @@
   "playlistEmpty": "歌單裡還沒有歌",
   "playlistNoMatch": "找不到「{query}」",
   "playlistTagCount": "「{tag}」有 {count} 首",
-
   "searchPlaceholder": "搜尋歌曲、專輯、歌手與歌單",
   "searchUnsupported": "此外掛不支援搜尋。",
   "searchRecent": "最近搜尋",
@@ -410,7 +391,6 @@
   "searchAllCount": "全部 {count}",
   "searchQueueName": "搜尋「{query}」",
   "searchMcpQueueName": "搜尋：{query}",
-
   "commentSortHot": "熱門",
   "commentSortLatest": "最新",
   "commentWrite": "寫評論",
@@ -427,19 +407,16 @@
   "commentPost": "發佈",
   "commentPlaceholder": "寫點什麼…",
   "commentReplyPlaceholder": "回覆 {name}…",
-
   "profileLocalUnsupported": "本機音樂沒有個人主頁。",
   "profileSourceUnsupported": "「{name}」沒有個人主頁。",
   "profileSignInHint": "登入「{name}」後即可檢視您的個人主頁。",
   "profileTopArtists": "最常聽的藝人",
   "profileMostPlayed": "最常聽",
   "profileMyPlaylists": "我建立的歌單",
-
   "signOutConfirmTitle": "登出「{name}」？",
   "signOutConfirmMessage": "登出後此來源的音樂庫、歌單與推薦將無法檢視，\n重新登入即可恢復。",
   "signInDialogTitle": "登入 {name}",
   "signInQrFailed": "QR Code 產生失敗",
-
   "remoteNeedSignIn": "需要先登入",
   "remoteErrorKind": "發生錯誤（{kind}）",
   "remotePluginMissing": "外掛 {id} 未載入，可在設定中重新載入外掛。",
@@ -448,18 +425,15 @@
   "remoteNoHome": "此外掛沒有首頁，可使用搜尋找歌。",
   "remoteNoContent": "這裡暫時沒有內容。",
   "remotePlayAlbumFailed": "無法播放此專輯，請稍後再試",
-
   "greetingLateNight": "夜深了",
   "greetingMorning": "早安",
   "greetingNoon": "午安",
   "greetingAfternoon": "下午好",
   "greetingEvening": "晚安",
-
   "localRecentlyAdded": "最近新增",
   "localEmptyHint": "還沒有歌曲，前往設定新增音樂資料夾",
   "localArtistNotFound": "找不到這位藝人",
   "localFileMovedOrDeleted": "檔案已被移動或刪除",
-
   "timeJustNow": "剛剛",
   "timeMinutesAgo": "{count} 分鐘前",
   "timeHoursAgo": "{count} 小時前",
@@ -472,7 +446,6 @@
   "dateYearMonth": "{year} 年 {month} 月",
   "dateMonthDay": "{month} 月 {day} 日",
   "dateYearMonthDay": "{year} 年 {month} 月 {day} 日",
-
   "toastSignedInAs": "已登入：{name}",
   "toastNotSignedIn": "尚未登入",
   "toastSignOutFailed": "登出失敗",
@@ -504,7 +477,6 @@
   "toastUnsavePlaylistFailed": "無法取消收藏",
   "toastPlaylistSaved": "已收藏「{title}」",
   "toastPlaylistUnsaved": "已取消收藏",
-
   "pluginErrIdTaken": "id {id} 已被佔用",
   "pluginErrMinAppVersion": "需要 YesPlayMusic {required} 或更新的版本，目前為 {current}",
   "pluginErrEmptyLink": "請填寫連結",
@@ -601,7 +573,6 @@
   "shortcutClear": "清除",
   "shortcutReplace": "取代",
   "shortcutConflictUsedBy": "已用於「{action}」",
-
   "pluginErrManifestKind": "不支援的外掛類型 \"{kind}\"",
   "appearanceErrField": "外觀外掛不可宣告 {field}",
   "appearanceErrPermissions": "外觀外掛無法要求權限",
@@ -641,7 +612,6 @@
   "appearanceRevertedToast": "已回復上一個外觀",
   "appearanceDisabledFallbackToast": "自訂外觀多次算繪發生錯誤，已自動切回預設外觀",
   "appearanceSurfaceFallback": "以下介面已回退至內建樣式：{surfaces}",
-
   "settingsShowSidebarLogo": "側邊欄顯示應用程式圖示",
   "pluginFilterAll": "全部",
   "pluginFilterMusicProvider": "音樂來源",
@@ -651,5 +621,25 @@
   "pluginFilterDisabled": "已停用",
   "pluginFilterFailed": "載入失敗",
   "pluginFilterEmpty": "沒有符合目前篩選條件的外掛。",
-  "pluginFindMoreGithub": "在 GitHub 上探索更多"
+  "pluginFindMoreGithub": "在 GitHub 上探索更多",
+  "settingsWebUi": "WebUI",
+  "webUiEnable": "啟用 WebUI 服務",
+  "webUiEnableHint": "在瀏覽器中開啟播放介面，支援瀏覽器播放或遠端控制桌面端",
+  "webUiRunning": "執行中 · {url}",
+  "webUiStopped": "已停止",
+  "webUiClients": "{count} 個連線",
+  "webUiOpenBrowser": "在瀏覽器中開啟",
+  "webUiCopyUrl": "複製連結",
+  "webUiListenPort": "監聽連接埠",
+  "webUiPortHint": "預設 27232（1024–65535）",
+  "webUiAllowLan": "允許區域網路存取",
+  "webUiAllowLanHint": "繫結 0.0.0.0，同一 Wi-Fi 下的手機或其他裝置可透過權杖存取",
+  "webUiToken": "存取權杖",
+  "webUiTokenHint": "區域網路裝置連線時用於驗證，QR 碼已自動包含此權杖",
+  "webUiRegenerate": "重新產生",
+  "webUiLanAccess": "區域網路與 QR 碼",
+  "webUiLanDisabledHint": "開啟「允許區域網路存取」後，可產生 QR 碼供同一網路下的手機或平板掃描開啟",
+  "webUiBundleMissing": "找不到 WebUI 前端檔案，請先執行 flutter build web -t lib/main_web.dart",
+  "webUiOutputBrowser": "目前在瀏覽器播放（點擊切換為控制桌面端）",
+  "webUiOutputDesktop": "目前控制桌面端播放（點擊切換為瀏覽器播放）"
 }

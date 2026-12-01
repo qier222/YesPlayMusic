@@ -1,10 +1,11 @@
-import 'dart:io';
+import '../platform/io.dart';
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:path/path.dart' as p;
+import 'package:qr_flutter/qr_flutter.dart';
 
 import '../analytics.dart';
 import '../appearance/loader.dart';
@@ -24,6 +25,7 @@ import '../state.dart';
 import '../system.dart';
 import '../updater.dart';
 import '../version.dart';
+import '../webui/config.dart';
 import '../theme.dart';
 import '../ui.dart';
 import 'appearance_picker.dart';
@@ -78,6 +80,7 @@ class _SettingsPageState extends State<SettingsPage> {
       ('keyboard', l.settingsShortcuts),
       ('plugin', l.settingsPlugins),
       ('mcp', 'MCP'),
+      ('globe', l.settingsWebUi),
       ('info', l.settingsAbout),
     ];
     final currentNav = _nav.clamp(0, nav.length - 1);
@@ -178,6 +181,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   ),
                   2 => const _PluginsTab(key: ValueKey('plugins')),
                   3 => const _McpTab(key: ValueKey('mcp')),
+                  4 => const _WebUiTab(key: ValueKey('webui')),
                   _ => const _AboutTab(key: ValueKey('about')),
                 },
               ),
@@ -2917,6 +2921,297 @@ class _McpTabState extends State<_McpTab> {
                   kind: BtnKind.secondary,
                   onTap: () => _copy(stdioJson, l.mcpStdioConfigLabel),
                 ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _WebUiTab extends StatefulWidget {
+  const _WebUiTab({super.key});
+
+  @override
+  State<_WebUiTab> createState() => _WebUiTabState();
+}
+
+class _WebUiTabState extends State<_WebUiTab> {
+  final _portCtrl = TextEditingController();
+  final _portFocus = FocusNode();
+  int? _syncedPort;
+
+  @override
+  void dispose() {
+    _portCtrl.dispose();
+    _portFocus.dispose();
+    super.dispose();
+  }
+
+  Future<void> _applyPort(AppState app) async {
+    final parsed = int.tryParse(_portCtrl.text.trim());
+    if (parsed == null || parsed < 1024 || parsed > 65535) {
+      showToast(L.mcpPortRangeError);
+      _portCtrl.text = '${app.webUiConfig.port}';
+      return;
+    }
+    if (parsed == app.webUiConfig.port) return;
+    await app.updateWebUiConfig(app.webUiConfig.copyWith(port: parsed));
+    showToast(L.mcpPortUpdated(parsed));
+  }
+
+  Future<void> _copy(String text, String label) async {
+    await Clipboard.setData(ClipboardData(text: text));
+    showToast(L.mcpCopiedLabel(label));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final app = context.app;
+    final l = context.l10n;
+    final cfg = app.webUiConfig;
+    final srv = app.webUi;
+
+    if (!_portFocus.hasFocus && _syncedPort != cfg.port) {
+      _syncedPort = cfg.port;
+      _portCtrl.text = '${cfg.port}';
+    }
+
+    final statusColor = srv.error != null
+        ? const Color(0xFFE5484D)
+        : srv.running
+        ? const Color(0xFF30A46C)
+        : P.faint;
+    final statusText = srv.error != null
+        ? srv.error!
+        : srv.running
+        ? l.webUiRunning(cfg.localUrl)
+        : l.webUiStopped;
+
+    final lanIps = srv.lanAddresses;
+    final primaryLanUrl = lanIps.isNotEmpty ? cfg.lanUrl(lanIps.first) : '';
+
+    return _TwoColumn(
+      left: Column(
+        children: [
+          _Section(
+            title: l.settingsWebUi,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _row(
+                  36,
+                  l.webUiEnable,
+                  Toggle(
+                    value: cfg.enabled,
+                    onChanged: (v) =>
+                        app.updateWebUiConfig(cfg.copyWith(enabled: v)),
+                  ),
+                  hint: l.webUiEnableHint,
+                ),
+                _divider(),
+                Row(
+                  children: [
+                    Container(
+                      width: 8,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        color: statusColor,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: tx(statusText, 13, w: w600, c: P.muted),
+                    ),
+                    if (srv.running)
+                      tx(
+                        l.webUiClients(srv.clientCount),
+                        12,
+                        w: w600,
+                        c: P.faint,
+                        tnum: true,
+                      ),
+                  ],
+                ),
+                if (srv.running && !srv.hasWebBundle) ...[
+                  const SizedBox(height: 10),
+                  tx(
+                    l.webUiBundleMissing,
+                    12,
+                    w: w500,
+                    c: const Color(0xFFE5484D),
+                    lines: 3,
+                  ),
+                ],
+                if (srv.running) ...[
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 8,
+                    children: [
+                      Btn(
+                        label: l.webUiOpenBrowser,
+                        size: BtnSize.s,
+                        kind: BtnKind.primary,
+                        onTap: () => openExternal(cfg.localUrl),
+                      ),
+                      Btn(
+                        label: l.webUiCopyUrl,
+                        size: BtnSize.s,
+                        kind: BtnKind.secondary,
+                        onTap: () => _copy(cfg.localUrl, l.settingsWebUi),
+                      ),
+                    ],
+                  ),
+                ],
+                _divider(),
+                _row(
+                  36,
+                  l.webUiListenPort,
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 96,
+                        height: 36,
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        alignment: Alignment.center,
+                        decoration: squircle(
+                          18,
+                          color: P.dark ? wa(0.08) : ba(0.06),
+                        ),
+                        child: InputBox(
+                          controller: _portCtrl,
+                          focusNode: _portFocus,
+                          placeholder: '${WebUiConfig.defaultPort}',
+                          size: 13,
+                          weight: w600,
+                          onSubmitted: (_) => _applyPort(app),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Btn(
+                        label: l.actionApply,
+                        size: BtnSize.s,
+                        kind: BtnKind.secondary,
+                        onTap: () => _applyPort(app),
+                      ),
+                    ],
+                  ),
+                  hint: l.webUiPortHint,
+                ),
+                _divider(),
+                _row(
+                  36,
+                  l.webUiAllowLan,
+                  Toggle(
+                    value: cfg.allowLan,
+                    onChanged: (v) =>
+                        app.updateWebUiConfig(cfg.copyWith(allowLan: v)),
+                  ),
+                  hint: l.webUiAllowLanHint,
+                ),
+                if (cfg.allowLan) ...[
+                  _divider(),
+                  _row(
+                    36,
+                    l.webUiToken,
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Btn(
+                          label: l.webUiRegenerate,
+                          size: BtnSize.s,
+                          kind: BtnKind.secondary,
+                          onTap: () => app.updateWebUiConfig(
+                            cfg.copyWith(token: WebUiConfig.generateToken()),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Btn(
+                          label: l.actionCopy,
+                          size: BtnSize.s,
+                          kind: BtnKind.secondary,
+                          onTap: () => _copy(cfg.token, l.webUiToken),
+                        ),
+                      ],
+                    ),
+                    hint: cfg.token.isEmpty
+                        ? l.webUiTokenHint
+                        : '${l.webUiTokenHint} · ${cfg.token}',
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+      right: Column(
+        children: [
+          _Section(
+            title: l.webUiLanAccess,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (!cfg.allowLan || !srv.running || primaryLanUrl.isEmpty)
+                  tx(
+                    l.webUiLanDisabledHint,
+                    13,
+                    w: w500,
+                    c: P.muted,
+                    lines: 4,
+                  )
+                else ...[
+                  Center(
+                    child: Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: squircle(16, color: white),
+                      child: QrImageView(
+                        data: primaryLanUrl,
+                        version: QrVersions.auto,
+                        size: 180,
+                        backgroundColor: white,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  for (final ip in lanIps) ...[
+                    Container(
+                      width: double.infinity,
+                      margin: const EdgeInsets.only(bottom: 8),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
+                      ),
+                      decoration: squircle(
+                        12,
+                        color: P.dark ? wa(0.05) : ba(0.04),
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: tx(
+                              cfg.lanUrl(ip),
+                              12,
+                              w: w500,
+                              c: P.ink,
+                              lines: 2,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Btn(
+                            label: l.actionCopy,
+                            size: BtnSize.s,
+                            kind: BtnKind.secondary,
+                            onTap: () => _copy(cfg.lanUrl(ip), ip),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ],
               ],
             ),
           ),

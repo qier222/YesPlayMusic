@@ -2275,4 +2275,75 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get pluginFindMoreGithub => 'Найти больше на GitHub';
+
+  @override
+  String get settingsWebUi => 'WebUI';
+
+  @override
+  String get webUiEnable => 'Включить сервер WebUI';
+
+  @override
+  String get webUiEnableHint =>
+      'Открыть плеер в браузере для прослушивания или удалённого управления';
+
+  @override
+  String webUiRunning(String url) {
+    return 'Работает · $url';
+  }
+
+  @override
+  String get webUiStopped => 'Остановлен';
+
+  @override
+  String webUiClients(int count) {
+    return 'Подключено: $count';
+  }
+
+  @override
+  String get webUiOpenBrowser => 'Открыть в браузере';
+
+  @override
+  String get webUiCopyUrl => 'Копировать URL';
+
+  @override
+  String get webUiListenPort => 'Порт';
+
+  @override
+  String get webUiPortHint => 'По умолчанию 27232 (1024–65535)';
+
+  @override
+  String get webUiAllowLan => 'Разрешить доступ по LAN';
+
+  @override
+  String get webUiAllowLanHint =>
+      'Привязка к 0.0.0.0 для подключения устройств в той же сети Wi-Fi по токену';
+
+  @override
+  String get webUiToken => 'Токен доступа';
+
+  @override
+  String get webUiTokenHint =>
+      'Нужен для устройств в LAN; автоматически включён в QR-код';
+
+  @override
+  String get webUiRegenerate => 'Обновить';
+
+  @override
+  String get webUiLanAccess => 'Доступ по LAN и QR-код';
+
+  @override
+  String get webUiLanDisabledHint =>
+      'Включите доступ по LAN, чтобы сгенерировать QR-код для телефонов и планшетов';
+
+  @override
+  String get webUiBundleMissing =>
+      'Сборка WebUI не найдена. Выполните flutter build web -t lib/main_web.dart';
+
+  @override
+  String get webUiOutputBrowser =>
+      'Воспроизведение в браузере (нажмите для управления ПК)';
+
+  @override
+  String get webUiOutputDesktop =>
+      'Управление ПК (нажмите для воспроизведения в браузере)';
 }

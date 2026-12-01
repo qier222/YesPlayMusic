@@ -7,7 +7,6 @@
   "navSearchPage": "검색",
   "navSettings": "설정",
   "navProfile": "프로필",
-
   "actionPlay": "재생",
   "actionPause": "일시정지",
   "actionPlayAll": "모두 재생",
@@ -60,7 +59,6 @@
   "actionManagePlugins": "플러그인 관리",
   "actionGoSearch": "검색으로 이동",
   "actionLoadMore": "더 불러오기",
-
   "stateLoading": "불러오는 중…",
   "stateLoadingShort": "로딩 중…",
   "stateLoadFailed": "불러오기 실패",
@@ -74,7 +72,6 @@
   "stateCopied": "복사됨",
   "stateSaved": "저장됨",
   "stateSaveFailed": "저장 실패: {error}",
-
   "miniShuffleOn": "셔플: 켜짐",
   "miniRepeatOn": "전체 반복",
   "miniRepeatOne": "한 곡 반복",
@@ -82,7 +79,6 @@
   "miniQueue": "재생목록",
   "miniOpenNowPlaying": "지금 재생 중 열기",
   "miniMute": "음소거",
-
   "npTitle": "지금 재생 중",
   "npComments": "댓글",
   "npSimilar": "비슷한 곡",
@@ -93,7 +89,6 @@
   "npFromPrefix": "출처: ",
   "npViewAlbum": "앨범 보기",
   "npViewArtist": "아티스트 보기",
-
   "menuPlayNext": "다음에 재생",
   "menuAddedNext": "다음 곡으로 추가됨",
   "menuAddToQueue": "재생목록에 추가",
@@ -105,7 +100,6 @@
   "menuPlaySimilar": "비슷한 곡 재생",
   "menuDislike": "관심 없음",
   "menuRemoveFromPlaylist": "플레이리스트에서 삭제",
-
   "shortcutGroupPlayback": "재생",
   "shortcutGroupUi": "인터페이스",
   "shortcutGroupMediaKeys": "미디어 키",
@@ -129,14 +123,12 @@
   "menuBarSettings": "설정…",
   "menuBarView": "보기",
   "menuBarWindow": "윈도우",
-
   "swatchLilac": "라일락",
   "swatchSky": "스카이",
   "swatchMint": "민트",
   "swatchSun": "선",
   "swatchRose": "로즈",
   "swatchFlame": "플레임",
-
   "settingsGeneral": "일반",
   "settingsShortcuts": "단축키",
   "settingsPlugins": "플러그인",
@@ -156,7 +148,6 @@
   "trayQuit": "종료",
   "settingsDynamicIsland": "다이내믹 아일랜드",
   "settingsDynamicIslandHint": "화면 상단 노치 주변에 재생 중인 곡을 표시하고, 마우스를 올리면 컨트롤이 펼쳐집니다",
-
   "aboutDownloadVersion": "{version} 다운로드",
   "aboutChecking": "확인 중…",
   "aboutCheckUpdate": "업데이트 확인",
@@ -171,7 +162,6 @@
   "updaterNewVersion": "새 버전 {version} 사용 가능",
   "updaterUpToDate": "최신 버전입니다",
   "updaterCheckFailed": "업데이트 확인 실패",
-
   "storageClearTitle": "캐시 {size}를 지울까요?",
   "storageClearMessage": "API, 오디오 및 이미지 캐시가 모두 삭제되며\n필요할 때 다시 가져옵니다.",
   "storageCleared": "캐시 {size}를 지웠습니다",
@@ -181,7 +171,6 @@
   "storageImage": "이미지 {size}",
   "storageClearing": "지우는 중…",
   "storageClearCache": "캐시 지우기",
-
   "sourceMusicSource": "음악 소스",
   "sourceLocal": "로컬 음악",
   "sourceLocalDesc": "컴퓨터에 저장된 음악 파일 재생",
@@ -207,7 +196,6 @@
   "sourceFolderUnreadable": "읽을 수 없어 건너뜀",
   "sourceCancelScan": "스캔 취소",
   "sourceNotFound": "음악 소스를 찾을 수 없습니다",
-
   "pluginsLoadedToast": "플러그인 {count}개 불러옴",
   "pluginFind": "플러그인 찾기",
   "pluginInstallTitle": "플러그인 설치",
@@ -297,7 +285,6 @@
   "officialDiscordDesc": "듣고 있는 곡을 Discord에 표시",
   "officialWebdavDesc": "NAS, Nextcloud, OpenList 등 WebDAV 서버의 음악 재생",
   "officialClassicYpmDesc": "클래식 YesPlayMusic 그레이 테마, Barlow 서체 및 하단 플레이어 바 복원",
-
   "capSuggest": "검색 제안",
   "capLyrics": "가사",
   "capPlaylist": "플레이리스트",
@@ -312,7 +299,6 @@
   "capPlaybackStatus": "재생 상태",
   "capDislike": "관심 없음",
   "capTrackMenu": "곡 메뉴",
-
   "mcpPortRangeError": "포트 번호는 1024 ~ 65535 사이여야 합니다",
   "mcpPortUpdated": "포트가 {port}(으)로 업데이트되었습니다",
   "mcpCopiedLabel": "{label} 복사됨",
@@ -340,7 +326,6 @@
   "mcpCopyStdioConfig": "Stdio 브리지 설정 복사",
   "mcpStdioConfigLabel": "Stdio 브리지 설정",
   "mcpPortStartFailed": "포트 {port} 시작 실패: {error}",
-
   "tabSongs": "노래",
   "tabAlbums": "앨범",
   "tabPlaylists": "플레이리스트",
@@ -359,7 +344,6 @@
   "libraryEarlier": "이전",
   "libraryCreatedByMe": "내가 만든 항목",
   "libraryCollected": "저장한 항목",
-
   "countTracks": "{count}곡",
   "countSongs": "{count}곡",
   "countAlbums": "앨범 {count}개",
@@ -375,7 +359,6 @@
   "albumTracksTitle": "트랙",
   "albumReleasedIn": "{year}년 발매",
   "albumReleasedOn": "{date} 발매",
-
   "artistFollowed": "{name}을(를) 팔로우했습니다",
   "artistUnfollowed": "팔로우를 취소했습니다",
   "artistFollowFailed": "팔로우할 수 없습니다. 나중에 다시 시도하세요",
@@ -385,7 +368,6 @@
   "artistLatestRelease": "최신 발매",
   "artistHotTracks": "인기곡",
   "artistSinglesAndEps": "싱글 및 EP",
-
   "playlistSearchPlaceholder": "플레이리스트 내 검색",
   "playlistColTitle": "제목",
   "playlistColAlbum": "앨범",
@@ -393,7 +375,6 @@
   "playlistEmpty": "플레이리스트에 노래가 없습니다",
   "playlistNoMatch": "\"{query}\"에 대한 결과가 없습니다",
   "playlistTagCount": "\"{tag}\"에 {count}곡이 있습니다",
-
   "searchPlaceholder": "노래, 앨범, 아티스트, 플레이리스트 검색",
   "searchUnsupported": "이 플러그인은 검색을 지원하지 않습니다.",
   "searchRecent": "최근 검색",
@@ -410,7 +391,6 @@
   "searchAllCount": "전체 {count}",
   "searchQueueName": "검색 \"{query}\"",
   "searchMcpQueueName": "검색: {query}",
-
   "commentSortHot": "인기순",
   "commentSortLatest": "최신순",
   "commentWrite": "댓글 작성",
@@ -427,19 +407,16 @@
   "commentPost": "등록",
   "commentPlaceholder": "댓글을 입력하세요…",
   "commentReplyPlaceholder": "{name}님에게 답글…",
-
   "profileLocalUnsupported": "로컬 음악에는 프로필 페이지가 없습니다.",
   "profileSourceUnsupported": "\"{name}\"에는 프로필 페이지가 없습니다.",
   "profileSignInHint": "\"{name}\"에 로그인하면 프로필을 볼 수 있습니다.",
   "profileTopArtists": "자주 듣는 아티스트",
   "profileMostPlayed": "자주 듣는 노래",
   "profileMyPlaylists": "내가 만든 플레이리스트",
-
   "signOutConfirmTitle": "\"{name}\"에서 로그아웃할까요?",
   "signOutConfirmMessage": "로그아웃하면 이 소스의 보관함, 플레이리스트 및 추천 항목이 숨겨집니다.\n다시 로그인하면 복원됩니다.",
   "signInDialogTitle": "{name} 로그인",
   "signInQrFailed": "QR 코드 생성 실패",
-
   "remoteNeedSignIn": "로그인이 필요합니다",
   "remoteErrorKind": "오류 ({kind})",
   "remotePluginMissing": "플러그인 {id}이(가) 로드되지 않았습니다. 설정에서 다시 불러올 수 있습니다.",
@@ -448,18 +425,15 @@
   "remoteNoHome": "이 플러그인에는 홈 페이지가 없습니다. 검색을 이용해 보세요.",
   "remoteNoContent": "표시할 콘텐츠가 없습니다.",
   "remotePlayAlbumFailed": "이 앨범을 재생할 수 없습니다. 나중에 다시 시도하세요",
-
   "greetingLateNight": "늦은 밤이에요",
   "greetingMorning": "좋은 아침입니다",
   "greetingNoon": "좋은 점심입니다",
   "greetingAfternoon": "좋은 오후입니다",
   "greetingEvening": "좋은 저녁입니다",
-
   "localRecentlyAdded": "최근 추가됨",
   "localEmptyHint": "아직 노래가 없습니다. 설정에서 음악 폴더를 추가하세요",
   "localArtistNotFound": "아티스트를 찾을 수 없습니다",
   "localFileMovedOrDeleted": "파일이 이동되었거나 삭제되었습니다",
-
   "timeJustNow": "방금 전",
   "timeMinutesAgo": "{count}분 전",
   "timeHoursAgo": "{count}시간 전",
@@ -472,7 +446,6 @@
   "dateYearMonth": "{year}년 {month}월",
   "dateMonthDay": "{month}월 {day}일",
   "dateYearMonthDay": "{year}년 {month}월 {day}일",
-
   "toastSignedInAs": "로그인됨: {name}",
   "toastNotSignedIn": "로그인되지 않음",
   "toastSignOutFailed": "로그아웃 실패",
@@ -504,7 +477,6 @@
   "toastUnsavePlaylistFailed": "저장을 취소할 수 없습니다",
   "toastPlaylistSaved": "\"{title}\" 저장됨",
   "toastPlaylistUnsaved": "저장 취소됨",
-
   "pluginErrIdTaken": "id {id}이(가) 이미 사용 중입니다",
   "pluginErrMinAppVersion": "YesPlayMusic {required} 이상이 필요합니다 (현재: {current})",
   "pluginErrEmptyLink": "링크를 입력하세요",
@@ -601,7 +573,6 @@
   "shortcutClear": "지우기",
   "shortcutReplace": "교체",
   "shortcutConflictUsedBy": "「{action}」에서 사용 중",
-
   "pluginErrManifestKind": "지원하지 않는 플러그인 종류 \"{kind}\"",
   "appearanceErrField": "외관 플러그인은 {field} 필드를 선언할 수 없습니다",
   "appearanceErrPermissions": "외관 플러그인은 권한을 요청할 수 없습니다",
@@ -641,7 +612,6 @@
   "appearanceRevertedToast": "이전 외관으로 되돌렸습니다",
   "appearanceDisabledFallbackToast": "반복된 레이아웃 오류로 사용자 지정 외관이 꺼졌습니다",
   "appearanceSurfaceFallback": "기본 UI로 폴백됨: {surfaces}",
-
   "settingsShowSidebarLogo": "사이드바에 로고 표시",
   "pluginFilterAll": "전체",
   "pluginFilterMusicProvider": "음악 소스",
@@ -651,5 +621,25 @@
   "pluginFilterDisabled": "비활성화됨",
   "pluginFilterFailed": "오류",
   "pluginFilterEmpty": "이 필터와 일치하는 플러그인이 없습니다.",
-  "pluginFindMoreGithub": "GitHub에서 더 찾기"
+  "pluginFindMoreGithub": "GitHub에서 더 찾기",
+  "settingsWebUi": "WebUI",
+  "webUiEnable": "WebUI 서버 활성화",
+  "webUiEnableHint": "브라우저에서 플레이어를 열어 직접 재생하거나 데스크톱 재생을 원격 제어합니다",
+  "webUiRunning": "실행 중 · {url}",
+  "webUiStopped": "중지됨",
+  "webUiClients": "{count}개 연결됨",
+  "webUiOpenBrowser": "브라우저에서 열기",
+  "webUiCopyUrl": "URL 복사",
+  "webUiListenPort": "수신 포트",
+  "webUiPortHint": "기본값 27232 (1024–65535)",
+  "webUiAllowLan": "LAN 접속 허용",
+  "webUiAllowLanHint": "0.0.0.0에 바인딩하여 같은 Wi-Fi의 기기가 토큰으로 접속할 수 있게 합니다",
+  "webUiToken": "접속 토큰",
+  "webUiTokenHint": "LAN 기기 인증에 필요하며 QR 코드에 자동으로 포함됩니다",
+  "webUiRegenerate": "재생성",
+  "webUiLanAccess": "LAN 접속 및 QR 코드",
+  "webUiLanDisabledHint": "LAN 접속 허용을 켜면 같은 네트워크의 휴대폰/태블릿용 QR 코드가 생성됩니다",
+  "webUiBundleMissing": "WebUI 번들을 찾을 수 없습니다. flutter build web -t lib/main_web.dart를 실행하세요",
+  "webUiOutputBrowser": "브라우저에서 재생 중 (클릭하여 데스크톱 제어로 전환)",
+  "webUiOutputDesktop": "데스크톱 제어 중 (클릭하여 브라우저 재생으로 전환)"
 }

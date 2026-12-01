@@ -7,7 +7,6 @@
   "navSearchPage": "Suche",
   "navSettings": "Einstellungen",
   "navProfile": "Profil",
-
   "actionPlay": "Wiedergabe",
   "actionPause": "Pause",
   "actionPlayAll": "Alle wiedergeben",
@@ -60,7 +59,6 @@
   "actionManagePlugins": "Plugins verwalten",
   "actionGoSearch": "Zur Suche",
   "actionLoadMore": "Mehr laden",
-
   "stateLoading": "Wird geladen…",
   "stateLoadingShort": "Laden…",
   "stateLoadFailed": "Laden fehlgeschlagen",
@@ -74,7 +72,6 @@
   "stateCopied": "Kopiert",
   "stateSaved": "Gespeichert",
   "stateSaveFailed": "Speichern fehlgeschlagen: {error}",
-
   "miniShuffleOn": "Zufallswiedergabe: Ein",
   "miniRepeatOn": "Alle wiederholen",
   "miniRepeatOne": "Einzeln wiederholen",
@@ -82,7 +79,6 @@
   "miniQueue": "Warteschlange",
   "miniOpenNowPlaying": "Aktuelle Wiedergabe öffnen",
   "miniMute": "Stummschalten",
-
   "npTitle": "Aktuelle Wiedergabe",
   "npComments": "Kommentare",
   "npSimilar": "Ähnliche Titel",
@@ -93,7 +89,6 @@
   "npFromPrefix": "Aus ",
   "npViewAlbum": "Zum Album",
   "npViewArtist": "Zum Künstler",
-
   "menuPlayNext": "Als Nächstes wiedergeben",
   "menuAddedNext": "Wird als Nächstes gespielt",
   "menuAddToQueue": "Zur Warteschlange hinzufügen",
@@ -105,7 +100,6 @@
   "menuPlaySimilar": "Ähnliche Titel abspielen",
   "menuDislike": "Gefällt mir nicht",
   "menuRemoveFromPlaylist": "Aus Playlist entfernen",
-
   "shortcutGroupPlayback": "Wiedergabe",
   "shortcutGroupUi": "Oberfläche",
   "shortcutGroupMediaKeys": "Medientasten",
@@ -129,14 +123,12 @@
   "menuBarSettings": "Einstellungen…",
   "menuBarView": "Darstellung",
   "menuBarWindow": "Fenster",
-
   "swatchLilac": "Flieder",
   "swatchSky": "Himmel",
   "swatchMint": "Minze",
   "swatchSun": "Sonne",
   "swatchRose": "Rose",
   "swatchFlame": "Flamme",
-
   "settingsGeneral": "Allgemein",
   "settingsShortcuts": "Kurzbefehle",
   "settingsPlugins": "Plugins",
@@ -156,7 +148,6 @@
   "trayQuit": "Beenden",
   "settingsDynamicIsland": "Dynamic Island",
   "settingsDynamicIslandHint": "Zeigt die aktuelle Wiedergabe an der Notch oben am Bildschirm; zum Aufklappen mit der Maus darüberfahren",
-
   "aboutDownloadVersion": "{version} herunterladen",
   "aboutChecking": "Wird geprüft…",
   "aboutCheckUpdate": "Nach Updates suchen",
@@ -171,7 +162,6 @@
   "updaterNewVersion": "Neue Version {version} verfügbar",
   "updaterUpToDate": "Auf dem neuesten Stand",
   "updaterCheckFailed": "Update-Prüfung fehlgeschlagen",
-
   "storageClearTitle": "{size} Cache leeren?",
   "storageClearMessage": "API-, Audio- und Bild-Caches werden gelöscht\nund bei Bedarf neu geladen.",
   "storageCleared": "{size} Cache geleert",
@@ -181,7 +171,6 @@
   "storageImage": "Bilder {size}",
   "storageClearing": "Wird geleert…",
   "storageClearCache": "Cache leeren",
-
   "sourceMusicSource": "Musikquelle",
   "sourceLocal": "Lokale Musik",
   "sourceLocalDesc": "Audiodateien auf diesem Computer abspielen",
@@ -207,7 +196,6 @@
   "sourceFolderUnreadable": "Nicht lesbar, übersprungen",
   "sourceCancelScan": "Scan abbrechen",
   "sourceNotFound": "Musikquelle nicht gefunden",
-
   "pluginsLoadedToast": "{count} Plugins geladen",
   "pluginFind": "Plugins suchen",
   "pluginInstallTitle": "Plugin installieren",
@@ -297,7 +285,6 @@
   "officialDiscordDesc": "Zeigt auf Discord, was du hörst",
   "officialWebdavDesc": "Musik von WebDAV-Servern wie NAS, Nextcloud oder OpenList abspielen",
   "officialClassicYpmDesc": "Klassisches YesPlayMusic-Design mit grauen Themes, Barlow-Schrift und Player-Leiste",
-
   "capSuggest": "Vorschläge",
   "capLyrics": "Songtexte",
   "capPlaylist": "Playlists",
@@ -312,7 +299,6 @@
   "capPlaybackStatus": "Wiedergabestatus",
   "capDislike": "Kein Interesse",
   "capTrackMenu": "Titelmenü",
-
   "mcpPortRangeError": "Port muss zwischen 1024 und 65535 liegen",
   "mcpPortUpdated": "Port auf {port} aktualisiert",
   "mcpCopiedLabel": "{label} kopiert",
@@ -340,7 +326,6 @@
   "mcpCopyStdioConfig": "Stdio-Bridge-Konfig kopieren",
   "mcpStdioConfigLabel": "Stdio-Bridge-Konfiguration",
   "mcpPortStartFailed": "Start auf Port {port} fehlgeschlagen: {error}",
-
   "tabSongs": "Titel",
   "tabAlbums": "Alben",
   "tabPlaylists": "Playlists",
@@ -359,7 +344,6 @@
   "libraryEarlier": "Älter",
   "libraryCreatedByMe": "Von mir erstellt",
   "libraryCollected": "Gespeichert",
-
   "countTracks": "{count} Titel",
   "countSongs": "{count} Titel",
   "countAlbums": "{count} Alben",
@@ -375,7 +359,6 @@
   "albumTracksTitle": "Titel",
   "albumReleasedIn": "Veröffentlicht {year}",
   "albumReleasedOn": "Veröffentlicht am {date}",
-
   "artistFollowed": "Sie folgen nun {name}",
   "artistUnfollowed": "Entfolgt",
   "artistFollowFailed": "Folgen fehlgeschlagen, später erneut versuchen",
@@ -385,7 +368,6 @@
   "artistLatestRelease": "Neueste Veröffentlichung",
   "artistHotTracks": "Beliebte Titel",
   "artistSinglesAndEps": "Singles & EPs",
-
   "playlistSearchPlaceholder": "In Playlist suchen",
   "playlistColTitle": "Titel",
   "playlistColAlbum": "Album",
@@ -393,7 +375,6 @@
   "playlistEmpty": "Keine Titel in dieser Playlist",
   "playlistNoMatch": "Keine Treffer für „{query}“",
   "playlistTagCount": "„{tag}“ hat {count} Titel",
-
   "searchPlaceholder": "Titel, Alben, Künstler und Playlists suchen",
   "searchUnsupported": "Dieses Plugin unterstützt keine Suche.",
   "searchRecent": "Letzte Suchen",
@@ -410,7 +391,6 @@
   "searchAllCount": "Alle {count}",
   "searchQueueName": "Suche „{query}“",
   "searchMcpQueueName": "Suche: {query}",
-
   "commentSortHot": "Beliebt",
   "commentSortLatest": "Neueste",
   "commentWrite": "Kommentieren",
@@ -427,19 +407,16 @@
   "commentPost": "Posten",
   "commentPlaceholder": "Kommentar schreiben…",
   "commentReplyPlaceholder": "{name} antworten…",
-
   "profileLocalUnsupported": "Lokale Musik hat keine Profilseite.",
   "profileSourceUnsupported": "„{name}“ hat keine Profilseite.",
   "profileSignInHint": "Melden Sie sich bei „{name}“ an, um Ihr Profil zu sehen.",
   "profileTopArtists": "Meistgehörte Künstler",
   "profileMostPlayed": "Meistgehört",
   "profileMyPlaylists": "Meine Playlists",
-
   "signOutConfirmTitle": "Von „{name}“ abmelden?",
   "signOutConfirmMessage": "Mediathek, Playlists und Empfehlungen dieser Quelle werden ausgeblendet,\nbis Sie sich erneut anmelden.",
   "signInDialogTitle": "Bei {name} anmelden",
   "signInQrFailed": "QR-Code konnte nicht erstellt werden",
-
   "remoteNeedSignIn": "Anmeldung erforderlich",
   "remoteErrorKind": "Fehler ({kind})",
   "remotePluginMissing": "Plugin {id} ist nicht geladen. Sie können es in den Einstellungen neu laden.",
@@ -448,18 +425,15 @@
   "remoteNoHome": "Dieses Plugin hat keine Startseite. Nutzen Sie die Suche.",
   "remoteNoContent": "Hier gibt es noch nichts.",
   "remotePlayAlbumFailed": "Album konnte nicht abgespielt werden, später erneut versuchen",
-
   "greetingLateNight": "Spät in der Nacht",
   "greetingMorning": "Guten Morgen",
   "greetingNoon": "Guten Tag",
   "greetingAfternoon": "Guten Nachmittag",
   "greetingEvening": "Guten Abend",
-
   "localRecentlyAdded": "Zuletzt hinzugefügt",
   "localEmptyHint": "Noch keine Titel. Fügen Sie in den Einstellungen einen Musikordner hinzu",
   "localArtistNotFound": "Künstler nicht gefunden",
   "localFileMovedOrDeleted": "Datei wurde verschoben oder gelöscht",
-
   "timeJustNow": "Gerade eben",
   "timeMinutesAgo": "vor {count} Min.",
   "timeHoursAgo": "vor {count} Std.",
@@ -472,7 +446,6 @@
   "dateYearMonth": "{month}.{year}",
   "dateMonthDay": "{day}.{month}.",
   "dateYearMonthDay": "{day}.{month}.{year}",
-
   "toastSignedInAs": "Angemeldet: {name}",
   "toastNotSignedIn": "Nicht angemeldet",
   "toastSignOutFailed": "Abmeldung fehlgeschlagen",
@@ -504,7 +477,6 @@
   "toastUnsavePlaylistFailed": "Playlist konnte nicht entfernt werden",
   "toastPlaylistSaved": "„{title}“ gespeichert",
   "toastPlaylistUnsaved": "Aus Mediathek entfernt",
-
   "pluginErrIdTaken": "id {id} ist bereits vergeben",
   "pluginErrMinAppVersion": "Erfordert YesPlayMusic {required} oder neuer (aktuell: {current})",
   "pluginErrEmptyLink": "Bitte einen Link eingeben",
@@ -601,7 +573,6 @@
   "shortcutClear": "Löschen",
   "shortcutReplace": "Ersetzen",
   "shortcutConflictUsedBy": "Belegt durch „{action}“",
-
   "pluginErrManifestKind": "Nicht unterstützter Plugin-Typ \"{kind}\"",
   "appearanceErrField": "Erscheinungsbild-Plugins dürfen \"{field}\" nicht angeben",
   "appearanceErrPermissions": "Erscheinungsbild-Plugins dürfen keine Berechtigungen anfordern",
@@ -641,7 +612,6 @@
   "appearanceRevertedToast": "Vorheriges Design wiederhergestellt",
   "appearanceDisabledFallbackToast": "Design nach wiederholten Layoutfehlern deaktiviert",
   "appearanceSurfaceFallback": "Fallback aktiv für: {surfaces}",
-
   "settingsShowSidebarLogo": "Logo in der Seitenleiste anzeigen",
   "pluginFilterAll": "Alle",
   "pluginFilterMusicProvider": "Musikanbieter",
@@ -651,5 +621,25 @@
   "pluginFilterDisabled": "Deaktiviert",
   "pluginFilterFailed": "Fehlgeschlagen",
   "pluginFilterEmpty": "Keine Plugins entsprechen diesem Filter.",
-  "pluginFindMoreGithub": "Mehr auf GitHub finden"
+  "pluginFindMoreGithub": "Mehr auf GitHub finden",
+  "settingsWebUi": "WebUI",
+  "webUiEnable": "WebUI-Server aktivieren",
+  "webUiEnableHint": "Player im Browser öffnen, um lokal zu hören oder den Desktop fernzusteuern",
+  "webUiRunning": "Aktiv · {url}",
+  "webUiStopped": "Gestoppt",
+  "webUiClients": "{count} verbunden",
+  "webUiOpenBrowser": "Im Browser öffnen",
+  "webUiCopyUrl": "URL kopieren",
+  "webUiListenPort": "Port",
+  "webUiPortHint": "Standard 27232 (1024–65535)",
+  "webUiAllowLan": "LAN-Zugriff erlauben",
+  "webUiAllowLanHint": "Auf 0.0.0.0 binden, damit Geräte im selben WLAN per Token zugreifen können",
+  "webUiToken": "Zugriffstoken",
+  "webUiTokenHint": "Für LAN-Geräte erforderlich; automatisch im QR-Code enthalten",
+  "webUiRegenerate": "Neu erzeugen",
+  "webUiLanAccess": "LAN-Zugriff & QR-Code",
+  "webUiLanDisabledHint": "LAN-Zugriff aktivieren, um einen QR-Code für Mobilgeräte im selben Netzwerk zu erzeugen",
+  "webUiBundleMissing": "WebUI-Bundle nicht gefunden. Bitte flutter build web -t lib/main_web.dart ausführen",
+  "webUiOutputBrowser": "Wiedergabe im Browser (klicken für Desktop-Steuerung)",
+  "webUiOutputDesktop": "Desktop-Fernsteuerung (klicken für Browser-Wiedergabe)"
 }

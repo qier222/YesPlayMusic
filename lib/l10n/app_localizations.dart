@@ -3842,6 +3842,126 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'在 GitHub 上发现更多'**
   String get pluginFindMoreGithub;
+
+  /// Settings navigation label for WebUI mode
+  ///
+  /// In zh, this message translates to:
+  /// **'WebUI'**
+  String get settingsWebUi;
+
+  /// Toggle to enable the local WebUI HTTP server
+  ///
+  /// In zh, this message translates to:
+  /// **'启用 WebUI 服务'**
+  String get webUiEnable;
+
+  /// Hint explaining WebUI server mode
+  ///
+  /// In zh, this message translates to:
+  /// **'在浏览器中打开播放界面，支持浏览器播放或远程控制桌面端'**
+  String get webUiEnableHint;
+
+  /// Status text when WebUI server is running
+  ///
+  /// In zh, this message translates to:
+  /// **'运行中 · {url}'**
+  String webUiRunning(String url);
+
+  /// Status text when WebUI server is stopped
+  ///
+  /// In zh, this message translates to:
+  /// **'已停止'**
+  String get webUiStopped;
+
+  /// Number of connected WebUI browser clients
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 个连接'**
+  String webUiClients(int count);
+
+  /// Button to open the WebUI URL in the default browser
+  ///
+  /// In zh, this message translates to:
+  /// **'在浏览器中打开'**
+  String get webUiOpenBrowser;
+
+  /// Button to copy the WebUI URL
+  ///
+  /// In zh, this message translates to:
+  /// **'复制链接'**
+  String get webUiCopyUrl;
+
+  /// Label for WebUI listening port
+  ///
+  /// In zh, this message translates to:
+  /// **'监听端口'**
+  String get webUiListenPort;
+
+  /// Hint for WebUI port range
+  ///
+  /// In zh, this message translates to:
+  /// **'默认 27232（1024–65535）'**
+  String get webUiPortHint;
+
+  /// Toggle to bind WebUI server to 0.0.0.0 for LAN access
+  ///
+  /// In zh, this message translates to:
+  /// **'允许局域网访问'**
+  String get webUiAllowLan;
+
+  /// Hint for LAN access toggle
+  ///
+  /// In zh, this message translates to:
+  /// **'绑定 0.0.0.0，同一 Wi-Fi 下的手机或其他设备可通过令牌访问'**
+  String get webUiAllowLanHint;
+
+  /// Label for WebUI LAN access token
+  ///
+  /// In zh, this message translates to:
+  /// **'访问令牌'**
+  String get webUiToken;
+
+  /// Hint for WebUI access token
+  ///
+  /// In zh, this message translates to:
+  /// **'局域网设备连接时用于验证，二维码已自动包含此令牌'**
+  String get webUiTokenHint;
+
+  /// Button to regenerate WebUI access token
+  ///
+  /// In zh, this message translates to:
+  /// **'重新生成'**
+  String get webUiRegenerate;
+
+  /// Section title for LAN URL and QR code
+  ///
+  /// In zh, this message translates to:
+  /// **'局域网与二维码'**
+  String get webUiLanAccess;
+
+  /// Placeholder text when LAN access is disabled
+  ///
+  /// In zh, this message translates to:
+  /// **'开启“允许局域网访问”后，可生成二维码供同一网络下的手机或平板扫码打开'**
+  String get webUiLanDisabledHint;
+
+  /// Warning shown when Flutter Web bundle is missing
+  ///
+  /// In zh, this message translates to:
+  /// **'未找到 WebUI 前端文件，请先执行 flutter build web -t lib/main_web.dart'**
+  String get webUiBundleMissing;
+
+  /// Tooltip when WebUI audio output is set to browser
+  ///
+  /// In zh, this message translates to:
+  /// **'当前在浏览器播放（点击切换为控制桌面端）'**
+  String get webUiOutputBrowser;
+
+  /// Tooltip when WebUI audio output is set to desktop remote control
+  ///
+  /// In zh, this message translates to:
+  /// **'当前控制桌面端播放（点击切换为浏览器播放）'**
+  String get webUiOutputDesktop;
 }
 
 class _AppLocalizationsDelegate

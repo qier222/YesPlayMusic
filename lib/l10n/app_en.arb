@@ -7,7 +7,6 @@
   "navSearchPage": "Search",
   "navSettings": "Settings",
   "navProfile": "Profile",
-
   "actionPlay": "Play",
   "actionPause": "Pause",
   "actionPlayAll": "Play All",
@@ -60,7 +59,6 @@
   "actionManagePlugins": "Manage Plugins",
   "actionGoSearch": "Go to Search",
   "actionLoadMore": "Load More",
-
   "stateLoading": "Loading…",
   "stateLoadingShort": "Loading…",
   "stateLoadFailed": "Failed to load",
@@ -74,7 +72,6 @@
   "stateCopied": "Copied",
   "stateSaved": "Saved",
   "stateSaveFailed": "Failed to save: {error}",
-
   "miniShuffleOn": "Shuffle: On",
   "miniRepeatOn": "Repeat All",
   "miniRepeatOne": "Repeat One",
@@ -82,7 +79,6 @@
   "miniQueue": "Queue",
   "miniOpenNowPlaying": "Open Now Playing",
   "miniMute": "Mute",
-
   "npTitle": "Now Playing",
   "npComments": "Comments",
   "npSimilar": "Similar",
@@ -93,7 +89,6 @@
   "npFromPrefix": "From ",
   "npViewAlbum": "Go to Album",
   "npViewArtist": "Go to Artist",
-
   "menuPlayNext": "Play Next",
   "menuAddedNext": "Playing next",
   "menuAddToQueue": "Add to Queue",
@@ -105,7 +100,6 @@
   "menuPlaySimilar": "Play Similar Tracks",
   "menuDislike": "Dislike",
   "menuRemoveFromPlaylist": "Remove from Playlist",
-
   "shortcutGroupPlayback": "Playback",
   "shortcutGroupUi": "Interface",
   "shortcutGroupMediaKeys": "Media Keys",
@@ -129,14 +123,12 @@
   "menuBarSettings": "Settings…",
   "menuBarView": "View",
   "menuBarWindow": "Window",
-
   "swatchLilac": "Lilac",
   "swatchSky": "Sky",
   "swatchMint": "Mint",
   "swatchSun": "Sun",
   "swatchRose": "Rose",
   "swatchFlame": "Flame",
-
   "settingsGeneral": "General",
   "settingsShortcuts": "Shortcuts",
   "settingsPlugins": "Plugins",
@@ -156,7 +148,6 @@
   "trayQuit": "Quit",
   "settingsDynamicIsland": "Dynamic Island",
   "settingsDynamicIslandHint": "Show what's playing around the notch at the top of the screen; hover to expand the controls",
-
   "aboutDownloadVersion": "Download {version}",
   "aboutChecking": "Checking…",
   "aboutCheckUpdate": "Check for Updates",
@@ -171,7 +162,6 @@
   "updaterNewVersion": "New version {version} available",
   "updaterUpToDate": "You are up to date",
   "updaterCheckFailed": "Failed to check for updates",
-
   "storageClearTitle": "Clear {size} of cache?",
   "storageClearMessage": "API, audio, and image caches will be cleared\nand fetched again when needed.",
   "storageCleared": "Cleared {size} of cache",
@@ -181,7 +171,6 @@
   "storageImage": "Images {size}",
   "storageClearing": "Clearing…",
   "storageClearCache": "Clear Cache",
-
   "sourceMusicSource": "Music Source",
   "sourceLocal": "Local Music",
   "sourceLocalDesc": "Play audio files stored on your computer",
@@ -207,7 +196,6 @@
   "sourceFolderUnreadable": "Couldn't be read, skipped",
   "sourceCancelScan": "Cancel Scan",
   "sourceNotFound": "Music source not found",
-
   "pluginsLoadedToast": "Loaded {count} plugins",
   "pluginFind": "Find Plugins",
   "pluginInstallTitle": "Install Plugin",
@@ -297,7 +285,6 @@
   "officialDiscordDesc": "Show what you're listening to on Discord",
   "officialWebdavDesc": "Play music from WebDAV servers such as a NAS, Nextcloud or OpenList",
   "officialClassicYpmDesc": "Classic YesPlayMusic gray theme, Barlow typography, and docked player bar",
-
   "capSuggest": "Suggestions",
   "capLyrics": "Lyrics",
   "capPlaylist": "Playlists",
@@ -312,7 +299,6 @@
   "capPlaybackStatus": "Playback Status",
   "capDislike": "Dislike",
   "capTrackMenu": "Track Menu",
-
   "mcpPortRangeError": "Port must be between 1024 and 65535",
   "mcpPortUpdated": "Port updated to {port}",
   "mcpCopiedLabel": "Copied {label}",
@@ -340,7 +326,6 @@
   "mcpCopyStdioConfig": "Copy Stdio Bridge Config",
   "mcpStdioConfigLabel": "Stdio bridge config",
   "mcpPortStartFailed": "Failed to start on port {port}: {error}",
-
   "tabSongs": "Songs",
   "tabAlbums": "Albums",
   "tabPlaylists": "Playlists",
@@ -359,7 +344,6 @@
   "libraryEarlier": "Earlier",
   "libraryCreatedByMe": "Created by Me",
   "libraryCollected": "Saved",
-
   "countTracks": "{count} tracks",
   "countSongs": "{count} songs",
   "countAlbums": "{count} albums",
@@ -375,7 +359,6 @@
   "albumTracksTitle": "Tracks",
   "albumReleasedIn": "Released in {year}",
   "albumReleasedOn": "Released {date}",
-
   "artistFollowed": "Followed {name}",
   "artistUnfollowed": "Unfollowed",
   "artistFollowFailed": "Could not follow, try again later",
@@ -385,7 +368,6 @@
   "artistLatestRelease": "Latest Release",
   "artistHotTracks": "Top Tracks",
   "artistSinglesAndEps": "Singles & EPs",
-
   "playlistSearchPlaceholder": "Search in playlist",
   "playlistColTitle": "Title",
   "playlistColAlbum": "Album",
@@ -393,7 +375,6 @@
   "playlistEmpty": "No tracks in this playlist",
   "playlistNoMatch": "No matches for \"{query}\"",
   "playlistTagCount": "\"{tag}\" has {count} tracks",
-
   "searchPlaceholder": "Search songs, albums, artists, and playlists",
   "searchUnsupported": "This plugin does not support search.",
   "searchRecent": "Recent Searches",
@@ -410,7 +391,6 @@
   "searchAllCount": "All {count}",
   "searchQueueName": "Search \"{query}\"",
   "searchMcpQueueName": "Search: {query}",
-
   "commentSortHot": "Top",
   "commentSortLatest": "Latest",
   "commentWrite": "Write Comment",
@@ -427,19 +407,16 @@
   "commentPost": "Post",
   "commentPlaceholder": "Write a comment…",
   "commentReplyPlaceholder": "Reply to {name}…",
-
   "profileLocalUnsupported": "Local Music does not have a profile page.",
   "profileSourceUnsupported": "\"{name}\" does not have a profile page.",
   "profileSignInHint": "Sign in to \"{name}\" to view your profile.",
   "profileTopArtists": "Top Artists",
   "profileMostPlayed": "Most Played",
   "profileMyPlaylists": "My Playlists",
-
   "signOutConfirmTitle": "Sign out of \"{name}\"?",
   "signOutConfirmMessage": "Your library, playlists, and recommendations from this source will be hidden\nuntil you sign in again.",
   "signInDialogTitle": "Sign in to {name}",
   "signInQrFailed": "Failed to generate QR code",
-
   "remoteNeedSignIn": "Sign in required",
   "remoteErrorKind": "Error ({kind})",
   "remotePluginMissing": "Plugin {id} is not loaded. You can reload plugins in Settings.",
@@ -448,18 +425,15 @@
   "remoteNoHome": "This plugin has no Home page. Try Search instead.",
   "remoteNoContent": "Nothing here yet.",
   "remotePlayAlbumFailed": "Could not play this album, try again later",
-
   "greetingLateNight": "Late night",
   "greetingMorning": "Good morning",
   "greetingNoon": "Good afternoon",
   "greetingAfternoon": "Good afternoon",
   "greetingEvening": "Good evening",
-
   "localRecentlyAdded": "Recently Added",
   "localEmptyHint": "No songs yet. Add a music folder in Settings",
   "localArtistNotFound": "Artist not found",
   "localFileMovedOrDeleted": "File was moved or deleted",
-
   "timeJustNow": "Just now",
   "timeMinutesAgo": "{count} min ago",
   "timeHoursAgo": "{count} hr ago",
@@ -472,7 +446,6 @@
   "dateYearMonth": "{year}-{month}",
   "dateMonthDay": "{month}/{day}",
   "dateYearMonthDay": "{year}-{month}-{day}",
-
   "toastSignedInAs": "Signed in: {name}",
   "toastNotSignedIn": "Not signed in",
   "toastSignOutFailed": "Sign out failed",
@@ -504,7 +477,6 @@
   "toastUnsavePlaylistFailed": "Could not remove this playlist",
   "toastPlaylistSaved": "Saved \"{title}\"",
   "toastPlaylistUnsaved": "Removed from library",
-
   "pluginErrIdTaken": "id {id} is already in use",
   "pluginErrMinAppVersion": "Requires YesPlayMusic {required} or later (current: {current})",
   "pluginErrEmptyLink": "Please enter a link",
@@ -601,7 +573,6 @@
   "shortcutClear": "Clear",
   "shortcutReplace": "Replace",
   "shortcutConflictUsedBy": "Used by “{action}”",
-
   "pluginErrManifestKind": "Unsupported plugin kind \"{kind}\"",
   "appearanceErrField": "Appearance plugins cannot declare \"{field}\"",
   "appearanceErrPermissions": "Appearance plugins cannot request permissions",
@@ -641,7 +612,6 @@
   "appearanceRevertedToast": "Reverted to previous appearance",
   "appearanceDisabledFallbackToast": "Custom appearance disabled after repeated layout errors",
   "appearanceSurfaceFallback": "Fallback active for: {surfaces}",
-
   "settingsShowSidebarLogo": "Show logo in sidebar",
   "pluginFilterAll": "All",
   "pluginFilterMusicProvider": "Music Provider",
@@ -651,5 +621,25 @@
   "pluginFilterDisabled": "Deactivated",
   "pluginFilterFailed": "Failed",
   "pluginFilterEmpty": "No plugins match this filter.",
-  "pluginFindMoreGithub": "Find more on GitHub"
+  "pluginFindMoreGithub": "Find more on GitHub",
+  "settingsWebUi": "WebUI",
+  "webUiEnable": "Enable WebUI server",
+  "webUiEnableHint": "Open the player in a browser to listen locally or remote-control desktop playback",
+  "webUiRunning": "Running · {url}",
+  "webUiStopped": "Stopped",
+  "webUiClients": "{count} connected",
+  "webUiOpenBrowser": "Open in Browser",
+  "webUiCopyUrl": "Copy URL",
+  "webUiListenPort": "Listening port",
+  "webUiPortHint": "Default 27232 (1024–65535)",
+  "webUiAllowLan": "Allow LAN access",
+  "webUiAllowLanHint": "Bind to 0.0.0.0 so phones and other devices on the same Wi-Fi can connect with a token",
+  "webUiToken": "Access token",
+  "webUiTokenHint": "Required for LAN devices; automatically included in the QR code",
+  "webUiRegenerate": "Regenerate",
+  "webUiLanAccess": "LAN Access & QR Code",
+  "webUiLanDisabledHint": "Turn on LAN access to generate a QR code for phones and tablets on the same network",
+  "webUiBundleMissing": "WebUI bundle not found. Build it with flutter build web -t lib/main_web.dart",
+  "webUiOutputBrowser": "Playing in Browser (click to switch to Desktop)",
+  "webUiOutputDesktop": "Controlling Desktop (click to switch to Browser)"
 }

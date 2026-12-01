@@ -2214,4 +2214,71 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get pluginFindMoreGithub => 'GitHub에서 더 찾기';
+
+  @override
+  String get settingsWebUi => 'WebUI';
+
+  @override
+  String get webUiEnable => 'WebUI 서버 활성화';
+
+  @override
+  String get webUiEnableHint => '브라우저에서 플레이어를 열어 직접 재생하거나 데스크톱 재생을 원격 제어합니다';
+
+  @override
+  String webUiRunning(String url) {
+    return '실행 중 · $url';
+  }
+
+  @override
+  String get webUiStopped => '중지됨';
+
+  @override
+  String webUiClients(int count) {
+    return '$count개 연결됨';
+  }
+
+  @override
+  String get webUiOpenBrowser => '브라우저에서 열기';
+
+  @override
+  String get webUiCopyUrl => 'URL 복사';
+
+  @override
+  String get webUiListenPort => '수신 포트';
+
+  @override
+  String get webUiPortHint => '기본값 27232 (1024–65535)';
+
+  @override
+  String get webUiAllowLan => 'LAN 접속 허용';
+
+  @override
+  String get webUiAllowLanHint =>
+      '0.0.0.0에 바인딩하여 같은 Wi-Fi의 기기가 토큰으로 접속할 수 있게 합니다';
+
+  @override
+  String get webUiToken => '접속 토큰';
+
+  @override
+  String get webUiTokenHint => 'LAN 기기 인증에 필요하며 QR 코드에 자동으로 포함됩니다';
+
+  @override
+  String get webUiRegenerate => '재생성';
+
+  @override
+  String get webUiLanAccess => 'LAN 접속 및 QR 코드';
+
+  @override
+  String get webUiLanDisabledHint =>
+      'LAN 접속 허용을 켜면 같은 네트워크의 휴대폰/태블릿용 QR 코드가 생성됩니다';
+
+  @override
+  String get webUiBundleMissing =>
+      'WebUI 번들을 찾을 수 없습니다. flutter build web -t lib/main_web.dart를 실행하세요';
+
+  @override
+  String get webUiOutputBrowser => '브라우저에서 재생 중 (클릭하여 데스크톱 제어로 전환)';
+
+  @override
+  String get webUiOutputDesktop => '데스크톱 제어 중 (클릭하여 브라우저 재생으로 전환)';
 }
