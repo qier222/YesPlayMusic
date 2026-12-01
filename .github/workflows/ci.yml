@@ -154,11 +154,18 @@ jobs:
         run: scripts/check-macos-sdk.sh "build/macos/packages/${{ matrix.arch }}/YesPlayMusic.app"
       - name: Upload macOS app
         if: matrix.os == 'macos' && github.event_name == 'workflow_dispatch'
+        # Zip first so the artifact extracts as a single YesPlayMusic.app
+        # bundle instead of a bare Contents directory.
+        run: |
+          ditto -c -k --sequesterRsrc --keepParent \
+            "build/macos/packages/${{ matrix.arch }}/YesPlayMusic.app" \
+            "build/macos/packages/${{ matrix.arch }}/YesPlayMusic-macos-${{ matrix.arch }}.zip"
+      - if: matrix.os == 'macos' && github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@v4
         with:
           name: ci-app-macos-${{ matrix.arch }}
-          path: build/macos/packages/${{ matrix.arch }}/YesPlayMusic.app
-          compression-level: 9
+          path: build/macos/packages/${{ matrix.arch }}/YesPlayMusic-macos-${{ matrix.arch }}.zip
+          compression-level: 0
       - name: Verify media_kit libmpv archive
         if: matrix.os == 'windows'
         shell: bash
