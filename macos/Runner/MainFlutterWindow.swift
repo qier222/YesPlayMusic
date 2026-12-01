@@ -386,15 +386,90 @@ final class MediaSession {
     guard let url = url else { return }
     DispatchQueue.global(qos: .utility).async { [weak self] in
       guard let image = NSImage(contentsOf: url) else { return }
+      let dockArt = DockArt.makeImage(artwork: image)
       DispatchQueue.main.async {
         guard let self = self, self.artURL == s else { return }
         self.info[MPMediaItemPropertyArtwork] = MPMediaItemArtwork(boundsSize: image.size) { _ in image }
         DynamicIsland.shared.setArt(image)
-        self.dockImage = image
+        self.dockImage = dockArt
         self.refreshDockIcon()
         MPNowPlayingInfoCenter.default().nowPlayingInfo = self.info
       }
     }
+  }
+}
+
+/// Cuts album art into the macOS app-icon shape for the Dock. The mask is
+/// the bundled app icon itself — compiled from Assets.xcassets into
+/// AppIcon.icns — so the artwork gets exactly the squircle silhouette,
+/// anti-aliased edge and canvas size of the real icon instead of an
+/// independently guessed rounded rectangle. The mask is loaded once and
+/// reused; the artwork render runs once per cover, on the same background
+/// queue that fetches it.
+enum DockArt {
+  /// Matches the icon's largest representation; the Dock scales down.
+  static let canvasSize = 1024
+
+  private static let maskLock = NSLock()
+  private static var mask: CGImage?
+  private static var maskTried = false
+
+  /// The app icon's best representation at canvas size, loaded once. Nil
+  /// when the bundle has no loadable icon.
+  private static func iconMask() -> CGImage? {
+    maskLock.lock()
+    defer { maskLock.unlock() }
+    if !maskTried {
+      maskTried = true
+      var image: NSImage?
+      // The compiled bundle icon, not NSApp.applicationIconImage or the
+      // applicationIconName image, both of which the Dock artwork itself
+      // overrides while playing.
+      let iconName =
+        (Bundle.main.object(forInfoDictionaryKey: "CFBundleIconFile") as? String)
+        .flatMap { $0.isEmpty ? nil : $0 } ?? "AppIcon"
+      if let path = Bundle.main.path(forResource: iconName, ofType: "icns") {
+        image = NSImage(contentsOfFile: path)
+      }
+      if let image = image {
+        var rect = CGRect(origin: .zero, size: CGSize(width: canvasSize, height: canvasSize))
+        mask = image.cgImage(forProposedRect: &rect, context: nil, hints: nil)
+      }
+    }
+    return mask
+  }
+
+  /// Artwork aspect-filled and center-cropped onto the icon canvas, then
+  /// clipped to the icon's alpha silhouette with destination-in blending.
+  /// Nil when the mask or the artwork can't be rendered; callers treat that
+  /// as "no Dock art" and fall back to the default icon.
+  static func makeImage(artwork: NSImage) -> NSImage? {
+    guard let mask = iconMask() else { return nil }
+    let size = canvasSize
+    var proposed = CGRect(origin: .zero, size: CGSize(width: size, height: size))
+    guard let art = artwork.cgImage(forProposedRect: &proposed, context: nil, hints: nil),
+      art.width > 0, art.height > 0
+    else { return nil }
+    guard let ctx = CGContext(
+      data: nil, width: size, height: size, bitsPerComponent: 8, bytesPerRow: 0,
+      space: CGColorSpaceCreateDeviceRGB(),
+      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+    else { return nil }
+    ctx.interpolationQuality = .high
+    let scale = max(CGFloat(size) / CGFloat(art.width), CGFloat(size) / CGFloat(art.height))
+    let width = CGFloat(art.width) * scale, height = CGFloat(art.height) * scale
+    ctx.saveGState()
+    ctx.clip(to: CGRect(x: 0, y: 0, width: size, height: size))
+    ctx.draw(
+      art,
+      in: CGRect(
+        x: (CGFloat(size) - width) / 2, y: (CGFloat(size) - height) / 2,
+        width: width, height: height))
+    ctx.restoreGState()
+    ctx.setBlendMode(.destinationIn)
+    ctx.draw(mask, in: CGRect(x: 0, y: 0, width: size, height: size))
+    guard let out = ctx.makeImage() else { return nil }
+    return NSImage(cgImage: out, size: NSSize(width: size, height: size))
   }
 }
 
