@@ -19,12 +19,17 @@
   --w08: rgba(255, 255, 255, 0.08);
   --ink: #18181b;
   --zh: 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC', system-ui, sans-serif;
-  --en: 'Inter Variable', 'Inter', var(--zh);
-  --wide: 'Archivo Expanded', var(--zh);
+  --en: 'Inter Variable', 'Inter', system-ui, sans-serif;
+  --wide: 'Archivo Expanded', system-ui, sans-serif;
   --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
   --content: 1200px;
   --gap: 24px;
   --radius: 24px;
+}
+/* Only Chinese locales fall back to Chinese system fonts */
+:root:lang(zh) {
+  --en: 'Inter Variable', 'Inter', var(--zh);
+  --wide: 'Archivo Expanded', var(--zh);
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -70,7 +75,8 @@ ul, ol { list-style: none; }
 
 /* Hero */
 .hero { padding: 136px 0 120px; text-align: center; background: linear-gradient(#2b0e15, #120709 55%, #000); overflow: hidden; }
-.hero h1 { font-weight: 600; font-size: clamp(36px, 5.9vw, 84px); line-height: 1.19; letter-spacing: 0; }
+.hero h1 { font-family: var(--wide); font-weight: 900; font-size: clamp(30px, 5vw, 72px); line-height: 1.12; letter-spacing: -0.01em; }
+:where(:lang(zh)) .hero h1 { font-family: var(--en); font-weight: 600; font-size: clamp(36px, 5.9vw, 84px); line-height: 1.19; letter-spacing: 0; }
 .hero-sub { margin-top: 32px; font-size: 20px; line-height: 1.7; color: var(--w72); padding: 0 24px; }
 .hero-cta { display: flex; justify-content: center; gap: 16px; margin-top: 36px; }
 .hero-cta .btn { min-width: 184px; }
@@ -86,13 +92,6 @@ ul, ol { list-style: none; }
 .sources li:first-child { font-weight: 500; }
 /* 标题第一行末尾的逗号挂在行外，不占宽度，文字才能真正居中 */
 .hang { display: inline-block; width: 0; color: var(--w35); }
-/* 英文标题用应用里的宽体 */
-:lang(en) .hero h1, :lang(en) .section > h2 { font-family: var(--wide); font-weight: 900; letter-spacing: -0.01em; }
-:lang(en) .hero h1 { font-size: clamp(30px, 5vw, 72px); line-height: 1.12; }
-:lang(en) .section > h2 { font-size: clamp(26px, 3.2vw, 48px); line-height: 1.15; }
-:lang(en) .card h3, :lang(en) .modal-head h2, :lang(en) .safety strong { font-family: var(--wide); font-weight: 800; letter-spacing: -0.005em; }
-:lang(en) .card h3 { font-size: 20px; }
-:lang(en) .path h3 { font-size: 28px; line-height: 38px; }
 
 /* 轮播 */
 .carousel { --slide-w: min(960px, 78vw); --slide-gap: 40px; position: relative; margin-top: 64px; height: calc(var(--slide-w) * 0.625); touch-action: pan-y; user-select: none; outline: none; }
@@ -104,10 +103,12 @@ ul, ol { list-style: none; }
 /* 通用区块 */
 .section { width: min(var(--content), calc(100% - 48px)); margin: 0 auto; padding: 100px 0 120px; }
 .eyebrow { font: 600 13px/16px var(--en); letter-spacing: 1.6px; color: var(--w56); }
-.section > h2 { margin-top: 16px; font-weight: 600; font-size: clamp(28px, 3.6vw, 52px); line-height: 1.3; }
+.section > h2 { margin-top: 16px; font-family: var(--wide); font-weight: 900; font-size: clamp(26px, 3.2vw, 48px); line-height: 1.15; letter-spacing: -0.01em; }
+:where(:lang(zh)) .section > h2 { font-family: var(--en); font-weight: 600; font-size: clamp(28px, 3.6vw, 52px); line-height: 1.3; letter-spacing: 0; }
 .lead { margin-top: 20px; max-width: 620px; color: var(--w72); }
 .card { position: relative; background: var(--card); border-radius: var(--radius); overflow: hidden; }
-.card h3 { font-weight: 600; font-size: 22px; line-height: 30px; }
+.card h3 { font-family: var(--wide); font-weight: 800; font-size: 20px; line-height: 30px; letter-spacing: -0.005em; }
+:where(:lang(zh)) .card h3 { font-family: var(--en); font-weight: 600; font-size: 22px; letter-spacing: 0; }
 .card h3.wide { font: 900 24px/30px var(--wide); }
 .card > p, .card .ai-text p { margin-top: 10px; font-size: 15px; line-height: 24px; color: var(--w72); }
 
@@ -165,7 +166,8 @@ ul, ol { list-style: none; }
 .official img { width: 28px; height: 28px; border-radius: 7px; }
 .paths { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap); margin-top: 52px; }
 .path { display: flex; flex-direction: column; min-height: 500px; padding: 40px; }
-.path h3 { margin-top: 12px; font-size: 32px; line-height: 44px; }
+.path h3 { margin-top: 12px; font-size: 28px; line-height: 38px; }
+:where(:lang(zh)) .path h3 { font-size: 32px; line-height: 44px; }
 .path > p:not(.eyebrow) { max-width: 460px; }
 .path .btn { align-self: flex-start; margin-top: auto; height: 52px; font-size: 16px; }
 .steps { counter-reset: step; display: grid; gap: 24px; margin: 36px 0; }
@@ -175,7 +177,8 @@ ul, ol { list-style: none; }
 .code-name { display: block; margin-bottom: 10px; font: 12px/1 var(--mono); color: var(--w48); }
 .code code { font: 13px/20px var(--mono); color: var(--w80); white-space: pre; }
 .safety { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px 72px; margin-top: 80px; }
-.safety strong { font-size: 16px; line-height: 24px; font-weight: 600; }
+.safety strong { font-family: var(--wide); font-size: 16px; line-height: 24px; font-weight: 800; letter-spacing: -0.005em; }
+:where(:lang(zh)) .safety strong { font-family: var(--en); font-weight: 600; letter-spacing: 0; }
 .safety p { margin-top: 8px; font-size: 14px; line-height: 22px; color: var(--w56); }
 
 /* 其他产品 */
@@ -199,7 +202,8 @@ ul, ol { list-style: none; }
 .modal { position: relative; width: min(600px, 100%); padding: 30px 28px 28px; background: #1c1c1f; border: 1px solid var(--line); border-radius: 28px; box-shadow: 0 30px 80px rgba(0, 0, 0, .66); animation: pop .25s cubic-bezier(.22, .8, .2, 1); }
 .modal-handle { display: none; }
 .modal-head { display: flex; align-items: center; justify-content: space-between; }
-.modal-head h2 { font-size: 24px; line-height: 32px; font-weight: 600; }
+.modal-head h2 { font-family: var(--wide); font-size: 24px; line-height: 32px; font-weight: 800; letter-spacing: -0.005em; }
+:where(:lang(zh)) .modal-head h2 { font-family: var(--en); font-weight: 600; letter-spacing: 0; }
 .modal-close { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--w08); color: var(--w80); }
 .modal-close:hover { background: var(--w12); color: var(--white); }
 .modal-label { margin: 28px 0 12px; font-size: 13px; line-height: 16px; color: var(--w48); }
@@ -241,9 +245,9 @@ ul, ol { list-style: none; }
   .lang .label, .lang .faint, .github .label { display: none; }
   .btn-sm { height: 36px; padding: 0 16px; font-size: 14px; }
   .hero { padding: 128px 0 88px; }
-  .hero h1 { font-size: clamp(36px, 11.5vw, 48px); line-height: 1.25; }
   /* "a better-looking" is ~10em wide; 8.6vw keeps it on one line (no break at the hyphen) down to ~290px */
-  :lang(en) .hero h1 { font-size: clamp(28px, 8.6vw, 40px); line-height: 1.15; padding: 0 20px; }
+  .hero h1 { font-size: clamp(28px, 8.6vw, 40px); line-height: 1.15; padding: 0 20px; }
+  :where(:lang(zh)) .hero h1 { font-size: clamp(36px, 11.5vw, 48px); line-height: 1.25; padding: 0; }
   .hero-sub { margin-top: 24px; padding: 0 32px; font-size: 15px; line-height: 1.75; text-wrap: balance; }
   .hero-cta { padding: 0 24px; margin-top: 40px; }
   .hero-cta .btn { flex: 1; height: 52px; }

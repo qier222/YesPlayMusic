@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { fetchLatestRelease, links, repo } from '../src/lib/site.ts';
 import worker from '../worker/index.js';
@@ -114,4 +115,15 @@ test('worker redirects / to all supported languages including pt-BR and pt-PT', 
     assert.equal(res.status, 302);
     assert.equal(new URL(res.headers.get('Location')).pathname, expectedPath);
   }
+});
+
+test('non-Chinese typography defaults to English font stacks and Archivo headings', () => {
+  const css = readFileSync(new URL('../src/styles/global.css', import.meta.url), 'utf8');
+  assert.equal(/:lang\(en\)/.test(css), false, 'global.css must not gate English typography behind :lang(en)');
+  assert.match(css, /:root\s*\{[^}]*--en:\s*'Inter Variable',\s*'Inter',\s*system-ui,\s*sans-serif;/);
+  assert.match(css, /:root\s*\{[^}]*--wide:\s*'Archivo Expanded',\s*system-ui,\s*sans-serif;/);
+  assert.match(css, /:root:lang\(zh\)\s*\{[^}]*--en:\s*'Inter Variable',\s*'Inter',\s*var\(--zh\);/);
+  assert.match(css, /:root:lang\(zh\)\s*\{[^}]*--wide:\s*'Archivo Expanded',\s*var\(--zh\);/);
+  assert.match(css, /\.hero h1\s*\{[^}]*font-family:\s*var\(--wide\);/);
+  assert.match(css, /:where\(:lang\(zh\)\)\s+\.hero h1\s*\{[^}]*font-family:\s*var\(--en\);/);
 });
