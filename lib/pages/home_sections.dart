@@ -5,6 +5,7 @@
 
 import 'dart:math' as math;
 
+import 'package:flutter/rendering.dart' show OverflowBoxFit;
 import 'package:flutter/widgets.dart';
 
 import '../appearance/render.dart';
@@ -684,6 +685,8 @@ class _ShelfState extends State<Shelf> {
       final scrolls = cols * (w + gap) - gap > c.maxWidth;
       final step = (w + gap) * n;
       final fade = w / 2 + gap;
+      // Covers grow 3% on hover (~3-4 px per side); bleed horizontally into page margin so the first/last card isn't clipped
+      const bleed = 8.0;
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -700,44 +703,52 @@ class _ShelfState extends State<Shelf> {
                 : const [],
           ),
           const SizedBox(height: 10),
-          ShaderMask(
-            blendMode: BlendMode.dstIn,
-            shaderCallback: (r) => LinearGradient(
-              colors: [
-                _prev ? const Color(0x00FFFFFF) : const Color(0xFFFFFFFF),
-                const Color(0xFFFFFFFF),
-                const Color(0xFFFFFFFF),
-                scrolls && _next
-                    ? const Color(0x00FFFFFF)
-                    : const Color(0xFFFFFFFF),
-              ],
-              stops: [0, fade / r.width, 1 - fade / r.width, 1],
-            ).createShader(r),
-            child: SingleChildScrollView(
-              controller: _c,
-              scrollDirection: Axis.horizontal,
-              // Covers grow 3% on hover; leave room above and below so they aren't clipped
-              padding: const EdgeInsets.symmetric(vertical: 6),
-              // Lay out by rows, not columns, so cover tops align exactly in each row regardless of title line count or subtitle
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  for (var r = 0; r < rows; r++) ...[
-                    if (r > 0) const SizedBox(height: 28),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        for (var col = 0; col < cols; col++) ...[
-                          if (col > 0) const SizedBox(width: gap),
-                          if (col * rows + r < cards.length)
-                            cards[col * rows + r]
-                          else
-                            SizedBox(width: w),
-                        ],
-                      ],
-                    ),
-                  ],
+          OverflowBox(
+            fit: OverflowBoxFit.deferToChild,
+            minWidth: c.maxWidth + bleed * 2,
+            maxWidth: c.maxWidth + bleed * 2,
+            child: ShaderMask(
+              blendMode: BlendMode.dstIn,
+              shaderCallback: (r) => LinearGradient(
+                colors: [
+                  _prev ? const Color(0x00FFFFFF) : const Color(0xFFFFFFFF),
+                  const Color(0xFFFFFFFF),
+                  const Color(0xFFFFFFFF),
+                  scrolls && _next
+                      ? const Color(0x00FFFFFF)
+                      : const Color(0xFFFFFFFF),
                 ],
+                stops: [0, fade / r.width, 1 - fade / r.width, 1],
+              ).createShader(r),
+              child: SingleChildScrollView(
+                controller: _c,
+                scrollDirection: Axis.horizontal,
+                // Covers grow 3% on hover; leave room on all sides so they aren't clipped
+                padding: const EdgeInsets.symmetric(
+                  horizontal: bleed,
+                  vertical: 6,
+                ),
+                // Lay out by rows, not columns, so cover tops align exactly in each row regardless of title line count or subtitle
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    for (var r = 0; r < rows; r++) ...[
+                      if (r > 0) const SizedBox(height: 28),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          for (var col = 0; col < cols; col++) ...[
+                            if (col > 0) const SizedBox(width: gap),
+                            if (col * rows + r < cards.length)
+                              cards[col * rows + r]
+                            else
+                              SizedBox(width: w),
+                          ],
+                        ],
+                      ),
+                    ],
+                  ],
+                ),
               ),
             ),
           ),
