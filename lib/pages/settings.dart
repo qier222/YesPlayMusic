@@ -408,8 +408,8 @@ class _Appearance extends StatelessWidget {
                 alignment: Alignment.centerRight,
                 child: Wrap(
                   alignment: WrapAlignment.end,
-                  spacing: 6,
-                  runSpacing: 6,
+                  spacing: 4,
+                  runSpacing: 4,
                   children: [
                     for (final (i, col) in app.activeSwatches.indexed)
                       Tap(
@@ -417,8 +417,8 @@ class _Appearance extends StatelessWidget {
                         onTap: () => app.setSwatch(i),
                         builder: (_, h, _) => AnimatedContainer(
                           duration: const Duration(milliseconds: 150),
-                          width: 30,
-                          height: 30,
+                          width: 28,
+                          height: 28,
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
@@ -439,8 +439,8 @@ class _Appearance extends StatelessWidget {
                             duration: const Duration(milliseconds: 260),
                             curve: bouncy,
                             child: Container(
-                              width: 22,
-                              height: 22,
+                              width: 20,
+                              height: 20,
                               decoration: BoxDecoration(
                                 color: col,
                                 shape: BoxShape.circle,
@@ -511,9 +511,9 @@ class _Appearance extends StatelessWidget {
             ),
           ),
         ),
-        _rule(),
+        _divider(),
         _row(
-          64,
+          40,
           l.settingsLibraryDefaultPage,
           _Pick(
             label: _libraryDefaultTabName(l, app.libraryDefaultTab),
