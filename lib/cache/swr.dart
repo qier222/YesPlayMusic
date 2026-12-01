@@ -10,7 +10,7 @@
 
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
+import '../platform/io.dart';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';

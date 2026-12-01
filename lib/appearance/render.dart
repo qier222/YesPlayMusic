@@ -14,6 +14,7 @@ import '../l10n/l10n.dart';
 import '../pages/links.dart';
 import '../plugin/locale.dart';
 import '../shell.dart' show DragWindow, WindowButtons;
+import '../platform/file_image.dart';
 import '../state.dart';
 import '../theme.dart';
 import '../ui.dart';
@@ -358,7 +359,7 @@ Widget? _renderNode(
       if (file == null) {
         core = const SizedBox.shrink();
       } else {
-        core = Image.file(
+        core = fileIconImage(
           file,
           width: st.width,
           height: st.height,

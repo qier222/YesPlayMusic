@@ -1,4 +1,4 @@
-import 'dart:io';
+import '../platform/io.dart';
 import 'dart:ui' show PathMetric;
 
 import 'package:flutter/services.dart';

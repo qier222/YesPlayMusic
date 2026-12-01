@@ -6,7 +6,7 @@
 // "true"/"". Disabled plugins aren't running, so settings are written straight into their settings.json.
 
 import 'dart:convert';
-import 'dart:io';
+import '../platform/io.dart';
 
 import 'package:flutter/widgets.dart';
 import 'package:path/path.dart' as p;

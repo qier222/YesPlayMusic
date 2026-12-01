@@ -1,6 +1,7 @@
 // Common widgets: icons, covers.
 
-import 'dart:io';
+import '../platform/file_image.dart';
+import '../platform/io.dart';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -68,7 +69,7 @@ class Ico extends StatelessWidget {
     if (custom != null) {
       final tint = activeLook.iconTint;
       if (custom.path.toLowerCase().endsWith('.svg')) {
-        return SvgPicture.file(
+        return fileSvgPicture(
           custom,
           width: size,
           height: size,
@@ -77,7 +78,7 @@ class Ico extends StatelessWidget {
           excludeFromSemantics: true,
         );
       }
-      return Image.file(
+      return fileIconImage(
         custom,
         width: size,
         height: size,

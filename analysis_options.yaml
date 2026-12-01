@@ -17,6 +17,7 @@ analyzer:
     - linux/**
     - lib/l10n/app_localizations*.dart
     - ios/**
+    - web/**
 
 linter:
   # The lint rules applied to this project can be customized in the

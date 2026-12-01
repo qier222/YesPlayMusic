@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
+import 'platform/io.dart';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 

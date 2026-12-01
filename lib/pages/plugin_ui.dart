@@ -1,6 +1,7 @@
 // Small widgets shared by plugin cards, the settings dialog and the install dialog (Sketch final "v31 / 设置 · 插件").
 
-import 'dart:io';
+import '../platform/file_image.dart';
+import '../platform/io.dart';
 
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -73,7 +74,7 @@ class PluginIcon extends StatelessWidget {
                     : letter)
               : Image(
                   image: ResizeImage(
-                    _IconFile(File(img)),
+                    localIconFileImage(File(img)),
                     width: (size * 3).round(),
                   ),
                   fit: BoxFit.cover,
@@ -95,32 +96,6 @@ class PluginIcon extends StatelessWidget {
       child: tx(ch, size * 0.42, w: w800, c: white),
     );
   }
-}
-
-/// A plugin icon file. The image cache keys files by path, and after a plugin
-/// is updated or reloaded its icon may change while the path stays the same,
-/// so the modification time is part of the key: a changed file is read again.
-class _IconFile extends FileImage {
-  _IconFile(super.file) : modified = _mtime(file);
-  final DateTime? modified;
-
-  static DateTime? _mtime(File f) {
-    try {
-      return f.statSync().modified;
-    } catch (_) {
-      return null;
-    }
-  }
-
-  @override
-  bool operator ==(Object other) =>
-      other is _IconFile &&
-      other.file.path == file.path &&
-      other.scale == scale &&
-      other.modified == modified;
-
-  @override
-  int get hashCode => Object.hash(file.path, scale, modified);
 }
 
 String versionLabel(String v) =>

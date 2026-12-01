@@ -3,7 +3,7 @@
 // Any addition to [allowedSkinKeys] or [allowedSkinActions] is guarded by snapshot unit tests
 // in `test/appearance/bindings_test.dart` so privilege expansion is always visible in review.
 
-import 'dart:io';
+import '../platform/io.dart';
 
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';

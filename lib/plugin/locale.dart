@@ -8,7 +8,7 @@
 //    with the same prefix (en → en-US.json, first by file name order)
 
 import 'dart:convert';
-import 'dart:io';
+import '../platform/io.dart';
 
 import 'package:path/path.dart' as p;
 

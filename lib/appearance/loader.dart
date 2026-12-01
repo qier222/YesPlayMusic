@@ -5,7 +5,7 @@
 // - `activateAppearance` registers bundled TTF/OTF fonts via Flutter's FontLoader only when
 //   the user explicitly activates an appearance.
 
-import 'dart:io';
+import '../platform/io.dart';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart' as crypto;

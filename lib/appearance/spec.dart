@@ -4,7 +4,7 @@
 // All fields are optional and merge cleanly on top of the built-in dark or light base.
 
 import 'dart:convert';
-import 'dart:io';
+import '../platform/io.dart';
 
 import 'package:flutter/widgets.dart';
 

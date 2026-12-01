@@ -1,7 +1,7 @@
 // Plugin web sign-in (host.webSignIn): done by a native window on macOS, see
 // WebSignIn in macos/Runner/MainFlutterWindow.swift.
 
-import 'dart:io';
+import 'platform/io.dart';
 
 import 'package:flutter/services.dart';
 

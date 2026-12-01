@@ -6,7 +6,7 @@
 // Values of Cookie, Authorization, token and password become *** before writing, so sharing the log never leaks sign-in data.
 
 import 'dart:convert';
-import 'dart:io';
+import 'platform/io.dart';
 import 'dart:ui';
 
 import 'package:flutter/foundation.dart';

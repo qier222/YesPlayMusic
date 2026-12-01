@@ -2,7 +2,7 @@
 // show the local library immediately and subsequent scans only re-read changed files.
 
 import 'dart:convert';
-import 'dart:io';
+import '../../platform/io.dart';
 
 import 'local_source.dart';
 

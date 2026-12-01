@@ -1,9 +1,8 @@
-import 'dart:io';
-
 import 'package:flutter/widgets.dart';
 
 import 'cache/image_cache.dart';
 import 'music/models.dart' as m;
+import 'platform/file_image.dart';
 
 // Data for the UI: Track.ref points to the song in its source.
 
@@ -12,10 +11,7 @@ ImageProvider coverImage(String id) {
   if (id.startsWith('http://') || id.startsWith('https://')) {
     return DiskCachedImage(id);
   }
-  if (id.startsWith('file://')) {
-    return FileImage(File(Uri.parse(id).toFilePath()));
-  }
-  return FileImage(File(id));
+  return fileCoverImage(id);
 }
 
 class Track {

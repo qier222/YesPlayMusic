@@ -1,4 +1,4 @@
-import 'dart:io';
+import 'platform/io.dart';
 
 import 'package:flutter/services.dart';
 

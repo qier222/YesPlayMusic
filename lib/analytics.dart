@@ -13,7 +13,7 @@
 
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
+import 'platform/io.dart';
 import 'dart:math' show Random;
 
 import 'package:flutter/foundation.dart';

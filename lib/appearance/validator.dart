@@ -9,7 +9,7 @@
 // - Validates TTF/OTF sfnt structure and table bounds without decoding glyphs into the OS font engine
 
 import 'dart:convert';
-import 'dart:io';
+import '../platform/io.dart';
 import 'dart:typed_data';
 
 import 'package:path/path.dart' as p;
