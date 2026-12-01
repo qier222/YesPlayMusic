@@ -8,7 +8,7 @@ The plugin protocol uses MyGo Music's field names, so existing MyGo plugins need
 
 > Security: plugins can access declared websites and local app channels, read and write their own data directory, and start local programs if the user allows it. Only install plugins you trust. See [SECURITY.md](../SECURITY.md).
 
-This guide follows `main`. Unreleased interfaces include `host.pid`, `host.ipc`, `host.files`, `host.cache.invalidate`, `testConnection`, scrobbling and playback-state callbacks, `host.player`, `host.ui`, `lyricsChanged`, and the ReplayGain fields on `AudioStream`. When targeting 3.0.0, see the [3.0.0 plugin guide](https://github.com/qier222/YesPlayMusic/blob/v3.0.0/docs/plugins.md) (in Chinese).
+This guide follows `main` and covers the interfaces in 3.1.0, including `host.pid`, `host.ipc`, `host.files`, `host.cache.invalidate`, `testConnection`, scrobbling and playback-state callbacks, `host.player`, `host.ui`, `lyricsChanged`, and the ReplayGain fields on `AudioStream`. When targeting 3.0.0, see the [3.0.0 plugin guide](https://github.com/qier222/YesPlayMusic/blob/v3.0.0/docs/plugins.md) (in Chinese).
 
 ## Contents
 
@@ -303,7 +303,7 @@ Reads and writes complete in order, one at a time. Windows pipes can't write dur
 
 ### host.player.current() and host.player.lyrics()
 
-These two read-only snapshot APIs are currently `main` / unreleased APIs. They are for bridge-style plugins that forward state to another local app; they do **not** provide desktop windows, overlay UI, arbitrary plugin UI, or playback control (there is no `playPause`, `next` or `seek` host API).
+These two read-only snapshot APIs are available since 3.1.0. They are for bridge-style plugins that forward state to another local app; they do **not** provide desktop windows, overlay UI, arbitrary plugin UI, or playback control (there is no `playPause`, `next` or `seek` host API).
 
 `host.player.current()` requires `"state"` in `permissions.player` and returns a Promise like:
 
@@ -486,7 +486,7 @@ For `movePlaylistTrack`, `to` is the final zero-based position of the moved item
 | `nowPlaying` | `{ track }` | | A track started playing. |
 | `scrobble` | `{ track, startedAt, played }` | | A track has been heard long enough to record a listen. `startedAt` is the playback start time (ISO 8601 in UTC); `played` is the actual listening time in milliseconds. |
 | `playback` | `{ track, playing, position }` | | Playback state changed: new track, play/pause, seek or stop. `track` is `null` if nothing is playing, and `position` is the current position in milliseconds. Only the last of a burst of changes is sent. Useful for displaying what is playing in an app like Discord. This existing event does not require a player permission. |
-| `lyricsChanged` | `{ track, loading, lyrics }` | | The current track's lyrics load settled (success, empty result or failure), or already loaded lyrics changed after a track/source change. The payload has the same shape as `host.player.lyrics()`. Sent at most once per lyrics load/change, never per playback frame or lyric line. Requires the plugin to export it and `permissions.player` to contain `"lyrics"`; currently `main` / unreleased. |
+| `lyricsChanged` | `{ track, loading, lyrics }` | | The current track's lyrics load settled (success, empty result or failure), or already loaded lyrics changed after a track/source change. The payload has the same shape as `host.player.lyrics()`. Sent at most once per lyrics load/change, never per playback frame or lyric line. Requires the plugin to export it and `permissions.player` to contain `"lyrics"`. Available since 3.1.0. |
 
 Unlike other functions, these events are called **regardless of the track's source**, including local tracks and tracks from other plugins. Any enabled plugin that exports `nowPlaying`, `scrobble` or `playback` receives it; `lyricsChanged` additionally requires the `"lyrics"` player permission. Scrobbling-only plugins don't need to provide music and won't appear in Music Source. `track.source` is the source that owns the track (`local` for local music).
 
@@ -692,7 +692,7 @@ throw e;
 
 The app caches plugin data and can show it on the next visit while refetching in the background. Home data stays fresh for 5 minutes, albums for 1 day, artists for 1 hour, playlists for 10 minutes, lyrics for much longer, and searches for 5 minutes (memory only). Liked songs, the user's own playlists, the library and profiles are refetched each time they open. Accounts have separate caches. Plugins don't need their own page-level caches.
 
-### host.cache.invalidate (unreleased)
+### host.cache.invalidate (since 3.1.0)
 
 When remote data changes — a playlist edited on another device, a reorganized home page — a plugin can invalidate the app's cached copies instead of waiting for them to expire:
 

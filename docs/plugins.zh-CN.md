@@ -8,7 +8,7 @@ YesPlayMusic 本身不带任何在线音乐服务。除了本地音乐，所有�
 
 > 安全提示：插件可以访问它声明的网站和本机应用通道、读写自己的数据目录，经用户允许后还能启动本机程序。只安装你信任的插件。详见 [SECURITY.zh-CN.md](../SECURITY.zh-CN.md)。
 
-这份指南跟随 `main` 分支。尚未发布的接口包括 `host.pid`、`host.ipc`、`host.files`、`host.cache.invalidate`、`testConnection`、听歌上报和播放状态回调、`host.player`、`host.ui`、`lyricsChanged`，以及 `AudioStream` 的 ReplayGain 字段。为 3.0.0 开发时，请参照 [3.0.0 的插件指南](https://github.com/qier222/YesPlayMusic/blob/v3.0.0/docs/plugins.md)。
+这份指南跟随 `main` 分支，涵盖 3.1.0 中的接口，包括 `host.pid`、`host.ipc`、`host.files`、`host.cache.invalidate`、`testConnection`、听歌上报和播放状态回调、`host.player`、`host.ui`、`lyricsChanged`，以及 `AudioStream` 的 ReplayGain 字段。为 3.0.0 开发时，请参照 [3.0.0 的插件指南](https://github.com/qier222/YesPlayMusic/blob/v3.0.0/docs/plugins.md)。
 
 ## 目录
 
@@ -303,7 +303,7 @@ if (ok) {
 
 ### host.player.current() 和 host.player.lyrics()
 
-这两个只读快照 API 目前还是 `main` 分支上未发布的接口。它们面向桥接型插件：插件把状态转发给本机的另一个歌词应用。API **不**提供桌面窗口、悬浮层 UI、任意插件 UI，也不提供播放控制（没有 `playPause`、`next`、`seek` 这类 host API）。
+这两个只读快照 API 从 3.1.0 起可用。它们面向桥接型插件：插件把状态转发给本机的另一个歌词应用。API **不**提供桌面窗口、悬浮层 UI、任意插件 UI，也不提供播放控制（没有 `playPause`、`next`、`seek` 这类 host API）。
 
 `host.player.current()` 需要 `permissions.player` 包含 `"state"`，返回 Promise，值形如：
 
@@ -484,7 +484,7 @@ export async function playback() {
 | `nowPlaying` | `{ track }` | | 一首歌开始播放。 |
 | `scrobble` | `{ track, startedAt, played }` | | 一首歌听够了，应该记进听歌记录。`startedAt` 是开始播放的时刻（UTC 的 ISO 8601），`played` 是实际听了多久（毫秒）。 |
 | `playback` | `{ track, playing, position }` | | 播放状态变了：换歌、播放 / 暂停、拖进度、停止。`track` 为 `null` 表示什么都没在放，`position` 是此刻的进度（毫秒）。连续的变化只发最后一次。适合用来显示 Discord 这类「正在听」状态。这个已有事件不需要播放器权限。 |
-| `lyricsChanged` | `{ track, loading, lyrics }` | | 当前歌曲的歌词加载结束（成功、为空或失败），或已加载的歌词因换歌 / 换源而变化。参数形状和 `host.player.lyrics()` 相同。每次歌词加载 / 变化最多发一次，不会按播放帧或逐行高亮发送。需要插件导出它，并且 `permissions.player` 包含 `"lyrics"`；目前仍是 `main` 分支上未发布的接口。 |
+| `lyricsChanged` | `{ track, loading, lyrics }` | | 当前歌曲的歌词加载结束（成功、为空或失败），或已加载的歌词因换歌 / 换源而变化。参数形状和 `host.player.lyrics()` 相同。每次歌词加载 / 变化最多发一次，不会按播放帧或逐行高亮发送。需要插件导出它，并且 `permissions.player` 包含 `"lyrics"`。从 3.1.0 起可用。 |
 
 和其他函数不同，这些事件**不管歌来自哪个源都会调用**：本地音乐、其他插件的歌都算，只要插件启用着、导出了 `nowPlaying`、`scrobble` 或 `playback` 就会收到；`lyricsChanged` 还需要 `"lyrics"` 播放器权限。所以只做听歌上报、不提供任何音乐的插件也可以，它不会出现在「音乐来源」里。`track.source` 是歌曲所属的源（`local` 是本地音乐）。
 
@@ -690,7 +690,7 @@ throw e;
 
 应用会缓存插件返回的数据，下次打开先显示旧数据、后台再取新的：首页 5 分钟、专辑 1 天、歌手 1 小时、歌单 10 分钟、歌词很久、搜索 5 分钟（不存盘）；喜欢的歌、自己的歌单、音乐库和个人主页每次打开都重取。换账号后缓存会分开。插件自己不需要做页面级的缓存。
 
-### host.cache.invalidate（未发布）
+### host.cache.invalidate（3.1.0 起）
 
 当远端数据变了——比如在另一台设备上改了歌单、服务方调整了首页——插件可以让应用里缓存的旧副本失效，而不是等它自然过期：
 

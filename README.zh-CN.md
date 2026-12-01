@@ -18,7 +18,7 @@ macOS · Windows · Linux
 
 ## 这是什么
 
-YesPlayMusic 3.0 是用 Flutter 从头重写的桌面音乐播放器。
+YesPlayMusic 是用 Flutter 从头重写的桌面音乐播放器。
 旧版 Electron 的代码在 [`1.x` 分支](https://github.com/qier222/YesPlayMusic/tree/1.x)。
 
 它本身**不内置任何在线音乐服务**：开箱即可播放本地音乐，在线曲库、歌单、歌词、评论等都由插件提供。插件跑在应用内置的沙箱里，能访问哪些网站、连接哪些本机应用通道、启动哪些程序，都要在插件清单里声明。
@@ -30,26 +30,23 @@ YesPlayMusic 3.0 是用 Flutter 从头重写的桌面音乐播放器。
 | 系统              | 文件                                        | 说明                                                                        |
 | ----------------- | ------------------------------------------- | --------------------------------------------------------------------------- |
 | macOS 12+（Apple Silicon） | `YesPlayMusic-<版本>-macos.dmg` | M 系列芯片 |
-| macOS 12+（Intel） | `YesPlayMusic-<版本>-macos-x64.dmg` | 3.0.0 未提供 |
+| macOS 12+（Intel） | `YesPlayMusic-<版本>-macos-x64.dmg` | Intel 专用安装包 |
 | Windows 10/11 x64 | `-windows-x64-setup.exe` 或 `-portable.zip` | 安装包没有代码签名，SmartScreen 提示时点「更多信息 → 仍要运行」             |
 | Linux x64 / arm64 | `-linux-x64.tar.gz` 或 `-linux-arm64.tar.gz` | 需要系统装有 libmpv：`sudo apt install libmpv2`（较旧的发行版是 `libmpv1`）。插件 `host.webSignIn` 还需要 `libwebkit2gtk-4.1-0`；没有它应用仍能运行，但网页登录不可用。 |
-
-3.0.0 没有 Intel Mac 或 Linux arm64 安装包；`main` 分支的发布工作流已支持这两种架构。
 
 macOS 和 Windows 正式版分别用 Sparkle 和 WinSparkle 更新；Linux 和未启用这两种更新器的自行构建版本会在 设置 → 关于 里提示新版本。
 
 ## 功能
 
 - **唱片架式的音乐库**：专辑像书脊一样排在架上，按标题或发行时间排列；歌曲按加入时间分月显示，艺人以气泡呈现。
-- **3D Coverflow**：拖拽、滚轮或方向键翻阅专辑、歌单、歌曲和艺人，点一下就播放。
+- **3D Coverflow**：拖拽、滚轮或方向键翻阅专辑、歌单、歌曲和艺人，点一下就播放。入口在音乐库标签栏的最右侧。
 - **封面取色**：专辑页、正在播放页的背景跟随封面主色；6 种主题色可选（丁香紫、天蓝、薄荷、日光、玫瑰、橙焰）。
 - **正在播放**：歌词和翻译、播放队列、相似歌曲、歌曲评论，同一页里切换。
-- **本地音乐**：扫描本地音乐文件夹，读取标签、内嵌封面和 `.lrc` 歌词，支持 FLAC、MP3、M4A、WAV、AIFF、OGG、OPUS、APE 等格式。
+- **播放**：无缝播放、ReplayGain 音量均衡、带预设的 10 段均衡器、带淡出效果的睡眠定时。
+- **本地音乐**：扫描本地音乐文件夹（显示进度、可取消），读取标签、内嵌封面和 `.lrc` 歌词，支持 FLAC、MP3、M4A、WAV、AIFF、OGG、OPUS、APE 等格式。
 - **多个音乐源**：本地音乐和提供搜索或曲库的插件都是独立的音乐源，点击或右键左下角头像即可切换；首页、发现、搜索、专辑、歌手、歌单都由当前音乐源提供。
-- **系统集成**：macOS 控制中心和锁屏的「正在播放」、媒体键和耳机按键；跟随系统代理。
+- **系统集成**：macOS 控制中心、锁屏和灵动岛迷你播放器，Windows 系统媒体控制（任务栏缩略图按钮、托盘图标），Linux MPRIS；跟随系统代理。
 - **键盘操作**：常用操作都有快捷键，打字时不会误触。
-
-`main` 分支已有但尚未发布：无缝播放、ReplayGain 音量均衡、10 段均衡器、睡眠定时和 macOS 灵动岛迷你播放器。音乐库的 Coverflow 入口移到了标签栏最右侧，本地音乐扫描会显示进度，也可以取消。
 
 ### 截图
 
@@ -89,10 +86,10 @@ macOS 和 Windows 正式版分别用 Sparkle 和 WinSparkle 更新；Linux 和�
 | Jellyfin | Jellyfin 服务器                                              |
 | Plex     | Plex 服务器                                                  |
 | Subsonic | Navidrome、Gonic、Airsonic、Ampache 等兼容 Subsonic 的服务器 |
-| WebDAV   | NAS、Nextcloud、OpenList / AList 等 WebDAV 服务器（尚未发布） |
-| Last.fm | 用自己的 API key 把听歌记录上报到 Last.fm（尚未发布） |
-| ListenBrainz | 把听歌记录上报到 ListenBrainz 或兼容的自建服务（尚未发布） |
-| Discord | 在 Discord 个人资料上显示正在听的歌（尚未发布） |
+| WebDAV   | NAS、Nextcloud、OpenList / AList 等 WebDAV 服务器 |
+| Last.fm | 用自己的 API key 把听歌记录上报到 Last.fm |
+| ListenBrainz | 把听歌记录上报到 ListenBrainz 或兼容的自建服务 |
+| Discord | 在 Discord 个人资料上显示正在听的歌 |
 
 **第三方插件**：在 GitHub 上搜索 [`yesplaymusic-plugin`](https://github.com/topics/yesplaymusic-plugin) topic。发布插件时也请给仓库加上这个 topic。
 

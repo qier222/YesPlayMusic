@@ -18,7 +18,7 @@ English | [简体中文](README.zh-CN.md)
 
 ## What is this
 
-YesPlayMusic 3.0 is a desktop music player rewritten from scratch in Flutter.
+YesPlayMusic is a desktop music player rewritten from scratch in Flutter.
 The old Electron version is on the [`1.x` branch](https://github.com/qier222/YesPlayMusic/tree/1.x).
 
 It **ships with no online music service**: it plays local music out of the box, and online catalogs, playlists, lyrics, comments and so on all come from plugins. Plugins run in a sandbox built into the app; their manifests declare which websites, local app channels and programs they can access.
@@ -30,26 +30,23 @@ Download the package for your system from [Releases](https://github.com/qier222/
 | System            | File                                          | Notes                                                                                      |
 | ----------------- | --------------------------------------------- | ------------------------------------------------------------------------------------------ |
 | macOS 12+ (Apple Silicon) | `YesPlayMusic-<version>-macos.dmg` | M-series chips |
-| macOS 12+ (Intel) | `YesPlayMusic-<version>-macos-x64.dmg` | Not available in 3.0.0 |
+| macOS 12+ (Intel) | `YesPlayMusic-<version>-macos-x64.dmg` | Separate Intel build |
 | Windows 10/11 x64 | `-windows-x64-setup.exe` or `-portable.zip`   | The installer is not code-signed; if SmartScreen warns, click "More info → Run anyway"     |
 | Linux x64 / arm64 | `-linux-x64.tar.gz` or `-linux-arm64.tar.gz`  | Requires libmpv: `sudo apt install libmpv2` (`libmpv1` on older distributions). Plugin `host.webSignIn` also needs `libwebkit2gtk-4.1-0`; the app runs without it, but web sign-in is unavailable. |
-
-The 3.0.0 release does not include Intel Mac or Linux arm64 packages. The release workflow on `main` now supports both.
 
 The official macOS and Windows builds use Sparkle and WinSparkle for updates. On Linux and in source builds without these updaters, new versions are shown in Settings → About.
 
 ## Features
 
 - **A record-shelf library**: albums stand on a shelf like book spines, sorted by title or release date; songs are grouped by the month they were added, and artists are shown as bubbles.
-- **3D Coverflow**: flip through albums, playlists, songs and artists by dragging, scrolling or using the arrow keys, and click to play.
+- **3D Coverflow**: flip through albums, playlists, songs and artists by dragging, scrolling or using the arrow keys, and click to play. Open it at the right end of the Library tab row.
 - **Colors from cover art**: the album and Now Playing pages take their background from the cover's dominant color; choose from 6 accent colors (Lilac, Sky, Mint, Sun, Rose, Flame).
 - **Now Playing**: lyrics with translations, the play queue, similar songs and song comments, all on one page.
-- **Local music**: scans your music folders and reads tags, embedded cover art and `.lrc` lyrics; supports FLAC, MP3, M4A, WAV, AIFF, OGG, OPUS, APE and more.
+- **Playback**: gapless playback, ReplayGain volume normalization, a 10-band equalizer with presets, and a sleep timer with fade-out.
+- **Local music**: scans your music folders — with progress and a cancel option — and reads tags, embedded cover art and `.lrc` lyrics; supports FLAC, MP3, M4A, WAV, AIFF, OGG, OPUS, APE and more.
 - **Multiple music sources**: local music and plugins that provide search or a library are separate music sources; click or right-click the avatar in the bottom-left corner to switch. Home, Explore, Search, albums, artists and playlists all come from the current source.
-- **System integration**: Now Playing in the macOS Control Center and lock screen, media keys and headphone buttons; follows the system proxy.
+- **System integration**: media controls and Now Playing in the macOS Control Center, lock screen and Dynamic Island mini player, Windows system media controls with taskbar thumbnail buttons and a tray icon, and Linux MPRIS; follows the system proxy.
 - **Keyboard control**: common actions have shortcuts, which won't fire while you're typing.
-
-On `main` (not yet released): gapless playback, ReplayGain volume normalization, a 10-band equalizer, a sleep timer and a macOS Dynamic Island mini player. Coverflow is at the right end of the Library tab row, and local folder scans show progress and can be canceled.
 
 ### Screenshots
 
@@ -89,10 +86,10 @@ On `main` (not yet released): gapless playback, ReplayGain volume normalization,
 | Jellyfin | Jellyfin servers                                                     |
 | Plex     | Plex servers                                                         |
 | Subsonic | Navidrome, Gonic, Airsonic, Ampache and other Subsonic-compatible servers |
-| WebDAV   | WebDAV servers: a NAS, Nextcloud, OpenList / AList and more (unreleased) |
-| Last.fm | Scrobbling to Last.fm with your own API key (unreleased) |
-| ListenBrainz | Scrobbling to ListenBrainz and compatible servers (unreleased) |
-| Discord | Show what you're listening to on your Discord profile (unreleased) |
+| WebDAV   | WebDAV servers: a NAS, Nextcloud, OpenList / AList and more |
+| Last.fm | Scrobbling to Last.fm with your own API key |
+| ListenBrainz | Scrobbling to ListenBrainz and compatible servers |
+| Discord | Show what you're listening to on your Discord profile |
 
 **Third-party plugins**: search GitHub for the [`yesplaymusic-plugin`](https://github.com/topics/yesplaymusic-plugin) topic. Please add this topic to your repository when you publish a plugin.
 
