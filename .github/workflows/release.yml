@@ -162,7 +162,7 @@ jobs:
         if: always() && env.MACOS_CERTIFICATE_P12 != ''
         run: security delete-keychain "$RUNNER_TEMP/signing.keychain-db" || true
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: macos-${{ matrix.arch }}
           path: dist/*
@@ -259,7 +259,7 @@ jobs:
             --length "$(stat -c%s "$EXE")" --signature "sparkle:dsaSignature=\"$SIG\"" \
             --notes "https://github.com/${{ github.repository }}/releases/tag/$TAG" > "dist/$APPCAST"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: windows-${{ matrix.arch }}
           path: dist/*
@@ -308,7 +308,7 @@ jobs:
           cp linux/packaging/yesplaymusic.desktop linux/packaging/yesplaymusic.png "$DIR/"
           tar -czf "dist/$DIR.tar.gz" "$DIR"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: linux-${{ matrix.arch }}
           path: dist/*
