@@ -467,6 +467,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsDynamicIslandHint => '在屏幕顶部的刘海处显示正在播放，鼠标移上去展开控制';
 
   @override
+  String get settingsDockArt => '播放时将 Dock 图标显示为专辑封面';
+
+  @override
   String aboutDownloadVersion(String version) {
     return '下载 $version';
   }
@@ -2611,6 +2614,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get settingsDynamicIslandHint => '在螢幕頂部的瀏海處顯示正在播放，滑鼠移上去展開控制';
+
+  @override
+  String get settingsDockArt => '播放時將 Dock 圖像顯示為專輯封面';
 
   @override
   String aboutDownloadVersion(String version) {

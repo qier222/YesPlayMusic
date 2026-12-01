@@ -585,6 +585,12 @@ class _Playback extends StatelessWidget {
             Toggle(value: app.island, onChanged: app.setIsland),
             hint: context.l10n.settingsDynamicIslandHint,
           ),
+        if (Platform.isMacOS)
+          _row(
+            66,
+            l.settingsDockArt,
+            Toggle(value: app.dockArt, onChanged: app.setDockArt),
+          ),
         _rule(),
         _row(
           66,

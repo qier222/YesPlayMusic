@@ -470,6 +470,10 @@ class AppLocalizationsRu extends AppLocalizations {
       'Показывать текущий трек у выреза вверху экрана; наведите курсор, чтобы открыть управление';
 
   @override
+  String get settingsDockArt =>
+      'Показывать обложку альбома вместо значка в Dock во время воспроизведения';
+
+  @override
   String aboutDownloadVersion(String version) {
     return 'Скачать $version';
   }

@@ -41,6 +41,7 @@ class MediaSession {
   int _artworkRevision = 0;
   bool? _playing;
   bool? _island;
+  bool? _dockArt;
   bool? _shuffle;
   LoopMode? _repeatMode;
   bool? _liked;
@@ -103,6 +104,7 @@ class MediaSession {
     if (!artworkChanged &&
         app.playing == _playing &&
         app.island == _island &&
+        app.dockArt == _dockArt &&
         app.shuffle == _shuffle &&
         app.repeatMode == _repeatMode &&
         (!_isWindows || liked == _liked) &&
@@ -115,6 +117,7 @@ class MediaSession {
     _cover = t.cover;
     _playing = app.playing;
     _island = app.island;
+    _dockArt = app.dockArt;
     _shuffle = app.shuffle;
     _repeatMode = app.repeatMode;
     _liked = liked;
@@ -134,6 +137,10 @@ class MediaSession {
       'repeatMode': app.repeatMode.name,
       // Dynamic Island toggle (native code in DynamicIsland.swift)
       'island': app.island,
+      // macOS Dock icon as album art (native code in MainFlutterWindow.swift);
+      // ignored on Windows and Linux. Sent on every sync so a changed setting
+      // takes effect immediately.
+      'dockArt': app.dockArt,
       if (_isLinux) 'key': t.key,
       if (_isLinux) 'volume': volume,
       if (_isWindows) 'liked': liked,

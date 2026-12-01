@@ -471,6 +471,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'Show what\'s playing around the notch at the top of the screen; hover to expand the controls';
 
   @override
+  String get settingsDockArt => 'Use album art as Dock icon while playing';
+
+  @override
   String aboutDownloadVersion(String version) {
     return 'Download $version';
   }

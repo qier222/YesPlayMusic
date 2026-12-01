@@ -468,6 +468,9 @@ class AppLocalizationsKo extends AppLocalizations {
       '화면 상단 노치 주변에 재생 중인 곡을 표시하고, 마우스를 올리면 컨트롤이 펼쳐집니다';
 
   @override
+  String get settingsDockArt => '재생 중 Dock 아이콘을 앨범 아트로 표시';
+
+  @override
   String aboutDownloadVersion(String version) {
     return '$version 다운로드';
   }

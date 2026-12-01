@@ -159,6 +159,7 @@
   "trayQuit": "Beenden",
   "settingsDynamicIsland": "Dynamic Island",
   "settingsDynamicIslandHint": "Zeigt die aktuelle Wiedergabe an der Notch oben am Bildschirm; zum Aufklappen mit der Maus darüberfahren",
+  "settingsDockArt": "Dock-Symbol während der Wiedergabe als Albumcover anzeigen",
 
   "aboutDownloadVersion": "{version} herunterladen",
   "aboutChecking": "Wird geprüft…",

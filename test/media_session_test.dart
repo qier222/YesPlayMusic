@@ -209,6 +209,35 @@ void main() {
     expect(outgoing.single.method, 'clear');
   });
 
+  test(
+    'dock art preference syncs immediately in every update payload',
+    () async {
+      session.attach();
+      app.playList([_track('1', cover: 'https://img/cover.jpg')]);
+      await pumpEventQueue();
+
+      final updates = outgoing.where((c) => c.method == 'update').toList();
+      expect(updates, isNotEmpty);
+      expect(
+        (updates.last.arguments as Map)['dockArt'],
+        isTrue,
+        reason: 'default on',
+      );
+
+      outgoing.clear();
+      app.setDockArt(false);
+      await pumpEventQueue();
+      expect(outgoing.single.method, 'update');
+      expect((outgoing.single.arguments as Map)['dockArt'], isFalse);
+
+      outgoing.clear();
+      app.setDockArt(true);
+      await pumpEventQueue();
+      expect(outgoing.single.method, 'update');
+      expect((outgoing.single.arguments as Map)['dockArt'], isTrue);
+    },
+  );
+
   test('handles playback, shuffle, repeat, stop, and like commands', () async {
     session.attach();
     app.playList([_track('1'), _track('2')]);

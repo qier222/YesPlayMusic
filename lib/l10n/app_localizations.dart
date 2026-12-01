@@ -1017,6 +1017,12 @@ abstract class AppLocalizations {
   /// **'在屏幕顶部的刘海处显示正在播放，鼠标移上去展开控制'**
   String get settingsDynamicIslandHint;
 
+  /// macOS-only settings toggle: while playing, the Dock icon shows the current track's album cover instead of the app icon
+  ///
+  /// In zh, this message translates to:
+  /// **'播放时将 Dock 图标显示为专辑封面'**
+  String get settingsDockArt;
+
   /// No description provided for @aboutDownloadVersion.
   ///
   /// In zh, this message translates to:

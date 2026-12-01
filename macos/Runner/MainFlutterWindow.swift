@@ -303,6 +303,20 @@ final class MediaSession {
   private var channel: FlutterMethodChannel?
   private var info: [String: Any] = [:]
   private var artURL = ""
+  /// Dock-icon album art: enabled state comes from Dart in each update
+  /// ("dockArt", like the Dynamic Island's "island"); [dockImage] is the
+  /// artwork for the current artURL, nil until it loads and for covers that
+  /// fail or don't exist.
+  private var dockArtEnabled = true
+  private var dockImage: NSImage?
+  private var playingNow = false
+
+  /// The Dock icon is the artwork only while actually playing with the
+  /// setting on and art loaded; nil restores the app icon in every other
+  /// state. Runtime-only, the bundle icon is never touched.
+  private func refreshDockIcon() {
+    NSApp.applicationIconImage = playingNow && dockArtEnabled ? dockImage : nil
+  }
 
   func attach(_ channel: FlutterMethodChannel) {
     self.channel = channel
@@ -340,6 +354,7 @@ final class MediaSession {
 
   private func update(_ a: [String: Any]) {
     let playing = a["playing"] as? Bool ?? false
+    playingNow = playing
     info[MPMediaItemPropertyTitle] = a["title"] as? String ?? ""
     info[MPMediaItemPropertyArtist] = a["artist"] as? String ?? ""
     info[MPMediaItemPropertyAlbumTitle] = a["album"] as? String ?? ""
@@ -348,13 +363,16 @@ final class MediaSession {
     info[MPNowPlayingInfoPropertyPlaybackRate] = playing ? 1.0 : 0.0
     if let art = a["art"] as? String, art != artURL {
       artURL = art
-      info.removeValue(forKey: MPMediaItemPropertyArtwork)
+      artURL = art
+      dockImage = nil
       DynamicIsland.shared.setArt(nil)
       loadArt(art)
     }
     let center = MPNowPlayingInfoCenter.default()
     center.nowPlayingInfo = info
     center.playbackState = playing ? .playing : .paused
+    if let dockArt = a["dockArt"] as? Bool { dockArtEnabled = dockArt }
+    refreshDockIcon()
     let island = DynamicIsland.shared
     if let on = a["island"] as? Bool { island.setEnabled(on) }
     island.update(
@@ -372,6 +390,8 @@ final class MediaSession {
         guard let self = self, self.artURL == s else { return }
         self.info[MPMediaItemPropertyArtwork] = MPMediaItemArtwork(boundsSize: image.size) { _ in image }
         DynamicIsland.shared.setArt(image)
+        self.dockImage = image
+        self.refreshDockIcon()
         MPNowPlayingInfoCenter.default().nowPlayingInfo = self.info
       }
     }

@@ -211,6 +211,10 @@
   },
   "settingsDynamicIsland": "灵动岛",
   "settingsDynamicIslandHint": "在屏幕顶部的刘海处显示正在播放，鼠标移上去展开控制",
+  "settingsDockArt": "播放时将 Dock 图标显示为专辑封面",
+  "@settingsDockArt": {
+    "description": "macOS-only settings toggle: while playing, the Dock icon shows the current track's album cover instead of the app icon"
+  },
 
   "aboutDownloadVersion": "下载 {version}",
   "@aboutDownloadVersion": {

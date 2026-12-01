@@ -21,6 +21,8 @@ class AppDelegate: FlutterAppDelegate {
     // Before super: the app exits there, before notification observers run.
     (mainFlutterWindow as? MainFlutterWindow)?.persistFrame()
     GlobalHotkeys.shared.unregisterAll()
+    // Runtime-only, but don't leave artwork behind in the terminating Dock tile.
+    NSApp.applicationIconImage = nil
     super.applicationWillTerminate(notification)
   }
 

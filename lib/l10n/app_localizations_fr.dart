@@ -474,6 +474,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'Affiche la lecture en cours autour de l\'encoche en haut de l\'écran ; survolez pour afficher les commandes';
 
   @override
+  String get settingsDockArt =>
+      'Afficher la pochette d\'album comme icône du Dock pendant la lecture';
+
+  @override
   String aboutDownloadVersion(String version) {
     return 'Télécharger $version';
   }

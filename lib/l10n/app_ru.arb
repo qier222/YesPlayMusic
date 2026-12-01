@@ -159,6 +159,7 @@
   "trayQuit": "Выйти",
   "settingsDynamicIsland": "Динамический остров",
   "settingsDynamicIslandHint": "Показывать текущий трек у выреза вверху экрана; наведите курсор, чтобы открыть управление",
+  "settingsDockArt": "Показывать обложку альбома вместо значка в Dock во время воспроизведения",
 
   "aboutDownloadVersion": "Скачать {version}",
   "aboutChecking": "Проверка…",

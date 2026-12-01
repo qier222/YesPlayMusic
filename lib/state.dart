@@ -4647,6 +4647,19 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// macOS only: while playing, the Dock icon shows the current track's album
+  /// art; anything else (paused, no art, off) restores the app icon. Default
+  /// on; an explicit choice of either value is kept in prefs. The native side
+  /// learns about it through MediaSession's update payload.
+  bool dockArt = _prefs()['dockArt'] as bool? ?? true;
+
+  void setDockArt(bool v) {
+    if (dockArt == v) return;
+    dockArt = v;
+    _savePrefs({'dockArt': v});
+    notifyListeners();
+  }
+
   int get swatch => _swatch;
   Locale? get locale => AppLanguage.byCode(lang).locale;
 

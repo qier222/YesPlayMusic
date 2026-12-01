@@ -468,6 +468,9 @@ class AppLocalizationsJa extends AppLocalizations {
       '画面上部のノッチ周りに再生中の曲を表示。マウスを重ねると操作パネルが開きます';
 
   @override
+  String get settingsDockArt => '再生中は Dock アイコンをアルバムアートにする';
+
+  @override
   String aboutDownloadVersion(String version) {
     return '$version をダウンロード';
   }

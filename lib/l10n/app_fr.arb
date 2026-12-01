@@ -159,6 +159,7 @@
   "trayQuit": "Quitter",
   "settingsDynamicIsland": "Île dynamique",
   "settingsDynamicIslandHint": "Affiche la lecture en cours autour de l'encoche en haut de l'écran ; survolez pour afficher les commandes",
+  "settingsDockArt": "Afficher la pochette d'album comme icône du Dock pendant la lecture",
 
   "aboutDownloadVersion": "Télécharger {version}",
   "aboutChecking": "Vérification…",

@@ -473,6 +473,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'Muestra lo que suena junto al notch en la parte superior de la pantalla; pasa el ratón para ver los controles';
 
   @override
+  String get settingsDockArt =>
+      'Usar la carátula del álbum como icono del Dock durante la reproducción';
+
+  @override
   String aboutDownloadVersion(String version) {
     return 'Descargar $version';
   }
