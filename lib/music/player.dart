@@ -84,9 +84,9 @@ class AudioEngine implements PlaybackEngine {
       final proxy = systemProxy();
       if (proxy != null) n.setProperty('http-proxy', proxy.url);
       n.setProperty('prefetch-playlist', 'yes');
-      // Keep the audio device stream alive with silence between tracks and use
-      // a deeper buffer so track switches and brief CPU spikes don't pop.
-      n.setProperty('audio-stream-silence', 'yes');
+      // Use a deeper buffer so track switches and brief CPU spikes don't pop.
+      // Leave audio-stream-silence off so mpv stops the output device when paused
+      // (otherwise macOS treats the silent stream as active audio and steals AirPods).
       n.setProperty('audio-buffer', '0.4');
       // Lyrics are loaded by the app; stop mpv auto-loading sidecar .lrc files as subtitles.
       n.setProperty('sub-auto', 'no');
