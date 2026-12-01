@@ -5,7 +5,7 @@
 
 version:
   revision: "ab2912035e160d9cad6306df307576da6128ebdb"
-  channel: "stable"
+  channel: "[user-branch]"
 
 project_type: app
 
@@ -22,6 +22,9 @@ migration:
       create_revision: ab2912035e160d9cad6306df307576da6128ebdb
       base_revision: ab2912035e160d9cad6306df307576da6128ebdb
     - platform: windows
+      create_revision: ab2912035e160d9cad6306df307576da6128ebdb
+      base_revision: ab2912035e160d9cad6306df307576da6128ebdb
+    - platform: ios
       create_revision: ab2912035e160d9cad6306df307576da6128ebdb
       base_revision: ab2912035e160d9cad6306df307576da6128ebdb
 

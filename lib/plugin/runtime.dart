@@ -473,6 +473,7 @@ class PluginRuntime {
     if (u == null || (u.scheme != 'http' && u.scheme != 'https')) {
       throw HostError('not a web address: $url');
     }
+    if (Platform.isIOS) return null;
     final (cmd, args) = Platform.isMacOS
         ? ('open', [url])
         : Platform.isWindows

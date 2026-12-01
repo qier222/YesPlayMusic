@@ -318,12 +318,14 @@ class AppState extends ChangeNotifier {
 
   static String get _home => homeDir;
 
-  /// Default folders to scan: ~/Music and ~/Documents/Music (those that exist).
-  /// Can also be set with --dart-define=MUSIC_DIRS=/a:/b (separated by ; on Windows).
+  /// Default folders to scan: ~/Music and ~/Documents/Music (those that exist),
+  /// or Documents on iOS. Can also be set with --dart-define=MUSIC_DIRS=/a:/b (separated by ; on Windows).
   static List<String> defaultMusicFolders() {
     const env = String.fromEnvironment('MUSIC_DIRS');
     final dirs = env.isNotEmpty
         ? env.split(Platform.isWindows ? ';' : ':')
+        : Platform.isIOS
+        ? [p.join(_home, 'Documents')]
         : [p.join(_home, 'Music'), p.join(_home, 'Documents', 'Music')];
     return dirs.where((d) => Directory(d).existsSync()).toList();
   }
@@ -338,7 +340,7 @@ class AppState extends ChangeNotifier {
   static String _cacheDir() {
     if (_testRoot case final t?) return p.join(t, 'cache');
     final env = Platform.environment;
-    if (Platform.isMacOS && _home.isNotEmpty) {
+    if ((Platform.isMacOS || Platform.isIOS) && _home.isNotEmpty) {
       return p.join(_home, 'Library', 'Caches', 'YesPlayMusic');
     }
     if (Platform.isWindows && (env['LOCALAPPDATA'] ?? '').isNotEmpty) {
@@ -650,7 +652,7 @@ class AppState extends ChangeNotifier {
   /// App data directory: ~/Library/Application Support/YesPlayMusic on macOS.
   static String supportDir() {
     if (_testRoot case final t?) return p.join(t, 'support');
-    if (Platform.isMacOS) {
+    if (Platform.isMacOS || Platform.isIOS) {
       return p.join(_home, 'Library', 'Application Support', 'YesPlayMusic');
     }
     if (Platform.isWindows) {

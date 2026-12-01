@@ -9,25 +9,30 @@ import 'playback_artwork.dart';
 import 'state.dart';
 
 /// Publishes Now Playing and receives media commands via MPRemoteCommandCenter
-/// on macOS and System Media Transport Controls on Windows.
+/// on macOS/iOS and System Media Transport Controls on Windows.
 class MediaSession {
   MediaSession(
     this.app, {
     @visibleForTesting MethodChannel? channel,
     @visibleForTesting bool? isWindows,
     @visibleForTesting bool? isMacOS,
+    @visibleForTesting bool? isIOS,
   }) : _channel = channel ?? _defaultChannel,
        _isWindows = isWindows ?? Platform.isWindows,
-       _isMacOS = isMacOS ?? Platform.isMacOS;
+       _isMacOS = isMacOS ?? Platform.isMacOS,
+       _isIOS = isIOS ?? Platform.isIOS;
   final AppState app;
 
-  static bool get supportsMediaKeys => Platform.isMacOS || Platform.isWindows;
+  static bool get supportsMediaKeys =>
+      Platform.isMacOS || Platform.isWindows || Platform.isIOS;
 
   static const _defaultChannel = MethodChannel('yesplaymusic/media');
   final MethodChannel _channel;
   final bool _isWindows;
   final bool _isMacOS;
-  bool get _supported => _isMacOS || _isWindows;
+  final bool _isIOS;
+  bool get _isApple => _isMacOS || _isIOS;
+  bool get _supported => _isApple || _isWindows;
   Timer? _drift;
 
   // State last sent to the system; it extrapolates progress from the playback rate, so only resend on changes or when progress drifts.
@@ -124,7 +129,7 @@ class MediaSession {
       'island': app.island,
       if (_isWindows) 'liked': liked,
       if (_isWindows) 'artworkChanged': artworkChanged,
-      if (_isMacOS && trackChanged) 'art': _art(t.cover),
+      if (_isApple && trackChanged) 'art': _art(t.cover),
     });
     if (_isWindows && artworkChanged) {
       final revision = ++_artworkRevision;

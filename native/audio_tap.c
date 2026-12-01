@@ -31,7 +31,11 @@
 #define YPM_EXPORT __attribute__((visibility("default")))
 #endif
 
-#if defined(__APPLE__) || defined(_WIN32)
+#if defined(__APPLE__)
+#include <TargetConditionals.h>
+#endif
+
+#if (defined(__APPLE__) && !TARGET_OS_IPHONE) || defined(_WIN32)
 #include <stdatomic.h>
 
 // ───── Ring buffer (one producer: the capture callback/thread) ─────
@@ -221,7 +225,7 @@ YPM_EXPORT int32_t ypm_tap_bands(double *out) {
 }
 #endif
 
-#if defined(__APPLE__)
+#if defined(__APPLE__) && !TARGET_OS_IPHONE
 // ───── macOS: render notify on mpv's AudioUnit ─────
 
 #include <AudioToolbox/AudioToolbox.h>

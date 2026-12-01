@@ -9,8 +9,8 @@ const _channel = MethodChannel('yesplaymusic/websignin');
 
 /// Opens the sign-in window and returns `{cookie}` once all the required cookies are present. Throws if the user closes the window.
 Future<Map<String, Object?>> webSignIn(Map<String, Object?> args) async {
-  if (!Platform.isMacOS) {
-    throw StateError('webSignIn is only available on macOS for now');
+  if (!Platform.isMacOS && !Platform.isIOS) {
+    throw StateError('webSignIn is only available on macOS and iOS for now');
   }
   try {
     final cookie = await _channel.invokeMethod<String>('open', args);
