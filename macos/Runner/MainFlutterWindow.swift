@@ -363,7 +363,7 @@ final class MediaSession {
     info[MPNowPlayingInfoPropertyPlaybackRate] = playing ? 1.0 : 0.0
     if let art = a["art"] as? String, art != artURL {
       artURL = art
-      artURL = art
+      info.removeValue(forKey: MPMediaItemPropertyArtwork)
       dockImage = nil
       DynamicIsland.shared.setArt(nil)
       loadArt(art)
