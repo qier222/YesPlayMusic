@@ -13,6 +13,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:path/path.dart' as p;
 import 'package:yesplaymusic/data.dart';
 import 'package:yesplaymusic/l10n/l10n.dart';
+import 'package:yesplaymusic/media_session.dart';
 import 'package:yesplaymusic/music/eq.dart';
 import 'package:yesplaymusic/music/models.dart' as m;
 import 'package:yesplaymusic/pages/settings.dart';
@@ -209,9 +210,8 @@ void main() {
       if (label == '快捷键') {
         expect(
           find.text('媒体键'),
-          Platform.isMacOS || Platform.isWindows
-              ? findsOneWidget
-              : findsNothing,
+          // Media keys are wired up on macOS, Windows and Linux (MPRIS)
+          MediaSession.supportsMediaKeys ? findsOneWidget : findsNothing,
         );
       }
     }

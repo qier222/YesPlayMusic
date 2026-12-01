@@ -91,7 +91,10 @@ class ImageDiskCache {
       }
     }
     final b = await _download(url);
-    if (d != null) _save(_path(url), b);
+    // The write finishes before bytes() completes: otherwise a second fetch of the same image while
+    // the write is still in flight finds nothing on disk and downloads it again, and the two writers
+    // race on the same .tmp name (one rename then fails with PathNotFoundException).
+    if (d != null) await _save(_path(url), b);
     return b;
   }
 
@@ -143,7 +146,7 @@ class ImageDiskCache {
   /// Being stored: evict must wait for the write to finish, or it gets written back right after deletion.
   final Map<String, Future<void>> _saving = {};
 
-  void _save(String path, Uint8List b) {
+  Future<void> _save(String path, Uint8List b) {
     late final Future<void> w;
     w = () async {
       try {
@@ -162,6 +165,7 @@ class ImageDiskCache {
       }
     }();
     _saving[path] = w;
+    return w;
   }
 
   /// Deletes the on-disk copy of [url] (e.g. what was stored isn't actually an image and failed to decode).
