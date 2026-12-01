@@ -71,7 +71,7 @@
 		331C80D7294CF71000263BE5 /* RunnerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunnerTests.swift; sourceTree = "<group>"; };
 		333000ED22D3DE5D00554162 /* Warnings.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Warnings.xcconfig; sourceTree = "<group>"; };
 		335BBD1A22A9A15E00E9071D /* GeneratedPluginRegistrant.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GeneratedPluginRegistrant.swift; sourceTree = "<group>"; };
-		33CC10ED2044A3C60003C045 /* YesPlayMusic.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = YesPlayMusic.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		33CC10ED2044A3C60003C045 /* YesPlayMusicNext.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = YesPlayMusicNext.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		33CC10F02044A3C60003C045 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		33CC10F22044A3C60003C045 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; name = Assets.xcassets; path = Runner/Assets.xcassets; sourceTree = "<group>"; };
 		33CC10F82044A3C60003C045 /* AppIcon.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; name = AppIcon.icon; path = Runner/AppIcon.icon; sourceTree = "<group>"; };
@@ -153,7 +153,7 @@
 		33CC10EE2044A3C60003C045 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				33CC10ED2044A3C60003C045 /* YesPlayMusic.app */,
+				33CC10ED2044A3C60003C045 /* YesPlayMusicNext.app */,
 				331C80D5294CF71000263BE5 /* RunnerTests.xctest */,
 			);
 			name = Products;
@@ -265,7 +265,7 @@
 				78A3181F2AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage */,
 			);
 			productName = Runner;
-			productReference = 33CC10ED2044A3C60003C045 /* YesPlayMusic.app */;
+			productReference = 33CC10ED2044A3C60003C045 /* YesPlayMusicNext.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
@@ -504,7 +504,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.0xtangerine.yesplaymusic.RunnerTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/YesPlayMusic.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/YesPlayMusic";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/YesPlayMusicNext.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/YesPlayMusicNext";
 			};
 			name = Debug;
 		};
@@ -519,7 +519,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.0xtangerine.yesplaymusic.RunnerTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/YesPlayMusic.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/YesPlayMusic";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/YesPlayMusicNext.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/YesPlayMusicNext";
 			};
 			name = Release;
 		};
@@ -534,7 +534,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.0xtangerine.yesplaymusic.RunnerTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/YesPlayMusic.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/YesPlayMusic";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/YesPlayMusicNext.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/YesPlayMusicNext";
 			};
 			name = Profile;
 		};

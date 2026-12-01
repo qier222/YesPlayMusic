@@ -105,7 +105,7 @@ std::wstring TruncateUtf16(std::wstring text, size_t max_chars) {
 
 std::wstring FormatTrackText(const MediaPlaybackState& state,
                              size_t max_chars) {
-  if (!state.active || state.title.empty()) return L"YesPlayMusic";
+  if (!state.active || state.title.empty()) return L"YesPlayMusicNext";
   std::wstring full = state.artist.empty()
                           ? state.title
                           : state.title + L" - " + state.artist;

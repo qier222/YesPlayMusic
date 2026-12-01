@@ -1001,7 +1001,7 @@ class _AboutTab extends StatelessWidget {
           children: [
             Image.asset('assets/app_icon.png', width: 96, height: 96),
             const SizedBox(height: 12),
-            tx('YesPlayMusic', 24, w: w800, f: F.wide),
+            tx('YesPlayMusicNext', 24, w: w800, f: F.wide),
             const SizedBox(height: 40),
             ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 512),

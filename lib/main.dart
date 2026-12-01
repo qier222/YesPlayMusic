@@ -32,7 +32,7 @@ Future<void> main(List<String> args) async {
   AppLog.captureErrors();
   AppLog.write(
     'I',
-    'YesPlayMusic $appVersion starting (${Platform.operatingSystem} '
+    'YesPlayMusicNext $appVersion starting (${Platform.operatingSystem} '
         '${Platform.operatingSystemVersion}）',
   );
   // Network covers etc. also use the system proxy (HttpClient doesn't read macOS proxy settings itself).
@@ -215,7 +215,7 @@ class _YesPlayMusicState extends State<YesPlayMusic>
   @override
   Widget build(BuildContext context) {
     return WidgetsApp(
-      title: 'YesPlayMusic',
+      title: 'YesPlayMusicNext',
       color: const Color(0xFF0B0B0D),
       debugShowCheckedModeBanner: false,
       locale: state.locale,

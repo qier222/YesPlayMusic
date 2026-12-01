@@ -64,7 +64,7 @@ class FlutterWindow : public Win32Window {
   bool keep_running_ = false;
   bool tray_added_ = false;
   MediaPlaybackState playback_state_;
-  std::wstring tray_tip_ = L"YesPlayMusic";
+  std::wstring tray_tip_ = L"YesPlayMusicNext";
   std::wstring tray_show_label_ = L"Show window";
   std::wstring tray_quit_label_ = L"Quit";
   std::wstring tray_play_label_ = L"Play";

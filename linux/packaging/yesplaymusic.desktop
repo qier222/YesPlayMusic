@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=YesPlayMusic
+Name=YesPlayMusicNext
 Comment=Desktop music player with a plugin system
 Comment[zh_CN]=支持插件的桌面音乐播放器
 Exec=yesplaymusic %U

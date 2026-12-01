@@ -11,20 +11,20 @@
 
 [Setup]
 AppId={{6F2C3E2A-6E1B-4C55-9C2A-3D2B0E9A7B10}
-AppName=YesPlayMusic
+AppName=YesPlayMusicNext
 AppVersion={#AppVersion}
 AppPublisher=0xTangerine
 AppPublisherURL=https://github.com/MaHaoxuantb/YesPlayMusic-Next
 AppSupportURL=https://github.com/MaHaoxuantb/YesPlayMusic-Next/issues
 AppUpdatesURL=https://github.com/MaHaoxuantb/YesPlayMusic-Next/releases
-DefaultDirName={autopf}\YesPlayMusic-3
-DefaultGroupName=YesPlayMusic
+DefaultDirName={autopf}\YesPlayMusicNext
+DefaultGroupName=YesPlayMusicNext
 DisableProgramGroupPage=yes
 LicenseFile=..\..\LICENSE
 OutputDir=..\..\dist
-OutputBaseFilename=YesPlayMusic-{#AppVersion}-windows-x64-setup
+OutputBaseFilename=YesPlayMusicNext-{#AppVersion}-windows-x64-setup
 SetupIconFile=..\runner\resources\app_icon.ico
-UninstallDisplayIcon={app}\YesPlayMusic.exe
+UninstallDisplayIcon={app}\YesPlayMusicNext.exe
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
@@ -43,12 +43,12 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{autoprograms}\YesPlayMusic"; Filename: "{app}\YesPlayMusic.exe"; AppUserModelID: "{#AppUserModelId}"
-Name: "{autodesktop}\YesPlayMusic"; Filename: "{app}\YesPlayMusic.exe"; AppUserModelID: "{#AppUserModelId}"; Tasks: desktopicon
+Name: "{autoprograms}\YesPlayMusicNext"; Filename: "{app}\YesPlayMusicNext.exe"; AppUserModelID: "{#AppUserModelId}"
+Name: "{autodesktop}\YesPlayMusicNext"; Filename: "{app}\YesPlayMusicNext.exe"; AppUserModelID: "{#AppUserModelId}"; Tasks: desktopicon
 
 [Registry]
-Root: HKCU; Subkey: "Software\Classes\AppUserModelId\{#AppUserModelId}"; ValueType: string; ValueName: "DisplayName"; ValueData: "YesPlayMusic"; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\AppUserModelId\{#AppUserModelId}"; ValueType: string; ValueName: "DisplayName"; ValueData: "YesPlayMusicNext"; Flags: uninsdeletekey
 Root: HKCU; Subkey: "Software\Classes\AppUserModelId\{#AppUserModelId}"; ValueType: string; ValueName: "IconUri"; ValueData: "{app}\data\flutter_assets\assets\app_icon.png"; Flags: uninsdeletekey
 
 [Run]
-Filename: "{app}\YesPlayMusic.exe"; Description: "{cm:LaunchProgram,YesPlayMusic}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\YesPlayMusicNext.exe"; Description: "{cm:LaunchProgram,YesPlayMusicNext}"; Flags: nowait postinstall skipifsilent
