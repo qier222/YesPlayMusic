@@ -922,7 +922,7 @@ Widget _renderBound(
           ? _boundNavBtn(
               'home',
               l.navHome,
-              app.path.startsWith('/home'),
+              app.navSection == '/home',
               node.showLabel,
               pal,
               () => app.goTab(0),
@@ -933,7 +933,7 @@ Widget _renderBound(
           ? _boundNavBtn(
               'compass',
               l.navDiscover,
-              app.path.startsWith('/discover'),
+              app.navSection == '/discover',
               node.showLabel,
               pal,
               () => app.goTab(1),
@@ -943,9 +943,7 @@ Widget _renderBound(
       return _boundNavBtn(
         'library',
         l.navLibrary,
-        app.path.startsWith('/library') ||
-            app.path.startsWith('/album') ||
-            app.path.startsWith('/playlist'),
+        app.navSection == '/library',
         node.showLabel,
         pal,
         () => app.goTab(2),
@@ -954,7 +952,7 @@ Widget _renderBound(
       return _boundNavBtn(
         'search',
         l.navSearch,
-        app.path.startsWith('/search'),
+        app.navSection == '/search',
         node.showLabel,
         pal,
         () => app.goTab(3),
@@ -963,7 +961,7 @@ Widget _renderBound(
       return _boundNavBtn(
         'gear',
         l.navSettings,
-        app.path.startsWith('/settings'),
+        app.navSection == '/settings',
         node.showLabel,
         pal,
         () => app.go('/settings'),

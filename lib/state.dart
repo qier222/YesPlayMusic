@@ -172,6 +172,25 @@ class AppState extends ChangeNotifier {
   ];
   String get path => _stack.last;
   bool get canBack => _stack.length > 1;
+
+  /// Top-level sidebar section for the current route.
+  /// Walks [_stack] backwards so detail pages (`/album`, `/playlist`, `/artist`)
+  /// stay under the tab they were opened from instead of jumping to Library.
+  String get navSection {
+    for (var i = _stack.length - 1; i >= 0; i--) {
+      final p = _stack[i];
+      if (p.startsWith('/home')) return '/home';
+      if (p.startsWith('/discover')) return '/discover';
+      if (p.startsWith('/library') || p.startsWith('/coverflow')) {
+        return '/library';
+      }
+      if (p.startsWith('/search')) return '/search';
+      if (p.startsWith('/settings')) return '/settings';
+      if (p.startsWith('/profile')) return '/profile';
+    }
+    return '/library';
+  }
+
   // Incremented on every navigation, drives page transition animations
   int navSerial = 0;
   bool navBack = false;

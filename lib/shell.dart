@@ -1,4 +1,5 @@
 import 'platform/io.dart';
+
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -529,8 +530,8 @@ class Rail extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final app = context.app;
-    final path = app.path;
-    bool on(String p) => path.startsWith(p);
+    final section = app.navSection;
+    bool on(String p) => section == p;
     final cfg = C.rail;
     final showLogo = cfg.showLogo && app.showSidebarLogo;
     final btnSize = cfg.style == RailStyle.compact ? 40.0 : 48.0;
@@ -593,7 +594,7 @@ class Rail extends StatelessWidget {
                 _NavBtn(
                   'library',
                   context.l10n.navLibrary,
-                  on('/library') || on('/album') || on('/playlist'),
+                  on('/library'),
                   () => app.goTab(2),
                 ),
                 const SizedBox(height: 8),
