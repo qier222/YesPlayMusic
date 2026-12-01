@@ -60,6 +60,7 @@ jobs:
             suffix: ""
           - arch: x64
             runner: xcode-27
+            suffix: -x64
     env:
       MACOS_ARCH: ${{ matrix.arch }}
       MACOS_APP: build/macos/packages/${{ matrix.arch }}/YesPlayMusic.app
