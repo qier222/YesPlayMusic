@@ -594,25 +594,25 @@ class _Link extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final r = route;
-    Widget line(bool h) => CjkText.rich(
-      TextSpan(
-        children: [
-          if (prefix.isNotEmpty) TextSpan(text: prefix),
-          TextSpan(
-            text: text,
-            style: h
-                ? const TextStyle(
-                    color: white,
-                    decoration: TextDecoration.underline,
-                    decorationColor: white,
-                  )
-                : null,
-          ),
-        ],
+    Widget line(bool h) => UniformUnderline(
+      start: h ? prefix.length : null,
+      end: h ? prefix.length + text.length : null,
+      color: white,
+      fontSize: style.fontSize ?? 14,
+      child: CjkText.rich(
+        TextSpan(
+          children: [
+            if (prefix.isNotEmpty) TextSpan(text: prefix),
+            TextSpan(
+              text: text,
+              style: h ? const TextStyle(color: white) : null,
+            ),
+          ],
+        ),
+        style: style,
+        maxLines: lines,
+        overflow: TextOverflow.ellipsis,
       ),
-      style: style,
-      maxLines: lines,
-      overflow: TextOverflow.ellipsis,
     );
     if (r == null) return line(false);
     return Tap(

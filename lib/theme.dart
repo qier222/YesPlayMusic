@@ -1,7 +1,9 @@
 import 'platform/io.dart';
+
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
 import 'appearance/components.dart';
@@ -479,6 +481,144 @@ class CjkText extends StatelessWidget {
       softWrap: softWrap,
       strutStyle: strutStyle,
     );
+  }
+}
+
+/// Draws a single continuous underline across `[start, end)` of a descendant
+/// [RenderParagraph], avoiding stepped/broken underlines when mixed CJK and Latin
+/// font runs have different underline metrics.
+class UniformUnderline extends SingleChildRenderObjectWidget {
+  const UniformUnderline({
+    super.key,
+    required this.start,
+    required this.end,
+    required this.color,
+    required this.fontSize,
+    required super.child,
+  });
+
+  final int? start;
+  final int? end;
+  final Color color;
+  final double fontSize;
+
+  @override
+  RenderProxyBox createRenderObject(BuildContext context) =>
+      _RenderUniformUnderline(
+        start: start,
+        end: end,
+        color: color,
+        fontSize: fontSize,
+      );
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    covariant RenderProxyBox renderObject,
+  ) {
+    (renderObject as _RenderUniformUnderline)
+      ..start = start
+      ..end = end
+      ..color = color
+      ..fontSize = fontSize;
+  }
+}
+
+class _RenderUniformUnderline extends RenderProxyBox {
+  _RenderUniformUnderline({
+    required this._start,
+    required this._end,
+    required this._color,
+    required this._fontSize,
+  });
+
+  int? _start;
+  set start(int? v) {
+    if (_start == v) return;
+    _start = v;
+    markNeedsPaint();
+  }
+
+  int? _end;
+  set end(int? v) {
+    if (_end == v) return;
+    _end = v;
+    markNeedsPaint();
+  }
+
+  Color _color;
+  set color(Color v) {
+    if (_color == v) return;
+    _color = v;
+    markNeedsPaint();
+  }
+
+  double _fontSize;
+  set fontSize(double v) {
+    if (_fontSize == v) return;
+    _fontSize = v;
+    markNeedsPaint();
+  }
+
+  RenderParagraph? _findParagraph(RenderObject? node) {
+    if (node == null) return null;
+    if (node is RenderParagraph) return node;
+    RenderParagraph? found;
+    node.visitChildren((c) {
+      found ??= _findParagraph(c);
+    });
+    return found;
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    super.paint(context, offset);
+    final s = _start;
+    final e = _end;
+    if (s == null || e == null || s >= e) return;
+
+    final paragraph = _findParagraph(child);
+    if (paragraph == null) return;
+
+    final boxes = paragraph.getBoxesForSelection(
+      TextSelection(baseOffset: s, extentOffset: e),
+    );
+    if (boxes.isEmpty) return;
+
+    // Group boxes by visual line (mixed CJK/Latin runs on the same line overlap vertically).
+    final lines = <({double left, double right, double top, double bottom})>[];
+    for (final b in boxes) {
+      if (b.right <= b.left) continue;
+      final idx = lines.indexWhere(
+        (ln) => b.top < ln.bottom && b.bottom > ln.top,
+      );
+      if (idx < 0) {
+        lines.add((left: b.left, right: b.right, top: b.top, bottom: b.bottom));
+      } else {
+        final ln = lines[idx];
+        lines[idx] = (
+          left: math.min(ln.left, b.left),
+          right: math.max(ln.right, b.right),
+          top: math.min(ln.top, b.top),
+          bottom: math.max(ln.bottom, b.bottom),
+        );
+      }
+    }
+
+    final thickness = (_fontSize * 0.065).clamp(1.0, 2.5);
+    final paint = Paint()
+      ..color = _color
+      ..strokeWidth = thickness
+      ..style = PaintingStyle.stroke;
+
+    for (final ln in lines) {
+      final y = offset.dy + ln.bottom - thickness * 0.5;
+      context.canvas.drawLine(
+        Offset(offset.dx + ln.left, y),
+        Offset(offset.dx + ln.right, y),
+        paint,
+      );
+    }
   }
 }
 

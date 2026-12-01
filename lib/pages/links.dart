@@ -82,34 +82,48 @@ class _LinkTextState extends State<LinkText> {
   @override
   Widget build(BuildContext context) {
     final hc = widget.hover ?? P.ink;
-    return CjkText.rich(
-      TextSpan(
-        children: [
-          for (final (i, p) in widget.parts.indexed)
-            p.route == null
-                ? TextSpan(text: p.text)
-                : TextSpan(
-                    text: p.text,
-                    mouseCursor: SystemMouseCursors.click,
-                    onEnter: (_) => setState(() => _hover = i),
-                    onExit: (_) {
-                      if (mounted && _hover == i) setState(() => _hover = null);
-                    },
-                    recognizer: _tap(i, p.route!),
-                    style: _hover == i
-                        ? TextStyle(
-                            color: hc,
-                            decoration: TextDecoration.underline,
-                            decorationColor: hc,
-                          )
-                        : null,
-                  ),
-        ],
+    int? hoverStart;
+    int? hoverEnd;
+    var cursor = 0;
+    for (final (i, p) in widget.parts.indexed) {
+      final len = p.text.length;
+      if (_hover == i && p.route != null) {
+        hoverStart = cursor;
+        hoverEnd = cursor + len;
+      }
+      cursor += len;
+    }
+
+    return UniformUnderline(
+      start: hoverStart,
+      end: hoverEnd,
+      color: hc,
+      fontSize: widget.style.fontSize ?? 14,
+      child: CjkText.rich(
+        TextSpan(
+          children: [
+            for (final (i, p) in widget.parts.indexed)
+              p.route == null
+                  ? TextSpan(text: p.text)
+                  : TextSpan(
+                      text: p.text,
+                      mouseCursor: SystemMouseCursors.click,
+                      onEnter: (_) => setState(() => _hover = i),
+                      onExit: (_) {
+                        if (mounted && _hover == i) {
+                          setState(() => _hover = null);
+                        }
+                      },
+                      recognizer: _tap(i, p.route!),
+                      style: _hover == i ? TextStyle(color: hc) : null,
+                    ),
+          ],
+        ),
+        style: widget.style,
+        maxLines: widget.lines,
+        overflow: TextOverflow.ellipsis,
+        softWrap: widget.lines != 1,
       ),
-      style: widget.style,
-      maxLines: widget.lines,
-      overflow: TextOverflow.ellipsis,
-      softWrap: widget.lines != 1,
     );
   }
 }
