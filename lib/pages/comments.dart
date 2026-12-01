@@ -23,6 +23,10 @@ import 'home_sections.dart' show playsText;
 String _err(Object e, String fallback) =>
     e is SourceError && e.reason.isNotEmpty ? e.reason : fallback;
 
+/// Width of the comments area (the action row above and every comment row below share it,
+/// so their right edges align); three quarters of the original 760.
+const commentsWidth = 570.0;
+
 /// 3 days ago, May 12 (this year), Jan 3, 2024.
 String commentTime(int ms, AppLocalizations l) {
   if (ms <= 0) return '';
@@ -54,47 +58,57 @@ class _CommentsPanelState extends State<CommentsPanel> {
     if (feed == null) return const SizedBox.shrink();
     return ListenableBuilder(
       listenable: feed,
-      builder: (context, _) => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 760,
-            height: 32,
-            child: Row(
-              children: [
-                for (final s in CommentSort.values) ...[
-                  _SortTab(
-                    label: s == CommentSort.hot
-                        ? context.l10n.commentSortHot
-                        : context.l10n.commentSortLatest,
-                    active: s == _sort,
-                    onTap: () => setState(() => _sort = s),
-                  ),
-                  const SizedBox(width: 16),
-                ],
-                const Spacer(),
-                if (feed.total > 0)
-                  tx(
-                    context.l10n.countComments(playsText(feed.total)),
-                    13,
-                    c: wa(0.5),
-                  ),
-                if (feed.canPost) ...[
-                  const SizedBox(width: 16),
-                  Btn(
-                    label: context.l10n.commentWrite,
-                    icon: 'edit',
-                    size: BtnSize.s,
-                    onCover: true,
-                    onTap: () => openComposer(context, widget.track, feed),
-                  ),
-                ],
-              ],
-            ),
+      builder: (context, _) => Align(
+        alignment: AlignmentDirectional.topStart,
+        child: SizedBox(
+          width: commentsWidth,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                height: 32,
+                child: Row(
+                  children: [
+                    for (final s in CommentSort.values) ...[
+                      _SortTab(
+                        label: s == CommentSort.hot
+                            ? context.l10n.commentSortHot
+                            : context.l10n.commentSortLatest,
+                        active: s == _sort,
+                        onTap: () => setState(() => _sort = s),
+                      ),
+                      const SizedBox(width: 16),
+                    ],
+                    // Absorbs the slack and keeps the write button at the content edge; the count
+                    // is right-aligned and shrinks with an ellipsis when the space gets tight.
+                    Expanded(
+                      child: feed.total > 0
+                          ? tx(
+                              context.l10n.countComments(playsText(feed.total)),
+                              13,
+                              c: wa(0.5),
+                              align: TextAlign.end,
+                            )
+                          : const SizedBox.shrink(),
+                    ),
+                    if (feed.canPost) ...[
+                      const SizedBox(width: 16),
+                      Btn(
+                        label: context.l10n.commentWrite,
+                        icon: 'edit',
+                        size: BtnSize.s,
+                        onCover: true,
+                        onTap: () => openComposer(context, widget.track, feed),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(height: 24),
+              Expanded(child: _list(feed)),
+            ],
           ),
-          const SizedBox(height: 24),
-          Expanded(child: _list(feed)),
-        ],
+        ),
       ),
     );
   }
@@ -251,89 +265,81 @@ class _CommentRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = comment;
     final likeColor = c.liked ? accent : wa(0.55);
-    return SizedBox(
-      width: 760,
-      child: Padding(
-        padding: const EdgeInsets.only(bottom: 28),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _Avatar(name: c.userName, url: c.userImageUrl),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  tx(
-                    c.userName.isEmpty
-                        ? context.l10n.commentAnonymous
-                        : c.userName,
-                    13,
-                    w: w700,
-                    c: white,
-                  ),
-                  const SizedBox(height: 4),
-                  CjkText(
-                    c.text,
-                    style: ts(14, w: w500, c: wa(0.85), h: 1.57),
-                  ),
-                  if (c.replyTo != null) ...[
-                    const SizedBox(height: 8),
-                    _Quote(c.replyTo!),
-                  ],
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 28),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _Avatar(name: c.userName, url: c.userImageUrl),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                tx(
+                  c.userName.isEmpty
+                      ? context.l10n.commentAnonymous
+                      : c.userName,
+                  13,
+                  w: w700,
+                  c: white,
+                ),
+                const SizedBox(height: 4),
+                CjkText(
+                  c.text,
+                  style: ts(14, w: w500, c: wa(0.85), h: 1.57),
+                ),
+                if (c.replyTo != null) ...[
                   const SizedBox(height: 8),
-                  // Time at the bottom left, likes and reply at the bottom right
-                  Row(
-                    children: [
-                      tx(
-                        commentTime(c.time, context.l10n),
-                        12,
-                        w: w500,
-                        c: wa(0.45),
-                      ),
-                      const Spacer(),
-                      Tap(
-                        onTap: onLike,
-                        cursor: onLike == null
-                            ? MouseCursor.defer
-                            : SystemMouseCursors.click,
-                        builder: (_, h, _) => Opacity(
-                          opacity: h && onLike != null ? 1 : 0.9,
-                          child: Row(
-                            children: [
-                              Ico('thumbs-up', size: 16, color: likeColor),
-                              if (c.likes > 0) ...[
-                                const SizedBox(width: 6),
-                                tx(
-                                  playsText(c.likes),
-                                  12,
-                                  w: w600,
-                                  c: likeColor,
-                                ),
-                              ],
-                            ],
-                          ),
-                        ),
-                      ),
-                      if (onReply != null) ...[
-                        const SizedBox(width: 20),
-                        Tap(
-                          onTap: onReply,
-                          builder: (_, h, _) => tx(
-                            context.l10n.commentReply,
-                            12,
-                            w: w600,
-                            c: wa(h ? 0.85 : 0.55),
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
+                  _Quote(c.replyTo!),
                 ],
-              ),
+                const SizedBox(height: 8),
+                // Time at the bottom left, likes and reply at the bottom right
+                Row(
+                  children: [
+                    tx(
+                      commentTime(c.time, context.l10n),
+                      12,
+                      w: w500,
+                      c: wa(0.45),
+                    ),
+                    const Spacer(),
+                    Tap(
+                      onTap: onLike,
+                      cursor: onLike == null
+                          ? MouseCursor.defer
+                          : SystemMouseCursors.click,
+                      builder: (_, h, _) => Opacity(
+                        opacity: h && onLike != null ? 1 : 0.9,
+                        child: Row(
+                          children: [
+                            Ico('thumbs-up', size: 16, color: likeColor),
+                            if (c.likes > 0) ...[
+                              const SizedBox(width: 6),
+                              tx(playsText(c.likes), 12, w: w600, c: likeColor),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ),
+                    if (onReply != null) ...[
+                      const SizedBox(width: 20),
+                      Tap(
+                        onTap: onReply,
+                        builder: (_, h, _) => tx(
+                          context.l10n.commentReply,
+                          12,
+                          w: w600,
+                          c: wa(h ? 0.85 : 0.55),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
