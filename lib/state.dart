@@ -1693,20 +1693,21 @@ class AppState extends ChangeNotifier {
       audioCache.invalidateWhere(audioHit);
       _streamInvalidationGen[source] = _streamGen(source) + 1;
 
-      final preloaded = _preloadedStream;
-      if (preloaded != null && preloaded.source == source) {
+      bool streamHit(String key) {
         final allStreams = all || streamPaths.contains('stream');
+        if (allStreams) return true;
         final targets = {
-          if (!allStreams)
-            for (final x in streamPaths)
-              if (x.startsWith('stream/')) x.substring('stream/'.length),
+          for (final x in streamPaths)
+            if (x.startsWith('stream/')) x.substring('stream/'.length),
         };
         final prefix = '$source:';
-        final id = preloaded.key.startsWith(prefix)
-            ? preloaded.key.substring(prefix.length)
-            : '';
-        if (allStreams || targets.contains(id)) _preloadedStream = null;
+        final id = key.startsWith(prefix) ? key.substring(prefix.length) : '';
+        return targets.contains(id);
       }
+
+      _preloadedStreams.removeWhere(
+        (key, s) => s.source == source && streamHit(key),
+      );
       final preloading = _preloadingAudioKey;
       if (preloading != null && audioHit(preloading)) {
         _preloadingAudioKey = null;
@@ -1739,10 +1740,11 @@ class AppState extends ChangeNotifier {
   void _dropCache(String id) {
     cache.invalidate('$id@');
     audioCache.invalidate('$id@');
-    if (_preloadedStream?.source == id) _preloadedStream = null;
-    if (_preloadingAudioKey != null &&
-        _preloadingAudioKey!.startsWith('$id@')) {
-      _cancelPreload();
+    _preloadedStreams.removeWhere((_, s) => s.source == id);
+    final preloading = _preloadingAudioKey;
+    if (preloading != null && preloading.startsWith('$id@')) {
+      if (preloading != _cachingAudioKey) audioCache.cancel(preloading);
+      _preloadingAudioKey = null;
     }
     _direct.removeWhere((k, _) => k.startsWith('$id/'));
     _scheduleRefresh();
@@ -2859,7 +2861,7 @@ class AppState extends ChangeNotifier {
   }
 
   void _stopEngine() {
-    _cancelPreload();
+    _cancelPrefetch();
     _armedSig = null;
     _gaplessDurationPending = false;
     if (_loadedKey == null && _engineKey == null) return;
@@ -2869,114 +2871,264 @@ class AppState extends ChangeNotifier {
   }
 
   String? _cachingAudioKey;
-  Timer? _preloadTimer;
-  String? _preloadKey;
+
+  // ───── Prefetch lookahead ─────
+  // Once playback settles, warm the upcoming queue entries in the background:
+  // full audio downloads for the next 3 remote tracks (serially, one at a
+  // time), lyrics and cover colors for the next 5. Only the immediate next
+  // track is ever armed in mpv for gapless playback; the lookahead beyond it
+  // is disk/metadata readiness for fast skipping. Targets are recomputed from
+  // the live queue after every await, so queue mutations never leave stale
+  // work running.
+
+  /// How far ahead full audio is downloaded (remote cacheable entries only).
+  static const _prefetchAudioCount = 3;
+
+  /// How far ahead lyrics and cover colors are warmed.
+  static const _prefetchMetaCount = 5;
+
+  /// Settle time before prefetching starts; queue changes re-debounce, so
+  /// rapid skipping or editing doesn't fire plugin stream requests for songs
+  /// that are skipped again right away.
+  @visibleForTesting
+  static Duration prefetchDelay = const Duration(milliseconds: 1200);
+
+  Timer? _prefetchTimer;
+
+  /// The audio cache key whose speculative download is in progress, if any.
   String? _preloadingAudioKey;
-  ({String key, String source, m.AudioStream stream, DateTime at})?
-  _preloadedStream;
+  bool _prefetchPumping = false;
+
+  /// Playback URLs fetched ahead of time, by track key. Non-cacheable streams
+  /// (HLS/DASH) only ever exist here; cacheable ones matter until their disk
+  /// download completes.
+  final _preloadedStreams =
+      <String, ({String source, m.AudioStream stream, DateTime at})>{};
   static const _preloadStreamTtl = Duration(minutes: 10);
 
-  Track? get _nextTrack {
-    if (queue.isEmpty) return null;
-    if (repeatMode == LoopMode.one) return null;
-    if (index + 1 < queue.length) return queue[index + 1];
-    if (repeatMode == LoopMode.all && queue.length > 1) return queue[0];
-    return null;
+  /// Queue entries after the current one in play order; wraps with repeat-all,
+  /// empty with repeat-one. The same song can appear more than once.
+  List<Track> _upcoming() {
+    final out = <Track>[];
+    if (queue.isEmpty || repeatMode == LoopMode.one) return out;
+    for (var step = 1; step < queue.length; step++) {
+      var i = index + step;
+      if (i >= queue.length) {
+        if (repeatMode != LoopMode.all) break;
+        i -= queue.length;
+      }
+      out.add(queue[i]);
+    }
+    return out;
   }
 
-  void _cancelPreload({String? keepAudioKey}) {
-    _preloadTimer?.cancel();
-    _preloadTimer = null;
-    _preloadKey = null;
-    if (_preloadingAudioKey != null &&
-        _preloadingAudioKey != keepAudioKey &&
-        _preloadingAudioKey != _cachingAudioKey) {
-      audioCache.cancel(_preloadingAudioKey!);
+  Track? get _nextTrack => _upcoming().firstOrNull;
+
+  /// The lookahead targets right now: queue entries needing remote audio
+  /// caching (up to 3, by audio cache key), lyrics-capable entries (up to 5)
+  /// and covers (up to 5). Entries are deduplicated so repeated occurrences of
+  /// the same song in the queue don't multiply the work.
+  ({
+    List<(Track track, String key)> audio,
+    List<DataReq<m.Lyrics>> lyrics,
+    List<String> covers,
+  })
+  _prefetchTargets() {
+    final audio = <(Track, String)>[];
+    final lyrics = <DataReq<m.Lyrics>>[];
+    final covers = <String>[];
+    final seenAudio = <String>{};
+    final seenLyrics = <String>{};
+    final seenCovers = <String>{};
+    final current = track.key;
+    for (final t in _upcoming()) {
+      if (audio.length >= _prefetchAudioCount &&
+          lyrics.length >= _prefetchMetaCount &&
+          covers.length >= _prefetchMetaCount) {
+        break;
+      }
+      final ref = t.ref;
+      if (ref == null) continue;
+      if (ref.source != 'local' &&
+          t.key != current &&
+          audio.length < _prefetchAudioCount) {
+        final key = '${cacheSpace(ref.source)}/${ref.id}';
+        if (seenAudio.add(key)) audio.add((t, key));
+      }
+      final src = sources[ref.source];
+      if (lyrics.length < _prefetchMetaCount &&
+          src != null &&
+          src.can(Op.lyrics) &&
+          seenLyrics.add(t.key)) {
+        lyrics.add(DataReq.lyrics(ref.source, ref.id));
+      }
+      if (covers.length < _prefetchMetaCount &&
+          t.cover.isNotEmpty &&
+          seenCovers.add(t.cover)) {
+        covers.add(t.cover);
+      }
+    }
+    return (audio: audio, lyrics: lyrics, covers: covers);
+  }
+
+  /// Reconciles speculative work with the live queue, then re-debounces the
+  /// next prefetch pass. Cancellation is immediate (a removed track's download
+  /// stops right away); starting new work waits out the debounce so rapid
+  /// skipping costs no plugin requests.
+  void _schedulePrefetch() {
+    _reconcilePrefetch();
+    _prefetchTimer?.cancel();
+    _prefetchTimer = null;
+    if (!playing || queue.isEmpty) return;
+    final targets = _prefetchTargets();
+    final hasWork =
+        targets.audio.isNotEmpty ||
+        targets.lyrics.isNotEmpty ||
+        targets.covers.isNotEmpty;
+    if (!hasWork) return;
+    _prefetchTimer = Timer(prefetchDelay, _prefetchPass);
+  }
+
+  /// Cancels speculative work that no longer matches the live queue. Runs
+  /// immediately on every queue mutation (a removed track's download stops
+  /// right away, never waiting out the debounce).
+  void _reconcilePrefetch() {
+    final wantedAudio = {for (final (_, key) in _prefetchTargets().audio) key};
+    final preloading = _preloadingAudioKey;
+    if (preloading != null &&
+        !wantedAudio.contains(preloading) &&
+        preloading != _cachingAudioKey) {
+      audioCache.cancel(preloading);
+      _preloadingAudioKey = null;
+    }
+    // Drop stream URLs for songs that fell out of the lookahead or expired
+    final upcomingKeys = {track.key, for (final t in _upcoming()) t.key};
+    _preloadedStreams.removeWhere(
+      (key, s) =>
+          !upcomingKeys.contains(key) ||
+          DateTime.now().difference(s.at) >= _preloadStreamTtl,
+    );
+  }
+
+  /// Stops all speculative prefetching (engine stopped or cache cleared).
+  void _cancelPrefetch() {
+    _prefetchTimer?.cancel();
+    _prefetchTimer = null;
+    final preloading = _preloadingAudioKey;
+    if (preloading != null && preloading != _cachingAudioKey) {
+      audioCache.cancel(preloading);
     }
     _preloadingAudioKey = null;
   }
 
   m.AudioStream? _takePreloadedStream(String key) {
-    final p = _preloadedStream;
+    final p = _preloadedStreams.remove(key);
     if (p == null) return null;
-    if (p.key != key) return null;
-    _preloadedStream = null;
     if (DateTime.now().difference(p.at) >= _preloadStreamTtl) return null;
     return p.stream;
   }
 
-  /// Once the current song plays steadily, preload the next song's lyrics and audio in the background.
-  void _schedulePreloadNext([
-    Duration delay = const Duration(milliseconds: 1200),
-  ]) {
-    _preloadTimer?.cancel();
-    _preloadTimer = null;
-    if (!playing) return;
-    final next = _nextTrack;
-    if (next == null || next.key == track.key || next.ref == null) {
-      _cancelPreload();
-      return;
-    }
-    _preloadTimer = Timer(delay, () => _preloadNext(next));
-  }
-
-  Future<void> _preloadNext(Track t) async {
-    if (!playing || _nextTrack?.key != t.key) return;
-    final ref = t.ref;
-    if (ref == null) return;
-    _preloadKey = t.key;
-
-    // 0. Preload the cover: downloads it into the image disk cache and
-    // extracts its colors, so the Now Playing background can start its
-    // transition the moment the song changes instead of waiting on the network
-    if (t.cover.isNotEmpty) CoverColors.instance.load(t.cover).ignore();
-
-    // 1. Preload lyrics (through the data cache, so switching to it hits synchronously)
-    final src = sources[ref.source];
-    if (src != null && src.can(Op.lyrics)) {
-      final req = DataReq.lyrics(ref.source, ref.id);
+  /// One prefetch pass: lyrics and covers are fire-and-forget, audio downloads
+  /// run through the serial pump.
+  void _prefetchPass() {
+    final targets = _prefetchTargets();
+    for (final req in targets.lyrics) {
       if (peekData(req) == null) {
         getData(req).then((_) {}, onError: (_) {});
       }
     }
+    // Warms the image disk cache and extracts colors, so the Now Playing
+    // background can start its transition the moment the song changes instead
+    // of waiting on the network
+    CoverColors.instance.preload(targets.covers).ignore();
+    unawaited(_prefetchAudio());
+  }
 
-    // 2. Preload audio: check the disk cache first; if absent, fetch the playback URL early and cache the audio file in the background
-    if (ref.source == 'local') return;
-    final audioKey = '${cacheSpace(ref.source)}/${ref.id}';
-    if (await audioCache.get(audioKey) != null) return;
-    if (_preloadKey != t.key || _nextTrack?.key != t.key) return;
-
-    final existing = _preloadedStream;
-    if (existing != null &&
-        existing.key == t.key &&
-        DateTime.now().difference(existing.at) < _preloadStreamTtl) {
-      return;
-    }
-
-    final streamGen = _streamGen(ref.source);
+  /// Downloads full audio for the lookahead, one file at a time. A download
+  /// started for the playing track takes priority: the pump waits for it
+  /// instead of competing for bandwidth. Every step re-reads the queue, so a
+  /// mutated queue never completes stale work; failures are skipped for this
+  /// pass and retried when the user reaches the song or a later pass runs.
+  Future<void> _prefetchAudio() async {
+    if (_prefetchPumping) return;
+    _prefetchPumping = true;
+    final skip = <String>{};
     try {
-      final s = await sources.stream(ref);
-      if (_preloadKey != t.key || _nextTrack?.key != t.key) return;
-      if (streamGen != _streamGen(ref.source)) return;
-      _preloadedStream = (
-        key: t.key,
-        source: ref.source,
-        stream: s,
-        at: DateTime.now(),
-      );
-      if (AudioDiskCache.isCacheable(s)) {
-        if (_preloadingAudioKey != null &&
-            _preloadingAudioKey != audioKey &&
-            _preloadingAudioKey != _cachingAudioKey) {
-          audioCache.cancel(_preloadingAudioKey!);
+      while (playing && !_disposed) {
+        // Don't speculate while the track being switched to is still opening:
+        // its own download hasn't even started, so a prefetch here would
+        // compete with it. The pass after the engine opens restarts the pump.
+        if (_engineKey != track.key) return;
+        // Never compete with the download of the track being played
+        final userKey = _cachingAudioKey;
+        if (userKey != null) {
+          final inflight = audioCache.inflight(userKey);
+          if (inflight != null) {
+            await inflight;
+            continue;
+          }
         }
-        _preloadingAudioKey = audioKey;
-        audioCache.cache(audioKey, s).whenComplete(() {
-          if (_preloadingAudioKey == audioKey) _preloadingAudioKey = null;
-        }).ignore();
+        final targets = _prefetchTargets().audio;
+        bool wanted(String key) => targets.any((t) => t.$2 == key);
+        (Track, String)? next;
+        for (final target in targets) {
+          final key = target.$2;
+          if (skip.contains(key)) continue;
+          if (audioCache.inflight(key) != null) continue;
+          if (await audioCache.get(key) != null) continue;
+          next = target;
+          break;
+        }
+        if (next == null) return;
+        final t = next.$1;
+        final key = next.$2;
+        final ref = t.ref!;
+        final preloaded = _preloadedStreams[t.key];
+        m.AudioStream? s;
+        if (preloaded != null &&
+            DateTime.now().difference(preloaded.at) < _preloadStreamTtl) {
+          s = preloaded.stream;
+        } else {
+          final streamGen = _streamGen(ref.source);
+          try {
+            s = await sources.stream(ref);
+          } catch (_) {
+            // A prefetch failure doesn't affect current playback; it retries
+            // normally when switching to that song
+            skip.add(key);
+            continue;
+          }
+          if (!wanted(key) || !playing) continue;
+          if (streamGen != _streamGen(ref.source)) continue;
+          _preloadedStreams[t.key] = (
+            source: ref.source,
+            stream: s,
+            at: DateTime.now(),
+          );
+        }
+        if (!AudioDiskCache.isCacheable(s)) {
+          // HLS/DASH can't be cached as a file; the URL prefetch above is all
+          // the readiness this track gets
+          skip.add(key);
+          continue;
+        }
+        if (!wanted(key)) continue;
+        if (audioCache.inflight(key) != null) continue;
+        if (await audioCache.get(key) != null) continue;
+        if (!wanted(key)) continue;
+        _preloadingAudioKey = key;
+        try {
+          await audioCache.cache(key, s);
+        } finally {
+          if (_preloadingAudioKey == key) _preloadingAudioKey = null;
+        }
+        if (wanted(key) && await audioCache.get(key) == null) {
+          // Download failed or was cancelled: leave it for the normal path
+          skip.add(key);
+        }
       }
-    } catch (_) {
-      // A preload failure doesn't affect current playback; it retries normally when switching to that song
+    } finally {
+      _prefetchPumping = false;
     }
   }
 
@@ -3103,7 +3255,6 @@ class AppState extends ChangeNotifier {
     // The duration stream drops equal values, and its state can still be stale
     // until the next file starts producing positions.
     _gaplessDurationPending = true;
-    _preloadedStream = null;
     // A new listen for scrobbling, and tell plugins the track changed
     _scrobbler.reset();
     _playbackSoon(force: true);
@@ -3118,7 +3269,7 @@ class AppState extends ChangeNotifier {
     }
     _playerStructureChanged();
     notifyListeners();
-    _schedulePreloadNext();
+    _schedulePrefetch();
   }
 
   // ───── Volume normalization ─────
@@ -3313,7 +3464,7 @@ class AppState extends ChangeNotifier {
     }
     if (_loadedKey == t.key) {
       playing ? await _eng.play() : await _eng.pause();
-      if (playing) _schedulePreloadNext();
+      if (playing) _schedulePrefetch();
       return;
     }
     _loadedKey = t.key;
@@ -3338,12 +3489,10 @@ class AppState extends ChangeNotifier {
       // The song being preloaded is exactly the one switched to: turn it into the current download instead of cancelling
       _cachingAudioKey = audioKey;
       _preloadingAudioKey = null;
-      _preloadTimer?.cancel();
-      _preloadTimer = null;
-      _preloadKey = null;
-    } else {
-      _cancelPreload(keepAudioKey: audioKey);
     }
+    // Cancels prefetch downloads that fell out of the lookahead right away;
+    // the next pass is only re-debounced once this track actually opens
+    _reconcilePrefetch();
     // Disk audio cache hit (valid for a month): play the local file directly, no network and no SWR
     m.AudioStream? cached;
     if (audioKey != null) {
@@ -3393,7 +3542,7 @@ class AppState extends ChangeNotifier {
           _cachingAudioKey = audioKey;
           audioCache.cache(audioKey, s).ignore();
         }
-        if (playing) _schedulePreloadNext();
+        if (playing) _schedulePrefetch();
       }
     } on SourceError catch (e) {
       if (_loadedKey != t.key) return;
@@ -3635,14 +3784,14 @@ class AppState extends ChangeNotifier {
     queue.isEmpty ? queue.add(entry) : queue.insert(index + 1, entry);
     _playerStructureChanged();
     notifyListeners();
-    if (playing) _schedulePreloadNext();
+    if (playing) _schedulePrefetch();
   }
 
   void addToQueue(Track t) {
     queue.add(_newQueueEntry(t));
     _playerStructureChanged();
     notifyListeners();
-    if (playing) _schedulePreloadNext();
+    if (playing) _schedulePrefetch();
   }
 
   Track _newQueueEntry(Track t) {
@@ -3678,7 +3827,7 @@ class AppState extends ChangeNotifier {
     if (removingCurrent) {
       _sync();
     } else if (playing) {
-      _schedulePreloadNext();
+      _schedulePrefetch();
     }
   }
 
@@ -3721,7 +3870,7 @@ class AppState extends ChangeNotifier {
     }
     _playerStructureChanged();
     notifyListeners();
-    if (playing) _schedulePreloadNext();
+    if (playing) _schedulePrefetch();
   }
 
   void _shuffleRest() {
@@ -4291,7 +4440,7 @@ class AppState extends ChangeNotifier {
     _playerStructureChanged();
     notifyListeners();
     if (playing) {
-      _schedulePreloadNext();
+      _schedulePrefetch();
       _reconcileNext();
     }
   }
@@ -4743,8 +4892,8 @@ class AppState extends ChangeNotifier {
     if (targets.isEmpty) return;
 
     if (targets.contains(CacheCategory.audio)) {
-      _cancelPreload();
-      _preloadedStream = null;
+      _cancelPrefetch();
+      _preloadedStreams.clear();
       await audioCache.clear();
     }
     if (targets.contains(CacheCategory.images)) {
@@ -4800,8 +4949,8 @@ class AppState extends ChangeNotifier {
 
     await Directory(normalized).create(recursive: true);
 
-    _cancelPreload();
-    _preloadedStream = null;
+    _cancelPrefetch();
+    _preloadedStreams.clear();
     await cache.clear();
     await ImageDiskCache.instance.clear();
     PaintingBinding.instance.imageCache.clear();
@@ -4986,7 +5135,7 @@ class AppState extends ChangeNotifier {
     _trimTimer?.cancel();
     _refreshTimer?.cancel();
     _pluginUpdateTimer?.cancel();
-    _preloadTimer?.cancel();
+    _prefetchTimer?.cancel();
     _sleepTick?.cancel();
     if (_eqSave?.isActive ?? false) {
       _eqSave!.cancel();

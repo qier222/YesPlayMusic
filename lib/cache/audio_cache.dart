@@ -152,6 +152,14 @@ class AudioDiskCache {
     return task.done;
   }
 
+  /// The download in progress for [key]; null when none is running. Lets the
+  /// prefetch scheduler wait for a download started for the playing track
+  /// instead of competing with it.
+  Future<void>? inflight(String key) {
+    final task = _inflight[key];
+    return task == null || task.cancelled ? null : task.done;
+  }
+
   /// Cancels the cache download in progress for [key].
   void cancel(String key) {
     final task = _inflight.remove(key);
