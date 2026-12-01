@@ -76,14 +76,82 @@ void main() {
     final e0 = Uri.splitQueryString(lines[0]);
     expect(e0['en'], 'app_active');
     expect(e0['_et'], '100');
+    expect(e0['ep.app_version'], isNotEmpty);
     expect(e0['ep.os'], 'macos');
     expect(e0['ep.long'], 'a' * 100);
 
     final e1 = Uri.splitQueryString(lines[1]);
     expect(e1['en'], 'settings_state');
     expect(e1['_et'], '100');
+    expect(e1['ep.app_version'], isNotEmpty);
     expect(e1['epn.plugin_count'], '3');
     expect(e1['ep.ui_language'], 'zh');
+  });
+
+  group('mcp_daily aggregation', () {
+    test('accumulates calls, errors, dedupes tools, resets after consume', () {
+      final a = Analytics.instance;
+      expect(a.consumeMcpDailyStats(), isNull, reason: 'no usage, no event');
+
+      a.recordMcpToolCall('play', isError: false);
+      a.recordMcpToolCall('play', isError: true);
+      a.recordMcpToolCall('search', isError: false);
+      a.recordMcpSession();
+      a.recordMcpSession();
+
+      final stats = a.consumeMcpDailyStats()!;
+      expect(stats['calls'], 3);
+      expect(stats['errors'], 1);
+      expect(stats['sessions'], 2);
+      // deduped, sorted by frequency then name: play(2) before search(1)
+      expect(stats['tools'], 'play,search');
+
+      expect(a.consumeMcpDailyStats(), isNull, reason: 'counters reset');
+    });
+
+    test('session-only activity still emits with zero calls', () {
+      final a = Analytics.instance;
+      a.recordMcpSession();
+      final stats = a.consumeMcpDailyStats()!;
+      expect(stats['calls'], 0);
+      expect(stats['sessions'], 1);
+      expect(stats['tools'], '');
+    });
+
+    test(
+      'formatMcpToolList truncates to the 100-char limit keeping top tools',
+      () {
+        // tie counts → alphabetical: aaa, bbb, ccc, ddd
+        final s = Analytics.formatMcpToolList({
+          'ccc': 1,
+          'aaa': 1,
+          'ddd': 1,
+          'bbb': 1,
+        }, maxLength: 7);
+        expect(s, 'aaa,bbb');
+        expect(s.length, lessThanOrEqualTo(7));
+
+        final long = Analytics.formatMcpToolList({
+          't_${'x' * 40}': 5,
+          't_${'y' * 40}': 4,
+          't_${'z' * 40}': 3,
+        });
+        expect(long.length, lessThanOrEqualTo(100));
+        expect(
+          long.split(','),
+          hasLength(2),
+          reason: 'third tool does not fit',
+        );
+
+        expect(
+          Analytics.formatMcpToolList({
+            'tool_that_is_way_longer_than_the_limit_${'z' * 100}': 1,
+          }),
+          '',
+          reason: 'a single oversized tool name yields an empty list rather than a partial name',
+        );
+      },
+    );
   });
 
   test('parseArch extracts CPU architecture from Platform.version', () {

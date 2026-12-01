@@ -510,6 +510,7 @@ class McpServer {
     Analytics.instance.event('mcp_session_start', {
       'client_name': clientName.isEmpty ? 'unknown' : clientName,
     });
+    Analytics.instance.recordMcpSession();
     final reqVer = params['protocolVersion'] is String
         ? params['protocolVersion'] as String
         : mcpProtocolVersion;
@@ -551,16 +552,13 @@ class McpServer {
         : const <String, Object?>{};
     try {
       final result = await registry.callTool(name, args, app, _config, session);
-      Analytics.instance.event('mcp_tool_call', {
-        'tool_name': name,
-        'success': '${result['isError'] != true}',
-      });
+      Analytics.instance.recordMcpToolCall(
+        name,
+        isError: result['isError'] == true,
+      );
       return result;
     } catch (_) {
-      Analytics.instance.event('mcp_tool_call', {
-        'tool_name': name,
-        'success': 'false',
-      });
+      Analytics.instance.recordMcpToolCall(name, isError: true);
       rethrow;
     }
   }

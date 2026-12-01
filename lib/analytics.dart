@@ -2,11 +2,13 @@
 //
 // Events are queued and sent together every 30 seconds (and flushed on app exit).
 // Sent at launch and once a day after:
-// - app_active: app version, OS, OS major version, CPU arch, display scale, window size bucket,
+// - app_active: OS, OS major version, CPU arch, display scale, window size bucket,
 //   system language, auto-update setting (counts active users)
 // - preferences and installed plugins from [snapshot]
+// Every event carries the app version (ep.app_version); first_open fires once per install
+// so GA4 can count new users.
 // While in use, AppState and McpServer also report page_open (which page, no ids), play (which source),
-// plugin install / enable / disable / uninstall, and MCP session / tool usage. No songs, accounts,
+// plugin install / enable / disable / uninstall, MCP session starts, and aggregated daily MCP usage. No songs, accounts,
 // search terms or file paths.
 // Can be turned off in Settings → About. Only sent from release builds with the ID below set;
 // never sent from debug builds or tests.
@@ -47,6 +49,14 @@ class Analytics extends ChangeNotifier {
   List<AnalyticsEvent> Function()? _snapshot;
   final _queue = <AnalyticsEvent>[];
 
+  // Per-heartbeat MCP usage counters, emitted as one mcp_daily event with the daily
+  // heartbeat instead of one event per tool call. In-memory only: counts since the last
+  // heartbeat are lost if the process exits first (same fire-and-forget semantics as the queue).
+  int _mcpCalls = 0;
+  int _mcpErrors = 0;
+  int _mcpSessions = 0;
+  final _mcpToolCounts = <String, int>{};
+
   // Rotated when the app stays open across days or is idle past [sessionTimeout]
   int _sessionId = DateTime.now().millisecondsSinceEpoch ~/ 1000;
   DateTime _lastActivity = DateTime.now();
@@ -75,6 +85,11 @@ class Analytics extends ChangeNotifier {
       _firstVisit = true;
     }
     _sessionCount++;
+    if (_firstVisit) {
+      // Reserved GA4 event: GA4 counts a user as new only on first_open/first_visit.
+      // analytics.json survives upgrades, so users upgrading with an existing clientId never send it.
+      _queue.add(('first_open', const {}));
+    }
     await _save();
     _schedule();
   }
@@ -92,7 +107,6 @@ class Analytics extends ChangeNotifier {
   void _daily() {
     final display = _displayMetrics();
     event('app_active', {
-      'app_version': appVersion,
       'os': Platform.operatingSystem,
       'os_version': normalizeOsVersion(
         Platform.operatingSystem,
@@ -108,6 +122,62 @@ class Analytics extends ChangeNotifier {
         in _snapshot?.call() ?? const <AnalyticsEvent>[]) {
       event(name, params);
     }
+    final mcp = consumeMcpDailyStats();
+    if (mcp != null) event('mcp_daily', mcp);
+  }
+
+  /// Counts one MCP tool call for the daily aggregate (no per-call event is sent).
+  /// Always recorded — cheap arithmetic — even when reporting is off; only the active
+  /// daily heartbeat ever emits it.
+  void recordMcpToolCall(String tool, {required bool isError}) {
+    _mcpCalls++;
+    if (isError) _mcpErrors++;
+    _mcpToolCounts[tool] = (_mcpToolCounts[tool] ?? 0) + 1;
+  }
+
+  /// Counts one MCP session start for the daily aggregate.
+  void recordMcpSession() {
+    _mcpSessions++;
+  }
+
+  /// Most-called tool names, comma-separated, truncated to fit GA4's 100-char string limit.
+  /// Ties are broken by name so the output is deterministic.
+  @visibleForTesting
+  static String formatMcpToolList(
+    Map<String, int> counts, {
+    int maxLength = 100,
+  }) {
+    final names = counts.keys.toList()
+      ..sort((a, b) {
+        final byCount = counts[b]!.compareTo(counts[a]!);
+        return byCount != 0 ? byCount : a.compareTo(b);
+      });
+    final buf = StringBuffer();
+    for (final n in names) {
+      final extra = n.length + (buf.isEmpty ? 0 : 1);
+      if (buf.length + extra > maxLength) break;
+      if (buf.isNotEmpty) buf.write(',');
+      buf.write(n);
+    }
+    return buf.toString();
+  }
+
+  /// Takes the accumulated MCP counters since the last call (null when nothing was recorded,
+  /// so no empty mcp_daily event goes out on days without MCP usage).
+  @visibleForTesting
+  Map<String, Object>? consumeMcpDailyStats() {
+    if (_mcpCalls == 0 && _mcpSessions == 0) return null;
+    final stats = <String, Object>{
+      'calls': _mcpCalls,
+      'errors': _mcpErrors,
+      'sessions': _mcpSessions,
+      'tools': formatMcpToolList(_mcpToolCounts),
+    };
+    _mcpCalls = 0;
+    _mcpErrors = 0;
+    _mcpSessions = 0;
+    _mcpToolCounts.clear();
+    return stats;
   }
 
   /// Records an event; parameter values must be strings or numbers, strings over 100 chars are truncated.
@@ -327,6 +397,9 @@ class Analytics extends ChangeNotifier {
           final query = <String, String>{
             'en': name,
             '_et': '100',
+            // GA4's built-in appVersion dimension only fills from the Firebase SDK;
+            // this web-style stream needs it as a custom parameter on every event.
+            'ep.app_version': appVersion,
             for (final e in params.entries)
               if (e.value is num)
                 'epn.${e.key}': '${e.value}'
