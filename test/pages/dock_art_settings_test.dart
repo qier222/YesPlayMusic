@@ -17,8 +17,8 @@ void main() {
   setUp(_clearPrefs);
   tearDown(_clearPrefs);
 
-  test('settingsDockArt is localized in all 9 locales', () {
-    expect(AppLocalizations.supportedLocales, hasLength(9));
+  test('settingsDockArt is localized in all 17 locales', () {
+    expect(AppLocalizations.supportedLocales, hasLength(17));
     for (final loc in AppLocalizations.supportedLocales) {
       expect(lookupAppLocalizations(loc).settingsDockArt, isNotEmpty);
     }

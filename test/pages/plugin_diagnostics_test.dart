@@ -17,8 +17,8 @@ Future<void> _frames(WidgetTester t) async {
 void main() {
   setUpAll(prepareEnv);
 
-  test('plugin diagnostics l10n keys exist in all 9 locales', () {
-    expect(AppLocalizations.supportedLocales, hasLength(9));
+  test('plugin diagnostics l10n keys exist in all 17 locales', () {
+    expect(AppLocalizations.supportedLocales, hasLength(17));
     for (final loc in AppLocalizations.supportedLocales) {
       final l = lookupAppLocalizations(loc);
       final values = [

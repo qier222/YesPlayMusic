@@ -6,8 +6,8 @@ export default defineConfig({
   integrations: [react()],
   i18n: {
     defaultLocale: 'zh',
-    locales: ['zh', 'en'],
-    // Both locales live under a prefix; worker/index.js redirects / by cookie, then Accept-Language
+    locales: ['zh', 'en', 'pt', 'id', 'it', 'tr', 'vi', 'th', 'pl', 'nl'],
+    // All locales live under a prefix; worker/index.js redirects / by cookie, then Accept-Language
     routing: { prefixDefaultLocale: true, redirectToDefaultLocale: false },
   },
 });

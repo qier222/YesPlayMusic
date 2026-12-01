@@ -90,7 +90,7 @@ void main() {
   });
 
   test('all new local sync & zip l10n keys are present without ·', () {
-    expect(AppLocalizations.supportedLocales, hasLength(9));
+    expect(AppLocalizations.supportedLocales, hasLength(17));
     for (final loc in AppLocalizations.supportedLocales) {
       final l = lookupAppLocalizations(loc);
       final values = [

@@ -54,8 +54,8 @@ void main() {
   setUp(_resetEnv);
   tearDown(_resetEnv);
 
-  test('new storage l10n keys exist in all 9 locales and contain no ·', () {
-    expect(AppLocalizations.supportedLocales, hasLength(9));
+  test('new storage l10n keys exist in all 17 locales and contain no ·', () {
+    expect(AppLocalizations.supportedLocales, hasLength(17));
     for (final loc in AppLocalizations.supportedLocales) {
       final l = lookupAppLocalizations(loc);
       final values = [

@@ -9,6 +9,19 @@ const { d, alt } = Astro.props;
 const zh = d.htmlLang.startsWith('zh');
 const site = Astro.site ?? Astro.url;
 const url = new URL(Astro.url.pathname, site).href;
+const ogLocaleMap: Record<string, string> = {
+  'zh-CN': 'zh_CN',
+  en: 'en_US',
+  'pt-BR': 'pt_BR',
+  id: 'id_ID',
+  it: 'it_IT',
+  tr: 'tr_TR',
+  vi: 'vi_VN',
+  th: 'th_TH',
+  pl: 'pl_PL',
+  nl: 'nl_NL',
+};
+const ogLocale = ogLocaleMap[d.htmlLang] ?? 'en_US';
 const ogImage = new URL(`/og/og-${zh ? 'zh' : 'en'}.jpg`, site).href;
 ---
 <!doctype html>
@@ -26,7 +39,7 @@ const ogImage = new URL(`/og/og-${zh ? 'zh' : 'en'}.jpg`, site).href;
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="YesPlayMusic" />
     <meta property="og:url" content={url} />
-    <meta property="og:locale" content={zh ? 'zh_CN' : 'en_US'} />
+    <meta property="og:locale" content={ogLocale} />
     <meta property="og:title" content={d.title} />
     <meta property="og:description" content={d.description} />
     <meta property="og:image" content={ogImage} />

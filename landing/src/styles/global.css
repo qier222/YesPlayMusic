@@ -63,7 +63,7 @@ ul, ol { list-style: none; }
 .lang { position: relative; display: flex; align-items: center; }
 .lang .nav-item { gap: 8px; }
 .lang .nav-item .faint { margin-left: -4px; }
-.lang-menu { position: absolute; top: calc(100% + 8px); right: 0; min-width: 200px; padding: 8px; background: #1c1c1f; border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 20px 50px rgba(0, 0, 0, .6); }
+.lang-menu { position: absolute; top: calc(100% + 8px); right: 0; min-width: 200px; max-height: min(440px, 70vh); overflow-y: auto; padding: 8px; background: #1c1c1f; border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 20px 50px rgba(0, 0, 0, .6); }
 .lang-menu.up { top: auto; bottom: calc(100% + 8px); }
 .lang-menu a { display: flex; align-items: center; justify-content: space-between; height: 40px; padding: 0 12px; border-radius: 10px; font-size: 15px; color: var(--w72); }
 .lang-menu a:hover, .lang-menu a.on { background: var(--w08); color: var(--white); }

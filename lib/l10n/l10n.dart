@@ -89,6 +89,54 @@ class AppLanguage {
       locale: Locale('ru'),
       bcp47: 'ru',
     ),
+    AppLanguage(
+      code: 'pt',
+      nativeName: 'Português',
+      locale: Locale('pt'),
+      bcp47: 'pt',
+    ),
+    AppLanguage(
+      code: 'id',
+      nativeName: 'Bahasa Indonesia',
+      locale: Locale('id'),
+      bcp47: 'id',
+    ),
+    AppLanguage(
+      code: 'it',
+      nativeName: 'Italiano',
+      locale: Locale('it'),
+      bcp47: 'it',
+    ),
+    AppLanguage(
+      code: 'tr',
+      nativeName: 'Türkçe',
+      locale: Locale('tr'),
+      bcp47: 'tr',
+    ),
+    AppLanguage(
+      code: 'vi',
+      nativeName: 'Tiếng Việt',
+      locale: Locale('vi'),
+      bcp47: 'vi',
+    ),
+    AppLanguage(
+      code: 'th',
+      nativeName: 'ไทย',
+      locale: Locale('th'),
+      bcp47: 'th',
+    ),
+    AppLanguage(
+      code: 'pl',
+      nativeName: 'Polski',
+      locale: Locale('pl'),
+      bcp47: 'pl',
+    ),
+    AppLanguage(
+      code: 'nl',
+      nativeName: 'Nederlands',
+      locale: Locale('nl'),
+      bcp47: 'nl',
+    ),
   ];
 
   static AppLanguage byCode(String? code) =>

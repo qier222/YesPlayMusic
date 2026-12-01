@@ -30,9 +30,9 @@ void main() {
   tearDown(_clearPrefs);
 
   test(
-    'settingsTrackChangeNotification is localized in all 9 locales without ·',
+    'settingsTrackChangeNotification is localized in all 17 locales without ·',
     () {
-      expect(AppLocalizations.supportedLocales, hasLength(9));
+      expect(AppLocalizations.supportedLocales, hasLength(17));
       for (final loc in AppLocalizations.supportedLocales) {
         final l = lookupAppLocalizations(loc);
         expect(l.settingsTrackChangeNotification, isNotEmpty);

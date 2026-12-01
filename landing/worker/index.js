@@ -1,7 +1,7 @@
 // Only handles / (see run_worker_first in wrangler.jsonc); everything else is served as static assets.
 // Redirect rule: the language picked in the menu (cookie `lang`) wins; otherwise the first
 // supported language in Accept-Language; otherwise English.
-const LANGS = ['zh', 'en'];
+const LANGS = ['zh', 'en', 'pt', 'id', 'it', 'tr', 'vi', 'th', 'pl', 'nl'];
 const FALLBACK = 'en';
 
 function fromCookie(header) {

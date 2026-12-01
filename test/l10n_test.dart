@@ -4,18 +4,28 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:yesplaymusic/l10n/l10n.dart';
 
 void main() {
-  test('所有 9 种语言均可正常加载且关键文案非空', () {
-    expect(AppLocalizations.supportedLocales.length, 9);
+  test('all 17 locales load cleanly with non-empty core strings', () {
+    expect(AppLocalizations.supportedLocales.length, 17);
+    // AppLanguage.values has 'system' + every supported locale.
+    expect(
+      AppLanguage.values.length,
+      AppLocalizations.supportedLocales.length + 1,
+    );
     for (final loc in AppLocalizations.supportedLocales) {
       final l = lookupAppLocalizations(loc);
       expect(l.navHome, isNotEmpty);
       expect(l.navSettings, isNotEmpty);
       expect(l.langSystem, isNotEmpty);
       expect(l.countTracks(5), isNotEmpty);
+      expect(l.sourceScanningCount(1), isNotEmpty);
+      expect(l.sourceScanningCount(2), isNotEmpty);
+      expect(l.sourceScanningCount(5), isNotEmpty);
+      expect(l.sourceFoldersUnreadable(1), isNotEmpty);
+      expect(l.sourceFoldersUnreadable(3), isNotEmpty);
     }
   });
 
-  test('resolveAppLocale 正确解析简繁中文、其他语言与未知语言回退', () {
+  test('resolveAppLocale resolves Chinese, all supported locales, and unknown fallback', () {
     const supported = AppLocalizations.supportedLocales;
     expect(
       resolveAppLocale([const Locale('zh', 'CN')], supported),
@@ -53,9 +63,46 @@ void main() {
       resolveAppLocale([const Locale('ru', 'RU')], supported),
       const Locale('ru'),
     );
-    // Unknown languages fall back to English
+    // Both Brazilian and European Portuguese map to pt
+    expect(
+      resolveAppLocale([const Locale('pt', 'BR')], supported),
+      const Locale('pt'),
+    );
+    expect(
+      resolveAppLocale([const Locale('pt', 'PT')], supported),
+      const Locale('pt'),
+    );
+    expect(
+      resolveAppLocale([const Locale('id', 'ID')], supported),
+      const Locale('id'),
+    );
     expect(
       resolveAppLocale([const Locale('it', 'IT')], supported),
+      const Locale('it'),
+    );
+    expect(
+      resolveAppLocale([const Locale('tr', 'TR')], supported),
+      const Locale('tr'),
+    );
+    expect(
+      resolveAppLocale([const Locale('vi', 'VN')], supported),
+      const Locale('vi'),
+    );
+    expect(
+      resolveAppLocale([const Locale('th', 'TH')], supported),
+      const Locale('th'),
+    );
+    expect(
+      resolveAppLocale([const Locale('pl', 'PL')], supported),
+      const Locale('pl'),
+    );
+    expect(
+      resolveAppLocale([const Locale('nl', 'NL')], supported),
+      const Locale('nl'),
+    );
+    // Unknown languages fall back to English
+    expect(
+      resolveAppLocale([const Locale('sv', 'SE')], supported),
       const Locale('en'),
     );
   });
@@ -100,7 +147,18 @@ void main() {
     expect(l10nForTag('zh-CN').localeName, 'zh');
     expect(l10nForTag('zh-TW').localeName, 'zh_Hant');
     expect(l10nForTag('ja').localeName, 'ja');
+    expect(l10nForTag('pt-BR').localeName, 'pt');
+    expect(l10nForTag('pt-PT').localeName, 'pt');
+    expect(l10nForTag('pl-PL').localeName, 'pl');
     expect(l10nForTag('xx').localeName, 'en');
+  });
+
+  test('Polish CLDR plural forms', () {
+    final pl = lookupAppLocalizations(const Locale('pl'));
+    expect(pl.sourceScanningCount(1), contains('1 utwór'));
+    expect(pl.sourceScanningCount(2), contains('2 utwory'));
+    expect(pl.sourceScanningCount(5), contains('5 utworów'));
+    expect(pl.sourceScanningCount(22), contains('22 utwory'));
   });
 
   test('listJoiner uses the ideographic comma for zh and ja only', () {
