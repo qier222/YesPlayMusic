@@ -296,6 +296,7 @@
   "officialListenbrainzDesc": "Registra en ListenBrainz o en un servidor propio",
   "officialDiscordDesc": "Muestra en Discord lo que escuchas",
   "officialWebdavDesc": "Reproduce música de servidores WebDAV como un NAS, Nextcloud u OpenList",
+  "officialClassicYpmDesc": "Estilo clásico de YesPlayMusic con temas grises, tipografía Barlow y barra inferior",
 
   "capSuggest": "Sugerencias",
   "capLyrics": "Letras",

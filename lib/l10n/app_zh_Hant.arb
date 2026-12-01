@@ -296,6 +296,7 @@
   "officialListenbrainzDesc": "把聽過的歌記到 ListenBrainz 或自架服務",
   "officialDiscordDesc": "在 Discord 上顯示正在聽的歌",
   "officialWebdavDesc": "播放 NAS、Nextcloud、OpenList 等 WebDAV 伺服器上的音樂",
+  "officialClassicYpmDesc": "還原經典 YesPlayMusic 灰階外觀、字體與底部播放列",
 
   "capSuggest": "搜尋建議",
   "capLyrics": "歌詞",

@@ -296,6 +296,7 @@
   "officialListenbrainzDesc": "들은 곡을 ListenBrainz나 자체 호스팅 서버에 기록",
   "officialDiscordDesc": "듣고 있는 곡을 Discord에 표시",
   "officialWebdavDesc": "NAS, Nextcloud, OpenList 등 WebDAV 서버의 음악 재생",
+  "officialClassicYpmDesc": "클래식 YesPlayMusic 그레이 테마, Barlow 서체 및 하단 플레이어 바 복원",
 
   "capSuggest": "검색 제안",
   "capLyrics": "가사",

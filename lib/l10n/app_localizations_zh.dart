@@ -937,6 +937,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get officialWebdavDesc => '播放 NAS、Nextcloud、OpenList 等 WebDAV 服务器上的音乐';
 
   @override
+  String get officialClassicYpmDesc => '还原经典 YesPlayMusic 灰阶外观、字体与底部播放栏';
+
+  @override
   String get capSuggest => '搜索建议';
 
   @override
@@ -3129,6 +3132,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get officialWebdavDesc => '播放 NAS、Nextcloud、OpenList 等 WebDAV 伺服器上的音樂';
+
+  @override
+  String get officialClassicYpmDesc => '還原經典 YesPlayMusic 灰階外觀、字體與底部播放列';
 
   @override
   String get capSuggest => '搜尋建議';

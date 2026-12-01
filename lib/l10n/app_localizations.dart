@@ -1815,6 +1815,12 @@ abstract class AppLocalizations {
   /// **'播放 NAS、Nextcloud、OpenList 等 WebDAV 服务器上的音乐'**
   String get officialWebdavDesc;
 
+  /// Description of the Classic YesPlayMusic appearance plugin
+  ///
+  /// In zh, this message translates to:
+  /// **'还原经典 YesPlayMusic 灰阶外观、字体与底部播放栏'**
+  String get officialClassicYpmDesc;
+
   /// No description provided for @capSuggest.
   ///
   /// In zh, this message translates to:

@@ -679,6 +679,7 @@ class OfficialPlugin {
     'yesplaymusic.lastfm' => l.officialLastfmDesc,
     'yesplaymusic.listenbrainz' => l.officialListenbrainzDesc,
     'yesplaymusic.discord' => l.officialDiscordDesc,
+    'thomasb.classic-ypm' => l.officialClassicYpmDesc,
     _ => '',
   };
 }
@@ -726,5 +727,11 @@ const officialPlugins = [
     'Discord',
     'github.com/qier222/ypm-plugin-discord',
     type: OfficialPluginType.integration,
+  ),
+  OfficialPlugin(
+    'thomasb.classic-ypm',
+    'Classic YesPlayMusic',
+    'github.com/MaHaoxuantb/ypmn-plugin-oldappearance',
+    type: OfficialPluginType.appearance,
   ),
 ];

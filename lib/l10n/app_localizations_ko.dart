@@ -940,6 +940,10 @@ class AppLocalizationsKo extends AppLocalizations {
       'NAS, Nextcloud, OpenList 등 WebDAV 서버의 음악 재생';
 
   @override
+  String get officialClassicYpmDesc =>
+      '클래식 YesPlayMusic 그레이 테마, Barlow 서체 및 하단 플레이어 바 복원';
+
+  @override
   String get capSuggest => '검색 제안';
 
   @override

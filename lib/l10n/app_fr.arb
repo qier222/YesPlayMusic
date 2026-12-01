@@ -296,6 +296,7 @@
   "officialListenbrainzDesc": "Scrobbler sur ListenBrainz ou un serveur auto-hébergé",
   "officialDiscordDesc": "Afficher sur Discord ce que vous écoutez",
   "officialWebdavDesc": "Écouter la musique de serveurs WebDAV (NAS, Nextcloud, OpenList…)",
+  "officialClassicYpmDesc": "Apparence classique YesPlayMusic avec thèmes gris, police Barlow et barre inférieure",
 
   "capSuggest": "Suggestions",
   "capLyrics": "Paroles",

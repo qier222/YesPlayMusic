@@ -969,6 +969,10 @@ class AppLocalizationsRu extends AppLocalizations {
       'Музыка с WebDAV-серверов: NAS, Nextcloud, OpenList и др.';
 
   @override
+  String get officialClassicYpmDesc =>
+      'Классический облик YesPlayMusic: серые темы, шрифт Barlow и нижняя панель плеера';
+
+  @override
   String get capSuggest => 'Подсказки';
 
   @override

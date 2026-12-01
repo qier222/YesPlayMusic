@@ -296,6 +296,7 @@
   "officialListenbrainzDesc": "Скробблинг в ListenBrainz или на свой сервер",
   "officialDiscordDesc": "Показывает в Discord, что вы слушаете",
   "officialWebdavDesc": "Музыка с WebDAV-серверов: NAS, Nextcloud, OpenList и др.",
+  "officialClassicYpmDesc": "Классический облик YesPlayMusic: серые темы, шрифт Barlow и нижняя панель плеера",
 
   "capSuggest": "Подсказки",
   "capLyrics": "Тексты",

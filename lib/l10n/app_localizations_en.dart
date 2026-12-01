@@ -964,6 +964,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Play music from WebDAV servers such as a NAS, Nextcloud or OpenList';
 
   @override
+  String get officialClassicYpmDesc =>
+      'Classic YesPlayMusic gray theme, Barlow typography, and docked player bar';
+
+  @override
   String get capSuggest => 'Suggestions';
 
   @override

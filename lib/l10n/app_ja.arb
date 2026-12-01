@@ -296,6 +296,7 @@
   "officialListenbrainzDesc": "再生した曲を ListenBrainz やセルフホストに記録",
   "officialDiscordDesc": "聴いている曲を Discord に表示",
   "officialWebdavDesc": "NAS、Nextcloud、OpenList などの WebDAV サーバーの音楽を再生",
+  "officialClassicYpmDesc": "クラシックな YesPlayMusic のグレーテーマ、Barlow フォント、下部プレイヤーバーを再現",
 
   "capSuggest": "検索候補",
   "capLyrics": "歌詞",
