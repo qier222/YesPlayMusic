@@ -4,6 +4,21 @@
 
 ## [Unreleased]
 
+## [3.1.1] - 2026-12-01
+
+- macOS 播放时 Dock 图标显示当前封面，裁成和应用图标一致的圆角形状；暂停或没有封面时恢复应用图标，可在设置里关闭。 / macOS: the Dock icon shows the current cover while playing, cut into the app-icon shape; pausing or missing artwork restores the app icon, and it can be turned off in Settings.
+- 界面和官网新增 8 种语言：印尼语、意大利语、荷兰语、波兰语、葡萄牙语、泰语、土耳其语、越南语。 / 8 new interface and website languages: Indonesian, Italian, Dutch, Polish, Portuguese, Thai, Turkish and Vietnamese.
+- 新增 Windows ARM64 安装包和便携包，提供独立自动更新通道。 / New Windows ARM64 installer and portable package with its own update channel.
+- 预载扩大到队列后面 3 首的完整音频（正在播放的优先），并为之后 5 首提前准备歌词和封面取色，连续切歌更快。 / Prefetching expanded to full audio for the next 3 queue tracks (the playing track first), plus lyrics and cover colors for the next 5, so rapid skipping is faster.
+- 「关闭窗口后继续在后台运行」改为默认开启；之前手动关过的设置保持不变。 / "Keep running after closing window" is now on by default; existing users who turned it off keep it off.
+- macOS 用 macOS SDK 27 构建，采用新版系统窗口样式。 / macOS builds now link against macOS SDK 27 and use the new system window appearance.
+- 侧边栏图标改为半透明，在专辑页能透出底下的封面颜色。 / Sidebar navigation icons are translucent and pick up the cover color underneath on album pages.
+- 评论区收窄到 570，评论数在拥挤时省略，「写评论」按钮始终对齐内容右缘。 / Comments narrow to 570; the count ellipsizes when tight and the Write Comment button always aligns with the content's right edge.
+- 修复菜单里用真实鼠标点击条目没有反应的问题。 / Fixed menu rows not responding to real mouse clicks.
+- 修复换歌时系统「正在播放」短暂保留上一张封面的问题。 / Fixed Now Playing briefly keeping the previous cover after a track change.
+- 修复本地艺人名里不带空格的斜杠被错误拆分的问题。 / Fixed slashes without spaces in local artist names being split incorrectly.
+- 修复非中文官网使用中文字体和标题间距的问题。 / Fixed non-Chinese landing pages falling back to Chinese fonts and heading spacing.
+
 ## [3.1.0] - 2026-12-01
 
 - 无缝播放：本地或已缓存到本地的歌曲在结尾前提前接上下一首，换曲不再有间隙。 / Gapless playback: local or fully cached tracks hand off to the next one before they end.
@@ -58,6 +73,7 @@ YesPlayMusic 用 Flutter 重写的第一个版本。
 - 日志写进本地文件，设置 → 关于 里可以打开。
 - 匿名使用统计，可以在 设置 → 关于 里关闭。
 
-[Unreleased]: https://github.com/qier222/YesPlayMusic/compare/v3.1.0...HEAD
+[Unreleased]: https://github.com/qier222/YesPlayMusic/compare/v3.1.1...HEAD
+[3.1.1]: https://github.com/qier222/YesPlayMusic/compare/v3.1.0...v3.1.1
 [3.1.0]: https://github.com/qier222/YesPlayMusic/compare/v3.0.0...v3.1.0
 [3.0.0]: https://github.com/qier222/YesPlayMusic/releases/tag/v3.0.0
