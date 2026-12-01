@@ -56,7 +56,7 @@ jobs:
       matrix:
         include:
           - arch: arm64
-            runner: macos-15
+            runner: macos-26
             suffix: ""
           - arch: x64
             runner: macos-15-intel

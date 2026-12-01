@@ -80,7 +80,7 @@ jobs:
           - name: macos-arm64
             os: macos
             arch: arm64
-            runner: macos-15
+            runner: macos-26
           - name: macos-x64
             os: macos
             arch: x64
@@ -104,7 +104,9 @@ jobs:
     runs-on: ${{ matrix.runner }}
     env:
       # The macos-15 images ship several Xcodes; pin the macOS jobs to the
-      # newest one so the app links against the macOS 26 SDK.
+      # newest one so the app links against the macOS 26 SDK. The arm64
+      # runner runs macOS 26 because Xcode 26's asset catalog compiler
+      # crashes on the macOS 15 arm64 image.
       DEVELOPER_DIR: ${{ matrix.os == 'macos' && '/Applications/Xcode_26.3.app/Contents/Developer' || '' }}
     steps:
       - uses: actions/checkout@v4
