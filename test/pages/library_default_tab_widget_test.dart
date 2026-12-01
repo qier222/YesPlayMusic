@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
@@ -114,6 +115,47 @@ void main() {
 
     expect(app.libraryDefaultTab, LibraryDefaultTab.playlists);
     expect(find.text('Playlists'), findsOneWidget);
+  });
+
+  testWidgets('Settings dropdown selects with realistic mouse click timing', (
+    t,
+  ) async {
+    t.view.physicalSize = const Size(1440, 900);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+
+    final app = AppState();
+    addTearDown(app.dispose);
+
+    await t.pumpWidget(
+      appFor(app, child: const SettingsPage(), locale: const Locale('en')),
+    );
+    await _pumpFrames(t);
+
+    expect(find.text('Default Library Page'), findsOneWidget);
+
+    final mouse = await t.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: Offset.zero);
+    addTearDown(mouse.removePointer);
+
+    // Real mouse input pumps frames between button down and up; regression
+    // test for the menu backdrop closing the dropdown before the row's tap.
+    Future<void> click(String text) async {
+      final at = t.getCenter(find.text(text));
+      await mouse.moveTo(at);
+      await t.pump();
+      await mouse.down(at);
+      await t.pump(const Duration(milliseconds: 120));
+      await mouse.up();
+      await t.pump();
+      await _pumpFrames(t);
+    }
+
+    await click('Albums');
+    expect(find.text('Playlists'), findsOneWidget);
+
+    await click('Playlists');
+    expect(app.libraryDefaultTab, LibraryDefaultTab.playlists);
   });
 
   testWidgets(

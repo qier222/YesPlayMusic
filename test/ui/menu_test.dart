@@ -327,6 +327,189 @@ void main() {
     });
   });
 
+  group('mouse clicks', () {
+    Future<BuildContext> pumpHost(WidgetTester tester) async {
+      tester.view.physicalSize = const Size(1280, 720);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      late BuildContext rootCtx;
+      await tester.pumpWidget(
+        WidgetsApp(
+          color: const Color(0xFF0B0B0D),
+          locale: const Locale('en'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+          ],
+          builder: (context, _) {
+            syncGlobalL10n(context);
+            return Overlay(
+              initialEntries: [
+                OverlayEntry(
+                  builder: (ctx) {
+                    rootCtx = ctx;
+                    return const SizedBox.expand();
+                  },
+                ),
+              ],
+            );
+          },
+        ),
+      );
+      addTearDown(closeMenu);
+      return rootCtx;
+    }
+
+    Future<TestGesture> mouseAt(WidgetTester tester) async {
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: Offset.zero);
+      addTearDown(mouse.removePointer);
+      return mouse;
+    }
+
+    // Real mouse input: frames elapse between the button press and release.
+    // Regression test: the full-size backdrop Listener also receives the down
+    // event and must not close the menu before the row's tap gesture completes.
+    Future<void> realisticClick(
+      WidgetTester tester,
+      TestGesture mouse,
+      Offset at,
+    ) async {
+      await mouse.moveTo(at);
+      await tester.pump();
+      await mouse.down(at);
+      await tester.pump(const Duration(milliseconds: 120));
+      await mouse.up();
+      await tester.pump();
+    }
+
+    testWidgets('clicking a menu item with real mouse timing runs its tap', (
+      tester,
+    ) async {
+      final ctx = await pumpHost(tester);
+      var tapped = '';
+      showMenu(
+        ctx,
+        const Offset(200, 200),
+        MenuSpec(
+          groups: [
+            [
+              MenuItem('music', 'Alpha', onTap: () => tapped = 'alpha'),
+              MenuItem('music', 'Beta', onTap: () => tapped = 'beta'),
+            ],
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Alpha'), findsOneWidget);
+
+      final mouse = await mouseAt(tester);
+      await realisticClick(tester, mouse, tester.getCenter(find.text('Alpha')));
+      await tester.pumpAndSettle();
+
+      expect(tapped, 'alpha');
+      expect(find.text('Alpha'), findsNothing);
+    });
+
+    testWidgets(
+      'pressing inside a panel but outside rows keeps the menu open',
+      (tester) async {
+        final ctx = await pumpHost(tester);
+        showMenu(
+          ctx,
+          const Offset(200, 200),
+          MenuSpec(
+            groups: [
+              [
+                MenuItem('music', 'Alpha', onTap: () {}),
+                MenuItem('music', 'Beta', onTap: () {}),
+              ],
+            ],
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final mouse = await mouseAt(tester);
+        // The panel has 6px vertical padding: 3px above the first row is inside
+        // the panel but outside every row.
+        final textCenter = tester.getCenter(find.text('Alpha'));
+        await realisticClick(
+          tester,
+          mouse,
+          Offset(textCenter.dx, textCenter.dy - 20),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Alpha'), findsOneWidget);
+      },
+    );
+
+    testWidgets('clicking outside the panel closes the menu', (tester) async {
+      final ctx = await pumpHost(tester);
+      showMenu(
+        ctx,
+        const Offset(200, 200),
+        MenuSpec(
+          groups: [
+            [MenuItem('music', 'Alpha', onTap: () {})],
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Alpha'), findsOneWidget);
+
+      final mouse = await mouseAt(tester);
+      await realisticClick(tester, mouse, const Offset(1000, 600));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Alpha'), findsNothing);
+    });
+
+    testWidgets('clicking a submenu item with real mouse timing runs its tap', (
+      tester,
+    ) async {
+      final ctx = await pumpHost(tester);
+      var tapped = '';
+      showMenu(
+        ctx,
+        const Offset(100, 100),
+        MenuSpec(
+          groups: [
+            [
+              MenuItem(
+                'user',
+                'Parent',
+                subSplit: false,
+                sub: [
+                  MenuItem('user', 'Child 1', onTap: () => tapped = 'child1'),
+                  MenuItem('user', 'Child 2', onTap: () => tapped = 'child2'),
+                ],
+              ),
+            ],
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final mouse = await mouseAt(tester);
+      await mouse.moveTo(tester.getCenter(find.text('Parent')));
+      await tester.pumpAndSettle();
+      expect(find.text('Child 1'), findsOneWidget);
+
+      await realisticClick(
+        tester,
+        mouse,
+        tester.getCenter(find.text('Child 2')),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tapped, 'child2');
+      expect(find.text('Parent'), findsNothing);
+    });
+  });
+
   group('context menu safe triangle interaction', () {
     Future<BuildContext> pumpHost(WidgetTester tester) async {
       tester.view.physicalSize = const Size(1280, 720);
