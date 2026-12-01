@@ -130,7 +130,12 @@ void main() {
       jsonEncode({
         'components': {
           'artistPage': {'discography': 'grid'},
-          'library': {'artists': 'grid'},
+          'library': {
+            'songs': 'list',
+            'albums': 'grid',
+            'playlists': 'grid',
+            'artists': 'grid',
+          },
           'trackRow': {'zebra': false},
         },
         'options': [
@@ -143,6 +148,40 @@ void main() {
             'choices': [
               {'value': 'grid', 'label': 'Grid'},
               {'value': 'shelf', 'label': 'Shelf'},
+            ],
+          },
+          {
+            'key': 'songs',
+            'target': 'components.library.songs',
+            'label': 'Songs',
+            'type': 'select',
+            'default': 'list',
+            'choices': [
+              {'value': 'list', 'label': 'List'},
+              {'value': 'grid', 'label': 'Grid'},
+              {'value': 'timeline', 'label': 'Timeline'},
+            ],
+          },
+          {
+            'key': 'albums',
+            'target': 'components.library.albums',
+            'label': 'Albums',
+            'type': 'select',
+            'default': 'grid',
+            'choices': [
+              {'value': 'grid', 'label': 'Grid'},
+              {'value': 'shelf', 'label': 'Shelf'},
+            ],
+          },
+          {
+            'key': 'playlists',
+            'target': 'components.library.playlists',
+            'label': 'Playlists',
+            'type': 'select',
+            'default': 'grid',
+            'choices': [
+              {'value': 'grid', 'label': 'Grid'},
+              {'value': 'cards', 'label': 'Cards'},
             ],
           },
           {
@@ -179,15 +218,24 @@ void main() {
 
     // Defaults from appearance.json
     expect(spec.components.artistPage.discography, DiscographyLayout.grid);
+    expect(spec.components.library.songs, LibrarySongsLayout.list);
+    expect(spec.components.library.albums, LibraryAlbumsLayout.grid);
+    expect(spec.components.library.playlists, LibraryPlaylistsLayout.grid);
     expect(spec.components.library.artists, LibraryArtistsLayout.grid);
     expect(spec.components.trackRow.zebra, isFalse);
-    expect(spec.options.length, 3);
+    expect(spec.options.length, 6);
     expect(spec.warnings, isNotEmpty);
 
     // Built-in default remains unchanged
     expect(
       const ComponentsConfig().artistPage.discography,
       DiscographyLayout.shelf,
+    );
+    expect(const ComponentsConfig().library.songs, LibrarySongsLayout.timeline);
+    expect(const ComponentsConfig().library.albums, LibraryAlbumsLayout.shelf);
+    expect(
+      const ComponentsConfig().library.playlists,
+      LibraryPlaylistsLayout.cards,
     );
     expect(
       const ComponentsConfig().library.artists,
@@ -197,10 +245,16 @@ void main() {
     // User overrides applied via resolveComponents
     final resolved = spec.resolveComponents({
       'discography': 'shelf',
+      'songs': 'grid',
+      'albums': 'shelf',
+      'playlists': 'cards',
       'artists': 'cloud',
       'zebra': 'true',
     });
     expect(resolved.artistPage.discography, DiscographyLayout.shelf);
+    expect(resolved.library.songs, LibrarySongsLayout.grid);
+    expect(resolved.library.albums, LibraryAlbumsLayout.shelf);
+    expect(resolved.library.playlists, LibraryPlaylistsLayout.cards);
     expect(resolved.library.artists, LibraryArtistsLayout.cloud);
     expect(resolved.trackRow.zebra, isTrue);
 

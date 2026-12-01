@@ -24,6 +24,12 @@ enum Density { compact, normal, comfortable }
 
 enum DiscographyLayout { shelf, grid }
 
+enum LibrarySongsLayout { timeline, list, grid }
+
+enum LibraryAlbumsLayout { shelf, grid }
+
+enum LibraryPlaylistsLayout { cards, grid }
+
 enum LibraryArtistsLayout { cloud, grid }
 
 @immutable
@@ -313,8 +319,16 @@ class ArtistPageConfig {
 
 @immutable
 class LibraryConfig {
-  const LibraryConfig({this.artists = LibraryArtistsLayout.cloud});
+  const LibraryConfig({
+    this.songs = LibrarySongsLayout.timeline,
+    this.albums = LibraryAlbumsLayout.shelf,
+    this.playlists = LibraryPlaylistsLayout.cards,
+    this.artists = LibraryArtistsLayout.cloud,
+  });
 
+  final LibrarySongsLayout songs;
+  final LibraryAlbumsLayout albums;
+  final LibraryPlaylistsLayout playlists;
   final LibraryArtistsLayout artists;
 
   static const defaults = LibraryConfig();
@@ -323,8 +337,44 @@ class LibraryConfig {
     Map<String, Object?> j,
     List<String> warnings,
   ) {
-    _warnUnknown(j, const {'artists'}, 'library', warnings);
+    _warnUnknown(
+      j,
+      const {'songs', 'albums', 'playlists', 'artists'},
+      'library',
+      warnings,
+    );
     return LibraryConfig(
+      songs: _enumOf(
+        j['songs'],
+        const {
+          'timeline': LibrarySongsLayout.timeline,
+          'list': LibrarySongsLayout.list,
+          'grid': LibrarySongsLayout.grid,
+        },
+        defaults.songs,
+        'library.songs',
+        warnings,
+      ),
+      albums: _enumOf(
+        j['albums'],
+        const {
+          'shelf': LibraryAlbumsLayout.shelf,
+          'grid': LibraryAlbumsLayout.grid,
+        },
+        defaults.albums,
+        'library.albums',
+        warnings,
+      ),
+      playlists: _enumOf(
+        j['playlists'],
+        const {
+          'cards': LibraryPlaylistsLayout.cards,
+          'grid': LibraryPlaylistsLayout.grid,
+        },
+        defaults.playlists,
+        'library.playlists',
+        warnings,
+      ),
       artists: _enumOf(
         j['artists'],
         const {

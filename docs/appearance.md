@@ -110,7 +110,7 @@ All fields are optional and merge over the variant's `base` (`"dark"` or `"light
 - `cards`: `coverRadius` (0–32), `shadow` (`soft` | `none` | `strong`), `titleLines` (1–3).
 - `nowPlaying`: `layout` (`split` | `centered` | `lyricsFirst`), `background` (`coverGradient` | `coverBlur` | `solid`), `lyricsAlign` (`start` | `center`), `inactiveLyricOpacity` (0.1–0.8).
 - `artistPage`: `discography` (`shelf` | `grid`, default `shelf`).
-- `library`: `artists` (`cloud` | `grid`, default `cloud`).
+- `library`: `songs` (`timeline` | `list` | `grid`, default `timeline`), `albums` (`shelf` | `grid`, default `shelf`), `playlists` (`cards` | `grid`, default `cards`), `artists` (`cloud` | `grid`, default `cloud`).
 - `density`: `compact` | `default` | `comfortable`.
 
 ## User-configurable options (`options`)

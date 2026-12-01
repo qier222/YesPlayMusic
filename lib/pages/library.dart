@@ -391,6 +391,9 @@ class _AlbumsBodyState extends State<_AlbumsBody>
       context.l10n.libraryNoAlbums,
     );
     if (empty != null || list.isEmpty) return empty ?? const SizedBox();
+    if (C.library.albums == LibraryAlbumsLayout.grid) {
+      return _AlbumsGrid(albums: list);
+    }
     final n = list.length;
     final sel = math.max(0, list.indexWhere((a) => a.id == app.shelfId));
     if (_target < 0) {
@@ -635,6 +638,180 @@ double _shelfOpen(int i, double pos) => (1 - (i - pos).abs()).clamp(0.0, 1.0);
 /// Shelf layout: spines laid out left to right (spacing 4), shifted so the "current position" lands in the center.
 /// [pos] can be fractional, interpolating between neighbouring centers; each width is also a function of pos,
 /// so the same pos always gives the same layout, and dragging, resting and animating never jitter.
+class _AlbumsGrid extends StatelessWidget {
+  const _AlbumsGrid({required this.albums});
+  final List<Album> albums;
+
+  @override
+  Widget build(BuildContext context) {
+    final app = context.appRead;
+    return LayoutBuilder(
+      builder: (context, box) {
+        final available = (box.maxWidth - 80).clamp(240.0, double.infinity);
+        const gap = 24.0;
+        final cols = ((available + gap) / (180 + gap)).floor().clamp(3, 6);
+        final cw = ((available - (cols - 1) * gap) / cols).floorToDouble();
+        return ScrollEdgeFade(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(40, 16, 40, 120),
+            child: Wrap(
+              spacing: gap,
+              runSpacing: 28,
+              children: [
+                for (final (i, al) in albums.indexed)
+                  FadeIn(
+                    delay: math.min(i, 24) * 25,
+                    dy: 12,
+                    child: _LibraryCoverCard(
+                      width: cw,
+                      surface: 'albumCard',
+                      cover: al.cover,
+                      title: al.title,
+                      subtitle: [
+                        if (al.artist.isNotEmpty) al.artist,
+                        if (al.year > 0) '${al.year}',
+                      ].join(' · '),
+                      onTap: () => app.go(AppState.albumRoute(al.id)),
+                      onPlay: () => app.playAlbumById(al.id),
+                      onMenu: (p) =>
+                          showMenu(context, p, albumMenu(context, al)),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Square cover card used by the grid layouts for Library albums and playlists.
+class _LibraryCoverCard extends StatelessWidget {
+  const _LibraryCoverCard({
+    required this.width,
+    required this.surface,
+    required this.cover,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+    required this.onPlay,
+    required this.onMenu,
+  });
+
+  final double width;
+  final String surface;
+  final String cover;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+  final VoidCallback onPlay;
+  final void Function(Offset) onMenu;
+
+  @override
+  Widget build(BuildContext context) {
+    final cardsCfg = C.cards;
+    final coverR = cardsCfg.coverRadius ?? 14.0;
+    final builtIn = Tap(
+      onTap: onTap,
+      onMenu: onMenu,
+      builder: (_, h, _) => SizedBox(
+        width: width,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              width: width,
+              height: width,
+              child: clipShape(
+                coverR,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    AnimatedScale(
+                      scale: h ? 1.04 : 1,
+                      duration: const Duration(milliseconds: 360),
+                      curve: Curves.easeOutCubic,
+                      child: _art(cover, 48),
+                    ),
+                    Positioned(
+                      right: 12,
+                      bottom: 12,
+                      child: AnimatedOpacity(
+                        duration: const Duration(milliseconds: 140),
+                        opacity: h ? 1 : 0,
+                        child: AnimatedSlide(
+                          duration: const Duration(milliseconds: 180),
+                          offset: Offset(0, h ? 0 : 0.2),
+                          child: Tap(
+                            tip: context.l10n.actionPlay,
+                            tipOnCover: true,
+                            onTap: onPlay,
+                            builder: (_, hh, pp) => PressScale(
+                              pressed: pp,
+                              hover: hh,
+                              up: 1.08,
+                              child: Container(
+                                width: 42,
+                                height: 42,
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  color: white,
+                                  shape: BoxShape.circle,
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: ba(0.24),
+                                      blurRadius: 16,
+                                      offset: const Offset(0, 6),
+                                    ),
+                                  ],
+                                ),
+                                child: const Ico(
+                                  'play',
+                                  size: 18,
+                                  color: darkInk,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+            tx(
+              title,
+              14,
+              w: w700,
+              c: h ? accent : P.ink,
+              lines: cardsCfg.titleLines.clamp(1, 3),
+              h: 1.3,
+            ),
+            if (subtitle.isNotEmpty) ...[
+              const SizedBox(height: 3),
+              tx(subtitle, 12, w: w500, c: P.muted),
+            ],
+          ],
+        ),
+      ),
+    );
+    return SkinSurface(
+      surface: surface,
+      item: SkinItemData(
+        title: title,
+        subtitle: subtitle,
+        cover: cover,
+        onTap: onTap,
+        onMenu: onMenu,
+      ),
+      fallback: builtIn,
+    );
+  }
+}
+
 class _CenterShelf extends MultiChildLayoutDelegate {
   _CenterShelf({required this.n, required this.pos});
   final int n;
@@ -1206,6 +1383,85 @@ class _SongsBodyState extends State<_SongsBody> {
     );
     if (empty != null) return empty;
     final tracks = _byAdded(lib.tracks);
+    final seconds = tracks.fold<int>(0, (a, t) => a + t.seconds);
+    final layout = C.library.songs;
+    Widget header = Padding(
+      padding: const EdgeInsets.fromLTRB(40, 8, 40, 0),
+      child: SizedBox(
+        height: 40,
+        child: Row(
+          children: [
+            PlayPill(
+              height: 40,
+              onTap: () =>
+                  app.playList(tracks, from: 'library', shuffled: false),
+            ),
+            const SizedBox(width: 8),
+            SoftPill(
+              label: l.actionShuffle,
+              icon: 'shuffle',
+              onTap: () =>
+                  app.playList(tracks, from: 'library', shuffled: true),
+            ),
+            const Spacer(),
+            tx(_hours(seconds, l), 13, w: w600, c: P.faint),
+          ],
+        ),
+      ),
+    );
+    if (layout == LibrarySongsLayout.list) {
+      final rowH = (C.trackRow.height * C.densityScale).clamp(40.0, 84.0);
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          header,
+          Expanded(
+            child: ScrollEdgeFade(
+              child: ListView.builder(
+                controller: _scroll,
+                padding: const EdgeInsets.fromLTRB(
+                  32,
+                  _songsTopPad,
+                  40,
+                  _songsBottomPad,
+                ),
+                itemCount: tracks.length,
+                itemExtent: rowH,
+                itemBuilder: (_, i) {
+                  final t = tracks[i];
+                  return FadeIn(
+                    delay: math.min(i, 12) * 25,
+                    child: _SongRowView(
+                      row: SongRow(
+                        i + 1,
+                        t.title,
+                        t.artist,
+                        t.album,
+                        addedText(t.added),
+                        t.dur,
+                        t.cover,
+                      ),
+                      track: t,
+                      onPlay: () =>
+                          app.playList(tracks, start: i, from: 'library'),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+    if (layout == LibrarySongsLayout.grid) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          header,
+          Expanded(child: _SongsGrid(tracks: tracks)),
+        ],
+      );
+    }
     final months = _months(tracks, l);
     // One per row: a month header or a song. There may be thousands of songs, so build on demand.
     final rows =
@@ -1227,7 +1483,6 @@ class _SongsBodyState extends State<_SongsBody> {
       }
     }
     final rowsTotalH = y;
-    final seconds = tracks.fold<int>(0, (a, t) => a + t.seconds);
     String monthLabel(({SongMonth month, int? year, int? monthNum}) m) =>
         m.year == null || m.monthNum == null
         ? m.month.label
@@ -1248,30 +1503,7 @@ class _SongsBodyState extends State<_SongsBody> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(40, 8, 40, 0),
-          child: SizedBox(
-            height: 40,
-            child: Row(
-              children: [
-                PlayPill(
-                  height: 40,
-                  onTap: () =>
-                      app.playList(tracks, from: 'library', shuffled: false),
-                ),
-                const SizedBox(width: 8),
-                SoftPill(
-                  label: l.actionShuffle,
-                  icon: 'shuffle',
-                  onTap: () =>
-                      app.playList(tracks, from: 'library', shuffled: true),
-                ),
-                const Spacer(),
-                tx(_hours(seconds, l), 13, w: w600, c: P.faint),
-              ],
-            ),
-          ),
-        ),
+        header,
         Expanded(
           child: LayoutBuilder(
             builder: (context, box) {
@@ -1453,6 +1685,110 @@ String addedText(DateTime? d) {
 String _hours(int seconds, AppLocalizations l) => seconds >= 3600
     ? l.durationHours((seconds / 3600).round())
     : l.durationMinutes((seconds / 60).round());
+
+class _SongsGrid extends StatelessWidget {
+  const _SongsGrid({required this.tracks});
+  final List<Track> tracks;
+
+  @override
+  Widget build(BuildContext context) {
+    final app = context.app;
+    final tileH = (64 * C.densityScale).clamp(52.0, 80.0);
+    return LayoutBuilder(
+      builder: (context, box) {
+        final cols = (box.maxWidth / 280).floor().clamp(2, 4);
+        return ScrollEdgeFade(
+          child: GridView.builder(
+            padding: const EdgeInsets.fromLTRB(
+              32,
+              _songsTopPad,
+              40,
+              _songsBottomPad,
+            ),
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: cols,
+              mainAxisSpacing: 8,
+              crossAxisSpacing: 12,
+              mainAxisExtent: tileH,
+            ),
+            itemCount: tracks.length,
+            itemBuilder: (_, i) {
+              final t = tracks[i];
+              return _SongGridTile(
+                track: t,
+                onPlay: () => app.playList(tracks, start: i, from: 'library'),
+              );
+            },
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _SongGridTile extends StatelessWidget {
+  const _SongGridTile({required this.track, required this.onPlay});
+  final Track track;
+  final VoidCallback onPlay;
+
+  @override
+  Widget build(BuildContext context) {
+    final app = context.app;
+    final playing = app.track.key == track.key;
+    final liked = app.liked.contains(track.key);
+    void play() => playing ? app.togglePlay() : onPlay();
+    return Tap(
+      onTap: play,
+      onMenu: (p) => showMenu(context, p, trackMenu(context, track)),
+      builder: (_, h, _) => AnimatedContainer(
+        duration: fast,
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        decoration: squircle(
+          12,
+          color: playing || h ? P.surface : P.surface.withValues(alpha: 0),
+        ),
+        child: Row(
+          children: [
+            Stack(
+              alignment: Alignment.center,
+              children: [
+                Cover(track.cover, w: 46, h: 46, r: 8),
+                if (h || playing)
+                  Container(
+                    width: 46,
+                    height: 46,
+                    decoration: squircle(8, color: ba(0.42)),
+                    alignment: Alignment.center,
+                    child: Ico(
+                      playing && app.playing ? 'pause' : 'play',
+                      size: 16,
+                      color: white,
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  tx(track.title, 14, w: w600, c: playing ? accent : P.ink),
+                  const SizedBox(height: 2),
+                  tx(track.artist, 12, w: w500, c: P.muted),
+                ],
+              ),
+            ),
+            if (liked || h) ...[
+              const SizedBox(width: 6),
+              HeartSmall(liked: liked, onTap: () => app.toggleLike(track)),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
 
 class _SongRowView extends StatelessWidget {
   const _SongRowView({
@@ -1913,6 +2249,59 @@ class _PlaylistsBody extends StatelessWidget {
     final list = all
         .where((p) => _playlistTab == 0 || (_playlistTab == 1) == p.mine)
         .toList();
+    if (C.library.playlists == LibraryPlaylistsLayout.grid) {
+      return LayoutBuilder(
+        builder: (context, box) {
+          final available = (box.maxWidth - 80).clamp(240.0, double.infinity);
+          const gap = 24.0;
+          final cols = ((available + gap) / (180 + gap)).floor().clamp(3, 6);
+          final cw = ((available - (cols - 1) * gap) / cols).floorToDouble();
+          return AnimatedSwitcher(
+            transitionBuilder: fadeOnly,
+            duration: const Duration(milliseconds: 260),
+            child: ScrollEdgeFade(
+              key: ValueKey(_playlistTab),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(40, 16, 40, 120),
+                child: Wrap(
+                  spacing: gap,
+                  runSpacing: 28,
+                  children: [
+                    for (final (i, p) in list.indexed)
+                      FadeIn(
+                        delay: math.min(i, 24) * 25,
+                        dy: 12,
+                        child: _LibraryCoverCard(
+                          width: cw,
+                          surface: 'playlistCard',
+                          cover: p.cover,
+                          title: p.title,
+                          subtitle: p.meta,
+                          onTap: () => app.go(
+                            AppState.remoteRoute('playlist', source, p.id),
+                          ),
+                          onPlay: () => app.playPlaylist(source, p.id),
+                          onMenu: (pos) => showMenu(
+                            context,
+                            pos,
+                            playlistMenu(
+                              context,
+                              title: p.title,
+                              meta: p.meta,
+                              cover: p.cover,
+                              onPlay: () => app.playPlaylist(source, p.id),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      );
+    }
     return LayoutBuilder(
       builder: (context, box) {
         final cw = ((box.maxWidth - 80 - 3 * 16) / 4).floorToDouble();
