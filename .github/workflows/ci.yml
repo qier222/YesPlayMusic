@@ -30,7 +30,10 @@ jobs:
           channel: stable
           cache: true
       - name: Install build tools
-        run: sudo apt-get update && sudo apt-get install -y clang libglib2.0-dev pkg-config
+        run: sudo apt-get update && sudo apt-get install -y clang libglib2.0-dev libgtk-3-dev pkg-config xvfb dbus-x11
+      # The MPRIS teardown test links the real embedder library, which
+      # precache downloads into the Flutter SDK cache.
+      - run: flutter precache --linux
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter test
@@ -51,6 +54,17 @@ jobs:
             linux/test/web_sign_in_child_test.cc -o "$RUNNER_TEMP/web_sign_in_child_test_nopidfd" \
             $(pkg-config --libs glib-2.0)
           "$RUNNER_TEMP/web_sign_in_child_test_nopidfd"
+      - name: Run native MPRIS teardown test (issue #2622)
+        run: |
+          FLUTTER_ROOT=$(dirname "$(dirname "$(readlink -f "$(command -v flutter)")")")
+          ENGINE="$FLUTTER_ROOT/bin/cache/artifacts/engine/linux-x64"
+          clang++ -std=c++17 -Wall -Werror -Ilinux/runner -I"$ENGINE" \
+            $(pkg-config --cflags gtk+-3.0) \
+            linux/test/mpris_teardown_test.cc linux/runner/mpris_media_session.cc \
+            -o "$RUNNER_TEMP/mpris_teardown_test" \
+            -L"$ENGINE" -lflutter_linux_gtk -Wl,-rpath,"$ENGINE" \
+            $(pkg-config --libs gtk+-3.0)
+          xvfb-run -a dbus-run-session "$RUNNER_TEMP/mpris_teardown_test"
       - run: python3 -m unittest discover -s test -p '*_test.py'
 
   landing:

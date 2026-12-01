@@ -173,7 +173,9 @@ MprisMediaSession::~MprisMediaSession() {
     player_registration_ = 0;
   }
   ReleaseBusName();
-  g_clear_object(&node_info_);
+  // node_info_ is a boxed type, not a GObject: g_object_unref on it reads the
+  // atomic ref_count as a class pointer and segfaults (issue #2622).
+  g_clear_pointer(&node_info_, g_dbus_node_info_unref);
   g_clear_object(&connection_);
   g_clear_object(&channel_);
 }
