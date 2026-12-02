@@ -1,0 +1,61 @@
+# 发布 Release 后触发 Flathub 仓库（flathub/io.github.qier222.YesPlayMusic）的
+# update.yml，由它重新生成 pubspec 源并向 Flathub 开更新 PR。
+# 单独的 workflow 而不是 release.yml 的一个 job，原因和 winget.yml 相同：
+# release.yml 创建的是草稿 Release，必须等手动 Publish。
+# 需要的一次性配置见 docs/releasing.md 的 "Flathub update trigger" 一节。
+name: Flathub
+
+on:
+  release:
+    types: [published]
+  # 失败后重跑的方式：Actions 页面手动触发。tag 必须是已发布（非草稿）的 Release 的标签。
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "已发布的 Release 标签，例如 v3.1.1"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  trigger:
+    runs-on: ubuntu-24.04
+    env:
+      TAG: ${{ inputs.tag || github.event.release.tag_name }}
+    steps:
+      - name: Check the release is published
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # winget 的发布流程已经验证过这个 Release 存在；这里对 Flathub 同样检查：
+          # 草稿 Release 的资产不公开，但 Flathub 是从源码构建的，严格说不需要等
+          # Publish——真正的问题是草稿里的版本号可能还会变。只用已发布且非预发布的
+          # Release，避免把 beta/alpha 标签推到 Flathub。
+          info=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" --jq '[.draft, .prerelease] | @tsv')
+          draft=$(echo "$info" | cut -f1)
+          prerelease=$(echo "$info" | cut -f2)
+          if [ "$draft" = "true" ]; then
+            echo "::error::标签 $TAG 的 Release 还是草稿，先 Publish 再触发"
+            exit 1
+          fi
+          if [ "$prerelease" = "true" ]; then
+            echo "::notice::$TAG 是预发布版本，不推送到 Flathub"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+        id: check
+      - name: Trigger the Flathub update workflow
+        if: steps.check.outputs.skip != 'true'
+        env:
+          # WINGET_TOKEN 是 classic PAT（public_repo + workflow 范围）。
+          # workflow_dispatch API 只需要对 flathub 仓库的写权限，public_repo 足够；
+          # workflow 范围只在推送改动 workflow 文件时才需要。复用同一个 token，
+          # 前提是 qier222 在 flathub/io.github.qier222.YesPlayMusic 有写权限
+          # （作为上游作者可向 flathub 申请协作者权限）。
+          GH_TOKEN: ${{ secrets.WINGET_TOKEN }}
+        run: |
+          gh workflow run update.yml \
+            -R flathub/io.github.qier222.YesPlayMusic \
+            -f target_version="$TAG"
+          echo "已在 flathub/io.github.qier222.YesPlayMusic 触发 update.yml，版本 $TAG"
+          echo "查看运行状态：https://github.com/flathub/io.github.qier222.YesPlayMusic/actions/workflows/update.yml"
