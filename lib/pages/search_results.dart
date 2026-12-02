@@ -655,8 +655,7 @@ class _SearchResultsState extends State<SearchResults> {
                         AppState.remoteRoute('playlist', widget.source, p.id),
                       );
                     },
-                    builder: (_, h, _) => AnimatedContainer(
-                      duration: const Duration(milliseconds: 100),
+                    builder: (_, h, _) => Container(
                       height: 56,
                       margin: const EdgeInsets.symmetric(vertical: kRowGap / 2),
                       padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -730,8 +729,7 @@ class _SongRow extends StatelessWidget {
     return Tap(
       onDoubleTap: play,
       onMenu: (p) => showMenu(context, p, trackMenu(context, t)),
-      builder: (_, h, _) => AnimatedContainer(
-        duration: const Duration(milliseconds: 100),
+      builder: (_, h, _) => Container(
         height: trackRowHeight(),
         margin: const EdgeInsets.symmetric(vertical: kRowGap / 2),
         padding: const EdgeInsets.symmetric(horizontal: 8),

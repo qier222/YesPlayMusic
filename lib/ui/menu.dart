@@ -255,7 +255,9 @@ class _MenuPanelState extends State<_MenuPanel> {
             link: link,
             subOpen: _subOpen == i,
             onHover: (v) {
-              if (v) setState(() => _subOpen = item.hasSub ? i : null);
+              if (!v) return;
+              final next = item.hasSub ? i : null;
+              if (next != _subOpen) setState(() => _subOpen = next);
             },
           ),
         );
@@ -333,8 +335,7 @@ class _MenuRow extends StatelessWidget {
               closeMenu();
               item.onTap?.call();
             },
-      builder: (_, h, _) => AnimatedContainer(
-        duration: const Duration(milliseconds: 80),
+      builder: (_, h, _) => Container(
         height: 34,
         margin: const EdgeInsets.symmetric(
           horizontal: 6,
@@ -345,7 +346,7 @@ class _MenuRow extends StatelessWidget {
           8,
           color: enabled && (h || subOpen)
               ? (P.dark ? const Color(0xFF232327) : P.surface)
-              : const Color(0x00000000),
+              : null,
         ),
         child: Row(
           children: [
@@ -424,7 +425,10 @@ class _SubMenuHostState extends State<_SubMenuHost> {
           final rows = g == null
               ? widget.items.length
               : g.fold(0, (n, x) => n + x.length);
-          final h = 12 + rows * 34 + (g == null ? 0 : (g.length - 1) * 9);
+          final h =
+              12 +
+              rows * (34 + kMenuRowGap) +
+              (g == null ? 0 : (g.length - 1) * 9);
           final below = (screen.height - 8 - (at.dy - 6)).clamp(
             0.0,
             screen.height - 16,

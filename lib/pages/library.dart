@@ -1739,8 +1739,7 @@ class _SongGridTile extends StatelessWidget {
     return Tap(
       onTap: play,
       onMenu: (p) => showMenu(context, p, trackMenu(context, track)),
-      builder: (_, h, _) => AnimatedContainer(
-        duration: fast,
+      builder: (_, h, _) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
         decoration: squircle(
           12,
@@ -1813,8 +1812,7 @@ class _SongRowView extends StatelessWidget {
     final builtIn = Tap(
       onDoubleTap: play,
       onMenu: (p) => showMenu(context, p, trackMenu(context, track)),
-      builder: (_, h, _) => AnimatedContainer(
-        duration: fast,
+      builder: (_, h, _) => Container(
         height: rowH,
         margin: const EdgeInsets.symmetric(vertical: kRowGap / 2),
         decoration: squircle(

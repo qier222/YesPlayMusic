@@ -552,8 +552,7 @@ class _PlRowView extends StatelessWidget {
         p,
         trackMenu(context, track, playlist: playlist, onRemoved: onRemoved),
       ),
-      builder: (_, h, _) => AnimatedContainer(
-        duration: fast,
+      builder: (_, h, _) => Container(
         height: rowH,
         margin: const EdgeInsets.symmetric(vertical: kRowGap / 2),
         padding: const EdgeInsets.symmetric(horizontal: 20),

@@ -201,8 +201,7 @@ class _VariantSegment extends StatelessWidget {
       builder: (_, h, p) => PressScale(
         pressed: p,
         down: 0.96,
-        child: AnimatedContainer(
-          duration: fast,
+        child: Container(
           height: 28,
           padding: const EdgeInsets.symmetric(horizontal: 12),
           alignment: Alignment.center,
@@ -212,7 +211,7 @@ class _VariantSegment extends StatelessWidget {
                 ? P.ground
                 : (standalone
                       ? (h ? P.hover : P.raised)
-                      : (h ? P.hover : const Color(0x00000000))),
+                      : (h ? (P.dark ? wa(0.08) : ba(0.06)) : null)),
             side: selected ? BorderSide(color: P.line) : null,
           ),
           child: tx(

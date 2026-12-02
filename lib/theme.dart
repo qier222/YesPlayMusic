@@ -220,8 +220,9 @@ ShapeDecoration squircle(
       side: effectiveSide,
     ),
   };
+  final effectiveColor = (color == null || color.a == 0) ? null : color;
   return ShapeDecoration(
-    color: color,
+    color: effectiveColor,
     gradient: gradient,
     image: image,
     shadows: shadows,

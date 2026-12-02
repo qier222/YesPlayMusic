@@ -151,8 +151,7 @@ class _SourceRow extends StatelessWidget {
     final line = sourceLine(context.app, id);
     return Tap(
       onTap: onTap,
-      builder: (_, h, _) => AnimatedContainer(
-        duration: fast,
+      builder: (_, h, _) => Container(
         height: 56,
         margin: const EdgeInsets.symmetric(vertical: kRowGap / 2),
         padding: const EdgeInsets.symmetric(horizontal: 10),
@@ -200,8 +199,7 @@ class _LinkRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Tap(
     onTap: onTap,
-    builder: (_, h, _) => AnimatedContainer(
-      duration: fast,
+    builder: (_, h, _) => Container(
       height: 40,
       margin: const EdgeInsets.symmetric(vertical: kRowGap / 2),
       padding: const EdgeInsets.symmetric(horizontal: 18),

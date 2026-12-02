@@ -1394,8 +1394,7 @@ class _SongCell extends StatelessWidget {
       onMenu: (p) => showMenu(context, p, trackMenu(context, t)),
       builder: (_, h, _) => Opacity(
         opacity: off ? 0.4 : 1,
-        child: AnimatedContainer(
-          duration: fast,
+        child: Container(
           height: rowH,
           margin: const EdgeInsets.symmetric(vertical: kRowGap / 2),
           padding: const EdgeInsets.symmetric(horizontal: 8),

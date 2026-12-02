@@ -323,8 +323,7 @@ class _TrackRow extends StatelessWidget {
     return Tap(
       onDoubleTap: off ? null : play,
       onMenu: (p) => showMenu(context, p, trackMenu(context, t)),
-      builder: (_, h, _) => AnimatedContainer(
-        duration: fast,
+      builder: (_, h, _) => Container(
         height: trackRowHeight(),
         margin: const EdgeInsets.symmetric(vertical: kRowGap / 2),
         padding: const EdgeInsets.symmetric(horizontal: 10),

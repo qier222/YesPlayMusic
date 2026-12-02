@@ -397,8 +397,7 @@ class _TopSongs extends StatelessWidget {
                       onDoubleTap: off ? null : play,
                       onMenu: (p) =>
                           showMenu(context, p, trackMenu(context, t)),
-                      builder: (_, h, _) => AnimatedContainer(
-                        duration: fast,
+                      builder: (_, h, _) => Container(
                         width: 636,
                         height: 46,
                         margin: const EdgeInsets.symmetric(

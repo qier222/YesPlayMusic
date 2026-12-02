@@ -1180,8 +1180,7 @@ class _NpRow extends StatelessWidget {
     return Tap(
       onDoubleTap: onTap,
       onMenu: (p) => showMenu(context, p, trackMenu(context, t)),
-      builder: (_, h, _) => AnimatedContainer(
-        duration: fast,
+      builder: (_, h, _) => Container(
         // 10 on every side of the cover: 45 + 10 × 2
         height: 65,
         width: flexibleWidth ? null : 792,
