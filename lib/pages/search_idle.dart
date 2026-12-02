@@ -1,4 +1,3 @@
-import 'package:flutter/rendering.dart' show OverflowBoxFit;
 import 'package:flutter/widgets.dart';
 
 import '../data.dart';
@@ -31,7 +30,7 @@ class SearchIdle extends StatelessWidget {
         final hot = snap.data ?? const <m.HotSearch>[];
         return ScrollEdgeFade(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.only(top: 40, bottom: 200),
+            padding: const EdgeInsets.fromLTRB(32, 40, 32, 200),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -75,22 +74,25 @@ class _Title extends StatelessWidget {
   final VoidCallback? onAction;
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-    height: 28,
-    child: Row(
-      children: [
-        Expanded(
-          child: tx(title, 18, w: w700, f: F.semi),
-        ),
-        if (action != null) ...[
-          const SizedBox(width: 12),
-          Tap(
-            onTap: onAction,
-            builder: (_, h, _) =>
-                tx(action!, 13, w: w700, f: F.semi, c: h ? P.ink : P.muted),
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 8),
+    child: SizedBox(
+      height: 28,
+      child: Row(
+        children: [
+          Expanded(
+            child: tx(title, 18, w: w700, f: F.semi),
           ),
+          if (action != null) ...[
+            const SizedBox(width: 12),
+            Tap(
+              onTap: onAction,
+              builder: (_, h, _) =>
+                  tx(action!, 13, w: w700, f: F.semi, c: h ? P.ink : P.muted),
+            ),
+          ],
         ],
-      ],
+      ),
     ),
   );
 }
@@ -101,10 +103,13 @@ class _Tags extends StatelessWidget {
   final ValueChanged<String> onWord;
 
   @override
-  Widget build(BuildContext context) => Wrap(
-    spacing: 8,
-    runSpacing: 8,
-    children: [for (final w in words) UiTag(w, onTap: () => onWord(w))],
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 8),
+    child: Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [for (final w in words) UiTag(w, onTap: () => onWord(w))],
+    ),
   );
 }
 
@@ -116,32 +121,19 @@ class _Columns extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final per = (children.length + 1) ~/ 2;
-    // The row's hover background extends 8 beyond the text on each side
-    return LayoutBuilder(
-      // Unbounded height inside the scroll area: size to content, don't fill
-      builder: (context, c) => Transform.translate(
-        offset: const Offset(-8, 0),
-        child: OverflowBox(
-          fit: OverflowBoxFit.deferToChild,
-          alignment: Alignment.topLeft,
-          minWidth: c.maxWidth + 16,
-          maxWidth: c.maxWidth + 16,
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              for (var col = 0; col < 2; col++) ...[
-                if (col > 0) const SizedBox(width: 20),
-                Expanded(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: children.skip(col * per).take(per).toList(),
-                  ),
-                ),
-              ],
-            ],
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (var col = 0; col < 2; col++) ...[
+          if (col > 0) const SizedBox(width: 20),
+          Expanded(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: children.skip(col * per).take(per).toList(),
+            ),
           ),
-        ),
-      ),
+        ],
+      ],
     );
   }
 }

@@ -1,5 +1,6 @@
 // Search results tabs: hide unsupported categories, avoid querying them, and
 // fall back to an available tab when switching to a source with fewer kinds.
+import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yesplaymusic/music/local/local_source.dart';
@@ -8,6 +9,8 @@ import 'package:yesplaymusic/music/source.dart';
 import 'package:yesplaymusic/pages/common.dart' show LineTabs;
 import 'package:yesplaymusic/pages/search_results.dart';
 import 'package:yesplaymusic/state.dart';
+import 'package:yesplaymusic/theme.dart';
+import 'package:yesplaymusic/ui.dart' show ScrollEdgeFade;
 
 import 'pages_smoke_test.dart' show appFor, prepareEnv;
 
@@ -20,6 +23,7 @@ class _SearchSource extends Source {
     this.moreTracks = false,
     this.trackCount = 1,
     this.albumCount = 1,
+    this.playlistCount = 1,
   }) : info = m.SourceInfo(id: id, name: id, searchKinds: declaredSearchKinds);
 
   @override
@@ -32,6 +36,7 @@ class _SearchSource extends Source {
   final bool moreTracks;
   final int trackCount;
   final int albumCount;
+  final int playlistCount;
   final List<m.SearchKind> requestedKinds = [];
 
   @override
@@ -72,8 +77,11 @@ class _SearchSource extends Source {
         total: 1,
       ),
       m.SearchKind.playlists => m.SearchResult(
-        playlists: [m.Playlist(id: 'pl1', name: 'Playlist 1 ($id)')],
-        total: 1,
+        playlists: [
+          for (var i = 0; i < playlistCount; i++)
+            m.Playlist(id: 'pl$i', name: 'Playlist ${i + 1} ($id)'),
+        ],
+        total: playlistCount,
       ),
       m.SearchKind.shows => const m.SearchResult(),
     };
@@ -368,6 +376,114 @@ void main() {
         final tabs = t.widget<LineTabs>(find.byType(LineTabs));
         expect(tabs.items.map((e) => e.$1).toList(), ['全部', '歌曲', '专辑', '歌手']);
         expect(tabs.selected, 0);
+      },
+    );
+
+    testWidgets(
+      'row hover highlight stays inside scroll viewport without left clipping',
+      (t) async {
+        final source = _SearchSource(
+          id: 'hover_bounds',
+          ops: const {Op.search, Op.album, Op.artist, Op.playlist, Op.stream},
+          trackCount: 8,
+          albumCount: 10,
+          playlistCount: 6,
+        );
+        final app = await boot(t, [source]);
+        await searchFor(t, app, 'oriens');
+
+        final mouse = await t.createGesture(kind: PointerDeviceKind.mouse);
+        addTearDown(mouse.removePointer);
+        await mouse.addPointer(location: Offset.zero);
+
+        Future<void> expectGutterHover(Finder rowFinder, Offset target) async {
+          await mouse.moveTo(target);
+          await t.pump();
+          await t.pump(const Duration(milliseconds: 250));
+          final color =
+              (t.widget<AnimatedContainer>(rowFinder).decoration!
+                      as ShapeDecoration)
+                  .color;
+          expect(color, P.surface);
+        }
+
+        final tabsRect = t.getRect(find.byType(LineTabs));
+        final fadeAllRect = t.getRect(find.byType(ScrollEdgeFade));
+        final scrollAllRect = t.getRect(
+          find.byWidgetPredicate((w) => w is SingleChildScrollView),
+        );
+
+        final allSongFinder = find
+            .ancestor(
+              of: find.text('Song 0 (hover_bounds)'),
+              matching: find.byType(AnimatedContainer),
+            )
+            .first;
+        final allSongRect = t.getRect(allSongFinder);
+        expect(allSongRect.left, closeTo(tabsRect.left - 8, 0.5));
+        expect(allSongRect.left, greaterThanOrEqualTo(scrollAllRect.left));
+        expect(allSongRect.left, greaterThanOrEqualTo(fadeAllRect.left));
+        await expectGutterHover(
+          allSongFinder,
+          Offset(allSongRect.left + 3, allSongRect.center.dy),
+        );
+
+        final allPlFinder = find
+            .ancestor(
+              of: find.text('Playlist 1 (hover_bounds)'),
+              matching: find.byType(AnimatedContainer),
+            )
+            .first;
+        final allPlRect = t.getRect(allPlFinder);
+        expect(allPlRect.right, closeTo(tabsRect.right + 8, 0.5));
+        expect(allPlRect.right, lessThanOrEqualTo(scrollAllRect.right));
+        expect(allPlRect.right, lessThanOrEqualTo(fadeAllRect.right));
+        await expectGutterHover(
+          allPlFinder,
+          Offset(allPlRect.right - 3, allPlRect.center.dy),
+        );
+
+        // Single-category tracks tab.
+        await t.tap(
+          find.descendant(of: find.byType(LineTabs), matching: find.text('歌曲')),
+        );
+        await _frames(t);
+        final listSongsRect = t.getRect(find.byType(ListView));
+        final catSongFinder = find
+            .ancestor(
+              of: find.text('Song 0 (hover_bounds)'),
+              matching: find.byType(AnimatedContainer),
+            )
+            .first;
+        final catSongRect = t.getRect(catSongFinder);
+        expect(catSongRect.left, closeTo(tabsRect.left - 8, 0.5));
+        expect(catSongRect.right, closeTo(tabsRect.right + 8, 0.5));
+        expect(catSongRect.left, greaterThanOrEqualTo(listSongsRect.left));
+        expect(catSongRect.right, lessThanOrEqualTo(listSongsRect.right));
+        await expectGutterHover(
+          catSongFinder,
+          Offset(catSongRect.left + 3, catSongRect.center.dy),
+        );
+
+        // Single-category playlists tab.
+        await t.tap(
+          find.descendant(of: find.byType(LineTabs), matching: find.text('歌单')),
+        );
+        await _frames(t);
+        final listPlRect = t.getRect(find.byType(ListView));
+        final catPlFinder = find
+            .ancestor(
+              of: find.text('Playlist 1 (hover_bounds)'),
+              matching: find.byType(AnimatedContainer),
+            )
+            .first;
+        final catPlRect = t.getRect(catPlFinder);
+        expect(catPlRect.left, closeTo(tabsRect.left - 8, 0.5));
+        expect(catPlRect.left, greaterThanOrEqualTo(listPlRect.left));
+        await expectGutterHover(
+          catPlFinder,
+          Offset(catPlRect.left + 3, catPlRect.center.dy),
+        );
       },
     );
   });

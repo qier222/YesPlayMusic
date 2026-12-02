@@ -3,7 +3,10 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yesplaymusic/music/models.dart' as m;
 import 'package:yesplaymusic/music/source.dart';
+import 'package:yesplaymusic/pages/common.dart' show SearchFieldBar;
 import 'package:yesplaymusic/state.dart';
+import 'package:yesplaymusic/theme.dart';
+import 'package:yesplaymusic/ui.dart' show ScrollEdgeFade;
 
 import 'pages_smoke_test.dart' show appFor, prepareEnv;
 
@@ -217,4 +220,49 @@ void main() {
       }
     }
   });
+
+  testWidgets(
+    'idle row hover highlight extends outside headings without clipping',
+    (t) async {
+      final hot = [for (var i = 0; i < 10; i++) m.HotSearch('榜单词 $i', '简介 $i')];
+      await boot(t, hot: hot);
+
+      final fieldRect = t.getRect(find.byType(SearchFieldBar));
+      final titleRect = t.getRect(find.text('热门搜索'));
+      expect(titleRect.left, closeTo(fieldRect.left, 0.5));
+
+      final fadeRect = t.getRect(find.byType(ScrollEdgeFade));
+      final leftRowFinder = find
+          .ancestor(
+            of: find.text('榜单词 0'),
+            matching: find.byType(AnimatedContainer),
+          )
+          .first;
+      final leftRect = t.getRect(leftRowFinder);
+      expect(leftRect.left, closeTo(fieldRect.left - 8, 0.5));
+      expect(leftRect.left, greaterThanOrEqualTo(fadeRect.left));
+
+      final rightRowFinder = find
+          .ancestor(
+            of: find.text('榜单词 5'),
+            matching: find.byType(AnimatedContainer),
+          )
+          .first;
+      final rightRect = t.getRect(rightRowFinder);
+      expect(rightRect.right, closeTo(fieldRect.right + 8, 0.5));
+      expect(rightRect.right, lessThanOrEqualTo(fadeRect.right));
+
+      final mouse = await t.createGesture(kind: PointerDeviceKind.mouse);
+      addTearDown(mouse.removePointer);
+      await mouse.addPointer(location: Offset.zero);
+      await mouse.moveTo(Offset(leftRect.left + 3, leftRect.center.dy));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 250));
+      final color =
+          (t.widget<AnimatedContainer>(leftRowFinder).decoration!
+                  as ShapeDecoration)
+              .color;
+      expect(color, P.surface);
+    },
+  );
 }

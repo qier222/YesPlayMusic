@@ -1,4 +1,3 @@
-import 'package:flutter/rendering.dart' show OverflowBoxFit;
 import 'package:flutter/widgets.dart';
 
 import '../data.dart';
@@ -233,7 +232,7 @@ class _SearchResultsState extends State<SearchResults> {
     }
     if (_error != null) {
       return Padding(
-        padding: const EdgeInsets.only(top: 40),
+        padding: const EdgeInsets.fromLTRB(40, 40, 40, 0),
         child: tx(errorText(_error!), 15, w: w600, c: P.faint),
       );
     }
@@ -243,13 +242,16 @@ class _SearchResultsState extends State<SearchResults> {
     if (total == 0) {
       return Align(
         alignment: const Alignment(0, -0.25),
-        child: tx(
-          l.searchNoResults(widget.query),
-          24,
-          w: w700,
-          f: F.semi,
-          lines: 2,
-          align: TextAlign.center,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 40),
+          child: tx(
+            l.searchNoResults(widget.query),
+            24,
+            w: w700,
+            f: F.semi,
+            lines: 2,
+            align: TextAlign.center,
+          ),
         ),
       );
     }
@@ -260,10 +262,13 @@ class _SearchResultsState extends State<SearchResults> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const SizedBox(height: 22),
-        LineTabs(
-          items: [for (final k in tabs) _tabItem(l, k)],
-          selected: selected,
-          onChanged: (i) => _selectTab(tabs[i]),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 40),
+          child: LineTabs(
+            items: [for (final k in tabs) _tabItem(l, k)],
+            selected: selected,
+            onChanged: (i) => _selectTab(tabs[i]),
+          ),
         ),
         Expanded(
           child: AnimatedSwitcher(
@@ -292,7 +297,7 @@ class _SearchResultsState extends State<SearchResults> {
           key: ValueKey(active),
           alignment: const Alignment(0, -0.3),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24),
+            padding: const EdgeInsets.symmetric(horizontal: 64),
             child: EmptyMessage(title: title),
           ),
         );
@@ -313,7 +318,7 @@ class _SearchResultsState extends State<SearchResults> {
               key: ValueKey(restorationKey),
               store: context.appRead.scrollMemory,
               restorationKey: restorationKey,
-              padding: const EdgeInsets.fromLTRB(0, 24, 0, 200),
+              padding: const EdgeInsets.fromLTRB(32, 24, 32, 200),
               child: _body(),
             )
           : _lazyCategory(active, restorationKey),
@@ -344,19 +349,18 @@ class _SearchResultsState extends State<SearchResults> {
         final queueName = context.l10n.searchQueueName(widget.query);
         return _lazyList(
           restorationKey: restorationKey,
+          padding: const EdgeInsets.fromLTRB(32, 24, 32, 200),
           itemCount: songs.length + 1,
           itemBuilder: (_, i) {
-            if (i == songs.length) return _moreButton(active);
+            if (i == songs.length) return _gutterInset(_moreButton(active));
             final t = songs[i];
-            return _overflowingWidth(
-              FadeIn(
-                delay: i * 25,
-                child: _SongRow(
-                  track: t,
-                  list: songs,
-                  name: queueName,
-                  onPlay: () => widget.onHit(SearchHit.ofTrack(t.ref!)),
-                ),
+            return FadeIn(
+              delay: i * 25,
+              child: _SongRow(
+                track: t,
+                list: songs,
+                name: queueName,
+                onPlay: () => widget.onHit(SearchHit.ofTrack(t.ref!)),
               ),
             );
           },
@@ -365,7 +369,8 @@ class _SearchResultsState extends State<SearchResults> {
         final albums = r[active]?.albums ?? const <m.Album>[];
         return LayoutBuilder(
           builder: (_, c) {
-            var columns = ((c.maxWidth + 16) / (124 + 16)).floor();
+            final contentWidth = c.maxWidth > 80 ? c.maxWidth - 80 : 0.0;
+            var columns = ((contentWidth + 16) / (124 + 16)).floor();
             if (columns < 1) columns = 1;
             final rows = (albums.length + columns - 1) ~/ columns;
             return _lazyList(
@@ -406,14 +411,16 @@ class _SearchResultsState extends State<SearchResults> {
         final lists = r[active]?.playlists ?? const <m.Playlist>[];
         return _lazyList(
           restorationKey: restorationKey,
+          padding: const EdgeInsets.fromLTRB(32, 24, 32, 200),
           itemCount: lists.length + 1,
           itemBuilder: (_, i) {
             if (i == lists.length) {
-              return _narrowCategoryItem(_moreButton(active));
+              return _narrowCategoryItem(
+                _gutterInset(_moreButton(active)),
+                width: 616,
+              );
             }
-            return _narrowCategoryItem(
-              _overflowingWidth(_playlistRow(lists[i])),
-            );
+            return _narrowCategoryItem(_playlistRow(lists[i]), width: 616);
           },
         );
       case m.SearchKind.shows:
@@ -423,36 +430,26 @@ class _SearchResultsState extends State<SearchResults> {
 
   Widget _lazyList({
     required String restorationKey,
+    EdgeInsetsGeometry padding = const EdgeInsets.fromLTRB(40, 24, 40, 200),
     required int itemCount,
     required IndexedWidgetBuilder itemBuilder,
   }) => _RestoredLazyList(
     key: ValueKey(restorationKey),
     store: context.appRead.scrollMemory,
     restorationKey: restorationKey,
-    padding: const EdgeInsets.fromLTRB(0, 24, 0, 200),
+    padding: padding,
     itemCount: itemCount,
     itemBuilder: itemBuilder,
   );
 
-  Widget _narrowCategoryItem(Widget child) => Align(
+  Widget _narrowCategoryItem(Widget child, {double width = 600}) => Align(
     alignment: Alignment.topLeft,
-    child: SizedBox(width: 600, child: child),
+    child: SizedBox(width: width, child: child),
   );
 
-  // The row's hover background extends 8 beyond the text on each side
-  Widget _overflowingWidth(Widget child) => Transform.translate(
-    offset: const Offset(-8, 0),
-    child: LayoutBuilder(
-      // Unbounded height inside the scroll area: size to content, don't fill
-      builder: (context, c) => OverflowBox(
-        fit: OverflowBoxFit.deferToChild,
-        alignment: Alignment.topLeft,
-        minWidth: c.maxWidth + 16,
-        maxWidth: c.maxWidth + 16,
-        child: child,
-      ),
-    ),
-  );
+  // Align non-row headings and sections with the inner 8px padding of hoverable rows.
+  Widget _gutterInset(Widget child) =>
+      Padding(padding: const EdgeInsets.symmetric(horizontal: 8), child: child);
 
   Widget _body() {
     final l = context.l10n;
@@ -472,12 +469,12 @@ class _SearchResultsState extends State<SearchResults> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               if (songs.isNotEmpty) ...[
-                _header(l.tabSongs),
+                _gutterInset(_header(l.tabSongs)),
                 const SizedBox(height: 8),
                 _songs(songs, 5),
                 if (nSongs > 5)
                   Padding(
-                    padding: const EdgeInsets.only(top: 12),
+                    padding: const EdgeInsets.fromLTRB(8, 12, 8, 0),
                     child: _seeAll(
                       l.searchViewAllSongs(nSongs),
                       () => _selectTab(m.SearchKind.tracks),
@@ -486,61 +483,68 @@ class _SearchResultsState extends State<SearchResults> {
                 const SizedBox(height: 28),
               ],
               if (albums.isNotEmpty) ...[
-                _header(l.tabAlbums),
+                _gutterInset(_header(l.tabAlbums)),
                 const SizedBox(height: 10),
-                LayoutBuilder(
-                  builder: (_, c) {
-                    final previewLimit = ((c.maxWidth + 16) / (124 + 16))
-                        .floor()
-                        .clamp(1, 8);
-                    final visibleCount = albums.length.clamp(0, previewLimit);
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _albums(albums, visibleCount),
-                        if (nAlbums > visibleCount || albumResult?.more == true)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 12),
-                            child: _seeAll(
-                              l.searchViewAllAlbums(nAlbums),
-                              () => _selectTab(m.SearchKind.albums),
+                _gutterInset(
+                  LayoutBuilder(
+                    builder: (_, c) {
+                      final previewLimit = ((c.maxWidth + 16) / (124 + 16))
+                          .floor()
+                          .clamp(1, 8);
+                      final visibleCount = albums.length.clamp(0, previewLimit);
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _albums(albums, visibleCount),
+                          if (nAlbums > visibleCount ||
+                              albumResult?.more == true)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 12),
+                              child: _seeAll(
+                                l.searchViewAllAlbums(nAlbums),
+                                () => _selectTab(m.SearchKind.albums),
+                              ),
                             ),
-                          ),
-                      ],
-                    );
-                  },
+                        ],
+                      );
+                    },
+                  ),
                 ),
               ],
             ],
           ),
         ),
         if (artists.isNotEmpty || lists.isNotEmpty) ...[
-          const SizedBox(width: 32),
+          const SizedBox(width: 16),
           SizedBox(
-            width: 428,
+            width: 444,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 if (artists.isNotEmpty) ...[
-                  _header(
-                    l.tabArtistSearch,
-                    right: _seeAll(
-                      l.searchAllCount(_count(m.SearchKind.artists)),
-                      () => _selectTab(m.SearchKind.artists),
-                      chevron: true,
+                  _gutterInset(
+                    _header(
+                      l.tabArtistSearch,
+                      right: _seeAll(
+                        l.searchAllCount(_count(m.SearchKind.artists)),
+                        () => _selectTab(m.SearchKind.artists),
+                        chevron: true,
+                      ),
                     ),
                   ),
                   const SizedBox(height: 10),
-                  _artists(artists, 2),
+                  _gutterInset(_artists(artists, 2)),
                   const SizedBox(height: 14),
                 ],
                 if (lists.isNotEmpty) ...[
-                  _header(
-                    l.tabPlaylists,
-                    right: _seeAll(
-                      l.searchAllCount(_count(m.SearchKind.playlists)),
-                      () => _selectTab(m.SearchKind.playlists),
-                      chevron: true,
+                  _gutterInset(
+                    _header(
+                      l.tabPlaylists,
+                      right: _seeAll(
+                        l.searchAllCount(_count(m.SearchKind.playlists)),
+                        () => _selectTab(m.SearchKind.playlists),
+                        chevron: true,
+                      ),
                     ),
                   ),
                   const SizedBox(height: 10),
@@ -584,10 +588,8 @@ class _SearchResultsState extends State<SearchResults> {
 
   Widget _songs(List<Track> songs, int limit) {
     final shown = songs.take(limit).toList();
-    return _overflowingWidth(
-      Column(
-        children: [for (final (i, t) in shown.indexed) _songEntry(t, songs, i)],
-      ),
+    return Column(
+      children: [for (final (i, t) in shown.indexed) _songEntry(t, songs, i)],
     );
   }
 
@@ -739,9 +741,8 @@ class _SearchResultsState extends State<SearchResults> {
 
   // ── Playlists ──
 
-  Widget _playlists(List<m.Playlist> list, int limit) => _overflowingWidth(
-    Column(children: [for (final p in list.take(limit)) _playlistRow(p)]),
-  );
+  Widget _playlists(List<m.Playlist> list, int limit) =>
+      Column(children: [for (final p in list.take(limit)) _playlistRow(p)]);
 
   Widget _playlistRow(m.Playlist p) {
     final app = context.appRead;
