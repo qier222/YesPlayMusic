@@ -67,6 +67,33 @@ jobs:
           xvfb-run -a dbus-run-session "$RUNNER_TEMP/mpris_teardown_test"
       - run: python3 -m unittest discover -s test -p '*_test.py'
 
+  ui-e2e:
+    name: UI e2e (Linux, xvfb)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - name: Install desktop dependencies
+        # Full Linux desktop build deps: the integration-test device builds
+        # the real app bundle. xvfb provides the display; media_kit and the
+        # engine need the runtime libs present even though the tests never
+        # play audio (the playback engine is a Dart fake).
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config \
+            libgtk-3-dev libwebkit2gtk-4.1-dev liblzma-dev libmpv-dev \
+            xvfb xauth
+      - run: flutter pub get
+      - name: Run UI e2e tests under xvfb
+        # Software rendering under xvfb: no GPU on CI runners.
+        run: |
+          xvfb-run -a -s "-screen 0 1600x1000x24" \
+            integration_test/run-ui-e2e.sh linux
+
   landing:
     name: Landing page
     runs-on: ubuntu-24.04

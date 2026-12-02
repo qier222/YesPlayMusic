@@ -365,6 +365,7 @@ class _Avatar extends StatelessWidget {
             round: true,
           );
     return Tap(
+      key: const ValueKey('sidebar-avatar'),
       tip: l.sourceMusicSource,
       onTap: () => showSourceSwitcher(context),
       onMenu: (_) => showSourceSwitcher(context),
@@ -844,6 +845,7 @@ class _NavBtn extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Tap(
+      key: ValueKey('nav-$icon'),
       tip: label,
       onTap: onTap,
       builder: (_, h, p) => PressScale(
@@ -1067,6 +1069,7 @@ class _IconSeg extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Tap(
+      key: const ValueKey('mini-seg'),
       tip: tip,
       onTap: onTap,
       builder: (_, h, p) => _Seg(
@@ -1114,6 +1117,7 @@ class _NowSeg extends StatelessWidget {
     final t = app.track;
     final pal = onDark ? Palette.darkPalette : P;
     return Tap(
+      key: const ValueKey('mini-now-seg'),
       tip: context.l10n.miniOpenNowPlaying,
       onTap: () => app.openNowPlaying(NpTab.lyrics),
       onMenu: (pos) => showMenu(context, pos, trackMenu(context, t)),
@@ -1546,6 +1550,7 @@ class _ControlsSeg extends StatelessWidget {
     final app = context.app;
     final pal = onDark ? Palette.darkPalette : P;
     Widget btn(String icon, String tip, double size, VoidCallback onTap) => Tap(
+      key: ValueKey('mini-ctl-$icon'),
       tip: tip,
       onTap: onTap,
       builder: (_, h, p) => AnimatedContainer(

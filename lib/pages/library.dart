@@ -155,6 +155,7 @@ class _LibraryHeader extends StatelessWidget {
             right: 40,
             top: 66,
             child: IconBtn(
+              key: const Key('library-coverflow'),
               'coverflow',
               size: BtnSize.m,
               tip: 'Coverflow',
@@ -1900,6 +1901,7 @@ class _SongRowView extends StatelessWidget {
     final liked = app.liked.contains(track.key);
     void play() => playing ? app.togglePlay() : onPlay();
     return Tap(
+      key: ValueKey('song-row-${row.n}-${track.key}'),
       onDoubleTap: off ? null : play,
       onMenu: (p) => showMenu(context, p, trackMenu(context, track)),
       builder: (_, h, _) => AnimatedContainer(
