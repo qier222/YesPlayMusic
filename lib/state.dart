@@ -3,7 +3,8 @@ import 'dart:math' as math;
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter/foundation.dart' show listEquals;
+import 'package:flutter/foundation.dart'
+    show kDebugMode, kProfileMode, listEquals;
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:flutter/widgets.dart';
 import 'package:path/path.dart' as p;
@@ -375,23 +376,31 @@ class AppState extends ChangeNotifier {
       ? Directory.systemTemp.createTempSync('ypm_test_').path
       : null;
 
+  /// Suffix of the app data and cache directories in debug/profile builds so a
+  /// dev binary never shares prefs, caches or window state with the installed
+  /// release. The native runners mirror this: native/app_dir_name.h, set per
+  /// build mode (SWIFT_ACTIVE_COMPILATION_CONDITIONS in the Xcode project on
+  /// macOS, `$<CONFIG:Debug|Profile>` in the Linux and Windows CMake).
+  static String get _appDirName =>
+      kDebugMode || kProfileMode ? 'YesPlayMusic-dev' : 'YesPlayMusic';
+
   static String _cacheDir() {
     if (_testRoot case final t?) return p.join(t, 'cache');
     final env = Platform.environment;
     if (Platform.isMacOS && _home.isNotEmpty) {
-      return p.join(_home, 'Library', 'Caches', 'YesPlayMusic');
+      return p.join(_home, 'Library', 'Caches', _appDirName);
     }
     if (Platform.isWindows && (env['LOCALAPPDATA'] ?? '').isNotEmpty) {
-      return p.join(env['LOCALAPPDATA']!, 'YesPlayMusic', 'Cache');
+      return p.join(env['LOCALAPPDATA']!, _appDirName, 'Cache');
     }
     if (Platform.isLinux && _home.isNotEmpty) {
       final xdg = env['XDG_CACHE_HOME'] ?? '';
       return p.join(
         xdg.isNotEmpty ? xdg : p.join(_home, '.cache'),
-        'YesPlayMusic',
+        _appDirName,
       );
     }
-    return p.join(Directory.systemTemp.path, 'YesPlayMusic');
+    return p.join(Directory.systemTemp.path, _appDirName);
   }
 
   /// Local music is being scanned. While scanning, an empty library doesn't show the empty state, avoiding a flash at launch.
@@ -715,18 +724,20 @@ class AppState extends ChangeNotifier {
   Map<String, String> pluginErrors = const {};
 
   /// App data directory: ~/Library/Application Support/YesPlayMusic on macOS.
+  /// Debug/profile builds use the `-dev` suffixed [_appDirName] so dev and
+  /// release data never mix; release behavior is unchanged.
   static String supportDir() {
     if (_testRoot case final t?) return p.join(t, 'support');
     if (Platform.isMacOS) {
-      return p.join(_home, 'Library', 'Application Support', 'YesPlayMusic');
+      return p.join(_home, 'Library', 'Application Support', _appDirName);
     }
     if (Platform.isWindows) {
-      return p.join(Platform.environment['APPDATA'] ?? _home, 'YesPlayMusic');
+      return p.join(Platform.environment['APPDATA'] ?? _home, _appDirName);
     }
     final xdg = Platform.environment['XDG_DATA_HOME'] ?? '';
     return p.join(
       xdg.isNotEmpty ? xdg : p.join(_home, '.local', 'share'),
-      'YesPlayMusic',
+      _appDirName,
     );
   }
 

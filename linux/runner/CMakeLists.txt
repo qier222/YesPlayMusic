@@ -18,6 +18,10 @@ add_executable(${BINARY_NAME}
 # that need different build settings.
 apply_standard_settings(${BINARY_NAME})
 
+# Debug/profile builds keep their data out of the release folder
+# (native/app_dir_name.h; AppState._appDirName on the Dart side).
+target_compile_definitions(${BINARY_NAME} PRIVATE "$<$<OR:$<CONFIG:Debug>,$<CONFIG:Profile>>:YPM_DEV>")
+
 # Add preprocessor definitions for the application ID.
 add_definitions(-DAPPLICATION_ID="${APPLICATION_ID}")
 

@@ -9,6 +9,7 @@
 
 #include <vector>
 
+#include "app_dir_name.h"
 #include "flutter/generated_plugin_registrant.h"
 #include "mpris_media_session.h"
 #include "web_sign_in.h"
@@ -49,8 +50,8 @@ G_DEFINE_TYPE(MyApplication, my_application, GTK_TYPE_APPLICATION)
 constexpr guint kSaveFrameDelayMs = 500;
 
 static gchar* window_frame_path() {
-  return g_build_filename(g_get_user_data_dir(), "YesPlayMusic", "window.json",
-                          nullptr);
+  return g_build_filename(g_get_user_data_dir(), YPM_APP_DIR_NAME,
+                          "window.json", nullptr);
 }
 
 // Only X11 lets an application place its own window; under Wayland the

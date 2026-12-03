@@ -143,9 +143,18 @@ class MainFlutterWindow: NSWindow {
 /// side). The rules for fitting it to the screens are shared with the Windows
 /// and Linux runners: native/window_placement.h.
 final class WindowFrameStore {
+  /// YPM_DEV is an SWIFT_ACTIVE_COMPILATION_CONDITION in the Debug and
+  /// Profile Xcode configurations (matching AppState._appDirName on the Dart
+  /// side), so a dev binary keeps its window state out of the release folder.
+  #if YPM_DEV
+    private static let appDirName = "YesPlayMusic-dev"
+  #else
+    private static let appDirName = "YesPlayMusic"
+  #endif
+
   private let url = URL(
     fileURLWithPath: ProcessInfo.processInfo.environment["HOME"] ?? NSHomeDirectory()
-  ).appendingPathComponent("Library/Application Support/YesPlayMusic/window.json")
+  ).appendingPathComponent("Library/Application Support/\(WindowFrameStore.appDirName)/window.json")
 
   /// Cocoa's y axis points up from the bottom of the primary screen; the
   /// shared code works top-down. This is the line both are measured from.

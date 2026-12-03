@@ -9,6 +9,7 @@
 #include <system_error>
 #include <vector>
 
+#include "app_dir_name.h"
 #include "window_placement.h"
 
 namespace {
@@ -43,7 +44,7 @@ std::filesystem::path FramePath() {
   wchar_t appdata[MAX_PATH];
   const DWORD n = GetEnvironmentVariableW(L"APPDATA", appdata, MAX_PATH);
   if (n == 0 || n >= MAX_PATH) return {};
-  return std::filesystem::path(appdata) / L"YesPlayMusic" / L"window.json";
+  return std::filesystem::path(appdata) / YPM_APP_DIR_NAME_W / L"window.json";
 }
 
 LONG Round(double v) { return static_cast<LONG>(lround(v)); }

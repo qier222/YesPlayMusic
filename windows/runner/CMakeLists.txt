@@ -42,6 +42,10 @@ target_compile_definitions(${BINARY_NAME} PRIVATE "FLUTTER_VERSION_BUILD=${FLUTT
 # Disable Windows macros that collide with C++ standard library functions.
 target_compile_definitions(${BINARY_NAME} PRIVATE "NOMINMAX")
 
+# Debug/profile builds keep their data out of the release folder
+# (native/app_dir_name.h; AppState._appDirName on the Dart side).
+target_compile_definitions(${BINARY_NAME} PRIVATE "$<$<OR:$<CONFIG:Debug>,$<CONFIG:Profile>>:YPM_DEV>")
+
 # Microsoft.Web.WebView2 is pinned and verified so Windows builds are
 # reproducible. The package is downloaded once per build tree; the static
 # loader avoids shipping a separate WebView2Loader.dll.
