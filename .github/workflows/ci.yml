@@ -108,8 +108,8 @@ jobs:
           cache: npm
           cache-dependency-path: landing/package-lock.json
       - run: npm ci
-      - run: npm test
       - run: npm run build
+      - run: npm test
 
   build:
     name: Build (${{ matrix.name }})
