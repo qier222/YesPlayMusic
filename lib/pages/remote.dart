@@ -1366,7 +1366,7 @@ class _RemoteSearchPageState extends State<RemoteSearchPage> {
     final s = _src(context, widget.source);
     final showSuggestions = _supportsSuggestions(s) && _suggestions.isNotEmpty;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(40, 20, 40, 0),
+      padding: const EdgeInsets.only(top: 20),
       child: Listener(
         behavior: HitTestBehavior.translucent,
         onPointerDown: _closeSuggestionsOutside,
@@ -1378,34 +1378,43 @@ class _RemoteSearchPageState extends State<RemoteSearchPage> {
               children: [
                 // Search is a top-level sidebar page, so no back button; keep the original height so the search field doesn't jump
                 const SizedBox(height: 64),
-                SizedBox(
-                  key: _fieldKey,
-                  child: SearchFieldBar(
-                    controller: _ctl,
-                    focusNode: _focus,
-                    autofocus: true,
-                    placeholder: context.l10n.searchPlaceholder,
-                    onSubmitted: (_) {
-                      _suggestSuppressed = _ctl.text.trim();
-                      _hideSuggestions();
-                      app.rememberQuery(_ctl.text);
-                      _search();
-                      _focus.requestFocus();
-                    },
-                    onClear: () {
-                      _suggestSuppressed = null;
-                      _ctl.clear();
-                      _hideSuggestions();
-                      _search();
-                      _focus.requestFocus();
-                    },
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 40),
+                  child: SizedBox(
+                    key: _fieldKey,
+                    child: SearchFieldBar(
+                      controller: _ctl,
+                      focusNode: _focus,
+                      autofocus: true,
+                      placeholder: context.l10n.searchPlaceholder,
+                      onSubmitted: (_) {
+                        _suggestSuppressed = _ctl.text.trim();
+                        _hideSuggestions();
+                        app.rememberQuery(_ctl.text);
+                        _search();
+                        _focus.requestFocus();
+                      },
+                      onClear: () {
+                        _suggestSuppressed = null;
+                        _ctl.clear();
+                        _hideSuggestions();
+                        _search();
+                        _focus.requestFocus();
+                      },
+                    ),
                   ),
                 ),
                 Expanded(
                   child: s == null
-                      ? _missing(widget.source)
+                      ? Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 40),
+                          child: _missing(widget.source),
+                        )
                       : !s.can(Op.search)
-                      ? Notice(context.l10n.searchUnsupported)
+                      ? Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 40),
+                          child: Notice(context.l10n.searchUnsupported),
+                        )
                       : _shown.isEmpty
                       ? SearchIdle(source: widget.source, onWord: _word)
                       : SearchResults(
@@ -1423,8 +1432,8 @@ class _RemoteSearchPageState extends State<RemoteSearchPage> {
             if (showSuggestions)
               Positioned(
                 top: 64 + kSearchFieldBarHeight + 8,
-                left: 0,
-                right: 0,
+                left: 40,
+                right: 40,
                 child: SizedBox(
                   key: _suggestionsKey,
                   child: SearchSuggestionsPanel(
