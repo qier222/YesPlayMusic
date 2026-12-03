@@ -23,6 +23,26 @@ class _FakeLocal extends Source {
       m.AudioStream(url: 'file:///music/$id.flac', type: 'flac');
 }
 
+class _UnavailableSource extends Source {
+  @override
+  final m.SourceInfo info = const m.SourceInfo(id: 'flaky', name: 'flaky');
+
+  @override
+  final Set<String> ops = {Op.stream};
+
+  final calls = <String>[];
+  final playable = <String>{};
+
+  @override
+  Future<m.AudioStream> stream(String id, {String quality = 'high'}) async {
+    calls.add(id);
+    if (!playable.contains(id)) {
+      throw const SourceError(SourceErrorKind.unavailable, 'gone');
+    }
+    return m.AudioStream(url: 'file:///music/$id.flac', type: 'flac');
+  }
+}
+
 /// Fake playback engine recording open/play/pause/seek calls.
 class _FakeEngine implements PlaybackEngine {
   final opens = <({String key, bool play})>[];
@@ -91,6 +111,10 @@ class _FakeEngine implements PlaybackEngine {
 /// Songs with no matching source: _sync fails right away when fetching the URL, without creating a playback engine.
 Track _t(String id) => Track.of(
   m.Track(id: id, name: 'Song $id', source: 'nosrc', duration: 180000),
+);
+
+Track _flakyTrack(String id) => Track.of(
+  m.Track(id: id, name: 'Song $id', source: 'flaky', duration: 180000),
 );
 
 List<String> _ids(AppState a) => [for (final t in a.queue) t.ref!.id];
@@ -478,6 +502,83 @@ void main() {
     app.setLoopMode(LoopMode.off);
     expect(app.nextTrack, isNull);
   });
+
+  test(
+    'unavailable stream errors skip ahead until a playable track opens',
+    () async {
+      final prevFactory = AppState.engineFactory;
+      final eng = _FakeEngine();
+      AppState.engineFactory = () => eng;
+      addTearDown(() => AppState.engineFactory = prevFactory);
+
+      final source = _UnavailableSource()..playable.add('good');
+      app.sources.add(source);
+      app.playList([
+        _flakyTrack('bad-1'),
+        _flakyTrack('good'),
+        _flakyTrack('bad-2'),
+      ]);
+      await _settle();
+      await _settle();
+
+      expect(source.calls, ['bad-1', 'good']);
+      expect(app.index, 1);
+      expect(app.playing, isTrue);
+      expect(app.track.ref!.id, 'good');
+      expect(eng.opens, [(key: _flakyTrack('good').key, play: true)]);
+    },
+  );
+
+  test(
+    'all unavailable tracks are tried once before repeat playback stops',
+    () async {
+      final source = _UnavailableSource();
+      app.sources.add(source);
+      app.setLoopMode(LoopMode.all);
+      app.playList([_flakyTrack('bad-1'), _flakyTrack('bad-2')]);
+      await _settle();
+      await _settle();
+
+      expect(source.calls, ['bad-1', 'bad-2']);
+      expect(app.playing, isFalse);
+    },
+  );
+
+  test(
+    'repeat one reports an unavailable current track without skipping',
+    () async {
+      final source = _UnavailableSource()..playable.add('good');
+      app.sources.add(source);
+      app.setLoopMode(LoopMode.one);
+      app.playList([_flakyTrack('bad'), _flakyTrack('good')]);
+      await _settle();
+
+      expect(source.calls, ['bad']);
+      expect(app.index, 0);
+      expect(app.playing, isFalse);
+    },
+  );
+
+  test(
+    'directly selecting an unavailable track only reports the error',
+    () async {
+      final prevFactory = AppState.engineFactory;
+      final eng = _FakeEngine();
+      AppState.engineFactory = () => eng;
+      addTearDown(() => AppState.engineFactory = prevFactory);
+
+      final source = _UnavailableSource()..playable.add('good');
+      app.sources.add(source);
+      app.playList([_flakyTrack('good')]);
+      await _settle();
+      app.playTrack(_flakyTrack('bad'));
+      await _settle();
+
+      expect(source.calls, ['good', 'bad']);
+      expect(app.index, 1);
+      expect(app.playing, isFalse);
+    },
+  );
 
   test(
     'prev while paused starts playback on both seek-to-start and track switch',
