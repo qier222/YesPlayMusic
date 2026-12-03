@@ -2,9 +2,9 @@
 
 # YesPlayMusic
 
-**Un lecteur de musique de bureau au design soigné, dont les sources musicales sont fournies par des plugins**
+**Toute votre musique, dans un lecteur raffiné.**
 
-macOS · Windows · Linux
+Un lecteur de musique de bureau open source pour macOS, Windows et Linux — avec prise en charge des plugins.
 
 [![Release](https://img.shields.io/github/v/release/qier222/YesPlayMusic?style=flat-square&color=D6B0FA)](https://github.com/qier222/YesPlayMusic/releases/latest)
 [![CI](https://img.shields.io/github/actions/workflow/status/qier222/YesPlayMusic/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/qier222/YesPlayMusic/actions/workflows/ci.yml)
@@ -18,10 +18,9 @@ macOS · Windows · Linux
 
 ## Qu'est-ce que c'est
 
-YesPlayMusic est un lecteur de musique de bureau réécrit de zéro en Flutter.
-L'ancienne version Electron se trouve sur la [branche `1.x`](https://github.com/qier222/YesPlayMusic/tree/1.x).
+YesPlayMusic est un lecteur de musique de bureau open source et multiplateforme pour macOS, Windows et Linux. Pensé avec une interface épurée et soignée, il réunit votre bibliothèque locale et vos sources alimentées par des plugins au même endroit, sans superflu. Que vous écoutiez votre collection personnelle ou étendiez votre installation avec des plugins, YesPlayMusic laisse toute la place à votre musique.
 
-Il **n'intègre aucun service de musique en ligne** : il lit la musique locale dès l'installation, et les catalogues en ligne, playlists, paroles, commentaires, etc. proviennent tous de plugins. Les plugins s'exécutent dans un bac à sable intégré à l'application ; leurs manifestes déclarent quels sites web, quels canaux applicatifs locaux et quels programmes ils peuvent utiliser.
+Réécrit de zéro en Flutter (l'ancienne version Electron se trouve sur la [branche `1.x`](https://github.com/qier222/YesPlayMusic/tree/1.x)), il **n'intègre aucun service de musique en ligne** : il lit la musique locale dès l'installation, et les catalogues en ligne, playlists, paroles, commentaires, etc. proviennent tous de plugins. Les plugins s'exécutent dans un bac à sable intégré à l'application ; leurs manifestes déclarent quels sites web, quels canaux applicatifs locaux et quels programmes ils peuvent utiliser.
 
 ## Téléchargement
 

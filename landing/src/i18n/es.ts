@@ -2,13 +2,13 @@ import type zh from './zh';
 
 const es: typeof zh = {
   htmlLang: 'es',
-  title: 'YesPlayMusic — Tu música merece un mejor reproductor',
-  description: 'Un reproductor de música de escritorio con un diseño a la altura. Archivos locales, servidores multimedia y plugins: toda tu música en un solo lugar. Para macOS, Windows y Linux.',
+  title: 'YesPlayMusic — Toda tu música, en un reproductor refinado.',
+  description: 'YesPlayMusic es un reproductor de música de escritorio multiplataforma y de código abierto para macOS, Windows y Linux. Diseñado con una interfaz limpia y cuidada, reúne tu biblioteca local y fuentes impulsadas por plugins en un solo lugar, sin distracciones. Tanto si escuchas tu colección personal como si amplías tu configuración con plugins, YesPlayMusic mantiene el protagonismo en tu música.',
   nav: { download: 'Descargar' },
   hero: {
-    title: ['Tu música merece', 'un mejor reproductor'],
+    title: ['Toda tu música,', 'en un reproductor refinado.'],
     titlePunct: '',
-    subtitle: ['Archivos locales, servidores multimedia y plugins. Toda tu música en un solo lugar.', 'Para macOS, Windows y Linux'],
+    subtitle: ['Un reproductor de música de escritorio de código abierto', 'para macOS, Windows y Linux, con soporte para plugins.'],
     download: 'Descargar gratis',
     local: 'Música local',
     morePlugins: 'Más plugins',

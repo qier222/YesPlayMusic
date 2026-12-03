@@ -2,9 +2,9 @@
 
 # YesPlayMusic
 
-**Müzik kaynakları eklentiler tarafından sağlanan, güzel görünümlü bir masaüstü müzik çalar**
+**Tüm müziğiniz, özenle işlenmiş tek bir oynatıcıda.**
 
-macOS · Windows · Linux
+macOS, Windows ve Linux için eklenti destekli, açık kaynaklı bir masaüstü müzik oynatıcısı.
 
 [![Release](https://img.shields.io/github/v/release/qier222/YesPlayMusic?style=flat-square&color=D6B0FA)](https://github.com/qier222/YesPlayMusic/releases/latest)
 [![CI](https://img.shields.io/github/actions/workflow/status/qier222/YesPlayMusic/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/qier222/YesPlayMusic/actions/workflows/ci.yml)
@@ -18,10 +18,9 @@ macOS · Windows · Linux
 
 ## Bu nedir
 
-YesPlayMusic, Flutter ile sıfırdan yeniden yazılmış bir masaüstü müzik çalardır.
-Eski Electron sürümü [`1.x` dalında](https://github.com/qier222/YesPlayMusic/tree/1.x) bulunur.
+YesPlayMusic; macOS, Windows ve Linux için geliştirilmiş, açık kaynaklı ve platformlar arası bir masaüstü müzik oynatıcısıdır. Sade ve özenle tasarlanmış arayüzüyle yerel arşivinizi ve eklenti destekli kaynakları karmaşadan uzak, tek bir yerde buluşturur. İster kişisel koleksiyonunuzu dinleyin ister kurulumunuzu eklentilerle genişletin, YesPlayMusic odağı her zaman müziğinizde tutar.
 
-**Hiçbir çevrimiçi müzik hizmetiyle birlikte gelmez**: yerel müziği kutusundan çıktığı gibi çalar; çevrimiçi kataloglar, çalma listeleri, şarkı sözleri, yorumlar ve benzeri her şey eklentilerden gelir. Eklentiler uygulamanın yerleşik kum havuzunda çalışır; hangi web sitelerine, yerel uygulama kanallarına ve programlara erişebilecekleri bildirim dosyalarında belirtilir.
+Flutter ile sıfırdan yeniden yazılmış olup (eski Electron sürümü [`1.x` dalında](https://github.com/qier222/YesPlayMusic/tree/1.x) bulunur) **hiçbir çevrimiçi müzik hizmetiyle birlikte gelmez**: yerel müziği kutusundan çıktığı gibi çalar; çevrimiçi kataloglar, çalma listeleri, şarkı sözleri, yorumlar ve benzeri her şey eklentilerden gelir. Eklentiler uygulamanın yerleşik kum havuzunda çalışır; hangi web sitelerine, yerel uygulama kanallarına ve programlara erişebilecekleri bildirim dosyalarında belirtilir.
 
 ## İndir
 

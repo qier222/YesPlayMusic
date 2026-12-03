@@ -2,9 +2,9 @@
 
 # YesPlayMusic
 
-**Ein gut aussehender Desktop-Musikplayer, dessen Musikquellen von Plugins bereitgestellt werden**
+**Deine ganze Musik, in einem ausgereiften Player.**
 
-macOS · Windows · Linux
+Ein Open-Source-Desktop-Musikplayer für macOS, Windows und Linux — mit Plugin-Unterstützung.
 
 [![Release](https://img.shields.io/github/v/release/qier222/YesPlayMusic?style=flat-square&color=D6B0FA)](https://github.com/qier222/YesPlayMusic/releases/latest)
 [![CI](https://img.shields.io/github/actions/workflow/status/qier222/YesPlayMusic/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/qier222/YesPlayMusic/actions/workflows/ci.yml)
@@ -18,10 +18,9 @@ macOS · Windows · Linux
 
 ## Was ist das
 
-YesPlayMusic ist ein Desktop-Musikplayer, der in Flutter von Grund auf neu geschrieben wurde.
-Die alte Electron-Version liegt auf dem [`1.x`-Branch](https://github.com/qier222/YesPlayMusic/tree/1.x).
+YesPlayMusic ist ein plattformübergreifender Open-Source-Desktop-Musikplayer für macOS, Windows und Linux. Mit seiner klaren, sorgfältig gestalteten Oberfläche vereint er deine lokale Mediathek und pluginbasierte Musikquellen an einem Ort — ganz ohne Ballast. Ob du deine eigene Sammlung hörst oder dein Setup mit Plugins erweiterst: Bei YesPlayMusic steht immer deine Musik im Mittelpunkt.
 
-Er wird **ohne jeden Online-Musikdienst ausgeliefert**: Lokale Musik spielt er direkt ab, Online-Kataloge, Playlists, Liedtexte, Kommentare und mehr kommen allesamt von Plugins. Plugins laufen in einer in die App eingebauten Sandbox; in ihren Manifesten ist deklariert, auf welche Websites, lokale App-Kanäle und Programme sie zugreifen dürfen.
+Die App wurde in Flutter von Grund auf neu geschrieben (die alte Electron-Version liegt auf dem [`1.x`-Branch](https://github.com/qier222/YesPlayMusic/tree/1.x)) und wird **ohne jeden Online-Musikdienst ausgeliefert**: Lokale Musik spielt sie direkt ab, Online-Kataloge, Playlists, Liedtexte, Kommentare und mehr kommen allesamt von Plugins. Plugins laufen in einer in die App eingebauten Sandbox; in ihren Manifesten ist deklariert, auf welche Websites, lokale App-Kanäle und Programme sie zugreifen dürfen.
 
 ## Download
 

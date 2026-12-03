@@ -2,13 +2,13 @@ import type zh from './zh';
 
 const en: typeof zh = {
   htmlLang: 'en',
-  title: 'YesPlayMusic — Your music deserves a better-looking player',
-  description: 'A desktop music player that looks the part. Local files, media servers, plugins: all your music in one place. For macOS, Windows and Linux.',
+  title: 'YesPlayMusic — All your music, in one refined player.',
+  description: 'YesPlayMusic is an open-source, cross-platform desktop music player for macOS, Windows, and Linux. Designed with a clean, carefully crafted interface, it brings your local library and plugin-powered sources together in one place — without the clutter. Whether you\'re playing personal collections or extending your setup with plugins, YesPlayMusic keeps the focus on your music.',
   nav: { download: 'Download' },
   hero: {
-    title: ['Your music deserves', 'a better-looking player'],
+    title: ['All your music,', 'in one refined player.'],
     titlePunct: '',
-    subtitle: ['Local files, media servers, plugins. All your music in one place.', 'For macOS, Windows and Linux'],
+    subtitle: ['An open-source desktop music player', 'for macOS, Windows, and Linux — with plugin support.'],
     download: 'Download for free',
     local: 'Local files',
     morePlugins: 'More plugins',

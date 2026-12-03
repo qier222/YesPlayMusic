@@ -2,9 +2,9 @@
 
 # YesPlayMusic
 
-**Trình phát nhạc desktop đẹp mắt, nguồn nhạc do plugin cung cấp**
+**Toàn bộ âm nhạc của bạn, trong một trình phát tinh tế.**
 
-macOS · Windows · Linux
+Trình phát nhạc máy tính mã nguồn mở cho macOS, Windows và Linux — hỗ trợ plugin.
 
 [![Release](https://img.shields.io/github/v/release/qier222/YesPlayMusic?style=flat-square&color=D6B0FA)](https://github.com/qier222/YesPlayMusic/releases/latest)
 [![CI](https://img.shields.io/github/actions/workflow/status/qier222/YesPlayMusic/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/qier222/YesPlayMusic/actions/workflows/ci.yml)
@@ -18,10 +18,9 @@ macOS · Windows · Linux
 
 ## Đây là gì
 
-YesPlayMusic là trình phát nhạc desktop được viết lại từ đầu bằng Flutter.
-Phiên bản Electron cũ nằm ở [nhánh `1.x`](https://github.com/qier222/YesPlayMusic/tree/1.x).
+YesPlayMusic là trình phát nhạc máy tính mã nguồn mở, đa nền tảng dành cho macOS, Windows và Linux. Được thiết kế với giao diện gọn gàng và chăm chút tỉ mỉ, ứng dụng đưa thư viện nhạc cục bộ cùng các nguồn nhạc từ plugin về chung một nơi — không rườm rà, rối mắt. Dù đang thưởng thức bộ sưu tập cá nhân hay mở rộng trải nghiệm với plugin, YesPlayMusic luôn giữ trọn sự tập trung vào âm nhạc của bạn.
 
-Ứng dụng **không tích hợp sẵn bất kỳ dịch vụ nhạc trực tuyến nào**: nhạc nội bộ phát được ngay sau khi cài, còn danh mục trực tuyến, playlist, lời bài hát, bình luận, v.v. đều do plugin cung cấp. Plugin chạy trong sandbox tích hợp của ứng dụng; manifest của chúng khai báo những trang web, kênh ứng dụng cục bộ và chương trình nào mà chúng được phép truy cập.
+Được viết lại từ đầu bằng Flutter (phiên bản Electron cũ nằm ở [nhánh `1.x`](https://github.com/qier222/YesPlayMusic/tree/1.x)), ứng dụng **không tích hợp sẵn bất kỳ dịch vụ nhạc trực tuyến nào**: nhạc nội bộ phát được ngay sau khi cài, còn danh mục trực tuyến, playlist, lời bài hát, bình luận, v.v. đều do plugin cung cấp. Plugin chạy trong sandbox tích hợp của ứng dụng; manifest của chúng khai báo những trang web, kênh ứng dụng cục bộ và chương trình nào mà chúng được phép truy cập.
 
 ## Tải xuống
 

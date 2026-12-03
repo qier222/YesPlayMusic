@@ -2,13 +2,13 @@ import type zh from './zh';
 
 const zhHant: typeof zh = {
   htmlLang: 'zh-Hant',
-  title: 'YesPlayMusic — 好看的播放器，放你自己的音樂',
-  description: '高顏值的桌面音樂播放器。本機檔案、媒體伺服器、第三方外掛，你的歌都在這裡。支援 macOS、Windows 和 Linux。',
+  title: 'YesPlayMusic — 裝下你的全部音樂，一款精心打磨的播放器',
+  description: 'YesPlayMusic 是一款開源、跨平台的桌面音樂播放器，支援 macOS、Windows 與 Linux。它擁有克制而精心打磨的介面，告別臃腫與干擾，把注意力重新放回音樂本身。透過本機曲庫管理與開放的外掛系統，你可以自由擴充更多音樂來源與功能，將所有喜愛的音樂匯聚於一處。',
   nav: { download: '下載' },
   hero: {
-    title: ['好看的播放器', '放你自己的音樂'],
+    title: ['裝下你的全部音樂', '一款精心打磨的播放器'],
     titlePunct: '，',
-    subtitle: ['本機檔案、媒體伺服器、第三方外掛，你的歌都在這裡', '支援 macOS、Windows 和 Linux'],
+    subtitle: ['開源桌面應用程式，適用於 macOS、Windows 與 Linux，', '支援外掛擴充。'],
     download: '免費下載',
     local: '本機音樂',
     morePlugins: '更多外掛',

@@ -2,9 +2,9 @@
 
 # YesPlayMusic
 
-**Um reprodutor de música para desktop com visual atraente, com fontes de música fornecidas por plugins**
+**Toda a sua música, em um player refinado.**
 
-macOS · Windows · Linux
+Um player de música para desktop de código aberto para macOS, Windows e Linux — com suporte a plugins.
 
 [![Release](https://img.shields.io/github/v/release/qier222/YesPlayMusic?style=flat-square&color=D6B0FA)](https://github.com/qier222/YesPlayMusic/releases/latest)
 [![CI](https://img.shields.io/github/actions/workflow/status/qier222/YesPlayMusic/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/qier222/YesPlayMusic/actions/workflows/ci.yml)
@@ -18,10 +18,9 @@ macOS · Windows · Linux
 
 ## O que é isto
 
-YesPlayMusic é um reprodutor de música para desktop reescrito do zero em Flutter.
-A versão antiga em Electron está no [branch `1.x`](https://github.com/qier222/YesPlayMusic/tree/1.x).
+YesPlayMusic é um player de música para desktop multiplataforma e de código aberto para macOS, Windows e Linux. Projetado com uma interface limpa e cuidadosamente lapidada, ele reúne sua biblioteca local e fontes baseadas em plugins em um só lugar — sem excessos. Seja ouvindo suas coleções pessoais ou expandindo sua experiência com plugins, o YesPlayMusic mantém o foco na sua música.
 
-Ele **não traz nenhum serviço de música online embutido**: reproduz música local logo de início, e catálogos online, playlists, letras, comentários e afins vêm todos de plugins. Os plugins rodam em uma sandbox integrada ao aplicativo; seus manifestos declaram a quais sites, canais locais de aplicativos e programas eles podem acessar.
+Reescrito do zero em Flutter (a versão antiga em Electron está no [branch `1.x`](https://github.com/qier222/YesPlayMusic/tree/1.x)), ele **não traz nenhum serviço de música online embutido**: reproduz música local logo de início, e catálogos online, playlists, letras, comentários e afins vêm todos de plugins. Os plugins rodam em uma sandbox integrada ao aplicativo; seus manifestos declaram a quais sites, canais locais de aplicativos e programas eles podem acessar.
 
 ## Baixar
 

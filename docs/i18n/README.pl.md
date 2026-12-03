@@ -2,9 +2,9 @@
 
 # YesPlayMusic
 
-**Ładny odtwarzacz muzyki na komputery, którego źródła muzyki zapewniają wtyczki**
+**Cała Twoja muzyka w jednym dopracowanym odtwarzaczu.**
 
-macOS · Windows · Linux
+Otwartoźródłowy odtwarzacz muzyki na komputery dla macOS, Windows i Linux — z obsługą wtyczek.
 
 [![Release](https://img.shields.io/github/v/release/qier222/YesPlayMusic?style=flat-square&color=D6B0FA)](https://github.com/qier222/YesPlayMusic/releases/latest)
 [![CI](https://img.shields.io/github/actions/workflow/status/qier222/YesPlayMusic/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/qier222/YesPlayMusic/actions/workflows/ci.yml)
@@ -18,10 +18,9 @@ macOS · Windows · Linux
 
 ## Co to jest
 
-YesPlayMusic to odtwarzacz muzyki na komputery napisany od zera we Flutterze.
-Stara wersja oparta na Electronie znajduje się na [gałęzi `1.x`](https://github.com/qier222/YesPlayMusic/tree/1.x).
+YesPlayMusic to wieloplatformowy odtwarzacz muzyki na komputery o otwartym kodzie źródłowym, stworzony dla systemów macOS, Windows i Linux. Zaprojektowany z przejrzystym, starannie dopracowanym interfejsem, łączy lokalną bibliotekę oraz źródła oparte na wtyczkach w jednym miejscu — bez zbędnego chaosu. Niezależnie od tego, czy słuchasz własnych zbiorów, czy rozbudowujesz aplikację za pomocą wtyczek, YesPlayMusic skupia całą uwagę na Twojej muzyce.
 
-**Nie zawiera żadnej wbudowanej usługi muzycznej online**: muzykę lokalną odtwarza od razu po instalacji, a katalogi online, playlisty, teksty piosenek, komentarze i tym podobne pochodzą z wtyczek. Wtyczki działają w piaskownicy wbudowanej w aplikację; ich manifesty deklarują, do jakich stron internetowych, lokalnych kanałów aplikacji i programów mają dostęp.
+Napisany od zera we Flutterze (stara wersja oparta na Electronie znajduje się na [gałęzi `1.x`](https://github.com/qier222/YesPlayMusic/tree/1.x)), **nie zawiera żadnej wbudowanej usługi muzycznej online**: muzykę lokalną odtwarza od razu po instalacji, a katalogi online, playlisty, teksty piosenek, komentarze i tym podobne pochodzą z wtyczek. Wtyczki działają w piaskownicy wbudowanej w aplikację; ich manifesty deklarują, do jakich stron internetowych, lokalnych kanałów aplikacji i programów mają dostęp.
 
 ## Pobieranie
 

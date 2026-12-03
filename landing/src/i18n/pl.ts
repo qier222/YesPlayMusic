@@ -2,13 +2,13 @@ import type zh from './zh';
 
 const pl: typeof zh = {
   htmlLang: 'pl',
-  title: 'YesPlayMusic — Piękny odtwarzacz dla Twojej własnej muzyki',
-  description: 'Dopracowany wizualnie desktopowy odtwarzacz muzyki. Pliki lokalne, serwery multimediów i wtyczki: cała Twoja muzyka w jednym miejscu. Na macOS, Windows i Linux.',
+  title: 'YesPlayMusic — Cała Twoja muzyka w jednym dopracowanym odtwarzaczu.',
+  description: 'YesPlayMusic to wieloplatformowy odtwarzacz muzyki na komputery o otwartym kodzie źródłowym, stworzony dla systemów macOS, Windows i Linux. Zaprojektowany z przejrzystym, starannie dopracowanym interfejsem, łączy lokalną bibliotekę oraz źródła oparte na wtyczkach w jednym miejscu — bez zbędnego chaosu. Niezależnie od tego, czy słuchasz własnych zbiorów, czy rozbudowujesz aplikację za pomocą wtyczek, YesPlayMusic skupia całą uwagę na Twojej muzyce.',
   nav: { download: 'Pobierz' },
   hero: {
-    title: ['Piękny odtwarzacz', 'dla Twojej muzyki'],
+    title: ['Cała Twoja muzyka', 'w jednym dopracowanym odtwarzaczu.'],
     titlePunct: '',
-    subtitle: ['Pliki lokalne, serwery multimediów i wtyczki. Cała Twoja muzyka w jednym miejscu.', 'Na macOS, Windows i Linux'],
+    subtitle: ['Otwartoźródłowy odtwarzacz muzyki na komputery', 'dla macOS, Windows i Linux — z obsługą wtyczek.'],
     download: 'Pobierz za darmo',
     local: 'Muzyka lokalna',
     morePlugins: 'Więcej wtyczek',

@@ -2,9 +2,9 @@
 
 # YesPlayMusic
 
-**Pemutar musik desktop yang cantik, dengan sumber musik yang disediakan oleh plugin**
+**Semua musik Anda, dalam satu pemutar yang apik.**
 
-macOS · Windows · Linux
+Pemutar musik desktop sumber terbuka untuk macOS, Windows, dan Linux — dengan dukungan plugin.
 
 [![Release](https://img.shields.io/github/v/release/qier222/YesPlayMusic?style=flat-square&color=D6B0FA)](https://github.com/qier222/YesPlayMusic/releases/latest)
 [![CI](https://img.shields.io/github/actions/workflow/status/qier222/YesPlayMusic/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/qier222/YesPlayMusic/actions/workflows/ci.yml)
@@ -18,10 +18,9 @@ macOS · Windows · Linux
 
 ## Apa ini
 
-YesPlayMusic adalah pemutar musik desktop yang ditulis ulang dari awal dengan Flutter.
-Versi Electron yang lama ada di [cabang `1.x`](https://github.com/qier222/YesPlayMusic/tree/1.x).
+YesPlayMusic adalah pemutar musik desktop lintas platform yang bersumber terbuka untuk macOS, Windows, dan Linux. Dirancang dengan antarmuka yang bersih dan digarap dengan cermat, aplikasi ini menyatukan pustaka lokal dan sumber musik berbasis plugin di satu tempat — tanpa kerumitan yang mengganggu. Baik saat memutar koleksi pribadi maupun memperluas kemampuan dengan plugin, YesPlayMusic menjaga fokus tetap pada musik Anda.
 
-Aplikasi ini **tidak dilengkapi layanan musik online apa pun**: musik lokal langsung bisa diputar, sedangkan katalog online, playlist, lirik, komentar, dan sebagainya semuanya berasal dari plugin. Plugin berjalan di dalam sandbox bawaan aplikasi; manifesnya mendeklarasikan situs web, saluran aplikasi lokal, dan program apa saja yang boleh diaksesnya.
+Ditulis ulang dari awal dengan Flutter (versi Electron yang lama ada di [cabang `1.x`](https://github.com/qier222/YesPlayMusic/tree/1.x)), aplikasi ini **tidak dilengkapi layanan musik online apa pun**: musik lokal langsung bisa diputar, sedangkan katalog online, playlist, lirik, komentar, dan sebagainya semuanya berasal dari plugin. Plugin berjalan di dalam sandbox bawaan aplikasi; manifesnya mendeklarasikan situs web, saluran aplikasi lokal, dan program apa saja yang boleh diaksesnya.
 
 ## Unduh
 

@@ -2,9 +2,9 @@
 
 # YesPlayMusic
 
-**高顏值的桌面音樂播放器，音樂來源由外掛提供**
+**裝下你的全部音樂，一款精心打磨的播放器**
 
-macOS · Windows · Linux
+開源桌面應用程式，適用於 macOS、Windows 與 Linux，支援外掛擴充。
 
 [![Release](https://img.shields.io/github/v/release/qier222/YesPlayMusic?style=flat-square&color=D6B0FA)](https://github.com/qier222/YesPlayMusic/releases/latest)
 [![CI](https://img.shields.io/github/actions/workflow/status/qier222/YesPlayMusic/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/qier222/YesPlayMusic/actions/workflows/ci.yml)
@@ -18,10 +18,9 @@ macOS · Windows · Linux
 
 ## 這是什麼
 
-YesPlayMusic 是用 Flutter 從頭重寫的桌面音樂播放器。
-舊版 Electron 的程式碼在 [`1.x` 分支](https://github.com/qier222/YesPlayMusic/tree/1.x)。
+YesPlayMusic 是一款開源、跨平台的桌面音樂播放器，支援 macOS、Windows 與 Linux。它擁有克制而精心打磨的介面，告別臃腫與干擾，把注意力重新放回音樂本身。透過本機曲庫管理與開放的外掛系統，你可以自由擴充更多音樂來源與功能，將所有喜愛的音樂匯聚於一處。
 
-它本身**不內建任何線上音樂服務**：開箱即可播放本機音樂，線上曲庫、歌單、歌詞、評論等都由外掛提供。外掛跑在應用程式內建的沙箱裡，能存取哪些網站、連接哪些本機應用程式通道、啟動哪些程式，都要在外掛清單裡宣告。
+應用程式基於 Flutter 從頭重寫（舊版 Electron 的程式碼在 [`1.x` 分支](https://github.com/qier222/YesPlayMusic/tree/1.x)），本身**不內建任何線上音樂服務**：開箱即可播放本機音樂，線上曲庫、歌單、歌詞、評論等都由外掛提供。外掛跑在應用程式內建的沙箱裡，能存取哪些網站、連接哪些本機應用程式通道、啟動哪些程式，都要在外掛清單裡宣告。
 
 ## 下載
 

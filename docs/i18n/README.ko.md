@@ -2,9 +2,9 @@
 
 # YesPlayMusic
 
-**아름다운 데스크톱 음악 플레이어, 음악 소스는 플러그인으로 제공**
+**모든 음악을, 정제된 하나의 플레이어에.**
 
-macOS · Windows · Linux
+플러그인을 지원하는 macOS, Windows, Linux용 오픈소스 데스크톱 음악 플레이어.
 
 [![Release](https://img.shields.io/github/v/release/qier222/YesPlayMusic?style=flat-square&color=D6B0FA)](https://github.com/qier222/YesPlayMusic/releases/latest)
 [![CI](https://img.shields.io/github/actions/workflow/status/qier222/YesPlayMusic/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/qier222/YesPlayMusic/actions/workflows/ci.yml)
@@ -18,10 +18,9 @@ macOS · Windows · Linux
 
 ## 무엇인가요
 
-YesPlayMusic은 Flutter로 처음부터 다시 작성된 데스크톱 음악 플레이어입니다.
-구 Electron 버전의 코드는 [`1.x` 브랜치](https://github.com/qier222/YesPlayMusic/tree/1.x)에 있습니다.
+YesPlayMusic은 macOS, Windows, Linux를 지원하는 오픈소스 크로스 플랫폼 데스크톱 음악 플레이어입니다. 군더더기 없이 정제된 인터페이스 안에 로컬 라이브러리와 플러그인 기반 음악 소스를 하나로 모았습니다. 개인 음악 컬렉션을 감상할 때도, 플러그인으로 기능을 확장할 때도 온전히 음악에만 집중할 수 있습니다.
 
-이 앱은 **온라인 음악 서비스를 전혀 내장하지 않습니다**. 로컬 음악은 바로 재생할 수 있고, 온라인 카탈로그, 재생목록, 가사, 댓글 등은 모두 플러그인이 제공합니다. 플러그인은 앱에 내장된 샌드박스에서 실행되며, 어떤 웹사이트에 접근하고 어떤 로컬 앱 채널에 연결하며 어떤 프로그램을 실행할 수 있는지는 모두 매니페스트에 선언해야 합니다.
+Flutter로 처음부터 다시 작성되었으며(구 Electron 버전의 코드는 [`1.x` 브랜치](https://github.com/qier222/YesPlayMusic/tree/1.x)에 있습니다), **온라인 음악 서비스를 전혀 내장하지 않습니다**. 로컬 음악은 바로 재생할 수 있고, 온라인 카탈로그, 재생목록, 가사, 댓글 등은 모두 플러그인이 제공합니다. 플러그인은 앱에 내장된 샌드박스에서 실행되며, 어떤 웹사이트에 접근하고 어떤 로컬 앱 채널에 연결하며 어떤 프로그램을 실행할 수 있는지는 모두 매니페스트에 선언해야 합니다.
 
 ## 다운로드
 

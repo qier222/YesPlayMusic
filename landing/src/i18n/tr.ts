@@ -2,13 +2,13 @@ import type zh from './zh';
 
 const tr: typeof zh = {
   htmlLang: 'tr',
-  title: 'YesPlayMusic — Kendi müziğiniz için şık bir masaüstü oynatıcı',
-  description: 'Şık tasarımlı masaüstü müzik oynatıcısı. Yerel dosyalar, medya sunucuları ve eklentiler: tüm müziğiniz tek yerde. macOS, Windows ve Linux için.',
+  title: 'YesPlayMusic — Tüm müziğiniz, özenle işlenmiş tek bir oynatıcıda.',
+  description: 'YesPlayMusic; macOS, Windows ve Linux için geliştirilmiş, açık kaynaklı ve platformlar arası bir masaüstü müzik oynatıcısıdır. Sade ve özenle tasarlanmış arayüzüyle yerel arşivinizi ve eklenti destekli kaynakları karmaşadan uzak, tek bir yerde buluşturur. İster kişisel koleksiyonunuzu dinleyin ister kurulumunuzu eklentilerle genişletin, YesPlayMusic odağı her zaman müziğinizde tutar.',
   nav: { download: 'İndir' },
   hero: {
-    title: ['Şık bir oynatıcı,', 'kendi müziğiniz için'],
+    title: ['Tüm müziğiniz,', 'özenle işlenmiş tek bir oynatıcıda.'],
     titlePunct: '',
-    subtitle: ['Yerel dosyalar, medya sunucuları ve eklentiler. Tüm müziğiniz tek yerde.', 'macOS, Windows ve Linux desteği'],
+    subtitle: ['macOS, Windows ve Linux için eklenti destekli,', 'açık kaynaklı bir masaüstü müzik oynatıcısı.'],
     download: 'Ücretsiz indir',
     local: 'Yerel Müzik',
     morePlugins: 'Daha fazla eklenti',

@@ -2,9 +2,9 @@
 
 # YesPlayMusic
 
-**Un reproductor de música de escritorio con un diseño atractivo, con fuentes de música proporcionadas por plugins**
+**Toda tu música, en un reproductor refinado.**
 
-macOS · Windows · Linux
+Un reproductor de música de escritorio de código abierto para macOS, Windows y Linux, con soporte para plugins.
 
 [![Release](https://img.shields.io/github/v/release/qier222/YesPlayMusic?style=flat-square&color=D6B0FA)](https://github.com/qier222/YesPlayMusic/releases/latest)
 [![CI](https://img.shields.io/github/actions/workflow/status/qier222/YesPlayMusic/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/qier222/YesPlayMusic/actions/workflows/ci.yml)
@@ -18,10 +18,9 @@ macOS · Windows · Linux
 
 ## Qué es esto
 
-YesPlayMusic es un reproductor de música de escritorio reescrito desde cero en Flutter.
-La antigua versión de Electron está en la [rama `1.x`](https://github.com/qier222/YesPlayMusic/tree/1.x).
+YesPlayMusic es un reproductor de música de escritorio multiplataforma y de código abierto para macOS, Windows y Linux. Diseñado con una interfaz limpia y cuidada, reúne tu biblioteca local y fuentes impulsadas por plugins en un solo lugar, sin distracciones. Tanto si escuchas tu colección personal como si amplías tu configuración con plugins, YesPlayMusic mantiene el protagonismo en tu música.
 
-**No incluye ningún servicio de música en línea**: reproduce música local nada más instalarlo, y los catálogos en línea, listas de reproducción, letras, comentarios y demás provienen de plugins. Los plugins se ejecutan en un entorno aislado integrado en la aplicación; sus manifiestos declaran a qué sitios web, canales locales de aplicaciones y programas pueden acceder.
+Reescrito desde cero en Flutter (la antigua versión de Electron está en la [rama `1.x`](https://github.com/qier222/YesPlayMusic/tree/1.x)), **no incluye ningún servicio de música en línea**: reproduce música local nada más instalarlo, y los catálogos en línea, listas de reproducción, letras, comentarios y demás provienen de plugins. Los plugins se ejecutan en un entorno aislado integrado en la aplicación; sus manifiestos declaran a qué sitios web, canales locales de aplicaciones y programas pueden acceder.
 
 ## Descargar
 

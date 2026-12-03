@@ -2,9 +2,9 @@
 
 # YesPlayMusic
 
-**Een aantrekkelijke desktop-muziekspeler, met muziekbronnen die door plug-ins worden geleverd**
+**Al je muziek, in één verfijnde speler.**
 
-macOS · Windows · Linux
+Een open-source desktop-muziekspeler voor macOS, Windows en Linux — met ondersteuning voor plug-ins.
 
 [![Release](https://img.shields.io/github/v/release/qier222/YesPlayMusic?style=flat-square&color=D6B0FA)](https://github.com/qier222/YesPlayMusic/releases/latest)
 [![CI](https://img.shields.io/github/actions/workflow/status/qier222/YesPlayMusic/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/qier222/YesPlayMusic/actions/workflows/ci.yml)
@@ -18,10 +18,9 @@ macOS · Windows · Linux
 
 ## Wat is dit
 
-YesPlayMusic is een desktop-muziekspeler die vanaf nul is herschreven in Flutter.
-De oude Electron-versie staat op de [`1.x`-branch](https://github.com/qier222/YesPlayMusic/tree/1.x).
+YesPlayMusic is een open-source, platformonafhankelijke desktop-muziekspeler voor macOS, Windows en Linux. Ontworpen met een rustige, zorgvuldig afgewerkte interface brengt de app je lokale bibliotheek en bronnen via plug-ins samen op één plek — zonder overbodige drukte. Of je nu je eigen collectie afspeelt of je set-up uitbreidt met plug-ins, YesPlayMusic houdt de aandacht bij je muziek.
 
-Hij wordt **zonder enige online muziekdienst geleverd**: lokale muziek speelt direct af, en online catalogi, afspeellijsten, songteksten, reacties enzovoort komen allemaal van plug-ins. Plug-ins draaien in een in de app ingebouwde sandbox; hun manifesten verklaren tot welke websites, lokale app-kanalen en programma's ze toegang hebben.
+De speler is vanaf nul herschreven in Flutter (de oude Electron-versie staat op de [`1.x`-branch](https://github.com/qier222/YesPlayMusic/tree/1.x)) en wordt **zonder enige online muziekdienst geleverd**: lokale muziek speelt direct af, en online catalogi, afspeellijsten, songteksten, reacties enzovoort komen allemaal van plug-ins. Plug-ins draaien in een in de app ingebouwde sandbox; hun manifesten verklaren tot welke websites, lokale app-kanalen en programma's ze toegang hebben.
 
 ## Downloaden
 

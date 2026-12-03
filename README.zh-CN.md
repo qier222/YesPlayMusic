@@ -2,9 +2,9 @@
 
 # YesPlayMusic
 
-**高颜值的桌面音乐播放器，音乐源由插件提供**
+**装下你的全部音乐，一款精心打磨的播放器**
 
-macOS · Windows · Linux
+开源桌面应用，适用于 macOS、Windows 与 Linux，支持插件扩展。
 
 [![Release](https://img.shields.io/github/v/release/qier222/YesPlayMusic?style=flat-square&color=D6B0FA)](https://github.com/qier222/YesPlayMusic/releases/latest)
 [![CI](https://img.shields.io/github/actions/workflow/status/qier222/YesPlayMusic/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/qier222/YesPlayMusic/actions/workflows/ci.yml)
@@ -18,10 +18,9 @@ macOS · Windows · Linux
 
 ## 这是什么
 
-YesPlayMusic 是用 Flutter 从头重写的桌面音乐播放器。
-旧版 Electron 的代码在 [`1.x` 分支](https://github.com/qier222/YesPlayMusic/tree/1.x)。
+YesPlayMusic 是一款开源、跨平台的桌面音乐播放器，支持 macOS、Windows 与 Linux。它拥有克制而精心打磨的界面，告别臃肿与干扰，把注意力重新放回音乐本身。依托本地曲库管理与开放的插件系统，你可以自由扩展更多音源与能力，将所有喜爱的音乐汇聚于一处。
 
-它本身**不内置任何在线音乐服务**：开箱即可播放本地音乐，在线曲库、歌单、歌词、评论等都由插件提供。插件跑在应用内置的沙箱里，能访问哪些网站、连接哪些本机应用通道、启动哪些程序，都要在插件清单里声明。
+应用基于 Flutter 从头重写（旧版 Electron 的代码在 [`1.x` 分支](https://github.com/qier222/YesPlayMusic/tree/1.x)），本身**不内置任何在线音乐服务**：开箱即可播放本地音乐，在线曲库、歌单、歌词、评论等都由插件提供。插件跑在应用内置的沙箱里，能访问哪些网站、连接哪些本机应用通道、启动哪些程序，都要在插件清单里声明。
 
 ## 下载
 

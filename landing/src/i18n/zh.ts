@@ -1,12 +1,12 @@
 export default {
   htmlLang: 'zh-CN',
-  title: 'YesPlayMusic — 好看的播放器，放你自己的音乐',
-  description: '高颜值的桌面音乐播放器。本地文件、媒体服务器、第三方插件，你的歌都在这里。支持 macOS、Windows 和 Linux。',
+  title: 'YesPlayMusic — 装下你的全部音乐，一款精心打磨的播放器',
+  description: 'YesPlayMusic 是一款开源、跨平台的桌面音乐播放器，支持 macOS、Windows 与 Linux。它拥有克制而精心打磨的界面，告别臃肿与干扰，把注意力重新放回音乐本身。依托本地曲库管理与开放的插件系统，你可以自由扩展更多音源与能力，将所有喜爱的音乐汇聚于一处。',
   nav: { download: '下载' },
   hero: {
-    title: ['好看的播放器', '放你自己的音乐'],
+    title: ['装下你的全部音乐', '一款精心打磨的播放器'],
     titlePunct: '，',
-    subtitle: ['本地文件、媒体服务器、第三方插件，你的歌都在这里', '支持 macOS、Windows 和 Linux'],
+    subtitle: ['开源桌面应用，适用于 macOS、Windows 与 Linux，', '支持插件扩展。'],
     download: '免费下载',
     local: '本地音乐',
     morePlugins: '更多插件',

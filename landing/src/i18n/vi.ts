@@ -2,13 +2,13 @@ import type zh from './zh';
 
 const vi: typeof zh = {
   htmlLang: 'vi',
-  title: 'YesPlayMusic — Trình phát nhạc đẹp mắt cho bộ sưu tập của riêng bạn',
-  description: 'Trình phát nhạc máy tính có thiết kế tinh tế. Tệp cục bộ, máy chủ phương tiện, plugin bên thứ ba: mọi bản nhạc của bạn đều ở đây. Hỗ trợ macOS, Windows và Linux.',
+  title: 'YesPlayMusic — Toàn bộ âm nhạc của bạn, trong một trình phát tinh tế.',
+  description: 'YesPlayMusic là trình phát nhạc máy tính mã nguồn mở, đa nền tảng dành cho macOS, Windows và Linux. Được thiết kế với giao diện gọn gàng và chăm chút tỉ mỉ, ứng dụng đưa thư viện nhạc cục bộ cùng các nguồn nhạc từ plugin về chung một nơi — không rườm rà, rối mắt. Dù đang thưởng thức bộ sưu tập cá nhân hay mở rộng trải nghiệm với plugin, YesPlayMusic luôn giữ trọn sự tập trung vào âm nhạc của bạn.',
   nav: { download: 'Tải xuống' },
   hero: {
-    title: ['Trình phát đẹp mắt,', 'phát nhạc của riêng bạn'],
+    title: ['Toàn bộ âm nhạc của bạn,', 'trong một trình phát tinh tế.'],
     titlePunct: '',
-    subtitle: ['Tệp cục bộ, máy chủ phương tiện, plugin bên thứ ba. Mọi bản nhạc của bạn đều ở đây.', 'Hỗ trợ macOS, Windows và Linux'],
+    subtitle: ['Trình phát nhạc máy tính mã nguồn mở', 'cho macOS, Windows và Linux — hỗ trợ plugin.'],
     download: 'Tải miễn phí',
     local: 'Nhạc trên máy',
     morePlugins: 'Thêm plugin',

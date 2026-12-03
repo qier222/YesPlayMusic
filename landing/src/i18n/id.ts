@@ -2,13 +2,13 @@ import type zh from './zh';
 
 const id: typeof zh = {
   htmlLang: 'id',
-  title: 'YesPlayMusic — Pemutar musik elegan untuk koleksi Anda sendiri',
-  description: 'Pemutar musik desktop berdesain menawan. File lokal, server media, dan plugin pihak ketiga: semua musik Anda di satu tempat. Untuk macOS, Windows, dan Linux.',
+  title: 'YesPlayMusic — Semua musik Anda, dalam satu pemutar yang apik.',
+  description: 'YesPlayMusic adalah pemutar musik desktop lintas platform yang bersumber terbuka untuk macOS, Windows, dan Linux. Dirancang dengan antarmuka yang bersih dan digarap dengan cermat, aplikasi ini menyatukan pustaka lokal dan sumber musik berbasis plugin di satu tempat — tanpa kerumitan yang mengganggu. Baik saat memutar koleksi pribadi maupun memperluas kemampuan dengan plugin, YesPlayMusic menjaga fokus tetap pada musik Anda.',
   nav: { download: 'Unduh' },
   hero: {
-    title: ['Pemutar musik elegan', 'untuk koleksi Anda sendiri'],
+    title: ['Semua musik Anda,', 'dalam satu pemutar yang apik.'],
     titlePunct: '',
-    subtitle: ['File lokal, server media, dan plugin pihak ketiga. Semua musik Anda di satu tempat.', 'Untuk macOS, Windows, dan Linux'],
+    subtitle: ['Pemutar musik desktop sumber terbuka', 'untuk macOS, Windows, dan Linux — dengan dukungan plugin.'],
     download: 'Unduh gratis',
     local: 'Musik lokal',
     morePlugins: 'Plugin lainnya',

@@ -2,9 +2,9 @@
 
 # YesPlayMusic
 
-**Un lettore musicale desktop dall'aspetto accattivante, con sorgenti musicali fornite dai plugin**
+**Tutta la tua musica, in un player raffinato.**
 
-macOS · Windows · Linux
+Un player musicale desktop open source per macOS, Windows e Linux — con supporto ai plugin.
 
 [![Release](https://img.shields.io/github/v/release/qier222/YesPlayMusic?style=flat-square&color=D6B0FA)](https://github.com/qier222/YesPlayMusic/releases/latest)
 [![CI](https://img.shields.io/github/actions/workflow/status/qier222/YesPlayMusic/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/qier222/YesPlayMusic/actions/workflows/ci.yml)
@@ -18,10 +18,9 @@ macOS · Windows · Linux
 
 ## Che cos'è
 
-YesPlayMusic è un lettore musicale desktop riscritto da zero in Flutter.
-La vecchia versione Electron si trova nel [branch `1.x`](https://github.com/qier222/YesPlayMusic/tree/1.x).
+YesPlayMusic è un player musicale desktop open source e multipiattaforma per macOS, Windows e Linux. Progettato con un'interfaccia pulita e curata nei minimi dettagli, riunisce la tua libreria locale e le sorgenti basate su plugin in un unico posto, senza distrazioni. Che tu stia ascoltando la tua collezione personale o estendendo l'app con i plugin, YesPlayMusic lascia tutta la scena alla tua musica.
 
-**Non include alcun servizio musicale online**: riproduce la musica locale appena installato, mentre cataloghi online, playlist, testi, commenti e quant'altro provengono tutti dai plugin. I plugin vengono eseguiti in una sandbox integrata nell'app; i loro manifest dichiarano a quali siti web, canali locali delle app e programmi possono accedere.
+Riscritto da zero in Flutter (la vecchia versione Electron si trova nel [branch `1.x`](https://github.com/qier222/YesPlayMusic/tree/1.x)), **non include alcun servizio musicale online**: riproduce la musica locale appena installato, mentre cataloghi online, playlist, testi, commenti e quant'altro provengono tutti dai plugin. I plugin vengono eseguiti in una sandbox integrata nell'app; i loro manifest dichiarano a quali siti web, canali locali delle app e programmi possono accedere.
 
 ## Download
 

@@ -2,9 +2,9 @@
 
 # YesPlayMusic
 
-**美しいデスクトップ音楽プレーヤー。音楽ソースはプラグインで提供**
+**すべての音楽を、洗練されたひとつのプレーヤーに。**
 
-macOS · Windows · Linux
+プラグイン対応のオープンソース・デスクトップ音楽プレーヤー。macOS、Windows、Linux に対応。
 
 [![Release](https://img.shields.io/github/v/release/qier222/YesPlayMusic?style=flat-square&color=D6B0FA)](https://github.com/qier222/YesPlayMusic/releases/latest)
 [![CI](https://img.shields.io/github/actions/workflow/status/qier222/YesPlayMusic/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/qier222/YesPlayMusic/actions/workflows/ci.yml)
@@ -18,10 +18,9 @@ macOS · Windows · Linux
 
 ## これは何ですか
 
-YesPlayMusic は、Flutter で一から書き直されたデスクトップ音楽プレーヤーです。
-旧 Electron 版のコードは [`1.x` ブランチ](https://github.com/qier222/YesPlayMusic/tree/1.x)にあります。
+YesPlayMusic は、macOS、Windows、Linux に対応したオープンソースのクロスプラットフォーム音楽プレーヤーです。余計な装飾を排した洗練されたインターフェースに、ローカルライブラリとプラグインで拡張できる音楽ソースをひとつにまとめました。個人のコレクションを楽しむときも、プラグインで環境を広げるときも、常に音楽そのものに集中できます。
 
-**オンライン音楽サービスは一切内蔵していません**：ローカルの音楽はすぐに再生でき、オンラインの楽曲カタログ、プレイリスト、歌詞、コメントなどはすべてプラグインから提供されます。プラグインはアプリ内蔵のサンドボックス内で実行され、アクセスできるウェブサイト、接続できるローカルアプリのチャンネル、起動できるプログラムはすべてマニフェストで宣言する必要があります。
+Flutter で一から書き直されており（旧 Electron 版のコードは [`1.x` ブランチ](https://github.com/qier222/YesPlayMusic/tree/1.x)にあります）、**オンライン音楽サービスは一切内蔵していません**：ローカルの音楽はすぐに再生でき、オンラインの楽曲カタログ、プレイリスト、歌詞、コメントなどはすべてプラグインから提供されます。プラグインはアプリ内蔵のサンドボックス内で実行され、アクセスできるウェブサイト、接続できるローカルアプリのチャンネル、起動できるプログラムはすべてマニフェストで宣言する必要があります。
 
 ## ダウンロード
 

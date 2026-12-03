@@ -2,13 +2,13 @@ import type zh from './zh';
 
 const nl: typeof zh = {
   htmlLang: 'nl',
-  title: 'YesPlayMusic — Een strakke speler voor jouw eigen muziek',
-  description: 'Een fraai vormgegeven desktop-muziekspeler. Lokale bestanden, mediaservers en plug-ins: al je muziek op één plek. Voor macOS, Windows en Linux.',
+  title: 'YesPlayMusic — Al je muziek, in één verfijnde speler.',
+  description: 'YesPlayMusic is een open-source, platformonafhankelijke desktop-muziekspeler voor macOS, Windows en Linux. Ontworpen met een rustige, zorgvuldig afgewerkte interface brengt de app je lokale bibliotheek en bronnen via plug-ins samen op één plek — zonder overbodige drukte. Of je nu je eigen collectie afspeelt of je set-up uitbreidt met plug-ins, YesPlayMusic houdt de aandacht bij je muziek.',
   nav: { download: 'Downloaden' },
   hero: {
-    title: ['Een strakke speler', 'voor jouw eigen muziek'],
+    title: ['Al je muziek,', 'in één verfijnde speler.'],
     titlePunct: '',
-    subtitle: ['Lokale bestanden, mediaservers en plug-ins. Al je muziek op één plek.', 'Voor macOS, Windows en Linux'],
+    subtitle: ['Een open-source desktop-muziekspeler', 'voor macOS, Windows en Linux — met ondersteuning voor plug-ins.'],
     download: 'Gratis downloaden',
     local: 'Lokale muziek',
     morePlugins: 'Meer plug-ins',

@@ -2,13 +2,13 @@ import type zh from './zh';
 
 const ko: typeof zh = {
   htmlLang: 'ko',
-  title: 'YesPlayMusic — 내 음악을 위한, 더 아름다운 플레이어',
-  description: '디자인에 진심인 데스크톱 음악 플레이어. 로컬 파일, 미디어 서버, 플러그인까지, 내 음악을 한곳에서. macOS, Windows, Linux 지원.',
+  title: 'YesPlayMusic — 모든 음악을, 정제된 하나의 플레이어에.',
+  description: 'YesPlayMusic은 macOS, Windows, Linux를 지원하는 오픈소스 크로스 플랫폼 데스크톱 음악 플레이어입니다. 군더더기 없이 정제된 인터페이스 안에 로컬 라이브러리와 플러그인 기반 음악 소스를 하나로 모았습니다. 개인 음악 컬렉션을 감상할 때도, 플러그인으로 기능을 확장할 때도 온전히 음악에만 집중할 수 있습니다.',
   nav: { download: '다운로드' },
   hero: {
-    title: ['아름다운 플레이어로', '내 음악을 감상하세요'],
+    title: ['모든 음악을,', '정제된 하나의 플레이어에.'],
     titlePunct: '',
-    subtitle: ['로컬 파일, 미디어 서버, 플러그인. 내 음악이 모두 한곳에.', 'macOS, Windows, Linux 지원'],
+    subtitle: ['플러그인을 지원하는 macOS, Windows, Linux용', '오픈소스 데스크톱 음악 플레이어.'],
     download: '무료 다운로드',
     local: '로컬 음악',
     morePlugins: '플러그인 더 보기',

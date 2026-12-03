@@ -2,9 +2,9 @@
 
 # YesPlayMusic
 
-**A good-looking desktop music player, with music sources provided by plugins**
+**All your music, in one refined player.**
 
-macOS · Windows · Linux
+An open-source desktop music player for macOS, Windows, and Linux — with plugin support.
 
 [![Release](https://img.shields.io/github/v/release/qier222/YesPlayMusic?style=flat-square&color=D6B0FA)](https://github.com/qier222/YesPlayMusic/releases/latest)
 [![CI](https://img.shields.io/github/actions/workflow/status/qier222/YesPlayMusic/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/qier222/YesPlayMusic/actions/workflows/ci.yml)
@@ -18,10 +18,9 @@ English | [简体中文](README.zh-CN.md) | [繁體中文](docs/i18n/README.zh-H
 
 ## What is this
 
-YesPlayMusic is a desktop music player rewritten from scratch in Flutter.
-The old Electron version is on the [`1.x` branch](https://github.com/qier222/YesPlayMusic/tree/1.x).
+YesPlayMusic is an open-source, cross-platform desktop music player for macOS, Windows, and Linux. Designed with a clean, carefully crafted interface, it brings your local library and plugin-powered sources together in one place — without the clutter. Whether you're playing personal collections or extending your setup with plugins, YesPlayMusic keeps the focus on your music.
 
-It **ships with no online music service**: it plays local music out of the box, and online catalogs, playlists, lyrics, comments and so on all come from plugins. Plugins run in a sandbox built into the app; their manifests declare which websites, local app channels and programs they can access.
+Rewritten from scratch in Flutter (the old Electron version is on the [`1.x` branch](https://github.com/qier222/YesPlayMusic/tree/1.x)), it **ships with no online music service**: it plays local music out of the box, and online catalogs, playlists, lyrics, comments and so on all come from plugins. Plugins run in a sandbox built into the app; their manifests declare which websites, local app channels and programs they can access.
 
 ## Download
 
