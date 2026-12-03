@@ -69,11 +69,12 @@ const en: typeof zh = {
 
   download: {
     label: 'DOWNLOAD',
-    title: 'Download YesPlayMusic',
+    title: 'Pick your platform',
+    installVia: 'Or install via {tool}',
     platforms: [
-      { os: 'macOS', detail: 'macOS 12+', assets: [{ label: 'Apple Silicon', url: '/download/macos.dmg' }, { label: 'Intel', url: '/download/macos-x64.dmg' }] },
-      { os: 'Windows', detail: 'Windows 10 / 11', assets: [{ label: 'x64', url: '/download/windows-x64-setup.exe' }, { label: 'ARM64', url: '/download/windows-arm64-setup.exe' }], note: 'The installer isn’t code-signed; if SmartScreen warns, click “More info → Run anyway”.' },
-      { os: 'Linux', detail: 'x64 / arm64', assets: [{ label: 'x64', url: '/download/linux-x64.tar.gz' }, { label: 'ARM64', url: '/download/linux-arm64.tar.gz' }], noteBefore: 'Requires libmpv2. Install it with your package manager, e.g.:', noteCmd: 'sudo apt install libmpv2', noteAfter: 'On older distributions the package is named libmpv1.' },
+      { os: 'macOS', detail: 'macOS 12+', assets: [{ label: 'Apple Silicon', url: '/download/macos.dmg' }, { label: 'Intel', url: '/download/macos-x64.dmg' }], installCmd: 'brew install --cask yesplaymusic' },
+      { os: 'Windows', detail: 'Windows 10 / 11', assets: [{ label: 'x64', url: '/download/windows-x64-setup.exe' }, { label: 'ARM64', url: '/download/windows-arm64-setup.exe' }], note: 'The installer isn’t code-signed; if SmartScreen warns, click “More info → Run anyway”.', installCmd: 'winget install qier222.YesPlayMusic' },
+      { os: 'Linux', detail: 'x64 / arm64', assets: [{ label: 'x64', url: '/download/linux-x64.tar.gz' }, { label: 'ARM64', url: '/download/linux-arm64.tar.gz' }], noteBefore: 'Requires libmpv2. Install it with your package manager, e.g.:', noteCmd: 'sudo apt install libmpv2', noteAfter: 'On older distributions the package is named libmpv1.', installCmd: 'flatpak install flathub io.github.qier222.YesPlayMusic' },
     ],
   },
   footer: { license: 'Open source under GPL-3.0', links: ['GitHub', 'Plugin guide', 'Changelog', 'Feedback'] },

@@ -68,11 +68,12 @@ const tr: typeof zh = {
   },
   download: {
     label: 'İNDİR',
-    title: 'YesPlayMusic’i indir',
+    title: 'Platformunu seç',
+    installVia: 'Ya da {tool} ile kur',
     platforms: [
-      { os: 'macOS', detail: 'macOS 12+', assets: [{ label: 'Apple Silicon', url: '/download/macos.dmg' }, { label: 'Intel', url: '/download/macos-x64.dmg' }] },
-      { os: 'Windows', detail: 'Windows 10 / 11', assets: [{ label: 'x64', url: '/download/windows-x64-setup.exe' }, { label: 'ARM64', url: '/download/windows-arm64-setup.exe' }], note: 'Kurulum dosyasında kod imzası yok; SmartScreen uyarırsa “Ek bilgi → Yine de çalıştır”a tıklayın.' },
-      { os: 'Linux', detail: 'x64 / arm64', assets: [{ label: 'x64', url: '/download/linux-x64.tar.gz' }, { label: 'ARM64', url: '/download/linux-arm64.tar.gz' }], noteBefore: 'libmpv2 gerektirir. Dağıtımınızın paket yöneticisiyle kurun, örneğin:', noteCmd: 'sudo apt install libmpv2', noteAfter: 'Eski dağıtımlarda paket adı libmpv1’dir.' },
+      { os: 'macOS', detail: 'macOS 12+', assets: [{ label: 'Apple Silicon', url: '/download/macos.dmg' }, { label: 'Intel', url: '/download/macos-x64.dmg' }], installCmd: 'brew install --cask yesplaymusic' },
+      { os: 'Windows', detail: 'Windows 10 / 11', assets: [{ label: 'x64', url: '/download/windows-x64-setup.exe' }, { label: 'ARM64', url: '/download/windows-arm64-setup.exe' }], note: 'Kurulum dosyasında kod imzası yok; SmartScreen uyarırsa “Ek bilgi → Yine de çalıştır”a tıklayın.', installCmd: 'winget install qier222.YesPlayMusic' },
+      { os: 'Linux', detail: 'x64 / arm64', assets: [{ label: 'x64', url: '/download/linux-x64.tar.gz' }, { label: 'ARM64', url: '/download/linux-arm64.tar.gz' }], noteBefore: 'libmpv2 gerektirir. Dağıtımınızın paket yöneticisiyle kurun, örneğin:', noteCmd: 'sudo apt install libmpv2', noteAfter: 'Eski dağıtımlarda paket adı libmpv1’dir.', installCmd: 'flatpak install flathub io.github.qier222.YesPlayMusic' },
     ],
   },
   footer: { license: 'GPL-3.0 lisansı ile açık kaynak', links: ['GitHub', 'Eklenti rehberi', 'Değişiklik günlüğü', 'Geri bildirim'] },

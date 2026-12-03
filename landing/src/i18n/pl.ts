@@ -68,11 +68,12 @@ const pl: typeof zh = {
   },
   download: {
     label: 'POBIERZ',
-    title: 'Pobierz YesPlayMusic',
+    title: 'Wybierz swoją platformę',
+    installVia: 'Lub zainstaluj przez {tool}',
     platforms: [
-      { os: 'macOS', detail: 'macOS 12+', assets: [{ label: 'Apple Silicon', url: '/download/macos.dmg' }, { label: 'Intel', url: '/download/macos-x64.dmg' }] },
-      { os: 'Windows', detail: 'Windows 10 / 11', assets: [{ label: 'x64', url: '/download/windows-x64-setup.exe' }, { label: 'ARM64', url: '/download/windows-arm64-setup.exe' }], note: 'Instalator nie ma podpisu kodu; gdy SmartScreen wyświetli ostrzeżenie, kliknij „Więcej informacji → Uruchom mimo to”.' },
-      { os: 'Linux', detail: 'x64 / arm64', assets: [{ label: 'x64', url: '/download/linux-x64.tar.gz' }, { label: 'ARM64', url: '/download/linux-arm64.tar.gz' }], noteBefore: 'Wymaga libmpv2. Zainstaluj menedżerem pakietów swojej dystrybucji, np.:', noteCmd: 'sudo apt install libmpv2', noteAfter: 'W starszych dystrybucjach pakiet nazywa się libmpv1.' },
+      { os: 'macOS', detail: 'macOS 12+', assets: [{ label: 'Apple Silicon', url: '/download/macos.dmg' }, { label: 'Intel', url: '/download/macos-x64.dmg' }], installCmd: 'brew install --cask yesplaymusic' },
+      { os: 'Windows', detail: 'Windows 10 / 11', assets: [{ label: 'x64', url: '/download/windows-x64-setup.exe' }, { label: 'ARM64', url: '/download/windows-arm64-setup.exe' }], note: 'Instalator nie ma podpisu kodu; gdy SmartScreen wyświetli ostrzeżenie, kliknij „Więcej informacji → Uruchom mimo to”.', installCmd: 'winget install qier222.YesPlayMusic' },
+      { os: 'Linux', detail: 'x64 / arm64', assets: [{ label: 'x64', url: '/download/linux-x64.tar.gz' }, { label: 'ARM64', url: '/download/linux-arm64.tar.gz' }], noteBefore: 'Wymaga libmpv2. Zainstaluj menedżerem pakietów swojej dystrybucji, np.:', noteCmd: 'sudo apt install libmpv2', noteAfter: 'W starszych dystrybucjach pakiet nazywa się libmpv1.', installCmd: 'flatpak install flathub io.github.qier222.YesPlayMusic' },
     ],
   },
   footer: { license: 'Open source na licencji GPL-3.0', links: ['GitHub', 'Przewodnik po wtyczkach', 'Lista zmian', 'Zgłoś problem'] },

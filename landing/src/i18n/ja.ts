@@ -68,11 +68,12 @@ const ja: typeof zh = {
   },
   download: {
     label: 'DOWNLOAD',
-    title: 'YesPlayMusic をダウンロード',
+    title: 'プラットフォームを選択',
+    installVia: 'または {tool} でインストール',
     platforms: [
-      { os: 'macOS', detail: 'macOS 12 以降', assets: [{ label: 'Apple Silicon', url: '/download/macos.dmg' }, { label: 'Intel', url: '/download/macos-x64.dmg' }] },
-      { os: 'Windows', detail: 'Windows 10 / 11', assets: [{ label: 'x64', url: '/download/windows-x64-setup.exe' }, { label: 'ARM64', url: '/download/windows-arm64-setup.exe' }], note: 'インストーラーはコード署名されていません。SmartScreen の警告が出たら「詳細情報」→「実行」の順にクリックしてください。' },
-      { os: 'Linux', detail: 'x64 / arm64', assets: [{ label: 'x64', url: '/download/linux-x64.tar.gz' }, { label: 'ARM64', url: '/download/linux-arm64.tar.gz' }], noteBefore: 'libmpv が必要です。ディストリビューションのパッケージマネージャーでインストールしてください。例:', noteCmd: 'sudo apt install libmpv2', noteAfter: '古いディストリビューションではパッケージ名は libmpv1 です。' },
+      { os: 'macOS', detail: 'macOS 12 以降', assets: [{ label: 'Apple Silicon', url: '/download/macos.dmg' }, { label: 'Intel', url: '/download/macos-x64.dmg' }], installCmd: 'brew install --cask yesplaymusic' },
+      { os: 'Windows', detail: 'Windows 10 / 11', assets: [{ label: 'x64', url: '/download/windows-x64-setup.exe' }, { label: 'ARM64', url: '/download/windows-arm64-setup.exe' }], note: 'インストーラーはコード署名されていません。SmartScreen の警告が出たら「詳細情報」→「実行」の順にクリックしてください。', installCmd: 'winget install qier222.YesPlayMusic' },
+      { os: 'Linux', detail: 'x64 / arm64', assets: [{ label: 'x64', url: '/download/linux-x64.tar.gz' }, { label: 'ARM64', url: '/download/linux-arm64.tar.gz' }], noteBefore: 'libmpv が必要です。ディストリビューションのパッケージマネージャーでインストールしてください。例:', noteCmd: 'sudo apt install libmpv2', noteAfter: '古いディストリビューションではパッケージ名は libmpv1 です。', installCmd: 'flatpak install flathub io.github.qier222.YesPlayMusic' },
     ],
   },
   footer: { license: 'GPL-3.0 ライセンスのオープンソース', links: ['GitHub', 'プラグイン開発ガイド', '変更履歴', 'フィードバック'] },

@@ -68,11 +68,12 @@ const it: typeof zh = {
   },
   download: {
     label: 'DOWNLOAD',
-    title: 'Scarica YesPlayMusic',
+    title: 'Scegli la tua piattaforma',
+    installVia: 'Oppure installa con {tool}',
     platforms: [
-      { os: 'macOS', detail: 'macOS 12+', assets: [{ label: 'Apple Silicon', url: '/download/macos.dmg' }, { label: 'Intel', url: '/download/macos-x64.dmg' }] },
-      { os: 'Windows', detail: 'Windows 10 / 11', assets: [{ label: 'x64', url: '/download/windows-x64-setup.exe' }, { label: 'ARM64', url: '/download/windows-arm64-setup.exe' }], note: 'L’installer non è firmato digitalmente; se SmartScreen mostra un avviso, clicca su “Ulteriori informazioni → Esegui comunque”.' },
-      { os: 'Linux', detail: 'x64 / arm64', assets: [{ label: 'x64', url: '/download/linux-x64.tar.gz' }, { label: 'ARM64', url: '/download/linux-arm64.tar.gz' }], noteBefore: 'Richiede libmpv2. Installalo con il gestore di pacchetti della tua distribuzione, ad esempio:', noteCmd: 'sudo apt install libmpv2', noteAfter: 'Nelle distribuzioni più vecchie il pacchetto si chiama libmpv1.' },
+      { os: 'macOS', detail: 'macOS 12+', assets: [{ label: 'Apple Silicon', url: '/download/macos.dmg' }, { label: 'Intel', url: '/download/macos-x64.dmg' }], installCmd: 'brew install --cask yesplaymusic' },
+      { os: 'Windows', detail: 'Windows 10 / 11', assets: [{ label: 'x64', url: '/download/windows-x64-setup.exe' }, { label: 'ARM64', url: '/download/windows-arm64-setup.exe' }], note: 'L’installer non è firmato digitalmente; se SmartScreen mostra un avviso, clicca su “Ulteriori informazioni → Esegui comunque”.', installCmd: 'winget install qier222.YesPlayMusic' },
+      { os: 'Linux', detail: 'x64 / arm64', assets: [{ label: 'x64', url: '/download/linux-x64.tar.gz' }, { label: 'ARM64', url: '/download/linux-arm64.tar.gz' }], noteBefore: 'Richiede libmpv2. Installalo con il gestore di pacchetti della tua distribuzione, ad esempio:', noteCmd: 'sudo apt install libmpv2', noteAfter: 'Nelle distribuzioni più vecchie il pacchetto si chiama libmpv1.', installCmd: 'flatpak install flathub io.github.qier222.YesPlayMusic' },
     ],
   },
   footer: { license: 'Open source con licenza GPL-3.0', links: ['GitHub', 'Guida ai plugin', 'Changelog', 'Feedback'] },

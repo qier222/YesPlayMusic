@@ -68,11 +68,12 @@ const zhHant: typeof zh = {
   },
   download: {
     label: 'DOWNLOAD',
-    title: '下載 YesPlayMusic',
+    title: '選擇你的平台',
+    installVia: '或透過 {tool} 安裝',
     platforms: [
-      { os: 'macOS', detail: 'macOS 12 及以上', assets: [{ label: 'Apple Silicon', url: '/download/macos.dmg' }, { label: 'Intel', url: '/download/macos-x64.dmg' }] },
-      { os: 'Windows', detail: 'Windows 10 / 11', assets: [{ label: 'x64', url: '/download/windows-x64-setup.exe' }, { label: 'ARM64', url: '/download/windows-arm64-setup.exe' }], note: '安裝程式沒有程式碼簽章，SmartScreen 提示時點「其他資訊 → 仍要執行」。' },
-      { os: 'Linux', detail: 'x64 / arm64', assets: [{ label: 'x64', url: '/download/linux-x64.tar.gz' }, { label: 'ARM64', url: '/download/linux-arm64.tar.gz' }], noteBefore: '需要系統裝有 libmpv。用發行版的套件管理器安裝，例如：', noteCmd: 'sudo apt install libmpv2', noteAfter: '較舊的發行版套件名為 libmpv1。' },
+      { os: 'macOS', detail: 'macOS 12 及以上', assets: [{ label: 'Apple Silicon', url: '/download/macos.dmg' }, { label: 'Intel', url: '/download/macos-x64.dmg' }], installCmd: 'brew install --cask yesplaymusic' },
+      { os: 'Windows', detail: 'Windows 10 / 11', assets: [{ label: 'x64', url: '/download/windows-x64-setup.exe' }, { label: 'ARM64', url: '/download/windows-arm64-setup.exe' }], note: '安裝程式沒有程式碼簽章，SmartScreen 提示時點「其他資訊 → 仍要執行」。', installCmd: 'winget install qier222.YesPlayMusic' },
+      { os: 'Linux', detail: 'x64 / arm64', assets: [{ label: 'x64', url: '/download/linux-x64.tar.gz' }, { label: 'ARM64', url: '/download/linux-arm64.tar.gz' }], noteBefore: '需要系統裝有 libmpv。用發行版的套件管理器安裝，例如：', noteCmd: 'sudo apt install libmpv2', noteAfter: '較舊的發行版套件名為 libmpv1。', installCmd: 'flatpak install flathub io.github.qier222.YesPlayMusic' },
     ],
   },
   footer: { license: '以 GPL-3.0 授權開源', links: ['GitHub', '外掛開發指南', '更新日誌', '回報問題'] },

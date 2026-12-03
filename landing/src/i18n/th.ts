@@ -68,11 +68,12 @@ const th: typeof zh = {
   },
   download: {
     label: 'ดาวน์โหลด',
-    title: 'ดาวน์โหลด YesPlayMusic',
+    title: 'เลือกแพลตฟอร์มของคุณ',
+    installVia: 'หรือติดตั้งผ่าน {tool}',
     platforms: [
-      { os: 'macOS', detail: 'macOS 12+', assets: [{ label: 'Apple Silicon', url: '/download/macos.dmg' }, { label: 'Intel', url: '/download/macos-x64.dmg' }] },
-      { os: 'Windows', detail: 'Windows 10 / 11', assets: [{ label: 'x64', url: '/download/windows-x64-setup.exe' }, { label: 'ARM64', url: '/download/windows-arm64-setup.exe' }], note: 'ตัวติดตั้งไม่มี code signing หาก SmartScreen เตือน ให้คลิก “More info → Run anyway”' },
-      { os: 'Linux', detail: 'x64 / arm64', assets: [{ label: 'x64', url: '/download/linux-x64.tar.gz' }, { label: 'ARM64', url: '/download/linux-arm64.tar.gz' }], noteBefore: 'ต้องมี libmpv2 ติดตั้งด้วยตัวจัดการแพ็กเกจของดิสทริบิวชัน เช่น:', noteCmd: 'sudo apt install libmpv2', noteAfter: 'ในดิสทริบิวชันเก่า แพ็กเกจชื่อ libmpv1' },
+      { os: 'macOS', detail: 'macOS 12+', assets: [{ label: 'Apple Silicon', url: '/download/macos.dmg' }, { label: 'Intel', url: '/download/macos-x64.dmg' }], installCmd: 'brew install --cask yesplaymusic' },
+      { os: 'Windows', detail: 'Windows 10 / 11', assets: [{ label: 'x64', url: '/download/windows-x64-setup.exe' }, { label: 'ARM64', url: '/download/windows-arm64-setup.exe' }], note: 'ตัวติดตั้งไม่มี code signing หาก SmartScreen เตือน ให้คลิก “More info → Run anyway”', installCmd: 'winget install qier222.YesPlayMusic' },
+      { os: 'Linux', detail: 'x64 / arm64', assets: [{ label: 'x64', url: '/download/linux-x64.tar.gz' }, { label: 'ARM64', url: '/download/linux-arm64.tar.gz' }], noteBefore: 'ต้องมี libmpv2 ติดตั้งด้วยตัวจัดการแพ็กเกจของดิสทริบิวชัน เช่น:', noteCmd: 'sudo apt install libmpv2', noteAfter: 'ในดิสทริบิวชันเก่า แพ็กเกจชื่อ libmpv1', installCmd: 'flatpak install flathub io.github.qier222.YesPlayMusic' },
     ],
   },
   footer: { license: 'โอเพนซอร์สภายใต้สัญญาอนุญาต GPL-3.0', links: ['GitHub', 'คู่มือปลั๊กอิน', 'บันทึกการเปลี่ยนแปลง', 'แจ้งปัญหา'] },

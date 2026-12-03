@@ -68,11 +68,12 @@ const ru: typeof zh = {
   },
   download: {
     label: 'DOWNLOAD',
-    title: 'Скачать YesPlayMusic',
+    title: 'Выберите платформу',
+    installVia: 'Или установите через {tool}',
     platforms: [
-      { os: 'macOS', detail: 'macOS 12 и новее', assets: [{ label: 'Apple Silicon', url: '/download/macos.dmg' }, { label: 'Intel', url: '/download/macos-x64.dmg' }] },
-      { os: 'Windows', detail: 'Windows 10 / 11', assets: [{ label: 'x64', url: '/download/windows-x64-setup.exe' }, { label: 'ARM64', url: '/download/windows-arm64-setup.exe' }], note: 'Установщик не имеет цифровой подписи; если появится предупреждение SmartScreen, нажмите «Подробнее → Выполнить в любом случае».' },
-      { os: 'Linux', detail: 'x64 / arm64', assets: [{ label: 'x64', url: '/download/linux-x64.tar.gz' }, { label: 'ARM64', url: '/download/linux-arm64.tar.gz' }], noteBefore: 'Требуется libmpv. Установите его пакетным менеджером вашего дистрибутива, например:', noteCmd: 'sudo apt install libmpv2', noteAfter: 'В более старых дистрибутивах пакет называется libmpv1.' },
+      { os: 'macOS', detail: 'macOS 12 и новее', assets: [{ label: 'Apple Silicon', url: '/download/macos.dmg' }, { label: 'Intel', url: '/download/macos-x64.dmg' }], installCmd: 'brew install --cask yesplaymusic' },
+      { os: 'Windows', detail: 'Windows 10 / 11', assets: [{ label: 'x64', url: '/download/windows-x64-setup.exe' }, { label: 'ARM64', url: '/download/windows-arm64-setup.exe' }], note: 'Установщик не имеет цифровой подписи; если появится предупреждение SmartScreen, нажмите «Подробнее → Выполнить в любом случае».', installCmd: 'winget install qier222.YesPlayMusic' },
+      { os: 'Linux', detail: 'x64 / arm64', assets: [{ label: 'x64', url: '/download/linux-x64.tar.gz' }, { label: 'ARM64', url: '/download/linux-arm64.tar.gz' }], noteBefore: 'Требуется libmpv. Установите его пакетным менеджером вашего дистрибутива, например:', noteCmd: 'sudo apt install libmpv2', noteAfter: 'В более старых дистрибутивах пакет называется libmpv1.', installCmd: 'flatpak install flathub io.github.qier222.YesPlayMusic' },
     ],
   },
   footer: { license: 'Открытый код под лицензией GPL-3.0', links: ['GitHub', 'Руководство по плагинам', 'Список изменений', 'Обратная связь'] },

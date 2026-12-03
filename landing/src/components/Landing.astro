@@ -206,20 +206,41 @@ const pluginJson = `{
       </ul>
     </section>
     <section class="section" id="download">
-      <p class="eyebrow">{d.download.label}</p>
-      <h2>{d.download.title}</h2>
+      <div class="download-head">
+        <div>
+          <p class="eyebrow">{d.download.label}</p>
+          <h2>{d.download.title}</h2>
+        </div>
+        <a class="changelog-link" href={links.changelog}>{d.footer.links[2]}<Icon name="arrow-right" size={18} /></a>
+      </div>
       <div class="platform-cards">
         {d.download.platforms.map((p) => (
-          <article class="card platform-card">
-            <div class="platform-head"><h3><Icon name={p.os === 'macOS' ? 'apple' : p.os.toLowerCase()} size={22} />{p.os}</h3><span>{p.detail}</span></div>
-            <div class="platform-bottom">
-              {p.note && <p class="asset-note">{p.note}</p>}
-              {p.noteCmd && <p class="asset-note">{p.noteBefore} <code class="cmd">{p.noteCmd}</code> {p.noteAfter}</p>}
-              <div class="asset-btns">
-                {p.assets.map((a) => (
-                  <a class="btn btn-white asset-btn" href={a.url} data-download-asset={a.url}><Icon name="download" size={18} />{a.label}</a>
-                ))}
-              </div>
+          <article class="card platform-card" data-os={p.os}>
+            {/* 层级：系统名 > 直装按钮 > 包管理器命令 > 说明小字 */}
+            <header class="platform-head">
+              <Icon name={p.os === 'macOS' ? 'apple' : p.os.toLowerCase()} size={28} class="os-icon" />
+              <h3>{p.os}</h3>
+              <span class="os-req">{p.detail}</span>
+            </header>
+            <div class="asset-btns">
+              {p.assets.map((a, i) => (
+                <a class={`btn ${i === 0 ? 'btn-primary' : 'btn-secondary'} asset-btn`} href={a.url} data-download-asset={a.url}><Icon name="download" size={18} />{a.label}</a>
+              ))}
+            </div>
+            <div class="install-block">
+              {p.installCmd && <>
+                <span class="install-label">{d.download.installVia.replace('{tool}', ({ brew: 'Homebrew', winget: 'winget', flatpak: 'Flathub' } as Record<string, string>)[p.installCmd.split(' ')[0]])}</span>
+                <button type="button" class="install-cmd" data-copy={p.installCmd} title="Copy" aria-label={`Copy: ${p.installCmd}`}>
+                  <span class="prompt" aria-hidden="true">$</span>
+                  {/* 零宽空格：桌面 nowrap 下不生效，手机允许在包名点号后换行（Chrome 的 <wbr> 会无视 nowrap） */}
+                  <code>{p.installCmd.replace(/\./g, '.\u200b')}</code>
+                  <span class="copy-ico" aria-hidden="true"><Icon name="copy" size={15} /><Icon name="check" size={16} /></span>
+                </button>
+              </>}
+            </div>
+            <div class="platform-notes">
+              {p.note && <p>{p.note}</p>}
+              {p.noteCmd && <p>{p.noteBefore} <button type="button" class="cmd" data-copy={p.noteCmd} title="Copy" aria-label={`Copy: ${p.noteCmd}`}><code>{p.noteCmd}</code><span class="copy-ico" aria-hidden="true"><Icon name="copy" size={12} /><Icon name="check" size={13} /></span></button> {p.noteAfter}</p>}
             </div>
           </article>
         ))}
@@ -246,10 +267,28 @@ const pluginJson = `{
     */}
   {/* download_click on the direct asset links; gtag exists only in production (loaded in Base.astro) */}
   <script is:inline>
+    // Commands stay on one line; fade the right edge only when one is wider than its box
+    const fit = () => document.querySelectorAll('.install-cmd code').forEach((c) => c.classList.toggle('overflow', c.scrollWidth > c.clientWidth + 1));
+    fit();
+    addEventListener('resize', fit);
     document.addEventListener('click', (e) => {
       const a = e.target instanceof Element && e.target.closest('[data-download-asset]');
       if (a && typeof window.gtag === 'function') {
         window.gtag('event', 'download_click', { asset: a.getAttribute('data-download-asset'), lang: document.documentElement.lang });
+      }
+      const b = e.target instanceof Element && e.target.closest('[data-copy]');
+      if (b) {
+        const cmd = b.getAttribute('data-copy') || '';
+        const done = () => {
+          b.classList.add('copied');
+          if (typeof window.gtag === 'function') {
+            window.gtag('event', 'install_cmd_copy', { cmd, lang: document.documentElement.lang });
+          }
+          setTimeout(() => b.classList.remove('copied'), 1200);
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(cmd).then(done, () => {});
+        }
       }
     });
   </script>

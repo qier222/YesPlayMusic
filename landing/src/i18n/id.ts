@@ -68,11 +68,12 @@ const id: typeof zh = {
   },
   download: {
     label: 'UNDUH',
-    title: 'Unduh YesPlayMusic',
+    title: 'Pilih platform Anda',
+    installVia: 'Atau instal lewat {tool}',
     platforms: [
-      { os: 'macOS', detail: 'macOS 12+', assets: [{ label: 'Apple Silicon', url: '/download/macos.dmg' }, { label: 'Intel', url: '/download/macos-x64.dmg' }] },
-      { os: 'Windows', detail: 'Windows 10 / 11', assets: [{ label: 'x64', url: '/download/windows-x64-setup.exe' }, { label: 'ARM64', url: '/download/windows-arm64-setup.exe' }], note: 'Installer belum memiliki code signing; jika SmartScreen memperingatkan, klik “More info → Run anyway”.' },
-      { os: 'Linux', detail: 'x64 / arm64', assets: [{ label: 'x64', url: '/download/linux-x64.tar.gz' }, { label: 'ARM64', url: '/download/linux-arm64.tar.gz' }], noteBefore: 'Memerlukan libmpv2. Pasang dengan manajer paket distribusi Anda, misalnya:', noteCmd: 'sudo apt install libmpv2', noteAfter: 'Di distribusi lama, nama paketnya libmpv1.' },
+      { os: 'macOS', detail: 'macOS 12+', assets: [{ label: 'Apple Silicon', url: '/download/macos.dmg' }, { label: 'Intel', url: '/download/macos-x64.dmg' }], installCmd: 'brew install --cask yesplaymusic' },
+      { os: 'Windows', detail: 'Windows 10 / 11', assets: [{ label: 'x64', url: '/download/windows-x64-setup.exe' }, { label: 'ARM64', url: '/download/windows-arm64-setup.exe' }], note: 'Installer belum memiliki code signing; jika SmartScreen memperingatkan, klik “More info → Run anyway”.', installCmd: 'winget install qier222.YesPlayMusic' },
+      { os: 'Linux', detail: 'x64 / arm64', assets: [{ label: 'x64', url: '/download/linux-x64.tar.gz' }, { label: 'ARM64', url: '/download/linux-arm64.tar.gz' }], noteBefore: 'Memerlukan libmpv2. Pasang dengan manajer paket distribusi Anda, misalnya:', noteCmd: 'sudo apt install libmpv2', noteAfter: 'Di distribusi lama, nama paketnya libmpv1.', installCmd: 'flatpak install flathub io.github.qier222.YesPlayMusic' },
     ],
   },
   footer: { license: 'Sumber terbuka di bawah lisensi GPL-3.0', links: ['GitHub', 'Panduan plugin', 'Catatan rilis', 'Masukan'] },
