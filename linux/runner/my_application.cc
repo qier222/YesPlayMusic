@@ -6,12 +6,15 @@
 #ifdef GDK_WINDOWING_X11
 #include <gdk/gdkx.h>
 #endif
-
+#ifdef GDK_WINDOWING_WAYLAND
+#include <gdk/gdkwayland.h>
+#endif
 #include <vector>
 
 #include "app_dir_name.h"
 #include "flutter/generated_plugin_registrant.h"
 #include "mpris_media_session.h"
+#include "status_notifier.h"
 #include "web_sign_in.h"
 #include "window_placement.h"
 
@@ -28,11 +31,17 @@ struct _MyApplication {
   WebSignInController* web_sign_in;
   // MPRIS media-session object at /org/mpris/MediaPlayer2.
   MprisMediaSession* media_session;
+  // org.kde.StatusNotifierItem tray icon (issue #2530). Registers only
+  // while a StatusNotifierWatcher accepts it.
+  StatusNotifier* tray;
   GDBusConnection* session_bus;
   guint32 notification_id;
-  // Settings → "keep running after closing the window". Without a tray icon
-  // to come back from, closing minimizes the window instead.
+  // Settings → "keep running after closing the window". With a registered
+  // tray icon closing hides the window; without one it minimizes instead.
   gboolean keep_running;
+  // Explicit quit (tray menu, MPRIS Quit): bypasses the hide-on-close path
+  // if a delete-event ever arrives while tearing down.
+  gboolean quitting;
   // The main window, and the pending debounced write of its frame.
   GtkWindow* window;
   guint save_frame_source;
@@ -241,6 +250,20 @@ static void view_scale_factor_changed_cb(GObject* object, GParamSpec*,
           gtk_widget_get_scale_factor(GTK_WIDGET(view)));
 }
 
+static const gchar* lookup_string(FlValue* map, const gchar* key) {
+  if (map == nullptr || fl_value_get_type(map) != FL_VALUE_TYPE_MAP) {
+    return "";
+  }
+  FlValue* v = fl_value_lookup_string(map, key);
+  if (v == nullptr || fl_value_get_type(v) != FL_VALUE_TYPE_STRING) {
+    return "";
+  }
+  return fl_value_get_string(v);
+}
+
+static void restore_main_window(MyApplication* self, const gchar* token,
+                                gboolean present);
+
 static void window_method_cb(FlMethodChannel* channel, FlMethodCall* call,
                              gpointer user_data) {
   MyApplication* self = MY_APPLICATION(user_data);
@@ -252,9 +275,24 @@ static void window_method_cb(FlMethodChannel* channel, FlMethodCall* call,
   FlValue* keep = fl_value_get_type(args) == FL_VALUE_TYPE_MAP
                       ? fl_value_lookup_string(args, "keepRunning")
                       : nullptr;
+  const gboolean was_running = self->keep_running;
   self->keep_running = keep != nullptr &&
                        fl_value_get_type(keep) == FL_VALUE_TYPE_BOOL &&
                        fl_value_get_bool(keep);
+  if (self->tray != nullptr) {
+    self->tray->SetLabels(lookup_string(args, "show"), lookup_string(args, "quit"),
+                          lookup_string(args, "play"), lookup_string(args, "pause"),
+                          lookup_string(args, "prev"), lookup_string(args, "next"));
+    if (was_running && !self->keep_running) {
+      // The tray may be the only way back to a hidden window: restore it
+      // before the icon disappears (Windows parity).
+      GtkWidget* window = GTK_WIDGET(self->window);
+      if (window != nullptr && !gtk_widget_get_visible(window)) {
+        restore_main_window(self, "", TRUE);
+      }
+    }
+    self->tray->SetEnabled(self->keep_running);
+  }
   fl_method_call_respond_success(call, nullptr, nullptr);
 }
 
@@ -271,16 +309,6 @@ static void hotkey_method_cb(FlMethodChannel* channel, FlMethodCall* call,
   }
 }
 
-static const gchar* lookup_string(FlValue* map, const gchar* key) {
-  if (map == nullptr || fl_value_get_type(map) != FL_VALUE_TYPE_MAP) {
-    return "";
-  }
-  FlValue* v = fl_value_lookup_string(map, key);
-  if (v == nullptr || fl_value_get_type(v) != FL_VALUE_TYPE_STRING) {
-    return "";
-  }
-  return fl_value_get_string(v);
-}
 
 static void notification_notify_cb(GObject* source, GAsyncResult* res,
                                    gpointer user_data) {
@@ -337,12 +365,39 @@ static void notification_method_cb(FlMethodChannel* channel, FlMethodCall* call,
   fl_method_call_respond_success(call, nullptr, nullptr);
 }
 
+// Brings the main window back from either of the two close states: hidden
+// (tray active) or iconified (no tray). On Wayland the compositor requires
+// an xdg-activation token before it will focus a window; hosts hand one to
+// the item right before activating it. A token is consumed by GDK on the
+// next activation request, so only install it when presenting now.
+static void restore_main_window(MyApplication* self, const gchar* token,
+                                gboolean present) {
+  GtkWidget* window = GTK_WIDGET(self->window);
+  if (window == nullptr) return;
+#ifdef GDK_WINDOWING_WAYLAND
+  GdkDisplay* display = gtk_widget_get_display(window);
+  if (present && token != nullptr && token[0] != '\0' &&
+      GDK_IS_WAYLAND_DISPLAY(display)) {
+    gdk_wayland_display_set_startup_notification_id(display, token);
+  }
+#endif
+  gtk_widget_show(window);
+  gtk_window_deiconify(GTK_WINDOW(window));
+  if (present) gtk_window_present(GTK_WINDOW(window));
+}
+
 static gboolean delete_event_cb(GtkWidget* window, GdkEvent* event,
                                 MyApplication* self) {
-  // The frame it has now, before it's minimized or destroyed.
+  // The frame it has now, before it's hidden or destroyed.
   save_window_frame(self);
-  if (!self->keep_running) return FALSE;
-  gtk_window_iconify(GTK_WINDOW(window));
+  if (self->quitting || !self->keep_running) return FALSE;
+  // Only hide when the tray is actually on the panel; otherwise closing
+  // keeps the old behavior and minimizes, so the window is never stranded.
+  if (self->tray != nullptr && self->tray->registered()) {
+    gtk_widget_hide(window);
+  } else {
+    gtk_window_iconify(GTK_WINDOW(window));
+  }
   return TRUE;
 }
 
@@ -456,12 +511,46 @@ static void my_application_activate(GApplication* application) {
     self->web_sign_in = new WebSignInController(
         fl_engine_get_binary_messenger(fl_view_get_engine(view)));
   }
+  FlBinaryMessenger* messenger = fl_engine_get_binary_messenger(fl_view_get_engine(view));
   if (self->media_session == nullptr) {
-    self->media_session = new MprisMediaSession(
-        fl_engine_get_binary_messenger(fl_view_get_engine(view)), window,
-        application);
+    self->media_session = new MprisMediaSession(messenger, window, application);
   } else {
     self->media_session->SetWindow(window);
+  }
+  if (self->tray == nullptr) {
+    StatusNotifier::Callbacks callbacks;
+    callbacks.activate = [self](const std::string& token) {
+      restore_main_window(self, token.c_str(), TRUE);
+    };
+    callbacks.show_window = [self] { restore_main_window(self, "", TRUE); };
+    callbacks.quit = [self] {
+      self->quitting = TRUE;
+      g_application_quit(G_APPLICATION(self));
+    };
+    callbacks.tray_lost = [self] {
+      // Hiding is only safe while the tray is a way back: when the
+      // registered tray vanishes, unhide the window or the user is stranded.
+      // An iconified window is left alone — it still has a taskbar presence.
+      GtkWidget* main = GTK_WIDGET(self->window);
+      if (main != nullptr && !gtk_widget_get_visible(main)) {
+        restore_main_window(self, "", TRUE);
+      }
+    };
+    callbacks.send_command = [self](const char* method, bool playing) {
+      if (self->media_session == nullptr) return;
+      g_autoptr(FlValue) play = fl_value_new_bool(playing);
+      self->media_session->SendCommand(method, play);
+    };
+    self->tray = new StatusNotifier(callbacks);
+    self->tray->SetEnabled(self->keep_running);
+    // The menu and tooltip mirror the MPRIS playback state; tray lifetimes
+    // are managed here and the listener is cleared first in teardown.
+    self->media_session->SetChangeListener([self] {
+      if (self->tray == nullptr || self->media_session == nullptr) return;
+      self->tray->SetPlaybackState(
+          self->media_session->active(), self->media_session->playing(),
+          self->media_session->title(), self->media_session->artist());
+    });
   }
   g_signal_connect(window, "delete-event", G_CALLBACK(delete_event_cb), self);
 
@@ -519,6 +608,16 @@ static void my_application_dispose(GObject* object) {
   g_clear_object(&self->notification_channel);
   delete self->web_sign_in;
   self->web_sign_in = nullptr;
+  // The tray's callbacks capture this application and the media session's
+  // change listener writes into the tray; clear the listener before either
+  // side can outlive the other, then tear the tray's D-Bus objects down.
+  if (self->media_session != nullptr) {
+    self->media_session->SetChangeListener(nullptr);
+  }
+  // The tray's destruction can run D-Bus callbacks that reach back into the
+  // media session (send_command), so it must not outlive it.
+  delete self->tray;
+  self->tray = nullptr;
   delete self->media_session;
   self->media_session = nullptr;
   g_clear_object(&self->session_bus);

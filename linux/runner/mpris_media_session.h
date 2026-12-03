@@ -5,6 +5,7 @@
 #include <gtk/gtk.h>
 
 #include <cstdint>
+#include <functional>
 #include <string>
 
 // org.mpris.MediaPlayer2 bridge for Linux. Dart sends state over
@@ -20,6 +21,23 @@ class MprisMediaSession {
   MprisMediaSession& operator=(const MprisMediaSession&) = delete;
 
   void SetWindow(GtkWindow* window);
+
+  // Invoked after every state update/clear, for consumers that mirror parts
+  // of the playback state (the tray menu/tooltip). Set nullptr in teardown
+  // before the consumer is destroyed.
+  void SetChangeListener(std::function<void()> listener) {
+    change_listener_ = std::move(listener);
+  }
+
+  // Invokes a media command on Dart ("toggle", "next", "previous", ...) over
+  // the shared channel; other D-Bus consumers (the tray) route through this
+  // so the channel is owned in exactly one place.
+  void SendCommand(const char* method, FlValue* args = nullptr);
+
+  bool active() const { return active_; }
+  bool playing() const { return playing_; }
+  const std::string& title() const { return title_; }
+  const std::string& artist() const { return artist_; }
 
  private:
   static void ChannelMethodCall(FlMethodChannel* channel, FlMethodCall* call,
@@ -63,7 +81,6 @@ class MprisMediaSession {
   bool RequestBusName(const std::string& name);
   void AcquireBusName();
   void ReleaseBusName();
-  void SendCommand(const char* method, FlValue* args = nullptr);
   void SendSeek(double seconds);
   void EmitSeeked(int64_t position_us);
   void EmitPlayerProperties(GVariantBuilder* changed);
@@ -96,6 +113,7 @@ class MprisMediaSession {
   double duration_ = 0;
   double position_ = 0;
   int64_t position_at_us_ = 0;
+  std::function<void()> change_listener_;
 };
 
 #endif  // RUNNER_MPRIS_MEDIA_SESSION_H_

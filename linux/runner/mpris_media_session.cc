@@ -410,6 +410,7 @@ void MprisMediaSession::Update(FlValue* args) {
   if (position_jump) {
     EmitSeeked(ypm_mpris::SecondsToMicroseconds(position_));
   }
+  if (change_listener_) change_listener_();
 }
 
 void MprisMediaSession::Clear() {
@@ -435,6 +436,7 @@ void MprisMediaSession::Clear() {
   AddProperty(&changed, "CanPause", g_variant_new_boolean(FALSE));
   AddProperty(&changed, "CanSeek", g_variant_new_boolean(FALSE));
   EmitPlayerProperties(&changed);
+  if (change_listener_) change_listener_();
 }
 
 void MprisMediaSession::SendCommand(const char* method, FlValue* args) {

@@ -997,7 +997,7 @@ abstract class AppLocalizations {
   /// **'迷你播放器始终显示歌词'**
   String get settingsMiniLyric;
 
-  /// Settings toggle: closing the window hides it and the app keeps running (macOS: reopen from the Dock; Windows: from the tray icon; Linux: the window is minimized)
+  /// Settings toggle: closing the window hides it and the app keeps running (macOS: reopen from the Dock; Windows: from the tray icon; Linux: hides to the tray icon when the desktop has one, otherwise the window is minimized)
   ///
   /// In zh, this message translates to:
   /// **'关闭窗口后继续在后台运行'**
@@ -1009,13 +1009,13 @@ abstract class AppLocalizations {
   /// **'切歌时发送系统通知'**
   String get settingsTrackChangeNotification;
 
-  /// Windows tray icon menu item that brings the hidden window back
+  /// Windows/Linux tray icon menu item that brings the hidden window back
   ///
   /// In zh, this message translates to:
   /// **'显示窗口'**
   String get trayShowWindow;
 
-  /// Windows tray icon menu item that quits the app
+  /// Windows/Linux tray icon menu item that quits the app
   ///
   /// In zh, this message translates to:
   /// **'退出'**

@@ -195,7 +195,7 @@
   },
   "settingsKeepRunning": "关闭窗口后继续在后台运行",
   "@settingsKeepRunning": {
-    "description": "Settings toggle: closing the window hides it and the app keeps running (macOS: reopen from the Dock; Windows: from the tray icon; Linux: the window is minimized)"
+    "description": "Settings toggle: closing the window hides it and the app keeps running (macOS: reopen from the Dock; Windows: from the tray icon; Linux: hides to the tray icon when the desktop has one, otherwise the window is minimized)"
   },
   "settingsTrackChangeNotification": "切歌时发送系统通知",
   "@settingsTrackChangeNotification": {
@@ -203,11 +203,11 @@
   },
   "trayShowWindow": "显示窗口",
   "@trayShowWindow": {
-    "description": "Windows tray icon menu item that brings the hidden window back"
+    "description": "Windows/Linux tray icon menu item that brings the hidden window back"
   },
   "trayQuit": "退出",
   "@trayQuit": {
-    "description": "Windows tray icon menu item that quits the app"
+    "description": "Windows/Linux tray icon menu item that quits the app"
   },
   "settingsDynamicIsland": "灵动岛",
   "settingsDynamicIslandHint": "在屏幕顶部的刘海处显示正在播放，鼠标移上去展开控制",

@@ -65,6 +65,22 @@ jobs:
             -L"$ENGINE" -lflutter_linux_gtk -Wl,-rpath,"$ENGINE" \
             $(pkg-config --libs gtk+-3.0)
           xvfb-run -a dbus-run-session "$RUNNER_TEMP/mpris_teardown_test"
+      - name: Run native StatusNotifier smoke test (issue #2530)
+        run: |
+          clang++ -std=c++17 -Wall -Werror -pthread -Ilinux/runner \
+            $(pkg-config --cflags gtk+-3.0 gdk-pixbuf-2.0) \
+            linux/test/status_notifier_test.cc linux/runner/status_notifier.cc \
+            -o "$RUNNER_TEMP/status_notifier_test" \
+            $(pkg-config --libs gtk+-3.0 gdk-pixbuf-2.0)
+          dbus-run-session "$RUNNER_TEMP/status_notifier_test"
+      - name: Run native StatusNotifier utils tests
+        run: |
+          clang++ -std=c++17 -Wall -Wextra -Werror -Ilinux/runner \
+            $(pkg-config --cflags gio-2.0 glib-2.0) \
+            linux/test/status_notifier_utils_test.cc \
+            -o "$RUNNER_TEMP/status_notifier_utils_test" \
+            $(pkg-config --libs gio-2.0 glib-2.0)
+          "$RUNNER_TEMP/status_notifier_utils_test"
       - run: python3 -m unittest discover -s test -p '*_test.py'
 
   ui-e2e:

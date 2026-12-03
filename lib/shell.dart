@@ -33,17 +33,17 @@ void _syncWindowPrefs(bool keepRunning, AppLocalizations l) {
     'keepRunning': keepRunning,
     'show': l.trayShowWindow,
     'quit': l.trayQuit,
-    if (Platform.isWindows) ...{
-      'play': l.actionPlay,
-      'pause': l.actionPause,
-      'prev': l.actionPrev,
-      'next': l.actionNext,
-      'like': l.actionLike,
-      'unlike': l.actionUnlike,
-      'shuffle': l.actionShuffle,
-      'repeat': l.miniRepeatOn,
-      'repeatOne': l.miniRepeatOne,
-    },
+    // Playback labels feed the Linux tray menu too (issue #2530); macOS
+    // ignores the keys it does not use.
+    'play': l.actionPlay,
+    'pause': l.actionPause,
+    'prev': l.actionPrev,
+    'next': l.actionNext,
+    'like': l.actionLike,
+    'unlike': l.actionUnlike,
+    'shuffle': l.actionShuffle,
+    'repeat': l.miniRepeatOn,
+    'repeatOne': l.miniRepeatOne,
   };
   final key = '$args';
   if (key == _sentWindowPrefs) return;
