@@ -1605,6 +1605,10 @@ class _SongsBodyState extends State<_SongsBody> {
     );
     final descending = app.songSortDescending;
     final tracks = _sortedFor(lib.tracks, sort, descending);
+    final playable = [
+      for (final track in tracks)
+        if (!(track.ref?.unavailable ?? false)) track,
+    ];
     final rowsData = _songRowsDataFor(
       tracks,
       l,
@@ -1646,14 +1650,14 @@ class _SongsBodyState extends State<_SongsBody> {
                 PlayPill(
                   height: 40,
                   onTap: () =>
-                      app.playList(tracks, from: 'library', shuffled: false),
+                      app.playList(playable, from: 'library', shuffled: false),
                 ),
                 const SizedBox(width: 8),
                 SoftPill(
                   label: l.actionShuffle,
                   icon: 'shuffle',
                   onTap: () =>
-                      app.playList(tracks, from: 'library', shuffled: true),
+                      app.playList(playable, from: 'library', shuffled: true),
                 ),
                 const Spacer(),
                 tx(_hours(seconds, l), 13, w: w600, c: P.faint),
@@ -1727,11 +1731,15 @@ class _SongsBodyState extends State<_SongsBody> {
                           child: _SongRowView(
                             row: r,
                             track: tracks[r.n - 1],
-                            onPlay: () => app.playList(
-                              tracks,
-                              start: r.n - 1,
-                              from: 'library',
-                            ),
+                            onPlay: () {
+                              final start = playable.indexOf(tracks[r.n - 1]);
+                              if (start < 0) return;
+                              app.playList(
+                                playable,
+                                start: start,
+                                from: 'library',
+                              );
+                            },
                           ),
                         );
                       },
@@ -1887,11 +1895,12 @@ class _SongRowView extends StatelessWidget {
   Widget build(BuildContext context) {
     final app = context.app;
     final s = row;
+    final off = track.ref?.unavailable ?? false;
     final playing = app.track.key == track.key;
     final liked = app.liked.contains(track.key);
     void play() => playing ? app.togglePlay() : onPlay();
     return Tap(
-      onDoubleTap: play,
+      onDoubleTap: off ? null : play,
       onMenu: (p) => showMenu(context, p, trackMenu(context, track)),
       builder: (_, h, _) => AnimatedContainer(
         duration: fast,
@@ -1904,12 +1913,12 @@ class _SongRowView extends StatelessWidget {
           children: [
             RowIndex(
               n: s.n,
-              hover: h,
+              hover: h && !off,
               current: playing,
               playing: app.playing,
               width: 48,
               align: Alignment.center,
-              onTap: play,
+              onTap: off ? null : play,
             ),
             Cover(s.cover, w: 40, h: 40, r: 8),
             const SizedBox(width: 12),
@@ -1924,7 +1933,7 @@ class _SongRowView extends StatelessWidget {
                     15,
                     w: w700,
                     f: F.semi,
-                    c: playing ? accent : P.ink,
+                    c: playing ? accent : (off ? P.faint : P.ink),
                   ),
                   const SizedBox(height: 4),
                   LinkText(

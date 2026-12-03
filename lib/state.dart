@@ -2679,6 +2679,8 @@ class AppState extends ChangeNotifier {
 
   /// Which song is currently loaded in the engine (Track.key).
   String? _loadedKey;
+  bool _skipUnavailableOnLoad = true;
+  int _unavailableLoadFailures = 0;
 
   /// Which song the engine has actually opened. After switching songs and before the new one opens, it's still the old song (or empty),
   /// so the old song's progress and "finished" must not be credited to the new one.
@@ -3523,6 +3525,7 @@ class AppState extends ChangeNotifier {
         gainDb: streamGainDb(s, rg),
       );
       if (_loadedKey == t.key) {
+        _unavailableLoadFailures = 0;
         _engineKey = t.key;
         _engineStream = s;
         // The duration event can arrive before open finishes.
@@ -3547,8 +3550,29 @@ class AppState extends ChangeNotifier {
     } on SourceError catch (e) {
       if (_loadedKey != t.key) return;
       _loadedKey = null;
-      playing = false;
       showToast(e.reason.isEmpty ? L.toastCannotPlayTrack(t.title) : e.reason);
+      final canSkip =
+          e.kind == SourceErrorKind.unavailable &&
+          _skipUnavailableOnLoad &&
+          repeatMode != LoopMode.one;
+      if (canSkip) {
+        _unavailableLoadFailures++;
+        final next = index + 1 < queue.length
+            ? index + 1
+            : repeatMode == LoopMode.all && queue.isNotEmpty
+            ? 0
+            : null;
+        if (next != null && _unavailableLoadFailures < queue.length) {
+          index = next;
+          position = 0;
+          _cameBackTo = null;
+          _playerStructureChanged();
+          notifyListeners();
+          _sync();
+          return;
+        }
+      }
+      playing = false;
       notifyListeners();
     } catch (e) {
       // Unexpected errors like the engine failing to open: drop this song too. Otherwise _loadedKey would stay on it,
@@ -3629,6 +3653,10 @@ class AppState extends ChangeNotifier {
 
   void _next({required bool play, bool completed = false}) {
     if (queue.isEmpty) return;
+    if (!completed) {
+      _skipUnavailableOnLoad = true;
+      _unavailableLoadFailures = 0;
+    }
     // A station reached its last song: wait for the next batch, then continue
     if (index + 1 >= queue.length &&
         station != null &&
@@ -3665,6 +3693,8 @@ class AppState extends ChangeNotifier {
 
   void prev({bool play = true}) {
     if (queue.isEmpty) return;
+    _skipUnavailableOnLoad = true;
+    _unavailableLoadFailures = 0;
     // Pressing prev while paused in the app also starts playing right away;
     // MPRIS passes play=false because its Previous method preserves paused state.
     if (position > 3 || index == 0) {
@@ -3691,6 +3721,8 @@ class AppState extends ChangeNotifier {
   /// Plays a song: jumps to it if it's in the queue, otherwise inserts it after the current one.
   void playTrack(Track t) {
     checkLiked([t]);
+    _skipUnavailableOnLoad = false;
+    _unavailableLoadFailures = 0;
     final i = queue.indexWhere((q) => q.key == t.key);
     if (i >= 0) {
       index = i;
@@ -3735,6 +3767,8 @@ class AppState extends ChangeNotifier {
     bool? shuffled,
   }) {
     if (ts.isEmpty) return;
+    _skipUnavailableOnLoad = true;
+    _unavailableLoadFailures = 0;
     queueFrom = from;
     _queueName = name;
     queue = List.of(ts);
@@ -3761,6 +3795,8 @@ class AppState extends ChangeNotifier {
 
   void playQueueAt(int i) {
     if (queue.isEmpty) return;
+    _skipUnavailableOnLoad = false;
+    _unavailableLoadFailures = 0;
     final previous = index;
     index = i.clamp(0, queue.length - 1);
     position = 0;
@@ -3821,6 +3857,8 @@ class AppState extends ChangeNotifier {
     if (removingCurrent) {
       position = 0;
       _restartLoadedTrack();
+      _skipUnavailableOnLoad = true;
+      _unavailableLoadFailures = 0;
     }
     _playerStructureChanged();
     notifyListeners();
