@@ -545,17 +545,103 @@ void main() {
   );
 
   test(
-    'repeat one reports an unavailable current track without skipping',
+    'repeat one skips an unavailable track when a playable one follows',
     () async {
+      final prevFactory = AppState.engineFactory;
+      final eng = _FakeEngine();
+      AppState.engineFactory = () => eng;
+      addTearDown(() => AppState.engineFactory = prevFactory);
+
       final source = _UnavailableSource()..playable.add('good');
       app.sources.add(source);
       app.setLoopMode(LoopMode.one);
       app.playList([_flakyTrack('bad'), _flakyTrack('good')]);
       await _settle();
+      await _settle();
+
+      expect(source.calls, ['bad', 'good']);
+      expect(app.index, 1);
+      expect(app.playing, isTrue);
+    },
+  );
+
+  test(
+    'repeat one with a single unavailable track stops instead of looping',
+    () async {
+      final source = _UnavailableSource();
+      app.sources.add(source);
+      app.setLoopMode(LoopMode.one);
+      app.playList([_flakyTrack('bad')]);
+      await _settle();
+      await _settle();
 
       expect(source.calls, ['bad']);
       expect(app.index, 0);
       expect(app.playing, isFalse);
+    },
+  );
+
+  test(
+    'an unavailable failure arriving while paused does not advance the queue',
+    () async {
+      final prevFactory = AppState.engineFactory;
+      AppState.engineFactory = _FakeEngine.new;
+      addTearDown(() => AppState.engineFactory = prevFactory);
+
+      final source = _UnavailableSource()..playable.add('good');
+      app.sources.add(source);
+      app.setLoopMode(LoopMode.all);
+      app.playList([_flakyTrack('bad'), _flakyTrack('good')]);
+      // Pausing before the 300 ms stream debounce resolves means the failure
+      // arrives while the user is not listening: the queue must stay put.
+      app.pause();
+      await _settle();
+      await _settle();
+
+      expect(source.calls, ['bad']);
+      expect(app.index, 0);
+      expect(app.playing, isFalse);
+    },
+  );
+
+  test(
+    'skips re-arm after direct selection once natural playback continues',
+    () async {
+      final prevFactory = AppState.engineFactory;
+      final eng = _FakeEngine();
+      AppState.engineFactory = () => eng;
+      addTearDown(() => AppState.engineFactory = prevFactory);
+
+      final source = _UnavailableSource()..playable.addAll(['good', 'good2']);
+      app.sources.add(source);
+      app.setLoopMode(LoopMode.off);
+      app.playList([
+        _flakyTrack('good'),
+        _flakyTrack('bad-auto'),
+        _flakyTrack('good2'),
+      ]);
+      await _settle();
+      expect(app.track.ref!.id, 'good');
+      // The directly selected song fails without skipping (suppression applies
+      // to that one load), and playback stops there.
+      app.playTrack(_flakyTrack('bad-sel'));
+      await _settle();
+      expect(app.playing, isFalse);
+      // Go back to the playable song; its open consumes nothing but proves a
+      // successful load. Its natural completion then advances past the failed
+      // selection onto the next unavailable song, which must auto-skip: the
+      // suppression latch must not survive into natural playback.
+      app.playQueueAt(0);
+      await _settle();
+      expect(app.playing, isTrue);
+      eng.onCompleted!();
+      await _settle();
+      await _settle();
+      await _settle();
+
+      expect(source.calls, contains('bad-auto'));
+      expect(app.track.ref!.id, 'good2');
+      expect(app.playing, isTrue);
     },
   );
 

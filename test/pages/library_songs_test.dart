@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:yesplaymusic/data.dart';
 import 'package:yesplaymusic/l10n/l10n.dart';
 import 'package:yesplaymusic/music/models.dart' as m;
+import 'package:yesplaymusic/pages/common.dart';
 import 'package:yesplaymusic/pages/library.dart';
 import 'package:yesplaymusic/state.dart';
 import 'package:yesplaymusic/theme.dart';
@@ -239,6 +240,53 @@ void main() {
       expect(app.index, 1);
     },
   );
+
+  testWidgets('with every song unavailable the pills build no queue', (
+    tester,
+  ) async {
+    final app = _LibraryApp();
+    addTearDown(app.dispose);
+    // AppState restores the persisted player queue, which other tests in this
+    // file may have populated: start from an empty one.
+    app.clearQueue();
+    app.library.tracks = [
+      _sourceTrack('gone-a', unavailable: true),
+      _sourceTrack('gone-b', unavailable: true),
+    ];
+    await pumpSongs(tester, app);
+
+    tester.widget<PlayPill>(find.byType(PlayPill)).onTap!();
+    expect(app.queue, isEmpty);
+    expect(app.playing, isFalse);
+    tester.widget<SoftPill>(find.byType(SoftPill)).onTap!();
+    expect(app.queue, isEmpty);
+    expect(app.playing, isFalse);
+  });
+
+  testWidgets('the row-index play affordance is disabled when unavailable', (
+    tester,
+  ) async {
+    final app = _LibraryApp();
+    addTearDown(app.dispose);
+    final unavailable = _sourceTrack('bad', unavailable: true);
+    final good = _sourceTrack('good');
+    app.library.tracks = [unavailable, good];
+    await pumpSongs(tester, app);
+
+    for (final (track, enabled) in [(unavailable, false), (good, true)]) {
+      final title = find.byWidgetPredicate(
+        (w) => w is CjkText && w.data == track.title,
+      );
+      final row = find.ancestor(of: title, matching: find.byType(Tap)).last;
+      final index = find.descendant(of: row, matching: find.byType(RowIndex));
+      expect(index, findsOneWidget);
+      if (enabled) {
+        expect(tester.widget<RowIndex>(index).onTap, isNotNull);
+      } else {
+        expect(tester.widget<RowIndex>(index).onTap, isNull);
+      }
+    }
+  });
 
   Finder findRail() => find.byWidgetPredicate(
     (w) => w is CustomPaint && w.painter is YearTicksPainter,

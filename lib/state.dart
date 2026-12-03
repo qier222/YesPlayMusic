@@ -3525,6 +3525,9 @@ class AppState extends ChangeNotifier {
         gainDb: streamGainDb(s, rg),
       );
       if (_loadedKey == t.key) {
+        // The load settled: the direct-selection suppression was for this one
+        // load, so skipping is armed again for whatever plays next.
+        _skipUnavailableOnLoad = true;
         _unavailableLoadFailures = 0;
         _engineKey = t.key;
         _engineStream = s;
@@ -3550,29 +3553,19 @@ class AppState extends ChangeNotifier {
     } on SourceError catch (e) {
       if (_loadedKey != t.key) return;
       _loadedKey = null;
-      showToast(e.reason.isEmpty ? L.toastCannotPlayTrack(t.title) : e.reason);
-      final canSkip =
-          e.kind == SourceErrorKind.unavailable &&
-          _skipUnavailableOnLoad &&
-          repeatMode != LoopMode.one;
-      if (canSkip) {
-        _unavailableLoadFailures++;
-        final next = index + 1 < queue.length
-            ? index + 1
-            : repeatMode == LoopMode.all && queue.isNotEmpty
-            ? 0
-            : null;
-        if (next != null && _unavailableLoadFailures < queue.length) {
-          index = next;
-          position = 0;
-          _cameBackTo = null;
-          _playerStructureChanged();
-          notifyListeners();
-          _sync();
-          return;
-        }
+      // The direct-selection suppression covers one load only: it is consumed
+      // when that load settles, so natural playback after it skips again.
+      final skipLoad = _skipUnavailableOnLoad;
+      _skipUnavailableOnLoad = true;
+      final reason = e.reason.isEmpty
+          ? L.toastCannotPlayTrack(t.title)
+          : e.reason;
+      if (e.kind == SourceErrorKind.unavailable && skipLoad && playing) {
+        _skipUnavailable(reason);
+        return;
       }
       playing = false;
+      showToast(reason);
       notifyListeners();
     } catch (e) {
       // Unexpected errors like the engine failing to open: drop this song too. Otherwise _loadedKey would stay on it,
@@ -3648,15 +3641,41 @@ class AppState extends ChangeNotifier {
     _sync();
   }
 
+  /// The current song's stream failed with `unavailable` while the user meant
+  /// to listen: notify, then move on as "next" does. The skip goes through
+  /// [_next] so shuffle order, repeat and the station stall/top-up flow behave
+  /// exactly as if the user pressed next. Stops instead when the failure count
+  /// covers the whole queue: with repeat-all that's a full pass where nothing
+  /// played, and a single-track queue (or repeat-one on one song) would only
+  /// fail the same song again.
+  void _skipUnavailable(String reason) {
+    showToast(reason);
+    _unavailableLoadFailures++;
+    // At the end with repeat off a plain queue is done, but a station asks
+    // its source for the next batch instead, so that case goes through _next.
+    final atEnd =
+        index + 1 >= queue.length &&
+        repeatMode == LoopMode.off &&
+        station == null;
+    if (atEnd || _unavailableLoadFailures >= queue.length) {
+      playing = false;
+      notifyListeners();
+      return;
+    }
+    _next(play: true);
+  }
+
   /// Next track. With [play] false it only moves to it without playing (for the sleep timer).
-  void next({bool play = true}) => _next(play: play);
+  void next({bool play = true}) {
+    // User-initiated navigation re-arms skipping and forgives the failure chain;
+    // [_next] itself must not reset these or a skip chain would never terminate.
+    _skipUnavailableOnLoad = true;
+    _unavailableLoadFailures = 0;
+    _next(play: play);
+  }
 
   void _next({required bool play, bool completed = false}) {
     if (queue.isEmpty) return;
-    if (!completed) {
-      _skipUnavailableOnLoad = true;
-      _unavailableLoadFailures = 0;
-    }
     // A station reached its last song: wait for the next batch, then continue
     if (index + 1 >= queue.length &&
         station != null &&
