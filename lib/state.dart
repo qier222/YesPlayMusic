@@ -2204,7 +2204,7 @@ class AppState extends ChangeNotifier {
     return al;
   }
 
-  /// Artists in the bubbles: all artists from the source, or counted from songs and albums; sorted by song count
+  /// Artists in the list: all artists from the source, or counted from songs and albums; sorted by song count
   /// (album count when there are no songs), descending.
   List<LibraryArtist> _libraryArtists(
     String source,
@@ -5288,7 +5288,7 @@ class LibraryArtist {
   /// The page it opens; not tappable when empty.
   final String route;
 
-  /// Number of songs (or albums) by this artist in the library, which decides the bubble size.
+  /// Number of songs (or albums) by this artist in the library, shown in the list and deciding its order.
   final int weight;
 }
 

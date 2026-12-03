@@ -15,7 +15,6 @@ import '../sort_order.dart';
 import '../state.dart';
 import '../theme.dart';
 import '../ui.dart';
-import 'artist_cloud_layout.dart';
 import 'common.dart';
 import 'settings.dart' show openPluginSettings;
 import 'remote.dart' show Notice, errorText;
@@ -2524,10 +2523,36 @@ class _PlaylistCardView extends StatelessWidget {
   }
 }
 
-// ═════════════ Artists: bubbles ═════════════
+// ═════════════ Artists: list ═════════════
 
-class _ArtistsBody extends StatelessWidget {
+class _ArtistsBody extends StatefulWidget {
   const _ArtistsBody();
+
+  @override
+  State<_ArtistsBody> createState() => _ArtistsBodyState();
+}
+
+class _ArtistsBodyState extends State<_ArtistsBody> {
+  late final ScrollController _scroll;
+
+  String _restorationKey(AppState app) =>
+      scrollRestoreKey(['library', app.sourceId, 'artists', 'list']);
+
+  @override
+  void initState() {
+    super.initState();
+    final app = context.appRead;
+    _scroll = RestoredScrollController(
+      store: app.scrollMemory,
+      restorationKey: _restorationKey(app),
+    );
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -2541,112 +2566,109 @@ class _ArtistsBody extends StatelessWidget {
       context.l10n.libraryNoArtists,
     );
     if (empty != null) return empty;
-    return _ArtistCloud(artists: lib.artists);
-  }
-}
-
-/// Bubbles of real artists: those with more songs are larger and nearer the center, spiralling outward; scrolls vertically.
-class _ArtistCloud extends StatelessWidget {
-  const _ArtistCloud({required this.artists});
-  final List<LibraryArtist> artists;
-
-  @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, box) {
-        final width = box.maxWidth - 80;
-        final (placed, height) = _cloud(artists, width);
-        return ScrollEdgeFade(
-          child: RestoredSingleChildScrollView(
-            store: context.appRead.scrollMemory,
-            restorationKey: scrollRestoreKey([
-              'library',
-              context.appRead.sourceId,
-              'artists',
-              'cloud',
-            ]),
-            restoreToken: artists.length,
-            padding: const EdgeInsets.fromLTRB(40, 16, 40, 120),
-            child: SizedBox(
-              width: width,
-              height: height,
-              child: _VisibleArtistBubbles(placed: placed),
-            ),
-          ),
-        );
-      },
+    final artists = lib.artists;
+    (_scroll as RestoredScrollController).retune(
+      _restorationKey(app),
+      restoreToken: artists.length,
+    );
+    return ScrollEdgeFade(
+      child: ListView.builder(
+        controller: _scroll,
+        padding: const EdgeInsets.fromLTRB(32, 16, 122, 200),
+        itemCount: artists.length,
+        itemExtent: 56,
+        itemBuilder: (context, i) {
+          final a = artists[i];
+          final subtitle = a.weight <= 0
+              ? ''
+              : lib.tracks.isEmpty
+              ? context.l10n.countAlbums(a.weight)
+              : context.l10n.countSongs(a.weight);
+          return _ArtistRowView(
+            artist: a,
+            subtitle: subtitle,
+            selected: a.name == app.track.artist,
+          );
+        },
+      ),
     );
   }
 }
 
-class _VisibleArtistBubbles extends StatelessWidget {
-  const _VisibleArtistBubbles({required this.placed});
-  final List<(LibraryArtist, Offset, double)> placed;
-
-  static const _overscan = 600.0;
+/// One artist in the library list: round cover, name, song or album count; opens the artist page.
+class _ArtistRowView extends StatelessWidget {
+  const _ArtistRowView({
+    required this.artist,
+    required this.subtitle,
+    required this.selected,
+  });
+  final LibraryArtist artist;
+  final String subtitle;
+  final bool selected;
 
   @override
   Widget build(BuildContext context) {
-    final position = Scrollable.maybeOf(context)?.position;
-    Widget buildVisible() {
-      final pixels = position != null && position.hasPixels
-          ? position.pixels
-          : 0.0;
-      final viewport = position != null && position.hasViewportDimension
-          ? position.viewportDimension
-          : MediaQuery.sizeOf(context).height;
-      final top = pixels - _overscan;
-      final bottom = pixels + viewport + _overscan;
-      final app = context.app;
-      return Stack(
-        clipBehavior: Clip.none,
-        children: [
-          for (final (i, (a, c, d)) in placed.indexed)
-            if (c.dy + d / 2 + 34 >= top && c.dy - d / 2 <= bottom)
-              Positioned(
-                left: c.dx - d / 2 - 40,
-                top: c.dy - d / 2,
-                width: d + 80,
-                child: FadeIn(
-                  delay: math.min(i, 30) * 35,
-                  dy: 0,
-                  child: _BubbleView(
-                    bubble: Bubble(a.name, a.cover, d),
-                    artist: a,
-                    source: app.sourceId,
-                    subtitle: a.weight <= 0
-                        ? ''
-                        : (app.library?.tracks.isEmpty ?? true)
-                        ? context.l10n.countAlbums(a.weight)
-                        : context.l10n.countSongs(a.weight),
-                    selected: a.name == app.track.artist,
-                  ),
-                ),
+    final route = artist.route;
+    return Tap(
+      onTap: route.isEmpty ? null : () => context.appRead.go(route),
+      onMenu: (pos) => showMenu(
+        context,
+        pos,
+        remoteArtistMenu(
+          context,
+          context.appRead.sourceId,
+          id: artist.id,
+          name: artist.name,
+          cover: artist.cover,
+          subtitle: subtitle,
+          route: route,
+        ),
+      ),
+      builder: (_, h, p) => AnimatedContainer(
+        duration: const Duration(milliseconds: 100),
+        height: 56,
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        decoration: squircle(
+          14,
+          color: h || selected ? P.surface : P.surface.withValues(alpha: 0),
+        ),
+        child: Row(
+          children: [
+            PressScale(
+              pressed: p,
+              hover: h,
+              up: 1.06,
+              child: SizedBox(
+                width: 44,
+                height: 44,
+                child: ClipOval(child: _art(artist.cover, 18)),
               ),
-        ],
-      );
-    }
-
-    if (position == null) return buildVisible();
-    return AnimatedBuilder(
-      animation: position,
-      builder: (_, _) => buildVisible(),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  tx(
+                    artist.name,
+                    15,
+                    w: w700,
+                    f: F.semi,
+                    c: selected ? accent : P.ink,
+                  ),
+                  if (subtitle.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    tx(subtitle, 13, w: w500, c: P.muted),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
-}
-
-final _clouds =
-    Expando<(double, List<(LibraryArtist, Offset, double)>, double)>();
-
-(List<(LibraryArtist, Offset, double)>, double) _cloud(
-  List<LibraryArtist> artists,
-  double width,
-) {
-  final hit = _clouds[artists];
-  if (hit != null && hit.$1 == width) return (hit.$2, hit.$3);
-  final (shifted, height) = layoutArtistCloud(artists, width);
-  _clouds[artists] = (width, shifted, height);
-  return (shifted, height);
 }
 
 /// The cover; a background with a music note when there's no cover.
@@ -2683,78 +2705,4 @@ Widget _art(String cover, double icon) {
       );
     },
   );
-}
-
-class _BubbleView extends StatelessWidget {
-  const _BubbleView({
-    required this.bubble,
-    required this.artist,
-    required this.source,
-    required this.subtitle,
-    required this.selected,
-  });
-  final Bubble bubble;
-  final LibraryArtist artist;
-  final String source;
-  final String subtitle;
-  final bool selected;
-
-  @override
-  Widget build(BuildContext context) {
-    final b = bubble;
-    final route = artist.route;
-    return Tap(
-      onTap: route.isEmpty ? null : () => context.appRead.go(route),
-      onMenu: (pos) => showMenu(
-        context,
-        pos,
-        remoteArtistMenu(
-          context,
-          source,
-          id: artist.id,
-          name: artist.name,
-          cover: artist.cover,
-          subtitle: subtitle,
-          route: route,
-        ),
-      ),
-      builder: (_, h, p) => PressScale(
-        pressed: p,
-        hover: h,
-        up: 1.06,
-        down: 0.96,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            AnimatedContainer(
-              duration: medium,
-              width: b.d,
-              height: b.d,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: selected ? Border.all(color: accent, width: 3) : null,
-                boxShadow: [
-                  BoxShadow(
-                    color: ba(h ? 0.5 : 0),
-                    blurRadius: 30,
-                    offset: const Offset(0, 14),
-                    spreadRadius: -6,
-                  ),
-                ],
-              ),
-              child: ClipOval(child: _art(b.cover, b.d / 3)),
-            ),
-            const SizedBox(height: 6),
-            tx(
-              b.name,
-              b.d >= 140 ? 15 : 13,
-              w: w700,
-              f: F.semi,
-              c: selected ? accent : P.ink,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }

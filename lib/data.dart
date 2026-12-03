@@ -214,14 +214,6 @@ class SongSection {
   final List<SongRow> rows;
 }
 
-// ───────────── Library · Artists (bubbles) ─────────────
-
-class Bubble {
-  const Bubble(this.name, this.cover, this.d);
-  final String name, cover;
-  final double d;
-}
-
 // ───────────── Playlists ─────────────
 
 class PlaylistCard {
