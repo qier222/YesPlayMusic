@@ -470,6 +470,57 @@ class _AlbumsBodyState extends State<_AlbumsBody>
     setState(() {});
   }
 
+  /// Cache of built shelf-item widget subtrees, keyed by everything they are
+  /// built from: the ordered list (immutable, replaced as a whole), the
+  /// record's index, the selected index (entrance delay depends on it), the
+  /// open fraction, whether the shelf is at rest, and the global palette.
+  ///
+  /// During the spring animation only the at-most-two opening records change
+  /// inputs; every closed spine is rebuilt from identical inputs frame after
+  /// frame. Handing the framework the *same* widget instance skips the whole
+  /// subtree build — spine text widgets, cover resolution widgets, menus —
+  /// while elements still rebuild on inherited changes (locale, text style,
+  /// theme) exactly as before. Cover color arrivals are unaffected:
+  /// [_ShelfItem] subscribes to [CoverColors] itself. The cache is small and
+  /// bounded: fractional open values churn during animation, so entries are
+  /// dropped as the map fills.
+  final _shelfChildren =
+      <(List<Album>, int, int, double, bool, Palette), Widget>{};
+
+  Widget _shelfChild(
+    List<Album> list,
+    int sel,
+    int i,
+    double open,
+    bool still,
+    AppState app,
+  ) {
+    final key = (list, i, sel, open, still, P);
+    final cached = _shelfChildren[key];
+    if (cached != null) return cached;
+    final child = LayoutId(
+      id: i,
+      child: FadeIn(
+        key: ValueKey(list[i].id),
+        delay: math.min((i - sel).abs() * 25, 400),
+        dy: 24,
+        child: _ShelfItem(
+          album: list[i],
+          open: open,
+          still: still,
+          onTap: () => i == _target
+              ? app.go(AppState.albumRoute(list[i].id))
+              : _goTo(list, i),
+        ),
+      ),
+    );
+    // Fractional open values change continuously during animation and can
+    // never hit; only fully closed spines (the vast majority) are cached.
+    if (open != 0) return child;
+    if (_shelfChildren.length > 512) _shelfChildren.clear();
+    return _shelfChildren[key] = child;
+  }
+
   @override
   void dispose() {
     _anim.dispose();
@@ -599,28 +650,13 @@ class _AlbumsBodyState extends State<_AlbumsBody>
                                           delegate: _CenterShelf(frame: frame),
                                           children: [
                                             for (final i in visible)
-                                              LayoutId(
-                                                id: i,
-                                                child: FadeIn(
-                                                  key: ValueKey(list[i].id),
-                                                  delay: math.min(
-                                                    (i - sel).abs() * 25,
-                                                    400,
-                                                  ),
-                                                  dy: 24,
-                                                  child: _ShelfItem(
-                                                    album: list[i],
-                                                    open: _shelfOpen(i, pos),
-                                                    still: still,
-                                                    onTap: () => i == _target
-                                                        ? app.go(
-                                                            AppState.albumRoute(
-                                                              list[i].id,
-                                                            ),
-                                                          )
-                                                        : _goTo(list, i),
-                                                  ),
-                                                ),
+                                              _shelfChild(
+                                                list,
+                                                sel,
+                                                i,
+                                                _shelfOpen(i, pos),
+                                                still,
+                                                app,
                                               ),
                                           ],
                                         );
@@ -1305,6 +1341,92 @@ class _TimelineState extends State<_Timeline> {
   }
 }
 
+/// Bounded LRU cache of laid-out [TextPainter]s for the shelf/year tick rails.
+///
+/// Text layout is the dominant cost of both tick painters (dozens of labels,
+/// re-shaped on every animation frame), and their inputs — text, weight and
+/// color — repeat almost completely between frames and year picks. Keys carry
+/// everything the layout depends on; font family, direction and the CJK weight
+/// capping are app-wide constants, and painters here never inherit a text
+/// scaler or locale from the tree.
+class _TickTextCache {
+  _TickTextCache(this.capacity);
+
+  final int capacity;
+  final _map =
+      <
+        (String, FontWeight, Color, double, double?, double?, int?, String?),
+        TextPainter
+      >{};
+
+  TextPainter layout(
+    String text,
+    FontWeight weight,
+    Color color, {
+    double fontSize = 11,
+    double? height,
+    double? maxWidth,
+    int? maxLines,
+    String? ellipsis,
+  }) {
+    // Keyed by every layout input: text, weight, color, font size, line
+    // height, width constraint, maxLines and ellipsis.
+    final key = (
+      text,
+      weight,
+      color,
+      fontSize,
+      height,
+      maxWidth,
+      maxLines,
+      ellipsis,
+    );
+    final cached = _map.remove(key);
+    if (cached != null) {
+      _map[key] = cached;
+      return cached;
+    }
+    final tp = TextPainter(
+      text: cjkSpan(text, ts(fontSize, w: weight, h: height, c: color)),
+      textDirection: TextDirection.ltr,
+      maxLines: maxLines,
+      ellipsis: ellipsis,
+    )..layout(maxWidth: maxWidth ?? double.infinity);
+    TicksPainter.debugTextLayouts++;
+    _map[key] = tp;
+    if (_map.length > capacity) {
+      _map.remove(_map.keys.first);
+    }
+    return tp;
+  }
+}
+
+/// Content equality over a tick-mark list, for cache keys: the timeline
+/// rebuilds its mark list on selection changes, so identity is not enough.
+class _TickMarksKey {
+  _TickMarksKey(this.marks) : hash = Object.hashAll(marks);
+
+  final List<TickMark> marks;
+
+  /// Precomputed: hashing 50+ mark records on every animation frame was
+  /// itself a measurable slice of the frame budget.
+  final int hash;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _TickMarksKey && listEquals(other.marks, marks);
+
+  @override
+  int get hashCode => hash;
+}
+
+/// Marks lists are built fresh per selection change and never mutated, so
+/// one key instance can serve a whole animation run.
+final _tickMarksKeys = Expando<_TickMarksKey>();
+
+/// One placed tick label: the shared laid-out painter and its left edge.
+typedef _PlacedTickLabel = ({TextPainter tp, double lx});
+
 /// Tick labels: [pos] is in the same unit as the timeline's tick values.
 /// When space is short, keep [strong] first, then by [level] from high to low, and by order within a level.
 typedef TickMark = ({double pos, String text, bool strong, int level});
@@ -1334,10 +1456,91 @@ class TicksPainter extends CustomPainter {
   static const label = 12.0, arrow = 6.0, gap = 6.0, column = 20.0;
   static const base = label + arrow + gap + column, height = base + 24;
 
+  /// Shared label cache: years repeat heavily across selection changes (only
+  /// the strong year flips), so a small LRU covers a whole library timeline.
+  static final _labels = _TickTextCache(192);
+
+  /// Cache of the fully placed (collision-resolved) label row. Hits skip not
+  /// only text layout but also the placement pass, which is what every
+  /// animation frame used to pay. Keyed by width, range, ink, whether default
+  /// marks are in use (they pin the first/last label to the edges) and mark
+  /// content — everything placement depends on.
+  static final _placedLabels =
+      <
+        (double, double, double, Color, bool, _TickMarksKey),
+        List<_PlacedTickLabel>
+      >{};
+
+  /// How many [TextPainter]s the tick label caches have laid out in total;
+  /// tests observe cache reuse through it.
+  static int debugTextLayouts = 0;
+
+  /// How many times the collision-placement pass has run; tests observe
+  /// placement-cache reuse through it.
+  static int debugPlacements = 0;
+
+  List<_PlacedTickLabel> _placeLabels(double w) {
+    final ms =
+        marks ??
+        [
+          for (var y = from.ceil(); y <= to; y++)
+            (pos: y.toDouble(), text: '$y', strong: false, level: 0),
+        ];
+    final marksKey = _tickMarksKeys[ms] ??= _TickMarksKey(ms);
+    final key = (w, from, to, ink, marks != null, marksKey);
+    final hit = _placedLabels.remove(key);
+    if (hit != null) {
+      return _placedLabels[key] = hit;
+    }
+    debugPlacements++;
+    // Lay out every label's position first, then place them by priority, skipping any that collide with ones already placed
+    final laid = <(TickMark, TextPainter, double)>[];
+    for (final (i, m) in ms.indexed) {
+      final x = (m.pos - from) / (to - from) * (w - 3);
+      final tp = _labels.layout(
+        m.text,
+        m.strong ? w700 : w600,
+        ink.withValues(alpha: m.strong ? 1 : 0.4),
+        height: 12 / 11,
+      );
+      var lx = x - tp.width / 2 + 1.5;
+      if (marks == null && i == 0) lx = 0;
+      if (marks == null && i == ms.length - 1) lx = w - tp.width;
+      laid.add((m, tp, lx.clamp(0.0, math.max(0.0, w - tp.width)).toDouble()));
+    }
+    final order = [for (var i = 0; i < laid.length; i++) i]
+      ..sort((a, b) {
+        final x = laid[a].$1, y = laid[b].$1;
+        if (x.strong != y.strong) return x.strong ? -1 : 1;
+        if (x.level != y.level) return y.level - x.level;
+        return a - b;
+      });
+    const minGap = 10.0;
+    final placed = <(double, double)>[];
+    final out = <_PlacedTickLabel>[];
+    for (final k in order) {
+      final (_, tp, lx) = laid[k];
+      final rx = lx + tp.width;
+      if (placed.any((p) => lx < p.$2 + minGap && rx > p.$1 - minGap)) {
+        continue;
+      }
+      placed.add((lx, rx));
+      out.add((tp: tp, lx: lx));
+    }
+    // Selection changes invalidate placement but barely change the labels;
+    // a few entries cover rapid year picking and window resizing.
+    _placedLabels[key] = out;
+    while (_placedLabels.length > 8) {
+      _placedLabels.remove(_placedLabels.keys.first);
+    }
+    return out;
+  }
+
   @override
   void paint(Canvas canvas, Size size) {
     final w = size.width;
     final strong = Paint()..color = ink;
+    final faded = Paint();
     // Snap the current position to the nearest tick; the white column, triangle and bulge all follow it
     final n = ((w - 3) / step).floor();
     final ci = (curX / step).round().clamp(0, n);
@@ -1356,7 +1559,7 @@ class TicksPainter extends CustomPainter {
           Rect.fromLTWH(x, base - (i == ci ? 20 : h), 3, i == ci ? 20 : h),
           const Radius.circular(1.5),
         ),
-        i == ci ? strong : (Paint()..color = ink.withValues(alpha: a)),
+        i == ci ? strong : (faded..color = ink.withValues(alpha: a)),
       );
     }
     // Triangle 10×6, its tip [gap] above the top of the current column
@@ -1369,70 +1572,23 @@ class TicksPainter extends CustomPainter {
     canvas.drawPath(tri, strong);
     // Time / album name above the pointer, on the line above the triangle
     if (hoverT > 0 && hover != ci && hoverLabel.isNotEmpty) {
-      final tp = TextPainter(
-        text: cjkSpan(
-          hoverLabel,
-          ts(
-            11,
-            w: w600,
-            h: 12 / 11,
-            c: ink.withValues(alpha: 0.9 * hoverT),
-          ),
-        ),
-        textDirection: TextDirection.ltr,
+      final tp = _labels.layout(
+        hoverLabel,
+        w600,
+        ink.withValues(alpha: 0.9 * hoverT),
+        height: 12 / 11,
+        maxWidth: 240,
         maxLines: 1,
         ellipsis: '…',
-      )..layout(maxWidth: 240);
+      );
       final hx = hover * step + 1.5;
       final lx = (hx - tp.width / 2)
           .clamp(0.0, math.max(0.0, w - tp.width))
           .toDouble();
       tp.paint(canvas, Offset(lx, label - tp.height));
     }
-    final ms =
-        marks ??
-        [
-          for (var y = from.ceil(); y <= to; y++)
-            (pos: y.toDouble(), text: '$y', strong: false, level: 0),
-        ];
-    // Lay out every label's position first, then place them by priority, skipping any that collide with ones already placed
-    final laid = <(TickMark, TextPainter, double)>[];
-    for (final (i, m) in ms.indexed) {
-      final x = (m.pos - from) / (to - from) * (w - 3);
-      final tp = TextPainter(
-        text: cjkSpan(
-          m.text,
-          ts(
-            11,
-            w: m.strong ? w700 : w600,
-            h: 12 / 11,
-            c: ink.withValues(alpha: m.strong ? 1 : 0.4),
-          ),
-        ),
-        textDirection: TextDirection.ltr,
-      )..layout();
-      var lx = x - tp.width / 2 + 1.5;
-      if (marks == null && i == 0) lx = 0;
-      if (marks == null && i == ms.length - 1) lx = w - tp.width;
-      laid.add((m, tp, lx.clamp(0.0, math.max(0.0, w - tp.width)).toDouble()));
-    }
-    final order = [for (var i = 0; i < laid.length; i++) i]
-      ..sort((a, b) {
-        final x = laid[a].$1, y = laid[b].$1;
-        if (x.strong != y.strong) return x.strong ? -1 : 1;
-        if (x.level != y.level) return y.level - x.level;
-        return a - b;
-      });
-    const minGap = 10.0;
-    final placed = <(double, double)>[];
-    for (final k in order) {
-      final (_, tp, lx) = laid[k];
-      final rx = lx + tp.width;
-      if (placed.any((p) => lx < p.$2 + minGap && rx > p.$1 - minGap)) {
-        continue;
-      }
-      placed.add((lx, rx));
-      tp.paint(canvas, Offset(lx, base + 10));
+    for (final p in _placeLabels(w)) {
+      p.tp.paint(canvas, Offset(p.lx, base + 10));
     }
   }
 
@@ -2165,15 +2321,16 @@ class YearTicksPainter extends CustomPainter {
   static double fracForY(double y) =>
       ((y - 1.5) / ((n - 1) * step)).clamp(0.0, 1.0);
 
+  /// Section labels repeat across scroll positions and rebuilds, so a small
+  /// LRU covers all of them; [TicksPainter] has its own at font size 11.
+  static final _yearLabels = _TickTextCache(192);
+
   static List<PlacedYearMark> layoutMarks(List<YearMark> marks) {
     final placed = <PlacedYearMark>[];
     for (final m in marks) {
       final tick = tickForFrac(m.frac);
       final cy = yForTick(tick);
-      final tp = TextPainter(
-        text: cjkSpan(m.label, ts(10, w: w600, c: white)),
-        textDirection: TextDirection.ltr,
-      )..layout();
+      final tp = _yearLabels.layout(m.label, w600, white, fontSize: 10);
       final len = tp.width;
       final top = (cy - len / 2)
           .clamp(0.0, math.max(0.0, railHeight - len))
@@ -2193,6 +2350,7 @@ class YearTicksPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final strong = Paint()..color = ink;
     final peak = yForTick(cur);
+    final faded = Paint();
     for (var i = 0; i < n; i++) {
       final y = i * step;
       final d = y + 1.5 - peak;
@@ -2210,7 +2368,7 @@ class YearTicksPainter extends CustomPainter {
           Rect.fromLTWH(right - w, y, w, 3),
           const Radius.circular(1.5),
         ),
-        i == cur ? strong : (Paint()..color = ink.withValues(alpha: a)),
+        i == cur ? strong : (faded..color = ink.withValues(alpha: a)),
       );
     }
     final tri = Path()
@@ -2221,31 +2379,24 @@ class YearTicksPainter extends CustomPainter {
     canvas.drawPath(tri, strong);
     // Time next to the pointer, in the triangle's column: right-aligned and vertically centered on the column
     if (hoverT > 0 && hover != cur && hoverLabel.isNotEmpty) {
-      final tp = TextPainter(
-        text: cjkSpan(
-          hoverLabel,
-          ts(
-            11,
-            w: w600,
-            c: ink.withValues(alpha: 0.9 * hoverT),
-          ),
-        ),
-        textDirection: TextDirection.ltr,
+      final tp = _yearLabels.layout(
+        hoverLabel,
+        w600,
+        ink.withValues(alpha: 0.9 * hoverT),
         maxLines: 1,
-      )..layout();
+      );
       tp.paint(
         canvas,
         Offset(right - 21 - tp.width, yForTick(hover) - tp.height / 2),
       );
     }
     for (final p in placedMarks) {
-      final tp = TextPainter(
-        text: cjkSpan(
-          p.mark.label,
-          ts(10, w: w600, c: ink.withValues(alpha: 0.4)),
-        ),
-        textDirection: TextDirection.ltr,
-      )..layout();
+      final tp = _yearLabels.layout(
+        p.mark.label,
+        w600,
+        ink.withValues(alpha: 0.4),
+        fontSize: 10,
+      );
       canvas.save();
       canvas.translate(33 + tp.height, p.top);
       canvas.rotate(math.pi / 2);
