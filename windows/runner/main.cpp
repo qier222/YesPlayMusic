@@ -6,6 +6,7 @@
 #include <string>
 
 #include "flutter_window.h"
+#include "single_instance.h"
 #include "utils.h"
 #include "window_frame.h"
 
@@ -71,6 +72,19 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
     CreateAndAttachConsole();
   }
 
+  // Decide before touching any shared state (prefs, LevelDB, media): only the
+  // first process may start up; later ones activate the existing window and
+  // exit. ResolveStartup handles the race where the first instance holds the
+  // lock but its window is not answering yet.
+  const ypm_single_instance::StartupDecision startup =
+      ypm_single_instance::ResolveStartup();
+  if (startup.role != ypm_single_instance::StartupRole::kPrimary) {
+    return startup.role ==
+                   ypm_single_instance::StartupRole::kExitAfterActivation
+               ? EXIT_SUCCESS
+               : EXIT_FAILURE;
+  }
+
   RegisterAppIdentity();
 
   // Initialize COM, so that it is available for use in the library and/or
@@ -103,5 +117,6 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   SaveWindowFrame(window.GetHandle());
 
   ::CoUninitialize();
+  ypm_single_instance::CloseStartupLock(startup.lock);
   return EXIT_SUCCESS;
 }

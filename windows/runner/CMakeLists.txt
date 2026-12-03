@@ -11,6 +11,7 @@ add_executable(${BINARY_NAME} WIN32
   "main.cpp"
   "media_session.cpp"
   "notifications.cpp"
+  "single_instance.cpp"
   "taskbar_controls.cpp"
   "utils.cpp"
   "web_sign_in.cpp"

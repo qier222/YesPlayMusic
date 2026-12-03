@@ -45,6 +45,9 @@ jobs:
           clang++ -std=c++17 -Wall -Wextra -Werror -Iwindows/runner \
             windows/test/web_sign_in_profile_test.cc -o "$RUNNER_TEMP/web_sign_in_profile_test"
           "$RUNNER_TEMP/web_sign_in_profile_test"
+          clang++ -std=c++17 -Wall -Wextra -Werror -Iwindows/runner \
+            windows/test/single_instance_loop_test.cc -o "$RUNNER_TEMP/single_instance_loop_test"
+          "$RUNNER_TEMP/single_instance_loop_test"
           clang++ -std=c++14 -Wall -Wextra -Werror -Ilinux/runner \
             $(pkg-config --cflags glib-2.0) linux/test/web_sign_in_child_test.cc \
             -o "$RUNNER_TEMP/web_sign_in_child_test" $(pkg-config --libs glib-2.0)

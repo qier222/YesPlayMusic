@@ -12,6 +12,7 @@
 
 #include "flutter/generated_plugin_registrant.h"
 #include "resource.h"
+#include "single_instance.h"
 #include "window_frame.h"
 
 namespace {
@@ -159,6 +160,10 @@ bool FlutterWindow::OnCreate() {
   if (!Win32Window::OnCreate()) {
     return false;
   }
+  // Mark the window as the single-instance activation target before the
+  // Flutter engine starts: a concurrent second launch can already be probing
+  // for it. The property is visible to EnumWindows even while hidden.
+  ypm_single_instance::MarkAsInstanceWindow(GetHandle());
 
   RECT frame = GetClientArea();
 
@@ -550,6 +555,18 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
     return 0;
   }
 
+  // Compare only when registration succeeded: a failed registration is 0,
+  // which would match WM_NULL and restore the window on every null message.
+  const UINT activation_message = ypm_single_instance::ActivationMessage();
+  if (activation_message != 0 && message == activation_message) {
+    // A second instance asked us to surface the one real window. Cover every
+    // state it can be in: visible but unfocused, minimized, or hidden to the
+    // tray by close-to-tray. RestoreWindow already implements exactly this;
+    // the echo result tells the second instance it may exit.
+    RestoreWindow();
+    return static_cast<LRESULT>(ypm_single_instance::kActivationToken);
+  }
+
   if (taskbar_controls_ &&
       message == taskbar_controls_->TaskbarButtonCreatedMessage()) {
     taskbar_controls_->OnTaskbarButtonCreated();
@@ -628,6 +645,9 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
       SaveWindowFrame(hwnd);
       UnregisterAllHotkeys();
       RemoveTrayIcon();
+      // SetPropW entries must be removed before window destruction finishes;
+      // this WM_DESTROY runs while the handle is still valid.
+      ypm_single_instance::UnmarkInstanceWindow(hwnd);
       break;
     case WM_MOVE:
     case WM_EXITSIZEMOVE:
