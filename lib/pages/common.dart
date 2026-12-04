@@ -116,7 +116,7 @@ class CoverWash extends StatelessWidget {
   }
 }
 
-class InputBox extends StatelessWidget {
+class InputBox extends StatefulWidget {
   const InputBox({
     super.key,
     required this.controller,
@@ -143,34 +143,64 @@ class InputBox extends StatelessWidget {
   final Color? color;
 
   @override
+  State<InputBox> createState() => _InputBoxState();
+}
+
+class _InputBoxState extends State<InputBox>
+    implements TextSelectionGestureDetectorBuilderDelegate {
+  @override
+  final editableTextKey = GlobalKey<EditableTextState>();
+
+  @override
+  bool get forcePressEnabled => false;
+
+  @override
+  bool get selectionEnabled => true;
+
+  late final _selectionGestures = TextSelectionGestureDetectorBuilder(
+    delegate: this,
+  );
+
+  @override
   Widget build(BuildContext context) {
     return Stack(
       alignment: Alignment.centerLeft,
       children: [
         ListenableBuilder(
-          listenable: controller,
-          builder: (_, _) => controller.text.isEmpty
+          listenable: widget.controller,
+          builder: (_, _) => widget.controller.text.isEmpty
               ? IgnorePointer(
-                  child: tx(placeholder, size, w: weight, c: P.faint),
+                  child: tx(
+                    widget.placeholder,
+                    widget.size,
+                    w: widget.weight,
+                    c: P.faint,
+                  ),
                 )
               : const SizedBox.shrink(),
         ),
-        EditableText(
-          controller: controller,
-          focusNode: focusNode,
-          autofocus: autofocus,
-          style: ts(size, w: weight, c: color ?? P.ink),
-          cursorColor: accent,
-          inputFormatters: [
-            if (maxLength != null) LengthLimitingTextInputFormatter(maxLength),
-          ],
-          backgroundCursorColor: P.muted,
-          selectionColor: accent.withValues(alpha: 0.35),
-          cursorWidth: 2,
-          cursorRadius: const Radius.circular(1),
-          onChanged: onChanged,
-          onSubmitted: onSubmitted,
-          maxLines: 1,
+        _selectionGestures.buildGestureDetector(
+          behavior: HitTestBehavior.translucent,
+          child: EditableText(
+            key: editableTextKey,
+            rendererIgnoresPointer: true,
+            controller: widget.controller,
+            focusNode: widget.focusNode,
+            autofocus: widget.autofocus,
+            style: ts(widget.size, w: widget.weight, c: widget.color ?? P.ink),
+            cursorColor: accent,
+            inputFormatters: [
+              if (widget.maxLength != null)
+                LengthLimitingTextInputFormatter(widget.maxLength),
+            ],
+            backgroundCursorColor: P.muted,
+            selectionColor: accent.withValues(alpha: 0.35),
+            cursorWidth: 2,
+            cursorRadius: const Radius.circular(1),
+            onChanged: widget.onChanged,
+            onSubmitted: widget.onSubmitted,
+            maxLines: 1,
+          ),
         ),
       ],
     );
