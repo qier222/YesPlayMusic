@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -135,7 +136,35 @@ void main() {
     expect(controller.text, query);
     expect(controller.selection.textInside(query), 'submarine');
     expect(source.searchQueries, hasLength(searches));
-  }, variant: const TargetPlatformVariant({TargetPlatform.macOS}));
+  }, variant: TargetPlatformVariant.desktop());
+
+  testWidgets(
+    'the platform select-all shortcut selects the existing search query',
+    (t) async {
+      final source = _SuggestSource();
+      await boot(t, [source]);
+      const query = 'yellow submarine';
+      await _type(t, query);
+      await _frames(t);
+      expect(_editable(t).controller.selection.isCollapsed, isTrue);
+
+      final meta = defaultTargetPlatform == TargetPlatform.macOS;
+      final modifier = meta
+          ? LogicalKeyboardKey.metaLeft
+          : LogicalKeyboardKey.controlLeft;
+      await t.sendKeyDownEvent(modifier);
+      await t.sendKeyDownEvent(LogicalKeyboardKey.keyA);
+      await t.sendKeyUpEvent(LogicalKeyboardKey.keyA);
+      await t.sendKeyUpEvent(modifier);
+      await _frames(t);
+
+      final controller = _editable(t).controller;
+      expect(controller.text, query);
+      expect(controller.selection.isCollapsed, isFalse);
+      expect(controller.selection.textInside(query), query);
+    },
+    variant: TargetPlatformVariant.desktop(),
+  );
 
   testWidgets('debounced suggestions appear for a supported source', (t) async {
     final source = _SuggestSource(

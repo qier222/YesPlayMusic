@@ -146,21 +146,7 @@ class InputBox extends StatefulWidget {
   State<InputBox> createState() => _InputBoxState();
 }
 
-class _InputBoxState extends State<InputBox>
-    implements TextSelectionGestureDetectorBuilderDelegate {
-  @override
-  final editableTextKey = GlobalKey<EditableTextState>();
-
-  @override
-  bool get forcePressEnabled => false;
-
-  @override
-  bool get selectionEnabled => true;
-
-  late final _selectionGestures = TextSelectionGestureDetectorBuilder(
-    delegate: this,
-  );
-
+class _InputBoxState extends State<InputBox> {
   @override
   Widget build(BuildContext context) {
     return Stack(
@@ -179,10 +165,9 @@ class _InputBoxState extends State<InputBox>
                 )
               : const SizedBox.shrink(),
         ),
-        _selectionGestures.buildGestureDetector(
-          behavior: HitTestBehavior.translucent,
-          child: EditableText(
-            key: editableTextKey,
+        SelectionGestures(
+          builder: (_, key) => EditableText(
+            key: key,
             rendererIgnoresPointer: true,
             controller: widget.controller,
             focusNode: widget.focusNode,

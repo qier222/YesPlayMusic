@@ -150,18 +150,22 @@ class _SelectableDetailState extends State<_SelectableDetail> {
   }
 
   @override
-  Widget build(BuildContext context) => EditableText(
-    controller: _controller,
-    focusNode: _focus,
-    readOnly: true,
-    showCursor: false,
-    enableInteractiveSelection: true,
-    style: widget.style,
-    cursorColor: accent,
-    backgroundCursorColor: P.muted,
-    selectionColor: accent.withValues(alpha: 0.35),
-    maxLines: null,
-    scrollPhysics: const NeverScrollableScrollPhysics(),
+  Widget build(BuildContext context) => SelectionGestures(
+    builder: (_, key) => EditableText(
+      key: key,
+      rendererIgnoresPointer: true,
+      controller: _controller,
+      focusNode: _focus,
+      readOnly: true,
+      showCursor: false,
+      enableInteractiveSelection: true,
+      style: widget.style,
+      cursorColor: accent,
+      backgroundCursorColor: P.muted,
+      selectionColor: accent.withValues(alpha: 0.35),
+      maxLines: null,
+      scrollPhysics: const NeverScrollableScrollPhysics(),
+    ),
   );
 }
 

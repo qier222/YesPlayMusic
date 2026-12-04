@@ -639,19 +639,23 @@ class _PluginSettingsState extends State<_PluginSettings> {
           child: Row(
             children: [
               Expanded(
-                child: EditableText(
-                  controller: _text[s.key]!,
-                  focusNode: _focus[s.key]!,
-                  obscureText: secret && !shown,
-                  autocorrect: false,
-                  enableSuggestions: false,
-                  style: ts(14, w: w500, c: P.ink),
-                  cursorColor: accent,
-                  backgroundCursorColor: P.muted,
-                  selectionColor: accent.withValues(alpha: 0.35),
-                  cursorWidth: 2,
-                  cursorRadius: const Radius.circular(1),
-                  onSubmitted: (_) => _save(),
+                child: SelectionGestures(
+                  builder: (_, key) => EditableText(
+                    key: key,
+                    rendererIgnoresPointer: true,
+                    controller: _text[s.key]!,
+                    focusNode: _focus[s.key]!,
+                    obscureText: secret && !shown,
+                    autocorrect: false,
+                    enableSuggestions: false,
+                    style: ts(14, w: w500, c: P.ink),
+                    cursorColor: accent,
+                    backgroundCursorColor: P.muted,
+                    selectionColor: accent.withValues(alpha: 0.35),
+                    cursorWidth: 2,
+                    cursorRadius: const Radius.circular(1),
+                    onSubmitted: (_) => _save(),
+                  ),
                 ),
               ),
               if (secret) ...[

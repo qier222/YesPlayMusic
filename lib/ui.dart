@@ -6,6 +6,7 @@ export 'ui/frame_clock.dart';
 export 'ui/icons.dart';
 export 'ui/menu.dart';
 export 'ui/misc.dart';
+export 'ui/selection_gestures.dart';
 export 'ui/scroll_edge_fade.dart';
 export 'ui/scroll_restoration.dart';
 export 'ui/scrubber.dart';
