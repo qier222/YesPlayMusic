@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -107,6 +108,34 @@ void main() {
     await _frames(t);
     return app;
   }
+
+  testWidgets('dragging with a mouse selects part of the search query', (
+    t,
+  ) async {
+    final source = _SuggestSource();
+    await boot(t, [source]);
+    const query = 'yellow submarine';
+    await _type(t, query);
+    await _frames(t);
+    final editable = t.state<EditableTextState>(find.byType(EditableText));
+    final render = editable.renderEditable;
+    Offset position(int offset) => render.localToGlobal(
+      render.getLocalRectForCaret(TextPosition(offset: offset)).centerLeft,
+    );
+    final searches = source.searchQueries.length;
+
+    await t.dragFrom(
+      position(7),
+      position(query.length) - position(7),
+      kind: PointerDeviceKind.mouse,
+    );
+    await _frames(t);
+
+    final controller = editable.widget.controller;
+    expect(controller.text, query);
+    expect(controller.selection.textInside(query), 'submarine');
+    expect(source.searchQueries, hasLength(searches));
+  }, variant: const TargetPlatformVariant({TargetPlatform.macOS}));
 
   testWidgets('debounced suggestions appear for a supported source', (t) async {
     final source = _SuggestSource(
