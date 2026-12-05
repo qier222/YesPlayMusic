@@ -714,7 +714,11 @@ class _CoverflowPageState extends State<CoverflowPage>
     final cacheW = (((size * dpr) / 128).ceil() * 128).clamp(128, 4096);
     return Image(
       // Local / network covers can be large; decode at display size, and the reflection shares the cache
-      image: ResizeImage.resizeIfNeeded(cacheW, null, coverImage(cover)),
+      image: ResizeImage.resizeIfNeeded(
+        cacheW,
+        null,
+        coverImage(cover, px: cacheW),
+      ),
       width: size,
       height: size,
       fit: BoxFit.cover,

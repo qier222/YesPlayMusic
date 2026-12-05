@@ -21,6 +21,7 @@ This guide follows `main` and covers the interfaces in 3.1.0, including `host.pi
 - [Host API](#host-api)
 - [Exported functions](#exported-functions)
 - [Data structures](#data-structures)
+  - [Image sizes](#image-sizes)
 - [Errors](#errors)
 - [Caching](#caching)
 - [Limits](#limits)
@@ -550,10 +551,12 @@ The official [Last.fm plugin](https://github.com/qier222/ypm-plugin-lastfm) uses
 All fields can be omitted; the app uses empty values. Durations are in milliseconds, and dates are ISO 8601 strings. IDs only need to be unique within your plugin.
 
 ```ts
-type Artist = { id: string; name: string; imageUrl?: string; following?: boolean };
+type Images = { small?: string; medium?: string; large?: string };  // See Image sizes below
+
+type Artist = { id: string; name: string; imageUrl?: string; images?: Images; following?: boolean };
 
 type Album = {
-  id: string; name: string; imageUrl?: string; artists?: Artist[];
+  id: string; name: string; imageUrl?: string; images?: Images; artists?: Artist[];
   released?: string;          // "2024-03-01" or "2024"
   kind?: "album" | "single" | "ep" | "compilation";
   trackCount?: number; saved?: boolean;
@@ -570,7 +573,7 @@ type Track = {
 };
 
 type Playlist = {
-  id: string; name: string; imageUrl?: string; description?: string;
+  id: string; name: string; imageUrl?: string; images?: Images; description?: string;
   owner?: string; subtitle?: string; trackCount?: number; plays?: number;
   mine?: boolean;             // Created by the user
   saved?: boolean;            // Saved from another user
@@ -578,7 +581,7 @@ type Playlist = {
   tracks?: Track[];
 };
 
-type Account = { id: string; name: string; imageUrl?: string };
+type Account = { id: string; name: string; imageUrl?: string; images?: Images };
 
 type SearchResult = {
   tracks?: Track[]; albums?: Album[]; artists?: Artist[]; playlists?: Playlist[];
@@ -627,14 +630,14 @@ type Section = {
 };
 
 type Mode = {                 // Special-mode cards at the top of Home (daily recommendations, personal radio, etc.)
-  title: string; subtitle?: string; note?: string; imageUrl?: string;
+  title: string; subtitle?: string; note?: string; imageUrl?: string; images?: Images;
   tracks?: Track[];           // A set of tracks
   playlist?: string;          // Or a playlist ID
   station?: string;           // Or a station ID, passed to station() to fetch tracks in batches
 };
 
 type Profile = {
-  name: string; imageUrl?: string; signature?: string;
+  name: string; imageUrl?: string; images?: Images; signature?: string;
   badges?: string[];                          // Labels next to the name, e.g. "Lv.9"
   facts?: { label: string; value: string }[]; // Example: { label: "Following", value: "32" }
   stats?: { label: string; value: number; unit?: string;
@@ -644,7 +647,7 @@ type Profile = {
   playlists?: Playlist[];                     // Playlists created by this user
 };
 
-type Comment = { id: string; text: string; user?: { id?: string; name?: string; imageUrl?: string };
+type Comment = { id: string; text: string; user?: { id?: string; name?: string; imageUrl?: string; images?: Images };
                  time?: number; likes?: number; liked?: boolean;
                  replyTo?: { id?: string; user?: { name: string }; text: string } };
 type CommentPage = { comments: Comment[]; total?: number; more?: boolean };
@@ -669,6 +672,34 @@ type MenuResult = {
 | `charts` | Chart cards; the playlist's `tracks` are the top entries. |
 | `grid` | Rows of cards that fill the width and extend down the page. |
 | Omitted | Standard lists and cards. |
+
+### Image sizes
+
+`Artist`, `Album`, `Playlist`, `Account`, `Mode`, `Profile` and `Comment.user` can carry an optional `images` object next to `imageUrl`, so the app downloads a small image for a list row and a large one for Now Playing. Every field is optional, and plugins that only send `imageUrl` work as before.
+
+| Tier | Recommended source size | Used when the image is drawn at |
+| --- | --- | --- |
+| `small` | 256 × 256 px | up to 256 device pixels wide |
+| `medium` | 512 × 512 px | 257–512 device pixels wide |
+| `large` | 1024 × 1024 px or larger | more than 512 device pixels wide |
+
+The drawn width is in device pixels: the on-screen size × the display's pixel ratio × any zoom (a 44 pt list row on a 2× display is 88 px, so it uses `small`). The app picks the tier for that width; if it's missing, it uses the next larger tier, then `imageUrl`, then the largest smaller tier. A large view is never forced onto `small` while a larger image exists. When the app doesn't know the drawn width (system media controls, cover colors), it uses `imageUrl`.
+
+Keep sending `imageUrl`: it's the full image, and it's what the app stores in queues and shows outside its own pages. If you leave it out, the largest tier you send takes its place. Each tier should be the same image at a different size; the app doesn't check that.
+
+```js
+album: {
+  id: "al1", name: "Example Album",
+  imageUrl: "https://example.com/cover.jpg",
+  images: {
+    small: "https://example.com/cover-256.jpg",
+    medium: "https://example.com/cover-512.jpg",
+    large: "https://example.com/cover-1024.jpg",
+  },
+}
+```
+
+`Choice.images` (the stacked covers on a group card) stays a plain list of URLs.
 
 ## Errors
 

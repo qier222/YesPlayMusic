@@ -2845,7 +2845,10 @@ Widget _art(String cover, double icon) {
         image: ResizeImage.resizeIfNeeded(
           w,
           w == null ? h : null,
-          coverImage(cover),
+          coverImage(
+            cover,
+            px: w == null || h == null ? w ?? h : math.max(w, h),
+          ),
         ),
         width: box.maxWidth.isFinite ? box.maxWidth : null,
         height: box.maxHeight.isFinite ? box.maxHeight : null,

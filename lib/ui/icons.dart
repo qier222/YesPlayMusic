@@ -1,5 +1,7 @@
 // Common widgets: icons, covers.
 
+import 'dart:math' as math;
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
@@ -71,8 +73,11 @@ class Cover extends StatelessWidget {
     // Local/network covers can be thousands of pixels; decode at display size so lists don't decode full-size images.
     final dpr = MediaQuery.maybeDevicePixelRatioOf(context) ?? 2;
     final px = w == null ? null : (w! * scale * dpr).ceil();
+    // Pick the size variant by the larger side: BoxFit.cover crops the other.
+    final side = w == null || h == null ? w ?? h : math.max(w!, h!);
+    final fetch = side == null ? null : (side * scale * dpr).ceil();
     Widget img = Image(
-      image: ResizeImage.resizeIfNeeded(px, null, coverImage(id)),
+      image: ResizeImage.resizeIfNeeded(px, null, coverImage(id, px: fetch)),
       width: w,
       height: h,
       fit: BoxFit.cover,

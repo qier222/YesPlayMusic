@@ -4,6 +4,10 @@
 // so objects returned by plugins can go straight into fromJson and existing mygo plugins are easier to port.
 // All times are in milliseconds. IDs are only meaningful within their own source.
 
+import 'images.dart';
+
+export 'images.dart' show ImageSet;
+
 typedef Json = Map<String, dynamic>;
 
 String _s(Object? v) => v == null ? '' : '$v';
@@ -38,23 +42,32 @@ class Artist {
     required this.id,
     required this.name,
     this.imageUrl = '',
+    this.images = ImageSet.empty,
     this.following = false,
   });
 
   final String id, name, imageUrl;
+
+  /// Optional size variants of [imageUrl].
+  final ImageSet images;
   final bool following;
 
-  factory Artist.fromJson(Json j) => Artist(
-    id: _s(j['id']),
-    name: _s(j['name']),
-    imageUrl: _s(j['imageUrl']),
-    following: _b(j['following']),
-  );
+  factory Artist.fromJson(Json j) {
+    final img = parseImage(j);
+    return Artist(
+      id: _s(j['id']),
+      name: _s(j['name']),
+      imageUrl: img.url,
+      images: img.images,
+      following: _b(j['following']),
+    );
+  }
 
   Json toJson() => _compact({
     'id': id,
     'name': name,
     'imageUrl': imageUrl,
+    'images': images.toJson(),
     'following': following,
   });
 }
@@ -64,6 +77,7 @@ class Album {
     required this.id,
     required this.name,
     this.imageUrl = '',
+    this.images = ImageSet.empty,
     this.artists = const [],
     this.released = '',
     this.saved = false,
@@ -74,6 +88,9 @@ class Album {
   });
 
   final String id, name, imageUrl;
+
+  /// Optional size variants of [imageUrl].
+  final ImageSet images;
   final List<Artist> artists;
 
   /// Copyright line, shown as-is at the bottom of the album page, e.g. ℗ 2022 XX Records. Empty if unknown.
@@ -92,23 +109,28 @@ class Album {
 
   int? get year => int.tryParse(released.split('-').first);
 
-  factory Album.fromJson(Json j) => Album(
-    id: _s(j['id']),
-    name: _s(j['name']),
-    imageUrl: _s(j['imageUrl']),
-    artists: _list(j['artists'], Artist.fromJson),
-    released: _s(j['released']),
-    saved: _b(j['saved']),
-    added: _s(j['added']),
-    kind: _s(j['kind']),
-    trackCount: _i(j['trackCount']),
-    copyright: _s(j['copyright']),
-  );
+  factory Album.fromJson(Json j) {
+    final img = parseImage(j);
+    return Album(
+      id: _s(j['id']),
+      name: _s(j['name']),
+      imageUrl: img.url,
+      images: img.images,
+      artists: _list(j['artists'], Artist.fromJson),
+      released: _s(j['released']),
+      saved: _b(j['saved']),
+      added: _s(j['added']),
+      kind: _s(j['kind']),
+      trackCount: _i(j['trackCount']),
+      copyright: _s(j['copyright']),
+    );
+  }
 
   Json toJson() => _compact({
     'id': id,
     'name': name,
     'imageUrl': imageUrl,
+    'images': images.toJson(),
     'artists': [for (final a in artists) a.toJson()],
     'released': released,
     'saved': saved,
@@ -215,6 +237,7 @@ class Playlist {
     required this.id,
     required this.name,
     this.imageUrl = '',
+    this.images = ImageSet.empty,
     this.description = '',
     this.owner = '',
     this.subtitle = '',
@@ -227,6 +250,9 @@ class Playlist {
   });
 
   final String id, name, imageUrl, description, owner;
+
+  /// Optional size variants of [imageUrl].
+  final ImageSet images;
 
   /// Play count; 0 means unknown and the card doesn't show it.
   final int plays;
@@ -245,25 +271,30 @@ class Playlist {
   final bool fixed;
   final List<Track> tracks;
 
-  factory Playlist.fromJson(Json j) => Playlist(
-    id: _s(j['id']),
-    name: _s(j['name']),
-    imageUrl: _s(j['imageUrl']),
-    description: _s(j['description']),
-    owner: _s(j['owner']),
-    subtitle: _s(j['subtitle']),
-    trackCount: _i(j['trackCount']),
-    mine: _b(j['mine']),
-    saved: _b(j['saved']),
-    fixed: _b(j['fixed']),
-    tracks: _list(j['tracks'], Track.fromJson),
-    plays: _i(j['plays']),
-  );
+  factory Playlist.fromJson(Json j) {
+    final img = parseImage(j);
+    return Playlist(
+      id: _s(j['id']),
+      name: _s(j['name']),
+      imageUrl: img.url,
+      images: img.images,
+      description: _s(j['description']),
+      owner: _s(j['owner']),
+      subtitle: _s(j['subtitle']),
+      trackCount: _i(j['trackCount']),
+      mine: _b(j['mine']),
+      saved: _b(j['saved']),
+      fixed: _b(j['fixed']),
+      tracks: _list(j['tracks'], Track.fromJson),
+      plays: _i(j['plays']),
+    );
+  }
 
   Playlist copyWith({String? name, List<Track>? tracks}) => Playlist(
     id: id,
     name: name ?? this.name,
     imageUrl: imageUrl,
+    images: images,
     description: description,
     owner: owner,
     subtitle: subtitle,
@@ -314,19 +345,27 @@ class Account {
     required this.id,
     required this.name,
     this.imageUrl = '',
+    this.images = ImageSet.empty,
     this.page = '',
   });
   final String id, name, imageUrl;
 
+  /// Optional size variants of [imageUrl].
+  final ImageSet images;
+
   /// The user's own browse page ("My home").
   final String page;
 
-  factory Account.fromJson(Json j) => Account(
-    id: _s(j['id']),
-    name: _s(j['name']),
-    imageUrl: _s(j['imageUrl']),
-    page: _s(j['page']),
-  );
+  factory Account.fromJson(Json j) {
+    final img = parseImage(j);
+    return Account(
+      id: _s(j['id']),
+      name: _s(j['name']),
+      imageUrl: img.url,
+      images: img.images,
+      page: _s(j['page']),
+    );
+  }
 }
 
 /// Profile page (the profile op): account info, stats, top artists and songs, own playlists.
@@ -334,6 +373,7 @@ class Profile {
   const Profile({
     required this.name,
     this.imageUrl = '',
+    this.images = ImageSet.empty,
     this.signature = '',
     this.badges = const [],
     this.facts = const [],
@@ -344,6 +384,9 @@ class Profile {
     this.playlists = const [],
   });
   final String name, imageUrl, signature;
+
+  /// Optional size variants of [imageUrl].
+  final ImageSet images;
 
   /// Small badges under the name, e.g. "Lv.9" or "Vinyl VIP".
   final List<String> badges;
@@ -366,9 +409,11 @@ class Profile {
     final top = j['topTracks'] is Map
         ? (j['topTracks'] as Map).cast<String, dynamic>()
         : const <String, dynamic>{};
+    final img = parseImage(j);
     return Profile(
       name: _s(j['name']),
-      imageUrl: _s(j['imageUrl']),
+      imageUrl: img.url,
+      images: img.images,
       signature: _s(j['signature']),
       badges: [
         for (final b in j['badges'] is List ? j['badges'] as List : const [])
@@ -504,7 +549,7 @@ class Comment {
       text: _s(j['text']),
       userId: _s(u['id']),
       userName: _s(u['name']),
-      userImageUrl: _s(u['imageUrl']),
+      userImageUrl: parseImage(u).url,
       time: _i(j['time']),
       likes: _i(j['likes']),
       liked: _b(j['liked']),
@@ -678,6 +723,7 @@ class Mode {
     this.subtitle = '',
     this.note = '',
     this.imageUrl = '',
+    this.images = ImageSet.empty,
     this.tracks = const [],
     this.playlist = '',
     this.station = '',
@@ -687,6 +733,9 @@ class Mode {
   /// Small text above the title, e.g. "Updated daily at 6:00".
   final String note;
   final String imageUrl;
+
+  /// Optional size variants of [imageUrl].
+  final ImageSet images;
   final List<Track> tracks;
 
   /// Playlist id: opens the playlist page, and the play button plays the whole playlist.
@@ -695,15 +744,19 @@ class Mode {
   /// Station id: passed to [Source.station] to fetch songs batch by batch.
   final String station;
 
-  factory Mode.fromJson(Json j) => Mode(
-    title: _s(j['title']),
-    subtitle: _s(j['subtitle']),
-    note: _s(j['note']),
-    imageUrl: _s(j['imageUrl']),
-    tracks: _list(j['tracks'], Track.fromJson),
-    playlist: _s(j['playlist']),
-    station: _s(j['station']),
-  );
+  factory Mode.fromJson(Json j) {
+    final img = parseImage(j);
+    return Mode(
+      title: _s(j['title']),
+      subtitle: _s(j['subtitle']),
+      note: _s(j['note']),
+      imageUrl: img.url,
+      images: img.images,
+      tracks: _list(j['tracks'], Track.fromJson),
+      playlist: _s(j['playlist']),
+      station: _s(j['station']),
+    );
+  }
 }
 
 class Link {

@@ -21,6 +21,7 @@ YesPlayMusic 本身不带任何在线音乐服务。除了本地音乐，所有�
 - [host API](#host-api)
 - [导出的函数](#导出的函数)
 - [数据结构](#数据结构)
+  - [图片尺寸](#图片尺寸)
 - [错误](#错误)
 - [缓存](#缓存)
 - [限制](#限制)
@@ -548,10 +549,12 @@ export const scrobble = ({ track, startedAt }) =>
 所有字段都可以不填，应用会用空值。时间长度一律是毫秒，日期用 ISO 8601 字符串。id 只需要在你的插件里唯一。
 
 ```ts
-type Artist = { id: string; name: string; imageUrl?: string; following?: boolean };
+type Images = { small?: string; medium?: string; large?: string };  // 见下文「图片尺寸」
+
+type Artist = { id: string; name: string; imageUrl?: string; images?: Images; following?: boolean };
 
 type Album = {
-  id: string; name: string; imageUrl?: string; artists?: Artist[];
+  id: string; name: string; imageUrl?: string; images?: Images; artists?: Artist[];
   released?: string;          // "2024-03-01" 或 "2024"
   kind?: "album" | "single" | "ep" | "compilation";
   trackCount?: number; saved?: boolean;
@@ -568,7 +571,7 @@ type Track = {
 };
 
 type Playlist = {
-  id: string; name: string; imageUrl?: string; description?: string;
+  id: string; name: string; imageUrl?: string; images?: Images; description?: string;
   owner?: string; subtitle?: string; trackCount?: number; plays?: number;
   mine?: boolean;             // 自己创建的
   saved?: boolean;            // 收藏的别人的
@@ -576,7 +579,7 @@ type Playlist = {
   tracks?: Track[];
 };
 
-type Account = { id: string; name: string; imageUrl?: string };
+type Account = { id: string; name: string; imageUrl?: string; images?: Images };
 
 type SearchResult = {
   tracks?: Track[]; albums?: Album[]; artists?: Artist[]; playlists?: Playlist[];
@@ -625,14 +628,14 @@ type Section = {
 };
 
 type Mode = {                 // 首页顶部的特殊模式卡片（每日推荐、私人电台…）
-  title: string; subtitle?: string; note?: string; imageUrl?: string;
+  title: string; subtitle?: string; note?: string; imageUrl?: string; images?: Images;
   tracks?: Track[];           // 一组歌
   playlist?: string;          // 或者一个歌单 id
   station?: string;           // 或者一个电台 id，交给 station() 一批批取歌
 };
 
 type Profile = {
-  name: string; imageUrl?: string; signature?: string;
+  name: string; imageUrl?: string; images?: Images; signature?: string;
   badges?: string[];                          // 名字旁边的小标签，例如 "Lv.9"
   facts?: { label: string; value: string }[]; // 例如 { label: "关注", value: "32" }
   stats?: { label: string; value: number; unit?: string;
@@ -642,7 +645,7 @@ type Profile = {
   playlists?: Playlist[];                     // 自己创建的歌单
 };
 
-type Comment = { id: string; text: string; user?: { id?: string; name?: string; imageUrl?: string };
+type Comment = { id: string; text: string; user?: { id?: string; name?: string; imageUrl?: string; images?: Images };
                  time?: number; likes?: number; liked?: boolean;
                  replyTo?: { id?: string; user?: { name: string }; text: string } };
 type CommentPage = { comments: Comment[]; total?: number; more?: boolean };
@@ -667,6 +670,34 @@ type MenuResult = {
 | `charts` | 排行榜卡片，歌单的 `tracks` 是前几名 |
 | `grid` | 卡片铺满一行、往下排 |
 | 空 | 普通列表和卡片 |
+
+### 图片尺寸
+
+`Artist`、`Album`、`Playlist`、`Account`、`Mode`、`Profile` 和 `Comment.user` 可以在 `imageUrl` 旁边带一个可选的 `images` 对象，这样列表行下载小图，正在播放页下载大图。所有字段都可以省略，只给 `imageUrl` 的插件照常工作。
+
+| 档位 | 建议的原图尺寸 | 图片显示宽度 |
+| --- | --- | --- |
+| `small` | 256 × 256 px | 不超过 256 设备像素 |
+| `medium` | 512 × 512 px | 257–512 设备像素 |
+| `large` | 1024 × 1024 px 或更大 | 超过 512 设备像素 |
+
+显示宽度按设备像素算：屏幕上的尺寸 × 屏幕像素比 × 缩放（2 倍屏上 44 pt 的列表行是 88 px，用 `small`）。应用按这个宽度选档位；这一档没给就用更大的一档，再没有就用 `imageUrl`，最后才用比它小的最大一档。只要有更大的图，大尺寸的地方就不会用 `small`。应用不知道显示宽度时（系统媒体控制、封面取色）用 `imageUrl`。
+
+请继续给 `imageUrl`：它是完整的原图，也是应用存进播放队列、在自己页面以外显示的地址。不给的话，用你给的最大一档代替。各档应该是同一张图的不同尺寸，应用不会检查。
+
+```js
+album: {
+  id: "al1", name: "Example Album",
+  imageUrl: "https://example.com/cover.jpg",
+  images: {
+    small: "https://example.com/cover-256.jpg",
+    medium: "https://example.com/cover-512.jpg",
+    large: "https://example.com/cover-1024.jpg",
+  },
+}
+```
+
+`Choice.images`（分组卡片右边叠放的封面）仍然是普通的地址列表。
 
 ## 错误
 
