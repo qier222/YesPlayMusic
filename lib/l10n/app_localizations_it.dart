@@ -2196,19 +2196,4 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get pluginDiagnosticsEmptySub =>
       'Output della console, eventi del ciclo di vita e risultati delle chiamate di questa sessione appariranno qui';
-
-  @override
-  String get pluginDiagnosticsKindConsole => 'Console';
-
-  @override
-  String get pluginDiagnosticsKindLifecycle => 'Ciclo di vita';
-
-  @override
-  String get pluginDiagnosticsKindCall => 'Chiamata';
-
-  @override
-  String get pluginDiagnosticsOk => 'Riuscito';
-
-  @override
-  String get pluginDiagnosticsFailed => 'Non riuscito';
 }

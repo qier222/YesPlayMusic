@@ -644,10 +644,5 @@
   "pluginErrSyncIdMismatch": "Der Ordner enthält das Plugin „{actual}“, erwartet wurde „{expected}“",
   "pluginDiagnostics": "Diagnose",
   "pluginDiagnosticsEmpty": "Noch keine Diagnosen",
-  "pluginDiagnosticsEmptySub": "Konsolenausgaben, Lebenszyklusereignisse und Aufrufergebnisse dieser App-Sitzung erscheinen hier",
-  "pluginDiagnosticsKindConsole": "Konsole",
-  "pluginDiagnosticsKindLifecycle": "Lebenszyklus",
-  "pluginDiagnosticsKindCall": "Operationsaufruf",
-  "pluginDiagnosticsOk": "Erfolgreich",
-  "pluginDiagnosticsFailed": "Fehlgeschlagen"
+  "pluginDiagnosticsEmptySub": "Konsolenausgaben, Lebenszyklusereignisse und Aufrufergebnisse dieser App-Sitzung erscheinen hier"
 }

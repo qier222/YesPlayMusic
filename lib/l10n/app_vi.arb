@@ -656,10 +656,5 @@
 
   "pluginDiagnostics": "Chẩn đoán",
   "pluginDiagnosticsEmpty": "Chưa có bản ghi chẩn đoán",
-  "pluginDiagnosticsEmptySub": "Đầu ra bảng điều khiển, sự kiện vòng đời và kết quả gọi hàm trong phiên này sẽ hiển thị tại đây",
-  "pluginDiagnosticsKindConsole": "Bảng điều khiển",
-  "pluginDiagnosticsKindLifecycle": "Vòng đời",
-  "pluginDiagnosticsKindCall": "Lệnh gọi",
-  "pluginDiagnosticsOk": "Thành công",
-  "pluginDiagnosticsFailed": "Thất bại"
+  "pluginDiagnosticsEmptySub": "Đầu ra bảng điều khiển, sự kiện vòng đời và kết quả gọi hàm trong phiên này sẽ hiển thị tại đây"
 }

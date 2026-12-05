@@ -656,10 +656,5 @@
 
   "pluginDiagnostics": "Diagnostica",
   "pluginDiagnosticsEmpty": "Nessun evento di diagnostica",
-  "pluginDiagnosticsEmptySub": "Output della console, eventi del ciclo di vita e risultati delle chiamate di questa sessione appariranno qui",
-  "pluginDiagnosticsKindConsole": "Console",
-  "pluginDiagnosticsKindLifecycle": "Ciclo di vita",
-  "pluginDiagnosticsKindCall": "Chiamata",
-  "pluginDiagnosticsOk": "Riuscito",
-  "pluginDiagnosticsFailed": "Non riuscito"
+  "pluginDiagnosticsEmptySub": "Output della console, eventi del ciclo di vita e risultati delle chiamate di questa sessione appariranno qui"
 }

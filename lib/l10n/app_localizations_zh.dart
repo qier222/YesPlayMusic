@@ -2131,21 +2131,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get pluginDiagnosticsEmptySub => '本次应用运行期间的控制台输出、生命周期事件和调用结果会显示在这里';
-
-  @override
-  String get pluginDiagnosticsKindConsole => '控制台';
-
-  @override
-  String get pluginDiagnosticsKindLifecycle => '生命周期';
-
-  @override
-  String get pluginDiagnosticsKindCall => '操作调用';
-
-  @override
-  String get pluginDiagnosticsOk => '成功';
-
-  @override
-  String get pluginDiagnosticsFailed => '失败';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -4274,19 +4259,4 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get pluginDiagnosticsEmptySub => '本次應用程式執行期間的控制台輸出、生命週期事件和呼叫結果會顯示在這裡';
-
-  @override
-  String get pluginDiagnosticsKindConsole => '控制台';
-
-  @override
-  String get pluginDiagnosticsKindLifecycle => '生命週期';
-
-  @override
-  String get pluginDiagnosticsKindCall => '操作呼叫';
-
-  @override
-  String get pluginDiagnosticsOk => '成功';
-
-  @override
-  String get pluginDiagnosticsFailed => '失敗';
 }

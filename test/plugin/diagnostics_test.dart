@@ -72,6 +72,48 @@ void main() {
     expect(d.asText((at) => 'time'), isEmpty);
   });
 
+  test('asText is a plain-text log with inline metadata and full bodies', () {
+    var now = DateTime.utc(2026, 1, 1, 12);
+    final d = PluginDiagnostics(now: () => now);
+    d.console('log', 'first line\nsecond line');
+    d.console('log', 'first line\nsecond line');
+    d.lifecycle('loadFailed', 'Load failed', detail: 'Error: bad\n  at x.js:1');
+    d.call(
+      PluginCallTrace(
+        op: 'search',
+        startedAt: now,
+        duration: const Duration(microseconds: 2500),
+        success: false,
+        error: 'boom',
+        detail: 'Error: boom\n    at search (index.js:10)',
+      ),
+    );
+    d.call(
+      PluginCallTrace(
+        op: 'album',
+        startedAt: now,
+        duration: const Duration(milliseconds: 40),
+        success: true,
+      ),
+    );
+
+    expect(
+      d.asText((at) => 'T'),
+      '[T] console/log ×2\n'
+      '  first line\n'
+      '  second line\n'
+      '[T] lifecycle/loadFailed\n'
+      '  Load failed\n'
+      '  Error: bad\n'
+      '    at x.js:1\n'
+      '[T] call/search failed 2.5ms\n'
+      '  boom\n'
+      '  Error: boom\n'
+      '      at search (index.js:10)\n'
+      '[T] call/album ok 40ms\n',
+    );
+  });
+
   test('store is session memory only and removal drops state', () {
     final store = PluginDiagnosticsStore();
     addTearDown(store.dispose);

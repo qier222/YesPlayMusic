@@ -1544,15 +1544,5 @@
   "pluginDiagnosticsEmpty": "还没有诊断记录",
   "@pluginDiagnosticsEmpty": {"description": "Empty state title in the plugin diagnostics dialog"},
   "pluginDiagnosticsEmptySub": "本次应用运行期间的控制台输出、生命周期事件和调用结果会显示在这里",
-  "@pluginDiagnosticsEmptySub": {"description": "Empty state explanation in the plugin diagnostics dialog"},
-  "pluginDiagnosticsKindConsole": "控制台",
-  "@pluginDiagnosticsKindConsole": {"description": "Entry kind label for plugin console output in diagnostics"},
-  "pluginDiagnosticsKindLifecycle": "生命周期",
-  "@pluginDiagnosticsKindLifecycle": {"description": "Entry kind label for plugin lifecycle events in diagnostics"},
-  "pluginDiagnosticsKindCall": "操作调用",
-  "@pluginDiagnosticsKindCall": {"description": "Entry kind label for host-to-plugin operation calls in diagnostics"},
-  "pluginDiagnosticsOk": "成功",
-  "@pluginDiagnosticsOk": {"description": "Status label for a successful plugin operation call"},
-  "pluginDiagnosticsFailed": "失败",
-  "@pluginDiagnosticsFailed": {"description": "Status label for a failed plugin operation call"}
+  "@pluginDiagnosticsEmptySub": {"description": "Empty state explanation in the plugin diagnostics dialog"}
 }

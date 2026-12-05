@@ -2182,19 +2182,4 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get pluginDiagnosticsEmptySub =>
       'Output konsol, peristiwa siklus hidup, dan hasil panggilan dari sesi ini akan muncul di sini';
-
-  @override
-  String get pluginDiagnosticsKindConsole => 'Konsol';
-
-  @override
-  String get pluginDiagnosticsKindLifecycle => 'Siklus hidup';
-
-  @override
-  String get pluginDiagnosticsKindCall => 'Panggilan';
-
-  @override
-  String get pluginDiagnosticsOk => 'Berhasil';
-
-  @override
-  String get pluginDiagnosticsFailed => 'Gagal';
 }

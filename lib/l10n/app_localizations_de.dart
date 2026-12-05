@@ -2204,19 +2204,4 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get pluginDiagnosticsEmptySub =>
       'Konsolenausgaben, Lebenszyklusereignisse und Aufrufergebnisse dieser App-Sitzung erscheinen hier';
-
-  @override
-  String get pluginDiagnosticsKindConsole => 'Konsole';
-
-  @override
-  String get pluginDiagnosticsKindLifecycle => 'Lebenszyklus';
-
-  @override
-  String get pluginDiagnosticsKindCall => 'Operationsaufruf';
-
-  @override
-  String get pluginDiagnosticsOk => 'Erfolgreich';
-
-  @override
-  String get pluginDiagnosticsFailed => 'Fehlgeschlagen';
 }

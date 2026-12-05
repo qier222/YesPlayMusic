@@ -2183,19 +2183,4 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get pluginDiagnosticsEmptySub =>
       'Bu oturumdaki konsol çıktıları, yaşam döngüsü olayları ve çağrı sonuçları burada görünür';
-
-  @override
-  String get pluginDiagnosticsKindConsole => 'Konsol';
-
-  @override
-  String get pluginDiagnosticsKindLifecycle => 'Yaşam Döngüsü';
-
-  @override
-  String get pluginDiagnosticsKindCall => 'İşlem Çağrısı';
-
-  @override
-  String get pluginDiagnosticsOk => 'Başarılı';
-
-  @override
-  String get pluginDiagnosticsFailed => 'Başarısız';
 }

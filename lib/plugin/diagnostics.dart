@@ -142,26 +142,50 @@ class PluginDiagnostics extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Formats the buffer as a plain-text log, oldest first.
+  ///
+  /// Each entry starts with a header line
+  /// `[time] kind/subject [ok|failed] [duration] [×repeat]`; its message and
+  /// detail (stack) follow on their own lines, indented by two spaces so
+  /// multi-line output stays readable and entry boundaries stay unambiguous.
   String asText(String Function(DateTime at) formatTime) {
     final out = StringBuffer();
     for (final e in _entries) {
-      out.write('[${formatTime(e.at)}] ');
-      out.write(switch (e.kind) {
-        PluginDiagnosticKind.console => 'console/${e.level}',
-        PluginDiagnosticKind.lifecycle => 'lifecycle/${e.event}',
-        PluginDiagnosticKind.call =>
-          'call/${e.op} ${e.success == true ? 'ok' : 'failed'}',
-      });
-      final d = e.duration;
-      if (d != null) out.write(' ${d.inMilliseconds}ms');
-      if (e.repeat > 1) out.write(' ×${e.repeat}');
-      if (e.message.isNotEmpty) out.write('\n${e.message}');
-      if (e.detail.isNotEmpty && e.detail != e.message) {
-        out.write('\n${e.detail}');
-      }
-      out.write('\n');
+      out.write(entryText(e, formatTime));
     }
     return out.toString();
+  }
+
+  static String entryText(
+    PluginDiagnosticEntry e,
+    String Function(DateTime at) formatTime,
+  ) {
+    final out = StringBuffer('[${formatTime(e.at)}] ');
+    out.write(switch (e.kind) {
+      PluginDiagnosticKind.console => 'console/${e.level}',
+      PluginDiagnosticKind.lifecycle => 'lifecycle/${e.event}',
+      PluginDiagnosticKind.call =>
+        'call/${e.op} ${e.success == true ? 'ok' : 'failed'}',
+    });
+    final d = e.duration;
+    if (d != null) out.write(' ${_ms(d)}');
+    if (e.repeat > 1) out.write(' ×${e.repeat}');
+    out.write('\n');
+    void body(String s) {
+      for (final line in const LineSplitter().convert(s)) {
+        out.write(line.isEmpty ? '\n' : '  $line\n');
+      }
+    }
+
+    if (e.message.isNotEmpty) body(e.message);
+    if (e.detail.isNotEmpty && e.detail != e.message) body(e.detail);
+    return out.toString();
+  }
+
+  static String _ms(Duration d) {
+    final us = d.inMicroseconds;
+    if (us >= 10000 || us % 1000 == 0) return '${d.inMilliseconds}ms';
+    return '${(us / 1000).toStringAsFixed(1)}ms';
   }
 }
 

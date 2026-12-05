@@ -3828,36 +3828,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'本次应用运行期间的控制台输出、生命周期事件和调用结果会显示在这里'**
   String get pluginDiagnosticsEmptySub;
-
-  /// Entry kind label for plugin console output in diagnostics
-  ///
-  /// In zh, this message translates to:
-  /// **'控制台'**
-  String get pluginDiagnosticsKindConsole;
-
-  /// Entry kind label for plugin lifecycle events in diagnostics
-  ///
-  /// In zh, this message translates to:
-  /// **'生命周期'**
-  String get pluginDiagnosticsKindLifecycle;
-
-  /// Entry kind label for host-to-plugin operation calls in diagnostics
-  ///
-  /// In zh, this message translates to:
-  /// **'操作调用'**
-  String get pluginDiagnosticsKindCall;
-
-  /// Status label for a successful plugin operation call
-  ///
-  /// In zh, this message translates to:
-  /// **'成功'**
-  String get pluginDiagnosticsOk;
-
-  /// Status label for a failed plugin operation call
-  ///
-  /// In zh, this message translates to:
-  /// **'失败'**
-  String get pluginDiagnosticsFailed;
 }
 
 class _AppLocalizationsDelegate

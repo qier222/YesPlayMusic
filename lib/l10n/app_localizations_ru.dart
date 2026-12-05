@@ -2190,19 +2190,4 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get pluginDiagnosticsEmptySub =>
       'Вывод консоли, события жизненного цикла и результаты вызовов за этот сеанс приложения появятся здесь';
-
-  @override
-  String get pluginDiagnosticsKindConsole => 'Консоль';
-
-  @override
-  String get pluginDiagnosticsKindLifecycle => 'Жизненный цикл';
-
-  @override
-  String get pluginDiagnosticsKindCall => 'Вызов операции';
-
-  @override
-  String get pluginDiagnosticsOk => 'Успешно';
-
-  @override
-  String get pluginDiagnosticsFailed => 'Ошибка';
 }

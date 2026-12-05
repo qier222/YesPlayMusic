@@ -656,10 +656,5 @@
 
   "pluginDiagnostics": "Tanılama",
   "pluginDiagnosticsEmpty": "Henüz tanılama kaydı yok",
-  "pluginDiagnosticsEmptySub": "Bu oturumdaki konsol çıktıları, yaşam döngüsü olayları ve çağrı sonuçları burada görünür",
-  "pluginDiagnosticsKindConsole": "Konsol",
-  "pluginDiagnosticsKindLifecycle": "Yaşam Döngüsü",
-  "pluginDiagnosticsKindCall": "İşlem Çağrısı",
-  "pluginDiagnosticsOk": "Başarılı",
-  "pluginDiagnosticsFailed": "Başarısız"
+  "pluginDiagnosticsEmptySub": "Bu oturumdaki konsol çıktıları, yaşam döngüsü olayları ve çağrı sonuçları burada görünür"
 }

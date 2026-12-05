@@ -2198,19 +2198,4 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String get pluginDiagnosticsEmptySub =>
       'Console-uitvoer, levenscyclusgebeurtenissen en aanroepresultaten van deze sessie verschijnen hier';
-
-  @override
-  String get pluginDiagnosticsKindConsole => 'Console';
-
-  @override
-  String get pluginDiagnosticsKindLifecycle => 'Levenscyclus';
-
-  @override
-  String get pluginDiagnosticsKindCall => 'Aanroep';
-
-  @override
-  String get pluginDiagnosticsOk => 'Geslaagd';
-
-  @override
-  String get pluginDiagnosticsFailed => 'Mislukt';
 }

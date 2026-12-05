@@ -5,6 +5,7 @@ import 'package:yesplaymusic/l10n/l10n.dart';
 import 'package:yesplaymusic/pages/plugin_diagnostics.dart';
 import 'package:yesplaymusic/plugin/diagnostics.dart';
 import 'package:yesplaymusic/state.dart';
+import 'package:yesplaymusic/ui/selection_gestures.dart';
 
 import 'pages_smoke_test.dart' show appFor, prepareEnv;
 
@@ -25,11 +26,6 @@ void main() {
         l.pluginDiagnostics,
         l.pluginDiagnosticsEmpty,
         l.pluginDiagnosticsEmptySub,
-        l.pluginDiagnosticsKindConsole,
-        l.pluginDiagnosticsKindLifecycle,
-        l.pluginDiagnosticsKindCall,
-        l.pluginDiagnosticsOk,
-        l.pluginDiagnosticsFailed,
       ];
       for (final v in values) {
         expect(v, isNotEmpty, reason: 'locale=${loc.toLanguageTag()}');
@@ -37,7 +33,7 @@ void main() {
     }
   });
 
-  testWidgets('diagnostics dialog shows, expands, copies, and clears entries', (
+  testWidgets('diagnostics dialog shows a selectable plain-text log', (
     t,
   ) async {
     t.view.physicalSize = const Size(1280, 800);
@@ -47,7 +43,9 @@ void main() {
     final app = AppState();
     addTearDown(app.dispose);
     final d = app.pluginDiagnostics('/tmp/fixture-plugin');
-    d.console('log', 'hello');
+    d.console('log', 'hello\nsecond line');
+    d.console('log', 'hello\nsecond line');
+    d.console('log', 'hello\nsecond line');
     d.call(
       PluginCallTrace(
         op: 'search',
@@ -55,7 +53,7 @@ void main() {
         duration: const Duration(milliseconds: 12),
         success: false,
         error: 'diagnostic boom',
-        detail: 'at search (index.js:10)',
+        detail: 'Error: diagnostic boom\n    at search (index.js:10)',
       ),
     );
 
@@ -88,21 +86,33 @@ void main() {
       name: 'Fixture',
     );
     await _frames(t);
-
     expect(t.takeException(), isNull);
     expect(find.textContaining('诊断日志'), findsOneWidget);
-    expect(find.text('hello'), findsOneWidget);
-    expect(find.text('diagnostic boom'), findsOneWidget);
 
-    await t.tap(find.text('diagnostic boom'));
+    // One read-only, selectable text area holds the whole log, with
+    // multi-line output, stacks, repeat counts and failure metadata visible.
+    final log = find.descendant(
+      of: find.byType(SelectionGestures),
+      matching: find.byType(EditableText),
+    );
+    expect(log, findsOneWidget);
+    final field = t.widget<EditableText>(log);
+    expect(field.readOnly, isTrue);
+    expect(field.enableInteractiveSelection, isTrue);
+    expect(field.maxLines, isNull);
+    final visible = field.controller.text;
+    expect(visible, contains('console/log ×3\n  hello\n  second line\n'));
+    expect(visible, contains('call/search failed 12ms\n  diagnostic boom\n'));
+    expect(visible, contains('      at search (index.js:10)'));
+
+    // New entries land in the same text.
+    d.lifecycle('loaded', 'Loaded');
     await _frames(t);
-    expect(t.takeException(), isNull);
-    expect(find.byType(EditableText), findsWidgets);
+    expect(field.controller.text, endsWith('lifecycle/loaded\n  Loaded\n'));
 
     await t.tap(find.text('复制'));
     await _frames(t);
-    expect(copied, contains('call/search failed'));
-    expect(copied, contains('at search (index.js:10)'));
+    expect(copied, field.controller.text);
 
     await t.tap(find.text('清除'));
     await _frames(t);

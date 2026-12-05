@@ -656,10 +656,5 @@
 
   "pluginDiagnostics": "Diagnostyka",
   "pluginDiagnosticsEmpty": "Brak wpisów diagnostycznych",
-  "pluginDiagnosticsEmptySub": "Wyjście konsoli, zdarzenia cyklu życia i wyniki wywołań z tej sesji pojawią się tutaj",
-  "pluginDiagnosticsKindConsole": "Konsola",
-  "pluginDiagnosticsKindLifecycle": "Cykl życia",
-  "pluginDiagnosticsKindCall": "Wywołanie",
-  "pluginDiagnosticsOk": "Sukces",
-  "pluginDiagnosticsFailed": "Błąd"
+  "pluginDiagnosticsEmptySub": "Wyjście konsoli, zdarzenia cyklu życia i wyniki wywołań z tej sesji pojawią się tutaj"
 }

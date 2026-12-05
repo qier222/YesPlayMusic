@@ -656,10 +656,5 @@
 
   "pluginDiagnostics": "Diagnostiek",
   "pluginDiagnosticsEmpty": "Nog geen diagnostische gegevens",
-  "pluginDiagnosticsEmptySub": "Console-uitvoer, levenscyclusgebeurtenissen en aanroepresultaten van deze sessie verschijnen hier",
-  "pluginDiagnosticsKindConsole": "Console",
-  "pluginDiagnosticsKindLifecycle": "Levenscyclus",
-  "pluginDiagnosticsKindCall": "Aanroep",
-  "pluginDiagnosticsOk": "Geslaagd",
-  "pluginDiagnosticsFailed": "Mislukt"
+  "pluginDiagnosticsEmptySub": "Console-uitvoer, levenscyclusgebeurtenissen en aanroepresultaten van deze sessie verschijnen hier"
 }

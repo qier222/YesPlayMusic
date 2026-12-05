@@ -656,10 +656,5 @@
 
   "pluginDiagnostics": "Diagnostik",
   "pluginDiagnosticsEmpty": "Belum ada catatan diagnostik",
-  "pluginDiagnosticsEmptySub": "Output konsol, peristiwa siklus hidup, dan hasil panggilan dari sesi ini akan muncul di sini",
-  "pluginDiagnosticsKindConsole": "Konsol",
-  "pluginDiagnosticsKindLifecycle": "Siklus hidup",
-  "pluginDiagnosticsKindCall": "Panggilan",
-  "pluginDiagnosticsOk": "Berhasil",
-  "pluginDiagnosticsFailed": "Gagal"
+  "pluginDiagnosticsEmptySub": "Output konsol, peristiwa siklus hidup, dan hasil panggilan dari sesi ini akan muncul di sini"
 }

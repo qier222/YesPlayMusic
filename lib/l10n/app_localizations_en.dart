@@ -2183,19 +2183,4 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get pluginDiagnosticsEmptySub =>
       'Console output, lifecycle events, and call results from this app session will appear here';
-
-  @override
-  String get pluginDiagnosticsKindConsole => 'Console';
-
-  @override
-  String get pluginDiagnosticsKindLifecycle => 'Lifecycle';
-
-  @override
-  String get pluginDiagnosticsKindCall => 'Operation call';
-
-  @override
-  String get pluginDiagnosticsOk => 'Succeeded';
-
-  @override
-  String get pluginDiagnosticsFailed => 'Failed';
 }

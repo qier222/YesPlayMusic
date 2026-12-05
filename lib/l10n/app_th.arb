@@ -656,10 +656,5 @@
 
   "pluginDiagnostics": "บันทึกการวินิจฉัย",
   "pluginDiagnosticsEmpty": "ยังไม่มีบันทึกการวินิจฉัย",
-  "pluginDiagnosticsEmptySub": "ข้อความคอนโซล เหตุการณ์วงจรชีวิต และผลลัพธ์การเรียกใช้งานในเซสชันนี้จะแสดงที่นี่",
-  "pluginDiagnosticsKindConsole": "คอนโซล",
-  "pluginDiagnosticsKindLifecycle": "วงจรชีวิต",
-  "pluginDiagnosticsKindCall": "การเรียกใช้",
-  "pluginDiagnosticsOk": "สำเร็จ",
-  "pluginDiagnosticsFailed": "ล้มเหลว"
+  "pluginDiagnosticsEmptySub": "ข้อความคอนโซล เหตุการณ์วงจรชีวิต และผลลัพธ์การเรียกใช้งานในเซสชันนี้จะแสดงที่นี่"
 }

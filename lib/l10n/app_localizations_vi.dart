@@ -2181,19 +2181,4 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String get pluginDiagnosticsEmptySub =>
       'Đầu ra bảng điều khiển, sự kiện vòng đời và kết quả gọi hàm trong phiên này sẽ hiển thị tại đây';
-
-  @override
-  String get pluginDiagnosticsKindConsole => 'Bảng điều khiển';
-
-  @override
-  String get pluginDiagnosticsKindLifecycle => 'Vòng đời';
-
-  @override
-  String get pluginDiagnosticsKindCall => 'Lệnh gọi';
-
-  @override
-  String get pluginDiagnosticsOk => 'Thành công';
-
-  @override
-  String get pluginDiagnosticsFailed => 'Thất bại';
 }

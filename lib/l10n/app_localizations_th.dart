@@ -2166,19 +2166,4 @@ class AppLocalizationsTh extends AppLocalizations {
   @override
   String get pluginDiagnosticsEmptySub =>
       'ข้อความคอนโซล เหตุการณ์วงจรชีวิต และผลลัพธ์การเรียกใช้งานในเซสชันนี้จะแสดงที่นี่';
-
-  @override
-  String get pluginDiagnosticsKindConsole => 'คอนโซล';
-
-  @override
-  String get pluginDiagnosticsKindLifecycle => 'วงจรชีวิต';
-
-  @override
-  String get pluginDiagnosticsKindCall => 'การเรียกใช้';
-
-  @override
-  String get pluginDiagnosticsOk => 'สำเร็จ';
-
-  @override
-  String get pluginDiagnosticsFailed => 'ล้มเหลว';
 }

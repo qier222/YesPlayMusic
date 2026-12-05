@@ -2144,19 +2144,4 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get pluginDiagnosticsEmptySub =>
       'このアプリセッションのコンソール出力、ライフサイクルイベント、呼び出し結果がここに表示されます';
-
-  @override
-  String get pluginDiagnosticsKindConsole => 'コンソール';
-
-  @override
-  String get pluginDiagnosticsKindLifecycle => 'ライフサイクル';
-
-  @override
-  String get pluginDiagnosticsKindCall => '操作呼び出し';
-
-  @override
-  String get pluginDiagnosticsOk => '成功';
-
-  @override
-  String get pluginDiagnosticsFailed => '失敗';
 }
