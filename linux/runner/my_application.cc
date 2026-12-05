@@ -445,6 +445,9 @@ static void my_application_activate(GApplication* application) {
   g_signal_connect(window, "window-state-event",
                    G_CALLBACK(window_state_event_cb), self);
   g_signal_connect(window, "destroy", G_CALLBACK(window_destroy_cb), self);
+  // GTK invokes delete-event handlers in connection order. Connect before
+  // FlView is realized so the runner's keep-running close interceptor is first.
+  g_signal_connect(window, "delete-event", G_CALLBACK(delete_event_cb), self);
 
   // If you want to use a header bar, uncomment the following lines.
   // Header bars are commonly used in GNOME based desktop environments and
@@ -552,7 +555,6 @@ static void my_application_activate(GApplication* application) {
           self->media_session->title(), self->media_session->artist());
     });
   }
-  g_signal_connect(window, "delete-event", G_CALLBACK(delete_event_cb), self);
 
   gtk_widget_grab_focus(GTK_WIDGET(view));
 }
