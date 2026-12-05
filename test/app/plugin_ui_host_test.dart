@@ -81,13 +81,19 @@ export async function ask() {
   return dir.path;
 }
 
-Future<void> _pumpUntil(bool Function() test) async {
-  for (var i = 0; i < 80; i++) {
-    if (test()) return;
+/// Waits for a plugin host message to land. The plugin runtime delivers
+/// messages asynchronously, so a single event-queue pump is not enough under
+/// loaded CI schedulers; poll until [test] holds or the deadline passes.
+Future<void> _pumpUntil(
+  bool Function() test, {
+  Duration timeout = const Duration(seconds: 10),
+}) async {
+  final deadline = DateTime.now().add(timeout);
+  while (!test() && DateTime.now().isBefore(deadline)) {
     await pumpEventQueue();
     await Future<void>.delayed(const Duration(milliseconds: 10));
   }
-  expect(test(), isTrue);
+  expect(test(), isTrue, reason: 'condition not met within $timeout');
 }
 
 void main() {
@@ -109,7 +115,7 @@ void main() {
       expect(toast.value, 'UI Plug · hello');
 
       final answer = plugin.invoke('ask');
-      await pumpEventQueue();
+      await _pumpUntil(() => app.pluginUi.active != null);
       final active = app.pluginUi.active;
       expect(active, isNotNull);
       expect(active!.pluginName, 'UI Plug');
@@ -128,7 +134,7 @@ void main() {
     final plugin = app.plugins.singleWhere((s) => s.id == 'uiplug');
 
     final answer = plugin.invoke('ask');
-    await pumpEventQueue();
+    await _pumpUntil(() => app.pluginUi.active != null);
     expect(app.pluginUi.active, isNotNull);
     await plugin.close();
     expect(await answer, false);
@@ -144,9 +150,9 @@ void main() {
 
     final first = plugin.invoke('ask');
     final second = plugin.invoke('ask');
-    for (var i = 0; i < 40 && app.pluginUi.queued.isEmpty; i++) {
-      await pumpEventQueue();
-    }
+    await _pumpUntil(
+      () => app.pluginUi.active != null && app.pluginUi.queued.isNotEmpty,
+    );
     expect(app.pluginUi.active, isNotNull);
     expect(app.pluginUi.queued, hasLength(1));
 
