@@ -6,7 +6,7 @@
 //     "description": "A one-line intro", "author": "Author", "icon": "icon.png",
 //     "playback": "stream",
 //     "permissions": {"network": ["api.example.com", "*.example.net"]},
-//     "settings": [...], "navigation": [...]
+//     "settings": [...]
 //   }
 //
 // permissions.network lists hosts fetch may reach: exact host names, *.example.com (matches

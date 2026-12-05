@@ -968,10 +968,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get pluginCapabilitiesProvided => 'Fonctionnalités fournies';
 
   @override
-  String get pluginNavIconHint =>
-      'Les éléments avec icône sont ajoutés à la barre latérale';
-
-  @override
   String get pluginTrustHint =>
       'N\'installez que des plugins provenant de sources fiables';
 
@@ -1582,10 +1578,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get localRecentlyAdded => 'Récemment ajoutés';
-
-  @override
-  String get localEmptyHint =>
-      'Aucun titre. Ajoutez un dossier musical dans les paramètres';
 
   @override
   String get localArtistNotFound => 'Artiste introuvable';

@@ -956,9 +956,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pluginCapabilitiesProvided => 'Capabilities';
 
   @override
-  String get pluginNavIconHint => 'Items with icons are added to the sidebar';
-
-  @override
   String get pluginTrustHint => 'Only install plugins from sources you trust';
 
   @override
@@ -1565,9 +1562,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get localRecentlyAdded => 'Recently Added';
-
-  @override
-  String get localEmptyHint => 'No songs yet. Add a music folder in Settings';
 
   @override
   String get localArtistNotFound => 'Artist not found';

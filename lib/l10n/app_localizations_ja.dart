@@ -933,9 +933,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get pluginCapabilitiesProvided => '提供される機能';
 
   @override
-  String get pluginNavIconHint => 'アイコン付きの項目はサイドバーに追加されます';
-
-  @override
   String get pluginTrustHint => '信頼できる提供元のプラグインのみインストールしてください';
 
   @override
@@ -1530,9 +1527,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get localRecentlyAdded => '最近追加した曲';
-
-  @override
-  String get localEmptyHint => '曲がありません。設定から音楽フォルダを追加してください';
 
   @override
   String get localArtistNotFound => 'アーティストが見つかりません';

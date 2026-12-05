@@ -84,11 +84,7 @@ class LocalSource extends Source {
   final String cacheDir;
 
   @override
-  SourceInfo get info => SourceInfo(
-    id: 'local',
-    name: L.sourceLocal,
-    navigation: [NavItem(builtin: 'home', title: L.sourceLocal, icon: 'note')],
-  );
+  SourceInfo get info => SourceInfo(id: 'local', name: L.sourceLocal);
 
   @override
   final Set<String> ops = const {
@@ -328,13 +324,10 @@ class LocalSource extends Source {
     final albums = _albums(_entries);
     sortByPinyin(albums, (a) => a.name);
     return Browse(
-      title: L.sourceLocal,
-      subtitle: L.countSongs(trackCount),
       sections: [
         Section(
           title: L.localRecentlyAdded,
           tracks: [for (final e in recent.take(30)) track(e)],
-          empty: L.localEmptyHint,
         ),
         Section(title: L.tabAlbums, albums: albums),
         Section(title: L.tabArtists, artists: _artists()),

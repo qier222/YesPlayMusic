@@ -536,7 +536,6 @@
   "pluginPermStorage": "保存数据",
   "pluginPermStorageDetail": "保存设置、登录状态和缓存",
   "pluginCapabilitiesProvided": "提供这些能力",
-  "pluginNavIconHint": "带图标的会加到侧边栏",
   "pluginTrustHint": "请只安装可信来源的插件",
   "pluginInstalling": "安装中…",
   "pluginYourServer": "你填写的服务器",
@@ -951,7 +950,6 @@
   "greetingEvening": "晚上好",
 
   "localRecentlyAdded": "最近添加",
-  "localEmptyHint": "还没有歌曲，去设置里添加音乐文件夹",
   "localArtistNotFound": "找不到这位艺人",
   "localFileMovedOrDeleted": "文件已被移动或删除",
 

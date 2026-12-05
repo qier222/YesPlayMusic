@@ -310,18 +310,13 @@ class _PluginSettingsState extends State<_PluginSettings> {
                     ],
                     const SizedBox(height: 28),
                   ],
-                  if (caps.isNotEmpty ||
-                      navTitles(_mf, dir: widget.dir).isNotEmpty) ...[
+                  if (caps.isNotEmpty) ...[
                     sectionLabel(l.pluginSectionCapabilities),
                     const SizedBox(height: 12),
                     Wrap(
                       spacing: 8,
                       runSpacing: 8,
-                      children: [
-                        for (final c in caps) InfoChip(c),
-                        for (final n in navTitles(_mf, dir: widget.dir))
-                          InfoChip(n),
-                      ],
+                      children: [for (final c in caps) InfoChip(c)],
                     ),
                     const SizedBox(height: 28),
                   ],

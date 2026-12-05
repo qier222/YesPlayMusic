@@ -964,10 +964,6 @@ class AppLocalizationsPl extends AppLocalizations {
   String get pluginCapabilitiesProvided => 'Udostępniane możliwości';
 
   @override
-  String get pluginNavIconHint =>
-      'Elementy z ikoną są dodawane do paska bocznego';
-
-  @override
   String get pluginTrustHint => 'Instaluj wtyczki wyłącznie z zaufanych źródeł';
 
   @override
@@ -1577,10 +1573,6 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get localRecentlyAdded => 'Ostatnio dodane';
-
-  @override
-  String get localEmptyHint =>
-      'Brak utworów. Dodaj folder z muzyką w Ustawieniach';
 
   @override
   String get localArtistNotFound => 'Nie znaleziono wykonawcy';

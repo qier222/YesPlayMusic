@@ -960,10 +960,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get pluginCapabilitiesProvided => 'Предоставляемые возможности';
 
   @override
-  String get pluginNavIconHint =>
-      'Пункты со значками добавляются на боковую панель';
-
-  @override
   String get pluginTrustHint =>
       'Устанавливайте плагины только из надёжных источников';
 
@@ -1571,10 +1567,6 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get localRecentlyAdded => 'Недавно добавленные';
-
-  @override
-  String get localEmptyHint =>
-      'Треков пока нет. Добавьте папку с музыкой в настройках';
 
   @override
   String get localArtistNotFound => 'Исполнитель не найден';

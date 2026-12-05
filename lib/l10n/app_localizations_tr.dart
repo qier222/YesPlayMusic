@@ -949,9 +949,6 @@ class AppLocalizationsTr extends AppLocalizations {
   String get pluginCapabilitiesProvided => 'Sağlanan Özellikler';
 
   @override
-  String get pluginNavIconHint => 'Simgeli öğeler kenar çubuğuna eklenir';
-
-  @override
   String get pluginTrustHint =>
       'Yalnızca güvendiğiniz kaynaklardan eklenti yükleyin';
 
@@ -1561,10 +1558,6 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get localRecentlyAdded => 'Son Eklenenler';
-
-  @override
-  String get localEmptyHint =>
-      'Henüz şarkı yok. Ayarlar\'dan müzik klasörü ekleyin';
 
   @override
   String get localArtistNotFound => 'Sanatçı bulunamadı';

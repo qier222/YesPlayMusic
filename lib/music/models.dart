@@ -346,15 +346,11 @@ class Account {
     required this.name,
     this.imageUrl = '',
     this.images = ImageSet.empty,
-    this.page = '',
   });
   final String id, name, imageUrl;
 
   /// Optional size variants of [imageUrl].
   final ImageSet images;
-
-  /// The user's own browse page ("My home").
-  final String page;
 
   factory Account.fromJson(Json j) {
     final img = parseImage(j);
@@ -363,7 +359,6 @@ class Account {
       name: _s(j['name']),
       imageUrl: img.url,
       images: img.images,
-      page: _s(j['page']),
     );
   }
 }
@@ -592,18 +587,13 @@ class CommentPage {
   );
 }
 
-/// A page organised by the source: the home page, and pages opened from links or navigation.
+/// A page organised by the source: the home page, and Discover pages opened from tabs and filters.
 class Browse {
   const Browse({
-    this.title = '',
-    this.subtitle = '',
-    this.imageUrl = '',
-    this.description = '',
     this.sections = const [],
     this.tabs = const [],
     this.filters = const [],
   });
-  final String title, subtitle, imageUrl, description;
   final List<Section> sections;
 
   /// A row of tabs at the top of the page (e.g. Featured, Playlists, Charts…). Tapping one fetches again with its page.
@@ -613,10 +603,6 @@ class Browse {
   final List<List<Choice>> filters;
 
   factory Browse.fromJson(Json j) => Browse(
-    title: _s(j['title']),
-    subtitle: _s(j['subtitle']),
-    imageUrl: _s(j['imageUrl']),
-    description: _s(j['description']),
     sections: _list(j['sections'], Section.fromJson),
     tabs: _list(j['tabs'], Choice.fromJson),
     filters: [
@@ -674,10 +660,6 @@ class Section {
     this.albums = const [],
     this.artists = const [],
     this.playlists = const [],
-    this.links = const [],
-    this.morePage = '',
-    this.empty = '',
-    this.pageTitle = '',
     this.subtitle = '',
     this.style = '',
     this.modes = const [],
@@ -697,8 +679,9 @@ class Section {
   final List<Album> albums;
   final List<Artist> artists;
   final List<Playlist> playlists;
-  final List<Link> links;
-  final String morePage, empty, pageTitle, subtitle;
+
+  /// Line under the section title in the styled home components.
+  final String subtitle;
 
   factory Section.fromJson(Json j) => Section(
     title: _s(j['title']),
@@ -706,10 +689,6 @@ class Section {
     albums: _list(j['albums'], Album.fromJson),
     artists: _list(j['artists'], Artist.fromJson),
     playlists: _list(j['playlists'], Playlist.fromJson),
-    links: _list(j['links'], Link.fromJson),
-    morePage: _s(j['morePage']),
-    empty: _s(j['empty']),
-    pageTitle: _s(j['pageTitle']),
     subtitle: _s(j['subtitle']),
     style: _s(j['style']),
     modes: _list(j['modes'], Mode.fromJson),
@@ -757,23 +736,6 @@ class Mode {
       station: _s(j['station']),
     );
   }
-}
-
-class Link {
-  const Link({
-    required this.title,
-    required this.page,
-    this.subtitle = '',
-    this.imageUrl = '',
-  });
-  final String title, page, subtitle, imageUrl;
-
-  factory Link.fromJson(Json j) => Link(
-    title: _s(j['title']),
-    page: _s(j['page']),
-    subtitle: _s(j['subtitle']),
-    imageUrl: _s(j['imageUrl']),
-  );
 }
 
 /// Audio handed to the player.
@@ -920,25 +882,6 @@ class SettingOption {
   final String value, label;
 }
 
-/// Sidebar entry: the source's own browse page ([page]) or a built-in app page ([builtin]:
-/// home、liked、savedAlbums、stations、shows）。
-class NavItem {
-  const NavItem({
-    this.title = '',
-    this.page = '',
-    this.builtin = '',
-    this.icon = '',
-  });
-  final String title, page, builtin, icon;
-
-  factory NavItem.fromJson(Json j) => NavItem(
-    title: _s(j['title']),
-    page: _s(j['page']),
-    builtin: _s(j['builtin']),
-    icon: _s(j['icon']),
-  );
-}
-
 List<SearchKind> _searchKinds(Object? v) {
   if (v is! List) return const [];
   final seen = <SearchKind>{};
@@ -958,13 +901,11 @@ class SourceInfo {
     this.version = '',
     this.playback = Playback.stream,
     this.settings = const [],
-    this.navigation = const [],
     this.searchKinds = const [],
   });
   final String id, name, version;
   final Playback playback;
   final List<Setting> settings;
-  final List<NavItem> navigation;
 
   /// Search categories this source supports (optional). When empty, [Source.searchKinds] infers them from [Source.ops].
   final List<SearchKind> searchKinds;
@@ -975,7 +916,6 @@ class SourceInfo {
     version: _s(j['version']),
     playback: j['playback'] == 'remote' ? Playback.remote : Playback.stream,
     settings: _list(j['settings'], Setting.fromJson),
-    navigation: _list(j['navigation'], NavItem.fromJson),
     searchKinds: _searchKinds(j['searchKinds']),
   );
 }

@@ -296,7 +296,6 @@
   "pluginPermStorage": "Хранение данных",
   "pluginPermStorageDetail": "Сохраняет настройки, сессию и кэш",
   "pluginCapabilitiesProvided": "Предоставляемые возможности",
-  "pluginNavIconHint": "Пункты со значками добавляются на боковую панель",
   "pluginTrustHint": "Устанавливайте плагины только из надёжных источников",
   "pluginInstalling": "Установка…",
   "pluginYourServer": "ваш сервер",
@@ -481,7 +480,6 @@
   "greetingEvening": "Добрый вечер",
 
   "localRecentlyAdded": "Недавно добавленные",
-  "localEmptyHint": "Треков пока нет. Добавьте папку с музыкой в настройках",
   "localArtistNotFound": "Исполнитель не найден",
   "localFileMovedOrDeleted": "Файл перемещён или удалён",
 

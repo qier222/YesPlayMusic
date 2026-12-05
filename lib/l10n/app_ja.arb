@@ -296,7 +296,6 @@
   "pluginPermStorage": "データの保存",
   "pluginPermStorageDetail": "設定、ログイン状態、キャッシュを保存します",
   "pluginCapabilitiesProvided": "提供される機能",
-  "pluginNavIconHint": "アイコン付きの項目はサイドバーに追加されます",
   "pluginTrustHint": "信頼できる提供元のプラグインのみインストールしてください",
   "pluginInstalling": "インストール中…",
   "pluginYourServer": "設定したサーバー",
@@ -481,7 +480,6 @@
   "greetingEvening": "こんばんは",
 
   "localRecentlyAdded": "最近追加した曲",
-  "localEmptyHint": "曲がありません。設定から音楽フォルダを追加してください",
   "localArtistNotFound": "アーティストが見つかりません",
   "localFileMovedOrDeleted": "ファイルが移動または削除されました",
 

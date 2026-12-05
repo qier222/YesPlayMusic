@@ -950,10 +950,6 @@ class AppLocalizationsVi extends AppLocalizations {
   String get pluginCapabilitiesProvided => 'Tính năng cung cấp';
 
   @override
-  String get pluginNavIconHint =>
-      'Mục có biểu tượng sẽ được thêm vào thanh bên';
-
-  @override
   String get pluginTrustHint => 'Chỉ cài đặt plugin từ nguồn bạn tin cậy';
 
   @override
@@ -1560,10 +1556,6 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get localRecentlyAdded => 'Mới thêm gần đây';
-
-  @override
-  String get localEmptyHint =>
-      'Chưa có bài hát nào. Hãy thêm thư mục nhạc trong Cài đặt';
 
   @override
   String get localArtistNotFound => 'Không tìm thấy nghệ sĩ này';

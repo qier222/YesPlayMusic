@@ -41,16 +41,16 @@ String _writeNavPlugin(String root) {
   return dir;
 }
 
-void _expectNavChipHasNoIcon() {
+/// plugin.json `navigation` was never consumed by the sidebar, so a legacy
+/// manifest that still has it must not advertise its entries as capabilities.
+void _expectNoNavChip() {
   final chips = find
       .byType(InfoChip)
       .evaluate()
       .map((e) => e.widget as InfoChip)
       .toList();
-  final nav = chips.where((c) => c.label == '排行榜').toList();
-  expect(nav, hasLength(1));
-  expect(nav.single.icon, isNull);
-  expect(chips.where((c) => c.label != '排行榜'), isNotEmpty);
+  expect(chips.where((c) => c.label == '排行榜'), isEmpty);
+  expect(chips, isNotEmpty);
 }
 
 Future<void> _closeDialog(WidgetTester t) async {
@@ -80,9 +80,7 @@ Future<GlobalKey> _boot(WidgetTester t, AppState app) async {
 void main() {
   setUpAll(prepareEnv);
 
-  testWidgets('plugin settings renders custom navigation chips without icons', (
-    t,
-  ) async {
+  testWidgets('plugin settings ignores legacy navigation entries', (t) async {
     final app = AppState();
     addTearDown(app.dispose);
     final temp = Directory.systemTemp.createTempSync('ypm_nav_chip_test_');
@@ -101,34 +99,33 @@ void main() {
     await _frames(t);
 
     expect(t.takeException(), isNull);
-    _expectNavChipHasNoIcon();
+    _expectNoNavChip();
     await _closeDialog(t);
   });
 
-  testWidgets(
-    'plugin install review renders custom navigation chips without icons',
-    (t) async {
-      final app = AppState();
-      addTearDown(app.dispose);
-      final temp = Directory.systemTemp.createTempSync('ypm_nav_chip_test_');
-      addTearDown(() {
-        try {
-          temp.deleteSync(recursive: true);
-        } catch (_) {}
-      });
-      final source = _writeNavPlugin(temp.path);
-      final pkg = (await t.runAsync(
-        () => fetchPluginFromFolder(source, pluginsRoot: AppState.pluginsDir()),
-      ))!;
-      addTearDown(pkg.discard);
-      final probe = await _boot(t, app);
+  testWidgets('plugin install review ignores legacy navigation entries', (
+    t,
+  ) async {
+    final app = AppState();
+    addTearDown(app.dispose);
+    final temp = Directory.systemTemp.createTempSync('ypm_nav_chip_test_');
+    addTearDown(() {
+      try {
+        temp.deleteSync(recursive: true);
+      } catch (_) {}
+    });
+    final source = _writeNavPlugin(temp.path);
+    final pkg = (await t.runAsync(
+      () => fetchPluginFromFolder(source, pluginsRoot: AppState.pluginsDir()),
+    ))!;
+    addTearDown(pkg.discard);
+    final probe = await _boot(t, app);
 
-      showInstallPlugin(probe.currentContext!, package: pkg);
-      await _frames(t);
+    showInstallPlugin(probe.currentContext!, package: pkg);
+    await _frames(t);
 
-      expect(t.takeException(), isNull);
-      _expectNavChipHasNoIcon();
-      await _closeDialog(t);
-    },
-  );
+    expect(t.takeException(), isNull);
+    _expectNoNavChip();
+    await _closeDialog(t);
+  });
 }

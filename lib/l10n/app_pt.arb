@@ -297,7 +297,6 @@
   "pluginPermStorage": "Armazenamento local",
   "pluginPermStorageDetail": "Armazena configurações, estado de login e cache",
   "pluginCapabilitiesProvided": "Recursos oferecidos",
-  "pluginNavIconHint": "Itens com ícone são adicionados à barra lateral",
   "pluginTrustHint": "Instale apenas plugins de fontes confiáveis",
   "pluginInstalling": "Instalando…",
   "pluginYourServer": "seu servidor configurado",
@@ -486,7 +485,6 @@
   "greetingEvening": "Boa noite",
 
   "localRecentlyAdded": "Adicionadas recentemente",
-  "localEmptyHint": "Nenhuma música ainda. Adicione uma pasta de músicas nas Configurações",
   "localArtistNotFound": "Artista não encontrado",
   "localFileMovedOrDeleted": "Arquivo movido ou excluído",
 

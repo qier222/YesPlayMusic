@@ -297,7 +297,6 @@
   "pluginPermStorage": "Archiviazione locale",
   "pluginPermStorageDetail": "Salva impostazioni, stato di accesso e cache",
   "pluginCapabilitiesProvided": "Funzionalità fornite",
-  "pluginNavIconHint": "Gli elementi con icona vengono aggiunti alla barra laterale",
   "pluginTrustHint": "Installa solo plugin da fonti affidabili",
   "pluginInstalling": "Installazione…",
   "pluginYourServer": "il tuo server configurato",
@@ -486,7 +485,6 @@
   "greetingEvening": "Buonasera",
 
   "localRecentlyAdded": "Aggiunti di recente",
-  "localEmptyHint": "Nessun brano. Aggiungi una cartella musicale nelle Impostazioni",
   "localArtistNotFound": "Artista non trovato",
   "localFileMovedOrDeleted": "File spostato o eliminato",
 

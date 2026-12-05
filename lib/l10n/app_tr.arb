@@ -297,7 +297,6 @@
   "pluginPermStorage": "Yerel depolama",
   "pluginPermStorageDetail": "Ayarları, giriş durumunu ve önbelleği saklar",
   "pluginCapabilitiesProvided": "Sağlanan Özellikler",
-  "pluginNavIconHint": "Simgeli öğeler kenar çubuğuna eklenir",
   "pluginTrustHint": "Yalnızca güvendiğiniz kaynaklardan eklenti yükleyin",
   "pluginInstalling": "Yükleniyor…",
   "pluginYourServer": "yapılandırdığınız sunucu",
@@ -486,7 +485,6 @@
   "greetingEvening": "İyi akşamlar",
 
   "localRecentlyAdded": "Son Eklenenler",
-  "localEmptyHint": "Henüz şarkı yok. Ayarlar'dan müzik klasörü ekleyin",
   "localArtistNotFound": "Sanatçı bulunamadı",
   "localFileMovedOrDeleted": "Dosya taşındı veya silindi",
 

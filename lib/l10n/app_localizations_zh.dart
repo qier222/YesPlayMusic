@@ -931,9 +931,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get pluginCapabilitiesProvided => '提供这些能力';
 
   @override
-  String get pluginNavIconHint => '带图标的会加到侧边栏';
-
-  @override
   String get pluginTrustHint => '请只安装可信来源的插件';
 
   @override
@@ -1525,9 +1522,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get localRecentlyAdded => '最近添加';
-
-  @override
-  String get localEmptyHint => '还没有歌曲，去设置里添加音乐文件夹';
 
   @override
   String get localArtistNotFound => '找不到这位艺人';
@@ -3080,9 +3074,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get pluginCapabilitiesProvided => '提供以下能力';
 
   @override
-  String get pluginNavIconHint => '帶圖示的項目會加入側邊欄';
-
-  @override
   String get pluginTrustHint => '請僅安裝可信任來源的外掛';
 
   @override
@@ -3674,9 +3665,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get localRecentlyAdded => '最近新增';
-
-  @override
-  String get localEmptyHint => '還沒有歌曲，前往設定新增音樂資料夾';
 
   @override
   String get localArtistNotFound => '找不到這位藝人';

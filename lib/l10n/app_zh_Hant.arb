@@ -296,7 +296,6 @@
   "pluginPermStorage": "儲存資料",
   "pluginPermStorageDetail": "儲存設定、登入狀態與快取",
   "pluginCapabilitiesProvided": "提供以下能力",
-  "pluginNavIconHint": "帶圖示的項目會加入側邊欄",
   "pluginTrustHint": "請僅安裝可信任來源的外掛",
   "pluginInstalling": "安裝中…",
   "pluginYourServer": "您填寫的伺服器",
@@ -481,7 +480,6 @@
   "greetingEvening": "晚安",
 
   "localRecentlyAdded": "最近新增",
-  "localEmptyHint": "還沒有歌曲，前往設定新增音樂資料夾",
   "localArtistNotFound": "找不到這位藝人",
   "localFileMovedOrDeleted": "檔案已被移動或刪除",
 

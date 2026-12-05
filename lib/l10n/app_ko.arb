@@ -296,7 +296,6 @@
   "pluginPermStorage": "데이터 저장",
   "pluginPermStorageDetail": "설정, 로그인 상태 및 캐시 저장",
   "pluginCapabilitiesProvided": "제공하는 기능",
-  "pluginNavIconHint": "아이콘이 있는 항목은 사이드바에 추가됩니다",
   "pluginTrustHint": "신뢰할 수 있는 출처의 플러그인만 설치하세요",
   "pluginInstalling": "설치 중…",
   "pluginYourServer": "설정한 서버",
@@ -481,7 +480,6 @@
   "greetingEvening": "좋은 저녁입니다",
 
   "localRecentlyAdded": "최근 추가됨",
-  "localEmptyHint": "아직 노래가 없습니다. 설정에서 음악 폴더를 추가하세요",
   "localArtistNotFound": "아티스트를 찾을 수 없습니다",
   "localFileMovedOrDeleted": "파일이 이동되었거나 삭제되었습니다",
 

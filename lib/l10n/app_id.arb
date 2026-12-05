@@ -297,7 +297,6 @@
   "pluginPermStorage": "Penyimpanan lokal",
   "pluginPermStorageDetail": "Menyimpan pengaturan, status masuk, dan cache",
   "pluginCapabilitiesProvided": "Kemampuan yang disediakan",
-  "pluginNavIconHint": "Item dengan ikon ditambahkan ke bilah samping",
   "pluginTrustHint": "Hanya pasang plugin dari sumber tepercaya",
   "pluginInstalling": "Memasang…",
   "pluginYourServer": "server yang Anda atur",
@@ -486,7 +485,6 @@
   "greetingEvening": "Selamat malam",
 
   "localRecentlyAdded": "Baru ditambahkan",
-  "localEmptyHint": "Belum ada lagu. Tambahkan folder musik di Pengaturan",
   "localArtistNotFound": "Artis tidak ditemukan",
   "localFileMovedOrDeleted": "File dipindahkan atau dihapus",
 

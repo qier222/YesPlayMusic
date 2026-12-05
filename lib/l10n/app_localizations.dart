@@ -1831,12 +1831,6 @@ abstract class AppLocalizations {
   /// **'提供这些能力'**
   String get pluginCapabilitiesProvided;
 
-  /// No description provided for @pluginNavIconHint.
-  ///
-  /// In zh, this message translates to:
-  /// **'带图标的会加到侧边栏'**
-  String get pluginNavIconHint;
-
   /// No description provided for @pluginTrustHint.
   ///
   /// In zh, this message translates to:
@@ -2862,12 +2856,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'最近添加'**
   String get localRecentlyAdded;
-
-  /// No description provided for @localEmptyHint.
-  ///
-  /// In zh, this message translates to:
-  /// **'还没有歌曲，去设置里添加音乐文件夹'**
-  String get localEmptyHint;
 
   /// No description provided for @localArtistNotFound.
   ///

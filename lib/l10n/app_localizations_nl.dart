@@ -962,10 +962,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get pluginCapabilitiesProvided => 'Geboden mogelijkheden';
 
   @override
-  String get pluginNavIconHint =>
-      'Items met een icoon worden aan de zijbalk toegevoegd';
-
-  @override
   String get pluginTrustHint =>
       'Installeer alleen plug-ins uit vertrouwde bronnen';
 
@@ -1575,10 +1571,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get localRecentlyAdded => 'Recent toegevoegd';
-
-  @override
-  String get localEmptyHint =>
-      'Nog geen nummers. Voeg een muziekmap toe in Instellingen';
 
   @override
   String get localArtistNotFound => 'Artiest niet gevonden';

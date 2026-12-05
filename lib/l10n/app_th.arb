@@ -297,7 +297,6 @@
   "pluginPermStorage": "พื้นที่จัดเก็บในเครื่อง",
   "pluginPermStorageDetail": "บันทึกการตั้งค่า สถานะเข้าสู่ระบบ และแคช",
   "pluginCapabilitiesProvided": "ความสามารถที่มีให้",
-  "pluginNavIconHint": "รายการที่มีไอคอนจะถูกเพิ่มในแถบด้านข้าง",
   "pluginTrustHint": "โปรดติดตั้งปลั๊กอินจากแหล่งที่เชื่อถือได้เท่านั้น",
   "pluginInstalling": "กำลังติดตั้ง…",
   "pluginYourServer": "เซิร์ฟเวอร์ที่คุณตั้งค่าไว้",
@@ -486,7 +485,6 @@
   "greetingEvening": "สวัสดีตอนเย็น",
 
   "localRecentlyAdded": "เพิ่มล่าสุด",
-  "localEmptyHint": "ยังไม่มีเพลง เพิ่มโฟลเดอร์เพลงได้ในการตั้งค่า",
   "localArtistNotFound": "ไม่พบศิลปินนี้",
   "localFileMovedOrDeleted": "ไฟล์ถูกย้ายหรือลบไปแล้ว",
 

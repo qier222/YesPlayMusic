@@ -297,7 +297,6 @@
   "pluginPermStorage": "Lokale opslag",
   "pluginPermStorageDetail": "Slaat instellingen, inlogstatus en cache op",
   "pluginCapabilitiesProvided": "Geboden mogelijkheden",
-  "pluginNavIconHint": "Items met een icoon worden aan de zijbalk toegevoegd",
   "pluginTrustHint": "Installeer alleen plug-ins uit vertrouwde bronnen",
   "pluginInstalling": "Installeren…",
   "pluginYourServer": "je ingestelde server",
@@ -486,7 +485,6 @@
   "greetingEvening": "Goedenavond",
 
   "localRecentlyAdded": "Recent toegevoegd",
-  "localEmptyHint": "Nog geen nummers. Voeg een muziekmap toe in Instellingen",
   "localArtistNotFound": "Artiest niet gevonden",
   "localFileMovedOrDeleted": "Bestand is verplaatst of verwijderd",
 

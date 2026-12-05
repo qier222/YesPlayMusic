@@ -383,7 +383,6 @@ class _InstallFlowState extends State<_InstallFlow> {
     final conflict = app.pluginIdConflict(pkg);
     final blocked = pkg.blocked;
     final caps = capabilityLabels(pkg.ops, l);
-    final nav = navTitles(mf, dir: pkg.dir);
     final release = pkg.release.isNotEmpty
         ? 'Release ${pkg.release}'
               '${pkg.published == null ? '' : l.pluginPublishedAgo(_ago(pkg.published!, l))}'
@@ -569,26 +568,14 @@ class _InstallFlowState extends State<_InstallFlow> {
                   const SizedBox(height: 28),
                   sectionLabel(l.pluginCapabilitiesProvided),
                   const SizedBox(height: 14),
-                  if (caps.isEmpty && nav.isEmpty)
+                  if (caps.isEmpty)
                     tx(l.stateNone, 13, w: w500, c: P.faint)
                   else
                     Wrap(
                       spacing: 8,
                       runSpacing: 8,
-                      children: [
-                        for (final c in caps) InfoChip(c),
-                        for (final n in nav) InfoChip(n),
-                      ],
+                      children: [for (final c in caps) InfoChip(c)],
                     ),
-                  if (nav.isNotEmpty) ...[
-                    const SizedBox(height: 10),
-                    tx(
-                      l.pluginNavIconHint,
-                      12,
-                      w: w500,
-                      c: P.dark ? wa(0.4) : P.faint,
-                    ),
-                  ],
                   const SizedBox(height: 28),
                   tx(
                     l.pluginTrustHint,

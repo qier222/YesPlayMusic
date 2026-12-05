@@ -296,7 +296,6 @@
   "pluginPermStorage": "Guardar datos",
   "pluginPermStorageDetail": "Guarda ajustes, sesión y caché",
   "pluginCapabilitiesProvided": "Capacidades ofrecidas",
-  "pluginNavIconHint": "Los elementos con icono se añaden a la barra lateral",
   "pluginTrustHint": "Instala solo plugins de fuentes de confianza",
   "pluginInstalling": "Instalando…",
   "pluginYourServer": "tu servidor configurado",
@@ -481,7 +480,6 @@
   "greetingEvening": "Buenas noches",
 
   "localRecentlyAdded": "Añadidos recientemente",
-  "localEmptyHint": "Aún no hay canciones. Añade una carpeta de música en Ajustes",
   "localArtistNotFound": "Artista no encontrado",
   "localFileMovedOrDeleted": "El archivo se movió o eliminó",
 

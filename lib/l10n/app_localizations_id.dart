@@ -949,10 +949,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get pluginCapabilitiesProvided => 'Kemampuan yang disediakan';
 
   @override
-  String get pluginNavIconHint =>
-      'Item dengan ikon ditambahkan ke bilah samping';
-
-  @override
   String get pluginTrustHint => 'Hanya pasang plugin dari sumber tepercaya';
 
   @override
@@ -1561,10 +1557,6 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get localRecentlyAdded => 'Baru ditambahkan';
-
-  @override
-  String get localEmptyHint =>
-      'Belum ada lagu. Tambahkan folder musik di Pengaturan';
 
   @override
   String get localArtistNotFound => 'Artis tidak ditemukan';

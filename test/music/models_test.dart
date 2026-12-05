@@ -62,7 +62,8 @@ void main() {
     );
   });
 
-  // plugin.json playback/settings/navigation parsing; unknown setting types are treated as text.
+  // plugin.json playback/settings parsing; unknown setting types are treated as text.
+  // A legacy `navigation` field is ignored (the sidebar never consumed it).
   test('source info from manifest', () {
     final info = SourceInfo.fromJson({
       'id': 'example',
@@ -87,7 +88,39 @@ void main() {
     expect(info.playback, Playback.remote);
     expect(info.settings.map((s) => s.type), ['text', 'select']);
     expect(info.settings.last.options.single.value, 'hi');
-    expect(info.navigation.last.page, 'charts');
+  });
+
+  // Fields the host never rendered are no longer part of the protocol; old
+  // plugins that still send them parse the same as before, minus those fields.
+  test('browse ignores removed header, links and section fields', () {
+    final b = Browse.fromJson({
+      'title': 'Charts',
+      'subtitle': 'Weekly',
+      'imageUrl': 'https://example.com/h.jpg',
+      'description': 'Top songs',
+      'sections': [
+        {
+          'title': 'New',
+          'subtitle': 'This week',
+          'links': [
+            {'title': 'More', 'page': 'more'},
+          ],
+          'morePage': 'new',
+          'empty': 'Nothing yet',
+          'pageTitle': 'New releases',
+          'albums': [
+            {'id': 'a', 'name': 'A'},
+          ],
+        },
+      ],
+    });
+    final s = b.sections.single;
+    expect(
+      (s.title, s.subtitle, s.albums.single.id),
+      ('New', 'This week', 'a'),
+    );
+    final acc = Account.fromJson({'id': 'u', 'name': 'U', 'page': 'mine'});
+    expect((acc.id, acc.name), ('u', 'U'));
   });
 
   test('home sections carry a style and special modes', () {

@@ -690,7 +690,6 @@ List<McpTool> buildLazyTools() => [
       final b = await s.home();
       return {
         'source': s.id,
-        if (b.title.isNotEmpty) 'title': b.title,
         'sections': [
           for (final sec in b.sections)
             {

@@ -31,7 +31,7 @@ export async function home() {
   const n = (host.storage.get("homeCalls") ?? 0) + 1;
   host.storage.set("homeCalls", n);
   if (host.storage.get("offline")) throw new Error("offline");
-  return { title: "home " + n, sections: [] };
+  return { sections: [{ title: "home " + n }] };
 }
 export function homeCalls() { return host.storage.get("homeCalls") ?? 0; }
 export function setOffline({ on }) { host.storage.set("offline", on); }
@@ -56,13 +56,13 @@ void main() {
       final req = DataReq.home('cachehydration');
 
       final first = await app.getData(req);
-      expect(first.title, 'home 1');
+      expect(first.sections.single.title, 'home 1');
       await app.cache.flush();
 
       app.cache.dropMemory();
       final second = await app.getData(req);
 
-      expect(second.title, 'home 1');
+      expect(second.sections.single.title, 'home 1');
       expect(await plugin.invoke('homeCalls'), 1);
     },
     timeout: const Timeout(Duration(seconds: 30)),
@@ -80,7 +80,7 @@ void main() {
       final req = DataReq.home('cachehydration');
 
       final first = await app.getData(req);
-      expect(first.title, 'home 1');
+      expect(first.sections.single.title, 'home 1');
       await app.cache.flush();
 
       final cacheFile = Directory(app.cache.dir)
@@ -97,7 +97,7 @@ void main() {
       app.cache.dropMemory();
       final stale = await app.getData(req);
 
-      expect(stale.title, 'home 1');
+      expect(stale.sections.single.title, 'home 1');
       await _waitFor(() async => await plugin.invoke('homeCalls') == 2);
     },
     timeout: const Timeout(Duration(seconds: 30)),

@@ -98,7 +98,7 @@ Map<String, String>? _readJsonMap(String path) {
 
 final Map<(String, String), Map<String, String>> _cache = {};
 
-/// Translates a plugin's static text (name, description, settings, navigation etc. in plugin.json) on the main (UI) isolate.
+/// Translates a plugin's static text (name, description, settings etc. in plugin.json) on the main (UI) isolate.
 String pluginTranslate(String dir, String language, String text) {
   if (text.isEmpty || dir.isEmpty) return text;
   final map = _cache.putIfAbsent((

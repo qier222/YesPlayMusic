@@ -35,13 +35,11 @@ class FakeRemoteSource extends Source {
 
   @override
   Future<m.Browse> home() async => const m.Browse(
-    title: 'Fixture Home',
     sections: [m.Section(title: 'Daily Mix', style: 'row')],
   );
 
   @override
-  Future<m.Browse> browse(String page) async =>
-      const m.Browse(title: 'Discover');
+  Future<m.Browse> browse(String page) async => const m.Browse();
 
   @override
   Future<m.SearchResult> search(

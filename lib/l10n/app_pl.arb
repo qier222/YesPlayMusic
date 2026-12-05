@@ -297,7 +297,6 @@
   "pluginPermStorage": "Pamięć lokalna",
   "pluginPermStorageDetail": "Zapisuje ustawienia, stan logowania i pamięć podręczną",
   "pluginCapabilitiesProvided": "Udostępniane możliwości",
-  "pluginNavIconHint": "Elementy z ikoną są dodawane do paska bocznego",
   "pluginTrustHint": "Instaluj wtyczki wyłącznie z zaufanych źródeł",
   "pluginInstalling": "Instalowanie…",
   "pluginYourServer": "Twój skonfigurowany serwer",
@@ -486,7 +485,6 @@
   "greetingEvening": "Dobry wieczór",
 
   "localRecentlyAdded": "Ostatnio dodane",
-  "localEmptyHint": "Brak utworów. Dodaj folder z muzyką w Ustawieniach",
   "localArtistNotFound": "Nie znaleziono wykonawcy",
   "localFileMovedOrDeleted": "Plik został przeniesiony lub usunięty",
 

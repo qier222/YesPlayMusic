@@ -143,8 +143,7 @@ export async function stream({ id }) {
         { "value": "lossless", "label": "无损" }
       ]
     }
-  ],
-  "navigation": [{ "builtin": "home" }, { "builtin": "liked" }, { "title": "排行榜", "page": "charts" }]
+  ]
 }
 ```
 
@@ -165,7 +164,6 @@ export async function stream({ id }) {
 | `permissions.ipc` | | `host.ipc` 能连的本机通道名字，见 [host.ipc](#hostipcconnectname)。 |
 | `permissions.player` | | 只读播放器权限。只支持 `"state"`（当前歌曲、播放/暂停和进度）和 `"lyrics"`（当前歌词及 `lyricsChanged` 事件）。写了不认识的值会让清单校验失败。 |
 | `settings` | | 插件卡片上点「设置」打开的弹窗里显示的设置项。值始终是字符串（`boolean` 是 `"true"` / `""`）。`type` 可以是 `text`（默认）、`password`、`boolean`、`select`。`help` 是说明，`link` 是一个「去获取」链接。 |
-| `navigation` | | 侧边栏条目：`{ "builtin": "home" \| "liked" \| "savedAlbums" \| "stations" \| "shows" }`，或 `{ "title", "page", "icon" }` 打开插件的 `browse(page)`。 |
 | `searchKinds` | | 搜索支持的分类列表，可选值 `tracks`、`albums`、`artists`、`playlists`。不写时按插件导出的函数推断（始终包含 `tracks`，导出 `album` / `artist` / `playlist` 则包含对应分类）；不支持的分类在搜索页会直接隐藏对应标签页。 |
 
 `permissions.network` 的写法：
@@ -215,7 +213,7 @@ export async function stream({ id }) {
 | `host.files.remove(name)` | 删掉这个文件，不存在也不报错。 |
 | `host.setting(key)` | 读用户在设置页填的值（字符串，没填是 `""`）。用户改设置后马上生效，不用重新加载。 |
 | `host.language()` | 应用的界面语言，例如 `zh-CN`、`zh-TW`、`en`、`ja`。 |
-| `host.t(text)` | 用插件目录里 `locales/<语言>.json` 翻译一句话（支持按前缀回退，例如 `zh-CN` → `zh`、`zh-TW` → `zh-Hant`、`en` → `en-US`），没有翻译时原样返回。同一份翻译表也会用于翻译 `plugin.json` 里的 `name`、`description`、`settings`（`label`、`help`、`options[].label`）和 `navigation[].title`。 |
+| `host.t(text)` | 用插件目录里 `locales/<语言>.json` 翻译一句话（支持按前缀回退，例如 `zh-CN` → `zh`、`zh-TW` → `zh-Hant`、`en` → `en-US`），没有翻译时原样返回。同一份翻译表也会用于翻译 `plugin.json` 里的 `name`、`description`和 `settings`（`label`、`help`、`options[].label`）。 |
 | `host.openURL(url)` | 用系统浏览器打开一个 http(s) 地址。 |
 | `host.crypto.md5(text)` | 返回十六进制字符串。 |
 | `host.crypto.aesEcbEncrypt(key, text)` | AES-128-ECB + PKCS7，返回十六进制字符串。 |
@@ -416,7 +414,7 @@ export async function playback() {
 | 函数 | 参数 | 返回 | 说明 |
 | --- | --- | --- | --- |
 | `home` | | `Browse` | 首页。不提供时侧边栏不显示「首页」。 |
-| `browse` | `{ page }` | `Browse` | 发现页（`page` 为空）和插件自己的其他页面（`page` 是你在 `Link`、`Choice`、`navigation` 里给的字符串）。不提供时侧边栏不显示「发现」。 |
+| `browse` | `{ page }` | `Browse` | 发现页（`page` 为空）和插件自己的其他页面（`page` 是你在 `Choice` 里给的字符串）。不提供时侧边栏不显示「发现」。 |
 | `search` | `{ query, kind, offset }` | `SearchResult` | `kind` 是 `tracks`、`albums`、`artists`、`playlists`、`shows`。`offset` 是已经拿到的条数，用于翻页；还有下一页时返回 `more: true`。 |
 | `suggest` | `{ query }` | `string[]` | 搜索联想。 |
 | `hotSearches` | | `(string \| { word, hint })[]` | 搜索框空着时显示的热门搜索。 |
@@ -608,7 +606,6 @@ type Lyrics = {
 };
 
 type Browse = {
-  title?: string; subtitle?: string; imageUrl?: string; description?: string;
   sections: Section[];
   tabs?: Choice[];            // 顶部一排 tab，点了用它的 page 调 browse
   filters?: Choice[][];       // tab 下面的标签行
@@ -622,9 +619,6 @@ type Section = {
   style?: "modes" | "shelf" | "songs" | "charts" | "grid";
   tracks?: Track[]; albums?: Album[]; artists?: Artist[]; playlists?: Playlist[];
   modes?: Mode[];
-  links?: { title: string; page: string; subtitle?: string; imageUrl?: string }[];
-  morePage?: string;          // 「查看全部」打开的 browse 页
-  empty?: string;             // 没有内容时的提示
 };
 
 type Mode = {                 // 首页顶部的特殊模式卡片（每日推荐、私人电台…）

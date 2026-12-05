@@ -185,13 +185,6 @@ List<String> capabilityLabels(Set<String> ops, [AppLocalizations? l10n]) {
 String pluginTr(String dir, String text) =>
     pluginTranslate(dir, bcp47Of(currentLocale), text);
 
-/// The plugin's own pages added to the sidebar (built-in pages are already represented by features).
-List<String> navTitles(PluginManifest mf, {String? dir}) => [
-  for (final n in mf.info.navigation)
-    if (n.builtin.isEmpty && n.title.isNotEmpty)
-      dir == null ? n.title : pluginTr(dir, n.title),
-];
-
 /// permissions.network as a human-readable sentence; with [short], lists at most two.
 String hostsText(
   PluginManifest mf, {

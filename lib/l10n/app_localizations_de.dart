@@ -965,10 +965,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get pluginCapabilitiesProvided => 'Bereitgestellte Funktionen';
 
   @override
-  String get pluginNavIconHint =>
-      'Einträge mit Symbol erscheinen in der Seitenleiste';
-
-  @override
   String get pluginTrustHint =>
       'Installieren Sie nur Plugins aus vertrauenswürdigen Quellen';
 
@@ -1576,10 +1572,6 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get localRecentlyAdded => 'Zuletzt hinzugefügt';
-
-  @override
-  String get localEmptyHint =>
-      'Noch keine Titel. Fügen Sie in den Einstellungen einen Musikordner hinzu';
 
   @override
   String get localArtistNotFound => 'Künstler nicht gefunden';

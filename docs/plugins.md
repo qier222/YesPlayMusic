@@ -143,8 +143,7 @@ The plugin data directory contains:
         { "value": "lossless", "label": "Lossless" }
       ]
     }
-  ],
-  "navigation": [{ "builtin": "home" }, { "builtin": "liked" }, { "title": "Charts", "page": "charts" }]
+  ]
 }
 ```
 
@@ -165,7 +164,6 @@ The plugin data directory contains:
 | `permissions.ipc` | | Local channels `host.ipc` can connect to; see [host.ipc](#hostipcconnectname). |
 | `permissions.player` | | Read-only player access. Supported values are `"state"` (current track, play/pause and position) and `"lyrics"` (current lyrics and the `lyricsChanged` event). Unknown values make the manifest invalid. |
 | `settings` | | Fields shown when Settings is opened from the plugin card. Values are always strings (`"true"` / `""` for `boolean`). Types are `text` (default), `password`, `boolean`, and `select`. `help` is explanatory text and `link` is a link for getting the value. |
-| `navigation` | | Sidebar entries: `{ "builtin": "home" \| "liked" \| "savedAlbums" \| "stations" \| "shows" }`, or `{ "title", "page", "icon" }` to open the plugin's `browse(page)`. |
 | `searchKinds` | | Supported search categories: `tracks`, `albums`, `artists`, `playlists`. When omitted, inferred from exported functions (always includes `tracks`, plus `album` / `artist` / `playlist` if exported); unsupported categories are hidden on the search page. |
 
 Patterns for `permissions.network`:
@@ -215,7 +213,7 @@ Available globals:
 | `host.files.remove(name)` | Deletes the file. Doesn't error if it is missing. |
 | `host.setting(key)` | Reads the user's setting (a string, or `""` if unset). Changes take effect without reloading the plugin. |
 | `host.language()` | UI language, e.g. `zh-CN`, `zh-TW`, `en` or `ja`. |
-| `host.t(text)` | Translates using `locales/<language>.json` with locale fallbacks (e.g. `zh-CN` → `zh`, `zh-TW` → `zh-Hant`, `en` → `en-US`). Returns the original if untranslated. The same table translates `name`, `description`, `settings` (`label`, `help`, `options[].label`) and `navigation[].title` in `plugin.json`. |
+| `host.t(text)` | Translates using `locales/<language>.json` with locale fallbacks (e.g. `zh-CN` → `zh`, `zh-TW` → `zh-Hant`, `en` → `en-US`). Returns the original if untranslated. The same table translates `name`, `description`, `settings` (`label`, `help`, `options[].label`) in `plugin.json`. |
 | `host.openURL(url)` | Opens an HTTP(S) URL in the system browser. |
 | `host.crypto.md5(text)` | Returns a hexadecimal string. |
 | `host.crypto.aesEcbEncrypt(key, text)` | AES-128-ECB + PKCS7, returning a hexadecimal string. |
@@ -416,7 +414,7 @@ Use ES module `export` to expose functions by operation name. The app only calls
 | Function | Parameters | Returns | Description |
 | --- | --- | --- | --- |
 | `home` | | `Browse` | Home. If omitted, the sidebar has no Home entry. |
-| `browse` | `{ page }` | `Browse` | Explore (empty `page`) and other plugin pages (`page` is the string supplied in a `Link`, `Choice` or `navigation`). If omitted, the sidebar has no Explore entry. |
+| `browse` | `{ page }` | `Browse` | Explore (empty `page`) and other plugin pages (`page` is the string supplied in a `Choice`). If omitted, the sidebar has no Explore entry. |
 | `search` | `{ query, kind, offset }` | `SearchResult` | `kind`: `tracks`, `albums`, `artists`, `playlists` or `shows`. `offset` is the number already fetched. Return `more: true` if another page is available. |
 | `suggest` | `{ query }` | `string[]` | Search suggestions. |
 | `hotSearches` | | `(string \| { word, hint })[]` | Popular searches shown when the search box is empty. |
@@ -610,7 +608,6 @@ type Lyrics = {
 };
 
 type Browse = {
-  title?: string; subtitle?: string; imageUrl?: string; description?: string;
   sections: Section[];
   tabs?: Choice[];            // Top tabs; clicking one calls browse with its page
   filters?: Choice[][];       // Rows of labels under the tabs
@@ -624,9 +621,6 @@ type Section = {
   style?: "modes" | "shelf" | "songs" | "charts" | "grid";
   tracks?: Track[]; albums?: Album[]; artists?: Artist[]; playlists?: Playlist[];
   modes?: Mode[];
-  links?: { title: string; page: string; subtitle?: string; imageUrl?: string }[];
-  morePage?: string;          // The browse page opened by View All
-  empty?: string;             // Message when there is no content
 };
 
 type Mode = {                 // Special-mode cards at the top of Home (daily recommendations, personal radio, etc.)
