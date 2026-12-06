@@ -41,6 +41,7 @@ dependency_overrides:
       path: libs/windows/media_kit_libs_windows_audio
 
 dev_dependencies:
+  file_selector_platform_interface: ^2.7.0
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0

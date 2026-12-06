@@ -318,7 +318,17 @@ class _InstallFlowState extends State<_InstallFlow> {
               h: 18 / 12,
             ),
           ),
-          const SizedBox(height: 28),
+          const SizedBox(height: 14),
+          Container(height: 1, color: P.dark ? wa(0.06) : P.line),
+          _sourceRow('folder', l.pluginInstallFromLocal, _pickFolder),
+          Container(
+            height: 1,
+            margin: const EdgeInsets.only(left: 40),
+            color: P.dark ? wa(0.06) : P.line,
+          ),
+          _sourceRow('download', l.pluginInstallFromZip, _pickZip),
+          Container(height: 1, color: P.dark ? wa(0.06) : P.line),
+          const SizedBox(height: 24),
           Row(
             children: [
               Expanded(
@@ -342,36 +352,35 @@ class _InstallFlowState extends State<_InstallFlow> {
               ),
             ],
           ),
-          const SizedBox(height: 20),
-          Wrap(
-            alignment: WrapAlignment.center,
-            spacing: 20,
-            runSpacing: 8,
-            children: [
-              Tap(
-                onTap: _busy ? null : _pickFolder,
-                builder: (_, h, _) => tx(
-                  l.pluginInstallFromLocal,
-                  13,
-                  w: w500,
-                  c: h ? P.ink : P.muted,
-                ),
-              ),
-              Tap(
-                onTap: _busy ? null : _pickZip,
-                builder: (_, h, _) => tx(
-                  l.pluginInstallFromZip,
-                  13,
-                  w: w500,
-                  c: h ? P.ink : P.muted,
-                ),
-              ),
-            ],
-          ),
         ],
       ),
     );
   }
+
+  /// One local-install entry: a quiet settings-style row — muted icon and
+  /// label on a transparent background, brightening with a soft tint on hover
+  /// (same idiom as the local-music folder rows in Settings).
+  Widget _sourceRow(String icon, String label, VoidCallback pick) => Tap(
+    onTap: _busy ? null : pick,
+    builder: (_, h, _) => AnimatedContainer(
+      duration: fast,
+      height: 40,
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      decoration: squircle(
+        8,
+        color: h ? (P.dark ? wa(0.06) : ba(0.04)) : const Color(0x00000000),
+      ),
+      child: Row(
+        children: [
+          Ico(icon, size: 16, color: h ? P.muted : P.faint),
+          const SizedBox(width: 12),
+          Expanded(
+            child: tx(label, 13, w: w500, c: h ? P.ink : P.muted),
+          ),
+        ],
+      ),
+    ),
+  );
 
   // ───── Step two: permissions and capabilities ─────
 

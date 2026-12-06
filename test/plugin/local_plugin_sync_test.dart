@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:archive/archive.dart';
+import 'package:file_selector_platform_interface/file_selector_platform_interface.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
@@ -10,6 +11,7 @@ import 'package:yesplaymusic/pages/plugin_install.dart';
 import 'package:yesplaymusic/pages/plugin_settings.dart';
 import 'package:yesplaymusic/plugin/installer.dart';
 import 'package:yesplaymusic/state.dart';
+import 'package:yesplaymusic/ui/buttons.dart';
 
 import '../pages/pages_smoke_test.dart' show appFor, prepareEnv;
 
@@ -19,6 +21,22 @@ List<int> _zip(Map<String, List<int>> entries) {
     a.addFile(ArchiveFile(e.key, e.value.length, e.value));
   }
   return ZipEncoder().encode(a);
+}
+
+/// Fake picker so the local install actions can be tapped without a native dialog.
+class _NullFileSelector extends FileSelectorPlatform {
+  @override
+  Future<String?> getDirectoryPath({
+    String? initialDirectory,
+    String? confirmButtonText,
+  }) async => null;
+
+  @override
+  Future<XFile?> openFile({
+    List<XTypeGroup>? acceptedTypeGroups,
+    String? initialDirectory,
+    String? confirmButtonText,
+  }) async => null;
 }
 
 void _writePlugin(
@@ -341,35 +359,77 @@ void main() {
     skip: Platform.isWindows ? 'creating symlinks needs privileges' : false,
   );
 
-  testWidgets('install dialog shows local folder and .zip options', (t) async {
-    t.view.physicalSize = const Size(1440, 900);
-    t.view.devicePixelRatio = 1;
-    addTearDown(t.view.reset);
+  testWidgets(
+    'install dialog shows local folder and .zip rows above the footer',
+    (t) async {
+      t.view.physicalSize = const Size(1440, 900);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
 
-    final app = AppState();
-    addTearDown(app.dispose);
+      final app = AppState();
+      addTearDown(app.dispose);
 
-    await t.pumpWidget(
-      appFor(
-        app,
-        locale: const Locale('zh'),
-        child: Builder(
-          builder: (ctx) => GestureDetector(
-            onTap: () => showInstallPlugin(ctx),
-            child: const Text('open'),
+      final platform = FileSelectorPlatform.instance;
+      FileSelectorPlatform.instance = _NullFileSelector();
+      addTearDown(() => FileSelectorPlatform.instance = platform);
+
+      await t.pumpWidget(
+        appFor(
+          app,
+          locale: const Locale('zh'),
+          child: Builder(
+            builder: (ctx) => GestureDetector(
+              onTap: () => showInstallPlugin(ctx),
+              child: const Text('open'),
+            ),
           ),
         ),
-      ),
-    );
-    await t.tap(find.text('open'));
-    await _pumpFrames(t);
+      );
+      await t.tap(find.text('open'));
+      await _pumpFrames(t);
 
-    expect(find.text('从本地文件夹安装…'), findsOneWidget);
-    expect(find.text('从 .zip 文件安装…'), findsOneWidget);
+      // Both local install actions are visible.
+      final folder = find.text('从本地文件夹安装…');
+      final zip = find.text('从 .zip 文件安装…');
+      expect(folder, findsOneWidget);
+      expect(zip, findsOneWidget);
 
-    await t.tap(find.text('取消'));
-    await _pumpFrames(t);
-  });
+      // Grouped between the support hint and the primary Cancel/Next footer.
+      final hintY = t
+          .getTopLeft(
+            find.text('支持 GitHub 仓库、Release，以及 plugin.json 和 .zip 链接'),
+          )
+          .dy;
+      final cancelY = t.getTopLeft(find.text('取消')).dy;
+      final folderY = t.getTopLeft(folder).dy;
+      expect(folderY, greaterThan(hintY));
+      expect(folderY, lessThan(cancelY));
+      // Settings-style rows, not buttons: the .zip row sits directly below the
+      // folder row, both above the footer, neither inside the capsule Btn
+      // treatment of the footer.
+      expect(
+        find.ancestor(of: folder, matching: find.byType(Btn)),
+        findsNothing,
+      );
+      expect(find.ancestor(of: zip, matching: find.byType(Btn)), findsNothing);
+      final zipY = t.getTopLeft(zip).dy;
+      expect(zipY, greaterThan(folderY));
+      expect(zipY, lessThan(cancelY));
+      expect(zipY - folderY, lessThan(48));
+
+      // Tapping them invokes the platform file picker (cancelled here: no
+      // navigation away from step one, no errors).
+      await t.tap(folder);
+      await _pumpFrames(t);
+      expect(t.takeException(), isNull);
+      await t.tap(zip);
+      await _pumpFrames(t);
+      expect(t.takeException(), isNull);
+
+      await t.tap(find.text('取消'));
+      await _pumpFrames(t);
+    },
+  );
 
   testWidgets(
     'syncLocalPluginFlow opens Step 2 review on permission growth and handles missing source re-selection',
