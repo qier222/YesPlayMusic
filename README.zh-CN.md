@@ -143,6 +143,12 @@ flutter test
 
 Linux arm64 上请参照 [CI](.github/workflows/ci.yml) 从 Git 标签安装 Flutter。
 
+## 社区移植
+
+- [JMusic](https://github.com/zhuzhengjundev/JMusic) — YesPlayMusic 的非官方 Android 移植版，界面按手机重新设计，以 APK 形式发布。
+
+这些项目在本仓库之外维护，问题请到各自仓库反馈。
+
 ## 反馈
 
 - 问题和建议请提 [Issue](https://github.com/qier222/YesPlayMusic/issues/new/choose)。
