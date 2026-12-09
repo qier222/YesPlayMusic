@@ -143,6 +143,12 @@ Additional requirements per platform:
 
 On Linux arm64, install Flutter from its Git tag as [CI does](.github/workflows/ci.yml).
 
+## Community ports
+
+- [JMusic](https://github.com/zhuzhengjundev/JMusic) — an unofficial Android port of YesPlayMusic, redesigned for phones and released as an APK.
+
+Ports live outside this repository; please report their issues to their own trackers.
+
 ## Feedback
 
 - Report problems and suggestions in [Issues](https://github.com/qier222/YesPlayMusic/issues/new/choose).
