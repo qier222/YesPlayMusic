@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+- macOS：⌘W 关闭窗口，与红点按钮一致（受「关闭窗口后继续在后台运行」控制，最前的登录窗口优先关闭）；Windows/Linux 上 Ctrl+W 与各自的关闭按钮同路径。 / macOS: ⌘W closes the window like the red button (honors "keep running after closing window", and closes a frontmost sign-in window first); on Windows and Linux Ctrl+W takes the same path as the close button.
+
 ## [3.1.1] - 2026-12-01
 
 - macOS 播放时 Dock 图标显示当前封面，裁成和应用图标一致的圆角形状；暂停或没有封面时恢复应用图标，可在设置里关闭。 / macOS: the Dock icon shows the current cover while playing, cut into the app-icon shape; pausing or missing artwork restores the app icon, and it can be turned off in Settings.

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yesplaymusic/global_shortcuts.dart';
@@ -319,6 +321,64 @@ void main() {
       expect(app.muted, !initialMuted);
       app.editingShortcut = false;
       if (app.muted != initialMuted) app.toggleMute();
+      // Flush AppState's debounced player-state save timer before test ends.
+      await t.pump(const Duration(seconds: 3));
+    });
+  });
+
+  group('close window shortcut', () {
+    const channel = MethodChannel('yesplaymusic/window');
+    final calls = <MethodCall>[];
+
+    setUp(() {
+      calls.clear();
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (call) async {
+            calls.add(call);
+            return null;
+          });
+    });
+
+    tearDown(() {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, null);
+    });
+
+    test('built-in closeWindow sends close to the window channel', () {
+      final matches = builtInShortcuts.where((s) => s.id == 'closeWindow');
+      expect(
+        matches,
+        hasLength(1),
+        reason: 'builtInShortcuts has no closeWindow entry',
+      );
+      final app = AppState();
+      addTearDown(app.dispose);
+
+      expect(matches.single.run(app), isTrue);
+      expect(calls.map((c) => c.method), ['close']);
+    });
+
+    testWidgets('primary modifier + W closes the window', (t) async {
+      final app = AppState();
+      app.resetShortcuts();
+      final handler = ShortcutHandler(app)..attach();
+      addTearDown(() {
+        handler.detach();
+        app.resetShortcuts();
+        app.dispose();
+      });
+
+      // ⌘W on macOS hosts, Ctrl+W elsewhere: the primary modifier is the
+      // platform's command key (see _cmd in shortcuts.dart).
+      final mod = Platform.isMacOS
+          ? LogicalKeyboardKey.metaLeft
+          : LogicalKeyboardKey.controlLeft;
+      await t.sendKeyDownEvent(mod);
+      await t.sendKeyDownEvent(LogicalKeyboardKey.keyW);
+      await t.sendKeyUpEvent(LogicalKeyboardKey.keyW);
+      await t.sendKeyUpEvent(mod);
+      expect(calls.map((c) => c.method), ['close']);
+
       // Flush AppState's debounced player-state save timer before test ends.
       await t.pump(const Duration(seconds: 3));
     });

@@ -12,9 +12,13 @@ export 'shortcut_config.dart';
 /// In-app shortcuts and macOS menu bar integration.
 /// Customizable high-frequency actions read dynamically from [AppState.shortcuts];
 /// remaining built-in in-app shortcuts stay active as fallbacks.
-/// While typing, only safe [whileTyping] shortcuts (search with modifier, Esc) work.
+/// While typing, only safe [whileTyping] shortcuts (search with modifier, Esc, close window) work.
 
 final bool _mac = Platform.isMacOS;
+
+/// Window controls (drag, zoom, close): the channel the runners implement
+/// and the Windows caption buttons (shell.dart) already use.
+const _window = MethodChannel('yesplaymusic/window');
 
 enum ShortcutGroup { playback, ui }
 
@@ -149,6 +153,19 @@ final List<AppShortcut> builtInShortcuts = [
     }),
   ),
   AppShortcut(
+    id: 'closeWindow',
+    group: ShortcutGroup.ui,
+    label: (l) => l.actionClose,
+    keys: const ['⌘', 'W'],
+    activators: [_cmd(LogicalKeyboardKey.keyW)],
+    // The same close() as the red button, which hides the window when
+    // keep-running is on (MainFlutterWindow). Works while typing, as ⌘W
+    // does in every macOS app.
+    run: (a) =>
+        _do(() => _window.invokeMethod('close').catchError((_) => null)),
+    whileTyping: true,
+  ),
+  AppShortcut(
     id: 'switchTab',
     group: ShortcutGroup.ui,
     label: (l) => l.shortcutSwitchTab,
@@ -239,7 +256,7 @@ class ShortcutHandler {
 }
 
 /// macOS menu bar: app, playback, view, window. Items with shortcuts fire only once when pressed —
-/// if keyboard handling gets the key first the menu doesn't run; menu items also don't run while typing (except search).
+/// if keyboard handling gets the key first the menu doesn't run; menu items also don't run while typing (except search and close).
 class AppMenuBar extends StatelessWidget {
   const AppMenuBar({super.key, required this.app, required this.child});
   final AppState app;
@@ -248,142 +265,144 @@ class AppMenuBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (!_mac) return child;
-    final l = context.l10n;
-    AppShortcut by(String id) => builtInShortcuts.firstWhere((s) => s.id == id);
+    return PlatformMenuBar(
+      menus: buildAppMenus(app, context.l10n),
+      child: child,
+    );
+  }
+}
 
-    PlatformMenuItem builtInItem(String id, {String? title}) {
-      final s = by(id);
-      return PlatformMenuItem(
-        label: title ?? s.label(l),
-        shortcut: s.inMenu ? s.activators.first : null,
-        onSelected: () {
-          if (_typing && !s.whileTyping) return;
-          s.run(app);
-        },
-      );
-    }
+/// The menu bar's menus, separated from [AppMenuBar] so tests can inspect the
+/// structure and select items on any platform.
+List<PlatformMenu> buildAppMenus(AppState app, AppLocalizations l) {
+  AppShortcut by(String id) => builtInShortcuts.firstWhere((s) => s.id == id);
 
-    PlatformMenuItem actionItem(ShortcutAction action, {String? title}) {
-      final binding = app.shortcuts.appBindings[action];
-      final activator = binding != null && binding.safeInMenu
-          ? binding.toActivator()
-          : null;
-      return PlatformMenuItem(
-        label: title ?? action.label(l),
-        shortcut: activator,
-        onSelected: () {
-          if (_typing &&
-              !(action.whileTyping && (binding?.hasCommandModifier ?? false))) {
-            return;
-          }
-          app.runShortcutAction(action);
-        },
-      );
-    }
-
-    PlatformMenuItem tab(int i, String label) => PlatformMenuItem(
-      label: label,
+  PlatformMenuItem builtInItem(String id, {String? title}) {
+    final s = by(id);
+    return PlatformMenuItem(
+      label: title ?? s.label(l),
+      shortcut: s.inMenu ? s.activators.first : null,
       onSelected: () {
-        if (_typing) return;
-        app.closeNowPlaying();
-        app.goTab(i);
+        if (_typing && !s.whileTyping) return;
+        s.run(app);
       },
     );
+  }
 
-    return PlatformMenuBar(
+  PlatformMenuItem actionItem(ShortcutAction action, {String? title}) {
+    final binding = app.shortcuts.appBindings[action];
+    final activator = binding != null && binding.safeInMenu
+        ? binding.toActivator()
+        : null;
+    return PlatformMenuItem(
+      label: title ?? action.label(l),
+      shortcut: activator,
+      onSelected: () {
+        if (_typing &&
+            !(action.whileTyping && (binding?.hasCommandModifier ?? false))) {
+          return;
+        }
+        app.runShortcutAction(action);
+      },
+    );
+  }
+
+  PlatformMenuItem tab(int i, String label) => PlatformMenuItem(
+    label: label,
+    onSelected: () {
+      if (_typing) return;
+      app.closeNowPlaying();
+      app.goTab(i);
+    },
+  );
+
+  return [
+    PlatformMenu(
+      label: 'YesPlayMusic',
       menus: [
-        PlatformMenu(
-          label: 'YesPlayMusic',
-          menus: [
-            const PlatformMenuItemGroup(
-              members: [
-                PlatformProvidedMenuItem(
-                  type: PlatformProvidedMenuItemType.about,
-                ),
-              ],
+        const PlatformMenuItemGroup(
+          members: [
+            PlatformProvidedMenuItem(type: PlatformProvidedMenuItemType.about),
+          ],
+        ),
+        PlatformMenuItemGroup(
+          members: [builtInItem('settings', title: l.menuBarSettings)],
+        ),
+        const PlatformMenuItemGroup(
+          members: [
+            PlatformProvidedMenuItem(type: PlatformProvidedMenuItemType.hide),
+            PlatformProvidedMenuItem(
+              type: PlatformProvidedMenuItemType.hideOtherApplications,
             ),
-            PlatformMenuItemGroup(
-              members: [builtInItem('settings', title: l.menuBarSettings)],
-            ),
-            const PlatformMenuItemGroup(
-              members: [
-                PlatformProvidedMenuItem(
-                  type: PlatformProvidedMenuItemType.hide,
-                ),
-                PlatformProvidedMenuItem(
-                  type: PlatformProvidedMenuItemType.hideOtherApplications,
-                ),
-                PlatformProvidedMenuItem(
-                  type: PlatformProvidedMenuItemType.showAllApplications,
-                ),
-              ],
-            ),
-            const PlatformMenuItemGroup(
-              members: [
-                PlatformProvidedMenuItem(
-                  type: PlatformProvidedMenuItemType.quit,
-                ),
-              ],
+            PlatformProvidedMenuItem(
+              type: PlatformProvidedMenuItemType.showAllApplications,
             ),
           ],
         ),
-        PlatformMenu(
-          label: l.shortcutGroupPlayback,
-          menus: [
-            PlatformMenuItemGroup(
-              members: [
-                actionItem(ShortcutAction.playPause),
-                actionItem(ShortcutAction.next),
-                actionItem(ShortcutAction.prev),
-              ],
-            ),
-            PlatformMenuItemGroup(
-              members: [
-                builtInItem('seekForward'),
-                builtInItem('seekBackward'),
-              ],
-            ),
-            PlatformMenuItemGroup(
-              members: [
-                actionItem(ShortcutAction.volumeUp),
-                actionItem(ShortcutAction.volumeDown),
-                actionItem(ShortcutAction.mute),
-              ],
-            ),
-            PlatformMenuItemGroup(
-              members: [
-                builtInItem('shuffle'),
-                builtInItem('repeat'),
-                actionItem(ShortcutAction.likeCurrent),
-              ],
-            ),
+        const PlatformMenuItemGroup(
+          members: [
+            PlatformProvidedMenuItem(type: PlatformProvidedMenuItemType.quit),
           ],
         ),
-        PlatformMenu(
-          label: l.menuBarView,
-          menus: [
-            PlatformMenuItemGroup(
-              members: [
-                builtInItem('nowPlaying', title: l.npTitle),
-                actionItem(ShortcutAction.search, title: l.navSearch),
-              ],
-            ),
-            PlatformMenuItemGroup(
-              members: [builtInItem('back'), builtInItem('forward')],
-            ),
-            PlatformMenuItemGroup(
-              members: [
-                if (app.hasHome) tab(0, l.navHome),
-                if (app.hasDiscover) tab(1, l.navDiscover),
-                tab(2, l.navLibrary),
-                tab(3, l.navSearchPage),
-              ],
-            ),
+      ],
+    ),
+    PlatformMenu(
+      label: l.shortcutGroupPlayback,
+      menus: [
+        PlatformMenuItemGroup(
+          members: [
+            actionItem(ShortcutAction.playPause),
+            actionItem(ShortcutAction.next),
+            actionItem(ShortcutAction.prev),
           ],
         ),
-        PlatformMenu(
-          label: l.menuBarWindow,
-          menus: const [
+        PlatformMenuItemGroup(
+          members: [builtInItem('seekForward'), builtInItem('seekBackward')],
+        ),
+        PlatformMenuItemGroup(
+          members: [
+            actionItem(ShortcutAction.volumeUp),
+            actionItem(ShortcutAction.volumeDown),
+            actionItem(ShortcutAction.mute),
+          ],
+        ),
+        PlatformMenuItemGroup(
+          members: [
+            builtInItem('shuffle'),
+            builtInItem('repeat'),
+            actionItem(ShortcutAction.likeCurrent),
+          ],
+        ),
+      ],
+    ),
+    PlatformMenu(
+      label: l.menuBarView,
+      menus: [
+        PlatformMenuItemGroup(
+          members: [
+            builtInItem('nowPlaying', title: l.npTitle),
+            actionItem(ShortcutAction.search, title: l.navSearch),
+          ],
+        ),
+        PlatformMenuItemGroup(
+          members: [builtInItem('back'), builtInItem('forward')],
+        ),
+        PlatformMenuItemGroup(
+          members: [
+            if (app.hasHome) tab(0, l.navHome),
+            if (app.hasDiscover) tab(1, l.navDiscover),
+            tab(2, l.navLibrary),
+            tab(3, l.navSearchPage),
+          ],
+        ),
+      ],
+    ),
+    PlatformMenu(
+      label: l.menuBarWindow,
+      menus: [
+        PlatformMenuItemGroup(members: [builtInItem('closeWindow')]),
+        const PlatformMenuItemGroup(
+          members: [
             PlatformProvidedMenuItem(
               type: PlatformProvidedMenuItemType.minimizeWindow,
             ),
@@ -396,7 +415,6 @@ class AppMenuBar extends StatelessWidget {
           ],
         ),
       ],
-      child: child,
-    );
-  }
+    ),
+  ];
 }
