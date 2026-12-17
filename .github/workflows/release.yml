@@ -39,7 +39,7 @@ jobs:
       version: ${{ steps.v.outputs.version }}
       build: ${{ steps.v.outputs.build }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           ref: ${{ env.TAG }}
           persist-credentials: false
@@ -80,11 +80,11 @@ jobs:
       APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
       SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           ref: ${{ env.TAG }}
           persist-credentials: false
-      - uses: actions/setup-go@v7
+      - uses: actions/setup-go@v7.1.0
         with:
           go-version-file: mygo/go.mod
           cache-dependency-path: mygo/go.sum
@@ -142,7 +142,7 @@ jobs:
           security delete-keychain "$RUNNER_TEMP/signing.keychain-db" 2>/dev/null || true
           rm -f "$RUNNER_TEMP/key.p8"
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@v7.0.2
         with:
           name: macos-${{ matrix.arch }}
           path: |
@@ -152,7 +152,7 @@ jobs:
 
       # The same inputs and recipe produced both architectures.
       - if: matrix.arch == 'arm64'
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: macos-libmpv-source
           path: dist/*-macos-libmpv-source.tar
@@ -173,11 +173,11 @@ jobs:
       BUILD_NUMBER: ${{ needs.version.outputs.build }}
       WINDOWS_DSA_PRIVATE_KEY: ${{ secrets.WINDOWS_DSA_PRIVATE_KEY }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           ref: ${{ env.TAG }}
           persist-credentials: false
-      - uses: actions/setup-go@v7
+      - uses: actions/setup-go@v7.1.0
         with:
           go-version-file: mygo/go.mod
           cache-dependency-path: mygo/go.sum
@@ -194,7 +194,7 @@ jobs:
           } >> "$GITHUB_ENV"
       - name: Package
         run: mygo/scripts/package.sh "windows-${{ matrix.arch }}" "$PWD/dist"
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@v7.0.2
         with:
           name: windows-files-${{ matrix.arch }}
           path: dist/
@@ -218,11 +218,11 @@ jobs:
       APPCAST: ${{ matrix.appcast }}
       WINDOWS_DSA_PRIVATE_KEY: ${{ secrets.WINDOWS_DSA_PRIVATE_KEY }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           ref: ${{ env.TAG }}
           persist-credentials: false
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@v8.0.2
         with:
           name: windows-files-${{ matrix.arch }}
           path: dist
@@ -248,7 +248,7 @@ jobs:
             --url "https://github.com/${{ github.repository }}/releases/download/$TAG/$(basename "$EXE")" \
             --length "$(stat -c%s "$EXE")" --signature "sparkle:dsaSignature=\"$SIG\"" \
             --notes "https://github.com/${{ github.repository }}/releases/tag/$TAG" > "dist/$APPCAST"
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@v7.0.2
         with:
           name: windows-${{ matrix.arch }}
           path: |
@@ -264,17 +264,17 @@ jobs:
       matrix:
         arch: [x64, arm64]
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           ref: ${{ env.TAG }}
           persist-credentials: false
-      - uses: actions/setup-go@v7
+      - uses: actions/setup-go@v7.1.0
         with:
           go-version-file: mygo/go.mod
           cache-dependency-path: mygo/go.sum
       - name: Package
         run: mygo/scripts/package.sh "linux-${{ matrix.arch }}" "$PWD/dist"
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@v7.0.2
         with:
           name: linux-${{ matrix.arch }}
           path: dist/*.tar.gz
@@ -288,11 +288,11 @@ jobs:
     env:
       VERSION: ${{ needs.version.outputs.version }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           ref: ${{ env.TAG }}
           persist-credentials: false
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@v8.0.2
         with:
           path: dist
           merge-multiple: true

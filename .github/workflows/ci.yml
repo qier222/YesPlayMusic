@@ -22,10 +22,10 @@ jobs:
     name: Vet & build (6 platforms)
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-go@v7
+      - uses: actions/setup-go@v7.1.0
         with:
           go-version-file: mygo/go.mod
           cache-dependency-path: mygo/go.sum
@@ -49,10 +49,10 @@ jobs:
     env:
       YPM_MUTE: "1"
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-go@v7
+      - uses: actions/setup-go@v7.1.0
         with:
           go-version-file: mygo/go.mod
           cache-dependency-path: mygo/go.sum
@@ -75,10 +75,10 @@ jobs:
     env:
       YPM_MUTE: "1"
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-go@v7
+      - uses: actions/setup-go@v7.1.0
         with:
           go-version-file: mygo/go.mod
           cache-dependency-path: mygo/go.sum
@@ -103,11 +103,11 @@ jobs:
           - { target: linux-x64, runner: ubuntu-24.04 }
           - { target: linux-arm64, runner: ubuntu-24.04 }
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 2
           persist-credentials: false
-      - uses: actions/setup-go@v7
+      - uses: actions/setup-go@v7.1.0
         with:
           go-version-file: mygo/go.mod
           cache-dependency-path: mygo/go.sum
@@ -132,7 +132,7 @@ jobs:
             echo 'changed=true' >> "$GITHUB_OUTPUT"
           fi
       - if: steps.audio.outputs.changed == 'true'
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: audio-test-${{ matrix.target }}
           path: |
@@ -141,7 +141,7 @@ jobs:
           if-no-files-found: error
           retention-days: 7
       - if: matrix.target == 'windows-x64'
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: windows-x64-files
           path: ${{ runner.temp }}/dist/YesPlayMusic-*-windows-x64/
@@ -156,10 +156,10 @@ jobs:
         shell: bash
         working-directory: .
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@v8.0.2
         with:
           name: windows-x64-files
           path: files
@@ -177,10 +177,10 @@ jobs:
       run:
         working-directory: landing
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version: "24"
           cache: npm
