@@ -22,10 +22,10 @@ jobs:
     name: Vet & build (6 platforms)
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-go@v7
+      - uses: actions/setup-go@v7.1.0
         with:
           go-version-file: mygo/go.mod
           cache-dependency-path: mygo/go.sum
@@ -49,10 +49,10 @@ jobs:
     env:
       YPM_MUTE: "1"
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-go@v7
+      - uses: actions/setup-go@v7.1.0
         with:
           go-version-file: mygo/go.mod
           cache-dependency-path: mygo/go.sum
@@ -71,10 +71,10 @@ jobs:
     env:
       YPM_MUTE: "1"
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-go@v7
+      - uses: actions/setup-go@v7.1.0
         with:
           go-version-file: mygo/go.mod
           cache-dependency-path: mygo/go.sum
@@ -90,10 +90,10 @@ jobs:
       run:
         working-directory: landing
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version: "24"
           cache: npm
