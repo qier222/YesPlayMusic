@@ -23,6 +23,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-go@v7
         with:
           go-version-file: mygo/go.mod
@@ -48,6 +50,8 @@ jobs:
       YPM_MUTE: "1"
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-go@v7
         with:
           go-version-file: mygo/go.mod
@@ -72,6 +76,8 @@ jobs:
       YPM_MUTE: "1"
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-go@v7
         with:
           go-version-file: mygo/go.mod
@@ -100,6 +106,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 2
+          persist-credentials: false
       - uses: actions/setup-go@v7
         with:
           go-version-file: mygo/go.mod
@@ -150,6 +157,8 @@ jobs:
         working-directory: .
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@v8
         with:
           name: windows-x64-files
@@ -169,6 +178,8 @@ jobs:
         working-directory: landing
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: "24"

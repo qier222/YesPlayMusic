@@ -52,6 +52,7 @@ jobs:
         if: steps.check.outputs.skip != 'true'
         with:
           ref: ${{ env.TAG }}
+          persist-credentials: false
       - uses: actions/setup-go@v7
         if: steps.check.outputs.skip != 'true'
         with:

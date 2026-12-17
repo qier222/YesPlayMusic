@@ -42,6 +42,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ env.TAG }}
+          persist-credentials: false
       - id: v
         name: Check the tag matches appVersion in mygo/system.go
         run: |
@@ -82,6 +83,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ env.TAG }}
+          persist-credentials: false
       - uses: actions/setup-go@v7
         with:
           go-version-file: mygo/go.mod
@@ -174,6 +176,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ env.TAG }}
+          persist-credentials: false
       - uses: actions/setup-go@v7
         with:
           go-version-file: mygo/go.mod
@@ -218,6 +221,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ env.TAG }}
+          persist-credentials: false
       - uses: actions/download-artifact@v8
         with:
           name: windows-files-${{ matrix.arch }}
@@ -263,6 +267,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ env.TAG }}
+          persist-credentials: false
       - uses: actions/setup-go@v7
         with:
           go-version-file: mygo/go.mod
@@ -286,6 +291,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ env.TAG }}
+          persist-credentials: false
       - uses: actions/download-artifact@v8
         with:
           path: dist
