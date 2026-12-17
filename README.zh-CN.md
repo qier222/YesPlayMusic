@@ -31,6 +31,7 @@ YesPlayMusic 是一款开源、跨平台的桌面音乐播放器，支持 macOS�
 | macOS 12+（Apple Silicon） | `YesPlayMusic-<版本>-macos.dmg` | M 系列芯片 |
 | macOS 12+（Intel） | `YesPlayMusic-<版本>-macos-x64.dmg` | Intel 专用安装包 |
 | Windows 10/11 x64 | `-windows-x64-setup.exe` 或 `-portable.zip` | 安装包没有代码签名，SmartScreen 提示时点「更多信息 → 仍要运行」             |
+| Windows 10/11 arm64 | `-windows-arm64-setup.exe` 或 `-portable.zip` | Windows on ARM；安装包同样没有代码签名 |
 | Linux x64 / arm64 | `-linux-x64.tar.gz` 或 `-linux-arm64.tar.gz` | 需要系统装有 libmpv：`sudo apt install libmpv2`（较旧的发行版是 `libmpv1`）。插件 `host.webSignIn` 还需要 `libwebkit2gtk-4.1-0`；没有它应用仍能运行，但网页登录不可用。 |
 
 macOS 和 Windows 正式版分别用 Sparkle 和 WinSparkle 更新；Linux 和未启用这两种更新器的自行构建版本会在 设置 → 关于 里提示新版本。
