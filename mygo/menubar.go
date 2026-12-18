@@ -21,7 +21,7 @@ func newMenuBar() shell.MenuBar {
 	return appMenu{}
 }
 
-func (appMenu) Set(settings shell.MenuBarItem, menus []shell.MenuBarMenu) {
+func (appMenu) Set(settings, closeWindow shell.MenuBarItem, menus []shell.MenuBarMenu) {
 	app := []*mygo.MenuItem{
 		{Role: mygo.RoleAbout}, mygo.Separator(),
 		menuItem(settings), mygo.Separator(),
@@ -39,6 +39,7 @@ func (appMenu) Set(settings shell.MenuBarItem, menus []shell.MenuBarMenu) {
 		bar = append(bar, &mygo.MenuItem{Label: m.Label, Submenu: items})
 	}
 	bar = append(bar, &mygo.MenuItem{Label: l10n.MenuBarWindow(), Submenu: []*mygo.MenuItem{
+		menuItem(closeWindow), mygo.Separator(),
 		{Role: mygo.RoleMinimize}, {Role: mygo.RoleZoom}, {Role: mygo.RoleToggleFullScreen},
 	}})
 	mygo.App.SetMenu(mygo.NewMenu(bar))

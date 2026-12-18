@@ -79,6 +79,9 @@ type App struct {
 	// Caption is the window for the buttons the app draws; nil where the
 	// system draws them.
 	Caption *Caption
+	// CloseWindow closes the window as its close button does, so keeping
+	// the app running applies; nil for none.
+	CloseWindow func()
 	// AppVersion is the version running; LogDir the folder of its log.
 	AppVersion, LogDir string
 }

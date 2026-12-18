@@ -74,6 +74,10 @@ func keys(app App) {
 				bind(pages.ShortcutMods(*b), key, a.Repeatable(), func() { RunShortcut(app, a) })
 			}
 		}
+		// Cmd+W closes the window as its close button does, while typing
+		// too, as in every macOS app; Ctrl+W elsewhere, as in Flutter.
+		typing = true
+		bind(ui.Cmd, ui.KeyW, false, app.closeWindow)
 		typing = false
 		bind(ui.Shift, ui.KeyRight, true, func() { app.seekBy(seekStep) })
 		bind(ui.Shift, ui.KeyLeft, true, func() { app.seekBy(-seekStep) })
@@ -112,6 +116,12 @@ func (app App) toggleNowPlaying() {
 		nav.CloseNowPlaying()
 	} else {
 		nav.OpenNowPlaying(nav.Tab().Peek())
+	}
+}
+
+func (app App) closeWindow() {
+	if app.CloseWindow != nil {
+		app.CloseWindow()
 	}
 }
 

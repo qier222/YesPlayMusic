@@ -331,6 +331,11 @@ func run() error {
 		shellApp.Taskbar = buttons
 	}
 	shellApp.MenuBar = newMenuBar()
+	shellApp.CloseWindow = func() {
+		if window != nil {
+			window.Close()
+		}
+	}
 	maximized := ui.NewSignal(false)
 	if runtime.GOOS == "windows" {
 		shellApp.Caption = &shell.Caption{

@@ -14,8 +14,9 @@ import (
 // MenuBar is the macOS menu bar, which has the app's menus between the
 // system's: the app menu and Window.
 type MenuBar interface {
-	// Set shows settings in the app menu, then the menus.
-	Set(settings MenuBarItem, menus []MenuBarMenu)
+	// Set shows settings in the app menu, then the menus, and closing the
+	// window first in Window.
+	Set(settings, closeWindow MenuBarItem, menus []MenuBarMenu)
 }
 
 // MenuBarMenu is a menu of the menu bar.
@@ -34,7 +35,7 @@ type MenuBarItem struct {
 
 // MenuBarMenus are the Playback and View menus, as the Flutter version's,
 // with the shortcuts the window takes.
-func MenuBarMenus(app App) (settings MenuBarItem, menus []MenuBarMenu) {
+func MenuBarMenus(app App) (settings, closeWindow MenuBarItem, menus []MenuBarMenu) {
 	pb := app.Playback
 	bound := func(a shortcuts.Action) MenuBarItem {
 		it := MenuBarItem{Label: pages.ShortcutLabel(a), Run: func() { RunShortcut(app, a) }}
@@ -76,7 +77,8 @@ func MenuBarMenus(app App) (settings MenuBarItem, menus []MenuBarMenu) {
 		view = append(view, it)
 	}
 	settings = fixed(l10n.MenuBarSettings(), ui.Cmd, ui.KeyComma, app.openSettings)
-	return settings, []MenuBarMenu{
+	closeWindow = fixed(l10n.ActionClose(), ui.Cmd, ui.KeyW, app.closeWindow)
+	return settings, closeWindow, []MenuBarMenu{
 		{Label: l10n.ShortcutGroupPlayback(), Items: playback},
 		{Label: l10n.MenuBarView(), Items: view},
 	}
@@ -102,26 +104,26 @@ func showMenuBar(app App) {
 		return
 	}
 	type state struct {
-		key      string
-		settings MenuBarItem
-		menus    []MenuBarMenu
+		key             string
+		settings, close MenuBarItem
+		menus           []MenuBarMenu
 	}
 	ui.WatchFunc(func() state {
 		app.language()
 		if app.Shortcuts != nil {
 			app.Shortcuts.Version()
 		}
-		settings, menus := MenuBarMenus(app)
+		settings, closeWindow, menus := MenuBarMenus(app)
 		var b strings.Builder
-		b.WriteString(settings.Label + "\x00" + settings.Keys)
+		b.WriteString(settings.Label + "\x00" + settings.Keys + "\x00" + closeWindow.Label)
 		for _, m := range menus {
 			b.WriteString("\x01" + m.Label)
 			for _, it := range m.Items {
 				b.WriteString("\x02" + it.Label + "\x00" + it.Keys)
 			}
 		}
-		return state{key: b.String(), settings: settings, menus: menus}
+		return state{key: b.String(), settings: settings, close: closeWindow, menus: menus}
 	}, func(st, _ state) {
-		mb.Set(st.settings, st.menus)
+		mb.Set(st.settings, st.close, st.menus)
 	}, func(a, b state) bool { return a.key == b.key })
 }
