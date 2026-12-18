@@ -1117,6 +1117,8 @@
       "name": { "type": "String" }
     }
   },
+  "toastLikesReadOnly": "此音源不支持更改歌曲的喜欢状态",
+  "@toastLikesReadOnly": { "description": "Shown when trying to like or unlike a track from a read-only source." },
   "toastLikeFailed": "没能喜欢这首歌",
   "toastUnlikeFailed": "没能取消喜欢",
   "toastSaveAlbumFailed": "没能收藏这张专辑",
