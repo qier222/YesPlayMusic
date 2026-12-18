@@ -361,19 +361,23 @@ func run() error {
 	}
 	view := ui.View(shell.View(shellApp))
 	mygo.App.WhenReady(func() {
-		window = newWindow(mygo.WindowOptions{
+		// The size and position fit the primary display's work area, which a
+		// saved frame overrides; fitWindow keeps that frame on a display. The
+		// window shows once it is there, not before: mygo shows a window left
+		// to show as anything asks it its frame.
+		window = newWindow(firstWindowOptions(mygo.WindowOptions{
 			Title:         l10n.AppName,
-			Width:         1440,
-			Height:        900,
-			MinWidth:      1280,
-			MinHeight:     800,
+			Hidden:        true,
 			StateKey:      "main",
 			TitleBarStyle: titleBar,
 			// The app draws its own there.
 			HideWindowButtons: shellApp.Caption != nil,
 			BackgroundColor:   "#0b0b0d",
 			Content:           view,
-		})
+		}, mygo.Screen.Displays()))
+		fitWindow(window)
+		window.Show()
+		mygo.Screen.OnDisplaysChanged(func() { keepMinimumSize(window, mygo.Screen.Displays()) })
 		window.OnMaximize(func() { maximized.Set(true) })
 		window.OnUnmaximize(func() { maximized.Set(false) })
 		maximized.Set(window.IsMaximized())
