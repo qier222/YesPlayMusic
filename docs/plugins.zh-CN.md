@@ -556,12 +556,14 @@ type Album = {
   released?: string;          // "2024-03-01" 或 "2024"
   kind?: "album" | "single" | "ep" | "compilation";
   trackCount?: number; saved?: boolean;
+  contentRating?: "clean" | "explicit"; // 仅在音乐源明确提供评级时返回。省略表示未知，只有 explicit 显示 E 标记。歌曲与专辑各用自己的评级。
   added?: string;             // 加进音乐库的时间
   copyright?: string;         // 版权行，原样显示在专辑页底部，例如 "℗ 2024 XX Records"
 };
 
 type Track = {
   id: string; name: string; artists?: Artist[]; album?: Album;
+  contentRating?: "clean" | "explicit"; // 仅在音乐源明确提供评级时返回。省略表示未知，只有 explicit 显示 E 标记。歌曲与专辑各用自己的评级。
   duration?: number;          // 毫秒
   url?: string;               // 歌曲在服务上的网页，用于分享
   unavailable?: boolean;      // 放不了（版权、VIP…）：显示成灰色、不能双击播放

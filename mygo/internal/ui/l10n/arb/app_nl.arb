@@ -656,5 +656,6 @@
 
   "pluginDiagnostics": "Diagnostiek",
   "pluginDiagnosticsEmpty": "Nog geen diagnostische gegevens",
-  "pluginDiagnosticsEmptySub": "Console-uitvoer, levenscyclusgebeurtenissen en aanroepresultaten van deze sessie verschijnen hier"
+  "pluginDiagnosticsEmptySub": "Console-uitvoer, levenscyclusgebeurtenissen en aanroepresultaten van deze sessie verschijnen hier",
+  "explicitContent": "Expliciete inhoud"
 }

@@ -848,7 +848,7 @@ func (p *Pages) resultSong(r *searchRun, list []*model.Track, t *model.Track, i 
 		opened(trackHit(t))
 	}
 	over := ui.NewSignal(false)
-	row := ui.Row().Group().Label(t.Title).OnHover(over.Set).OnPointer(func(e ui.PointerEvent) {
+	row := ui.Row().Group().Label(widget.RatingLabel(t.Title, t.ContentRating)).OnHover(over.Set).OnPointer(func(e ui.PointerEvent) {
 		if e.Kind == ui.PointerPress && e.Button == 0 && e.Clicks == 2 {
 			play()
 		}
@@ -862,7 +862,7 @@ func (p *Pages) resultSong(r *searchRun, list []*model.Track, t *model.Track, i 
 		ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), dimUnavailable(t)).Children(func() {
 			p.songCover(t, 8, 0.5, 16, current, held, play, nil)
 			ui.Column().Style(s.Grow(5), s.Basis(0), s.MinWidth(0), s.MarginLeft(12), s.Gap(4)).Children(func() {
-				ui.Text(t.Title).Style(theme.Text(15, 700, theme.Semi), s.TextColor(theme.Ink), s.When(current, s.TextColor(theme.Accent)))
+				widget.RatedTitle(t.Title, t.ContentRating, theme.Text(15, 700, theme.Semi), s.TextColor(theme.Ink), s.When(current, s.TextColor(theme.Accent)))
 				widget.Links(p.links.Artists(t), theme.Muted, theme.Ink, detail)
 			})
 			ui.Box().Style(s.Grow(3), s.Basis(0), s.MinWidth(0), s.MarginLeft(12)).Children(func() {
@@ -886,8 +886,8 @@ func (p *Pages) resultSong(r *searchRun, list []*model.Track, t *model.Track, i 
 }
 
 func (p *Pages) resultAlbum(r *searchRun, a *model.Album, opened func(model.SearchHit)) {
-	b := ui.ButtonBase().Label(a.Name).OnClick(func() {
-		opened(model.SearchHit{Kind: hitAlbum, Source: r.source, ID: a.ID, Title: a.Name, Sub: a.Artist, Cover: a.Cover})
+	b := ui.ButtonBase().Label(widget.RatingLabel(a.Name, a.ContentRating)).OnClick(func() {
+		opened(model.SearchHit{Kind: hitAlbum, Source: r.source, ID: a.ID, Title: a.Name, Sub: a.Artist, Cover: a.Cover, ContentRating: a.ContentRating})
 		p.open(navigation.Route{Page: navigation.Album, ID: a.ID, Source: r.routeSource()})
 	})
 	held := p.contextMenu(b, func() menu { return p.albumMenu(a) })
@@ -898,7 +898,9 @@ func (p *Pages) resultAlbum(r *searchRun, a *model.Album, opened func(model.Sear
 					widget.Cover(p.Artwork, a.Cover, 124, 0)
 				})
 			})
-			ui.Text(a.Name).Style(s.MarginTop(8), theme.Text(13, 700, theme.Semi), s.TextColor(theme.Ink))
+			ui.Box().Style(s.Width(s.Fill), s.MarginTop(8)).Children(func() {
+				widget.RatedTitle(a.Name, a.ContentRating, theme.Text(13, 700, theme.Semi), s.TextColor(theme.Ink))
+			})
 			if a.Year > 0 {
 				ui.Text(strconv.Itoa(a.Year)).Style(s.MarginTop(2), theme.Text(12, 600, theme.Body), theme.Digits, s.TextColor(theme.Faint))
 			}

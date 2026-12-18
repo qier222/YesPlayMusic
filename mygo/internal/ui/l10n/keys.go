@@ -170,6 +170,7 @@ func PlaylistTagCount(tag string, count int) string {
 	return f("playlistTagCount", "tag", tag, "count", num(count))
 }
 func SearchRecentResults() string                 { return t("searchRecentResults") }
+func ExplicitContent() string                     { return t("explicitContent") }
 func SearchRemoveHistory() string                 { return t("searchRemoveHistory") }
 func SearchMcpQueueName(query string) string      { return f("searchMcpQueueName", "query", query) }
 func ProfileLocalUnsupported() string             { return t("profileLocalUnsupported") }

@@ -644,5 +644,6 @@
   "pluginErrSyncIdMismatch": "La carpeta contiene el plugin “{actual}”, se esperaba “{expected}”",
   "pluginDiagnostics": "Diagnóstico",
   "pluginDiagnosticsEmpty": "Aún no hay diagnósticos",
-  "pluginDiagnosticsEmptySub": "La salida de consola, los eventos de ciclo de vida y los resultados de llamadas de esta sesión aparecerán aquí"
+  "pluginDiagnosticsEmptySub": "La salida de consola, los eventos de ciclo de vida y los resultados de llamadas de esta sesión aparecerán aquí",
+  "explicitContent": "Contenido explícito"
 }

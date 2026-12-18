@@ -451,8 +451,9 @@ func flutterTrack(j map[string]any) *model.Track {
 	}
 	t := &model.Track{
 		Source: s(j, "source"), ID: s(j, "id"), Title: s(j, "name"), URL: s(j, "url"),
-		Album:       model.AlbumRef{ID: s(album, "id"), Name: s(album, "name")},
-		Unavailable: j["unavailable"] == true,
+		Album:         model.AlbumRef{ID: s(album, "id"), Name: s(album, "name"), ContentRating: model.ParseContentRating(s(album, "contentRating"))},
+		ContentRating: model.ParseContentRating(s(j, "contentRating")),
+		Unavailable:   j["unavailable"] == true,
 	}
 	if d, ok := j["duration"].(float64); ok {
 		t.Duration = time.Duration(d) * time.Millisecond

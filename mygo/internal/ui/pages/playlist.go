@@ -435,7 +435,7 @@ func (pp *playlistPage) track(e playlistEntry, index func() int, reorder bool) {
 	}
 	liked := func() bool { return pp.Likes.Has(t.Key()) }
 	ui.Box().Style(s.PaddingBottom(playlistRowGap)).Children(func() {
-		row := ui.Row().Group().Label(t.Title)
+		row := ui.Row().Group().Label(widget.RatingLabel(t.Title, t.ContentRating))
 		held := pp.contextMenu(row, func() menu { return pp.playlistTrackMenu(ui.Untrack(pp.info), t) })
 		row.Style(
 			s.Height(playlistRow), s.PaddingX(20), s.Radius(12), s.Align(s.Center), theme.FadeColors,
@@ -444,7 +444,7 @@ func (pp *playlistPage) track(e playlistEntry, index func() int, reorder bool) {
 			ui.DynamicOn(index, func(i int) { rowIndex(pp.Playback, i+1, 32, s.Start, theme.Faint, current, held, play) })
 			widget.Cover(pp.Artwork, t.Cover, 40, 6)
 			ui.Column().Style(s.MarginLeft(12), s.Width(272), s.NoShrink(true), s.Gap(5), s.Align(s.Start)).Children(func() {
-				ui.Text(t.Title).Style(
+				widget.RatedTitle(t.Title, t.ContentRating,
 					theme.Text(15, 700, theme.Body), s.MaxWidth(272), s.TextColor(theme.Ink), s.When(t.Unavailable, s.TextColor(theme.Faint)), s.When(current, s.TextColor(theme.Accent)),
 				)
 				widget.Links(pp.links.Artists(t), theme.Muted, theme.Ink, theme.Text(12, 500, theme.Body), s.MaxWidth(272))

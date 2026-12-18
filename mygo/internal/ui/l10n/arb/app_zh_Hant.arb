@@ -644,5 +644,6 @@
   "pluginErrSyncIdMismatch": "目錄中的外掛 id 為 {actual}，與目前外掛 {expected} 不一致",
   "pluginDiagnostics": "診斷日誌",
   "pluginDiagnosticsEmpty": "還沒有診斷記錄",
-  "pluginDiagnosticsEmptySub": "本次應用程式執行期間的控制台輸出、生命週期事件和呼叫結果會顯示在這裡"
+  "pluginDiagnosticsEmptySub": "本次應用程式執行期間的控制台輸出、生命週期事件和呼叫結果會顯示在這裡",
+  "explicitContent": "露骨內容"
 }

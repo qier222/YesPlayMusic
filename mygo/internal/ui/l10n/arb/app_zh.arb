@@ -1544,5 +1544,7 @@
   "pluginDiagnosticsEmpty": "还没有诊断记录",
   "@pluginDiagnosticsEmpty": {"description": "Empty state title in the plugin diagnostics dialog"},
   "pluginDiagnosticsEmptySub": "本次应用运行期间的控制台输出、生命周期事件和调用结果会显示在这里",
-  "@pluginDiagnosticsEmptySub": {"description": "Empty state explanation in the plugin diagnostics dialog"}
+  "@pluginDiagnosticsEmptySub": {"description": "Empty state explanation in the plugin diagnostics dialog"},
+  "explicitContent": "露骨内容",
+  "@explicitContent": { "description": "Accessible label and tooltip for the explicit content rating badge" }
 }
