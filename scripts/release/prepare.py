@@ -7,7 +7,7 @@
   scripts/release/prepare.py check            # 检查能不能发当前版本
   scripts/release/prepare.py notes [--since v3.0.0]
                                               # 从上个标签以来的提交起草更新日志
-  scripts/release/prepare.py bump 3.0.1       # 改两处版本号，把 [Unreleased] 移到 3.0.1 下
+  scripts/release/prepare.py bump 3.0.1       # 改 mygo/system.go 的版本号，把 [Unreleased] 移到 3.0.1 下
 """
 
 import argparse
@@ -18,8 +18,9 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-PUBSPEC = ROOT / "pubspec.yaml"
-VERSION_DART = ROOT / "lib" / "version.dart"
+# The version lives only here (AGENTS.md); mygo/scripts/package.sh reads it too.
+SYSTEM_GO = ROOT / "mygo" / "system.go"
+APP_VERSION = re.compile(r'^(const appVersion = ")([^"]*)(")$', re.M)
 CHANGELOG = ROOT / "CHANGELOG.md"
 SEMVER = re.compile(r"^\d+\.\d+\.\d+$")
 
@@ -30,14 +31,9 @@ def git(*args: str) -> str:
     ).stdout.strip()
 
 
-def pubspec_version() -> str:
-    m = re.search(r"^version:\s*([0-9.]+)", PUBSPEC.read_text(), re.M)
-    return m.group(1) if m else ""
-
-
-def dart_version() -> str:
-    m = re.search(r"appVersion\s*=\s*'([^']*)'", VERSION_DART.read_text())
-    return m.group(1) if m else ""
+def app_version() -> str:
+    m = APP_VERSION.search(SYSTEM_GO.read_text())
+    return m.group(2) if m else ""
 
 
 def changelog_sections(text: str) -> dict[str, str]:
@@ -58,11 +54,9 @@ def last_tag() -> str:
 
 def check(_: argparse.Namespace) -> int:
     problems, notes = [], []
-    pub, dart = pubspec_version(), dart_version()
+    pub = app_version()
     if not SEMVER.match(pub):
-        problems.append(f"pubspec.yaml 的版本 {pub!r} 不是 x.y.z")
-    if pub != dart:
-        problems.append(f"pubspec.yaml 是 {pub}，lib/version.dart 是 {dart}")
+        problems.append(f"mygo/system.go 的 appVersion {pub!r} 不是 x.y.z")
     sections = changelog_sections(CHANGELOG.read_text())
     if pub not in sections:
         problems.append(f"CHANGELOG.md 里没有 [{pub}]")
@@ -137,7 +131,7 @@ def bump(a: argparse.Namespace) -> int:
     if not SEMVER.match(new):
         print(f"版本号要是 x.y.z：{new}")
         return 1
-    old = pubspec_version()
+    old = app_version()
     text = CHANGELOG.read_text()
     sections = changelog_sections(text)
     if new in sections:
@@ -147,11 +141,8 @@ def bump(a: argparse.Namespace) -> int:
         print("CHANGELOG.md 的 [Unreleased] 是空的，先写更新内容（可以用 notes 起草）")
         return 1
 
-    PUBSPEC.write_text(
-        re.sub(r"^version:\s*[0-9.]+(\+\d+)?", lambda m: f"version: {new}+1", PUBSPEC.read_text(), count=1, flags=re.M)
-    )
-    VERSION_DART.write_text(
-        re.sub(r"(appVersion\s*=\s*')[^']*(')", rf"\g<1>{new}\g<2>", VERSION_DART.read_text(), count=1)
+    SYSTEM_GO.write_text(
+        APP_VERSION.sub(lambda m: f"{m.group(1)}{new}{m.group(3)}", SYSTEM_GO.read_text(), count=1)
     )
 
     today = datetime.date.today().isoformat()
@@ -171,8 +162,8 @@ def bump(a: argparse.Namespace) -> int:
             f"[Unreleased]: {base}/compare/v{new}...HEAD\n[{new}]: {base}/compare/v{prev}...v{new}",
         )
     CHANGELOG.write_text(text)
-    print(f"{old} → {new}：已改 pubspec.yaml、lib/version.dart、CHANGELOG.md")
-    print("接着：flutter test，提交，然后 scripts/release/prepare.py check")
+    print(f"{old} → {new}：已改 mygo/system.go、CHANGELOG.md")
+    print("接着：cd mygo && go test ./...，提交，然后 scripts/release/prepare.py check")
     return 0
 
 

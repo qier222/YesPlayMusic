@@ -1,9 +1,3 @@
-# NOTE (3.2): this workflow still builds/ships the Flutter app, which was removed
-# from the repository. Before releasing 3.2 it must be rewritten for the Go
-# version in mygo/ (see mygo/README.md and mygo/scripts/package.sh).
-# 注意（3.2）：本 workflow 仍按已删除的 Flutter 版构建/发布，3.2 发版前须改为
-# 打包 mygo/ 下的 Go 版。
-#
 # 发布 Release 后自动向 winget-pkgs 提交新版本的清单 PR。
 # 单独的 workflow 而不是 release.yml 的一个 job，因为 release.yml 创建的草稿
 # Release 的资产不是公开可下载的，winget 清单必须等 Publish 之后才能生成。

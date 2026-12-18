@@ -1,67 +1,88 @@
-# NOTE (3.2): this workflow still builds/ships the Flutter app, which was removed
-# from the repository. Before releasing 3.2 it must be rewritten for the Go
-# version in mygo/ (see mygo/README.md and mygo/scripts/package.sh).
-# 注意（3.2）：本 workflow 仍按已删除的 Flutter 版构建/发布，3.2 发版前须改为
-# 打包 mygo/ 下的 Go 版。
+# When a Release is published, prepares the Flathub manifest of the Go version
+# from mygo/packaging/flathub: the tag and its commit filled in, and the Go
+# modules listed for the offline build (go.mod.yml, modules.txt, made by
+# flatpak-go-mod). They are kept as the workflow's artifact "flathub-<tag>",
+# to copy into flathub/io.github.qier222.YesPlayMusic.
 #
-# 发布 Release 后触发 Flathub 仓库（flathub/io.github.qier222.YesPlayMusic）的
-# update.yml，由它重新生成 pubspec 源并向 Flathub 开更新 PR。
-# 单独的 workflow 而不是 release.yml 的一个 job，原因和 winget.yml 相同：
-# release.yml 创建的是草稿 Release，必须等手动 Publish。
-# 需要的一次性配置见 docs/releasing.md 的 "Flathub update trigger" 一节。
+# That repository's update.yml still regenerates the Flutter manifest. Until
+# it is changed to take these files, the repository variable
+# FLATHUB_UPDATE_GO stays unset and nothing is triggered there; set it to
+# "true" afterwards. See docs/releasing.md, "Flathub".
+# A separate workflow, as winget.yml: release.yml only creates a draft.
 name: Flathub
 
 on:
   release:
     types: [published]
-  # 失败后重跑的方式：Actions 页面手动触发。tag 必须是已发布（非草稿）的 Release 的标签。
+  # To run it again: from the Actions page, with the tag of a published Release.
   workflow_dispatch:
     inputs:
       tag:
-        description: "已发布的 Release 标签，例如 v3.1.1"
+        description: "The tag of a published Release, e.g. v3.2.0"
         required: true
 
 permissions:
   contents: read
 
 jobs:
-  trigger:
+  manifest:
     runs-on: ubuntu-24.04
     env:
       TAG: ${{ inputs.tag || github.event.release.tag_name }}
     steps:
       - name: Check the release is published
+        id: check
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # winget 的发布流程已经验证过这个 Release 存在；这里对 Flathub 同样检查：
-          # 草稿 Release 的资产不公开，但 Flathub 是从源码构建的，严格说不需要等
-          # Publish——真正的问题是草稿里的版本号可能还会变。只用已发布且非预发布的
-          # Release，避免把 beta/alpha 标签推到 Flathub。
+          # Only published, non-prerelease Releases go to Flathub: a draft's
+          # version may still change, and betas don't belong there.
           info=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" --jq '[.draft, .prerelease] | @tsv')
           draft=$(echo "$info" | cut -f1)
           prerelease=$(echo "$info" | cut -f2)
           if [ "$draft" = "true" ]; then
-            echo "::error::标签 $TAG 的 Release 还是草稿，先 Publish 再触发"
+            echo "::error::The Release of $TAG is still a draft: publish it first"
             exit 1
           fi
           if [ "$prerelease" = "true" ]; then
-            echo "::notice::$TAG 是预发布版本，不推送到 Flathub"
+            echo "::notice::$TAG is a prerelease: not for Flathub"
             echo "skip=true" >> "$GITHUB_OUTPUT"
           fi
-        id: check
-      - name: Trigger the Flathub update workflow
+      - uses: actions/checkout@v7
         if: steps.check.outputs.skip != 'true'
+        with:
+          ref: ${{ env.TAG }}
+      - uses: actions/setup-go@v7
+        if: steps.check.outputs.skip != 'true'
+        with:
+          go-version-file: mygo/go.mod
+          cache-dependency-path: mygo/go.sum
+      - name: Manifest and Go sources
+        if: steps.check.outputs.skip != 'true'
+        run: |
+          mkdir -p flathub
+          go install github.com/dennwc/flatpak-go-mod@v0.1.0
+          "$(go env GOPATH)/bin/flatpak-go-mod" -dest-pref mygo/ -out flathub mygo
+          commit=$(git rev-parse HEAD)
+          sed -e "s|tag: v0.0.0 # set by flathub.yml|tag: $TAG|" \
+              -e "s|commit: '0000000000000000000000000000000000000000' # set by flathub.yml|commit: $commit|" \
+              mygo/packaging/flathub/io.github.qier222.YesPlayMusic.yaml > flathub/io.github.qier222.YesPlayMusic.yaml
+          grep -q "tag: $TAG" flathub/io.github.qier222.YesPlayMusic.yaml
+          grep -q "commit: $commit" flathub/io.github.qier222.YesPlayMusic.yaml
+          ls -l flathub
+      - uses: actions/upload-artifact@v7
+        if: steps.check.outputs.skip != 'true'
+        with:
+          name: flathub-${{ env.TAG }}
+          path: flathub/
+      - name: Trigger the Flathub update workflow
+        if: steps.check.outputs.skip != 'true' && vars.FLATHUB_UPDATE_GO == 'true'
         env:
-          # WINGET_TOKEN 是 classic PAT（public_repo + workflow 范围）。
-          # workflow_dispatch API 只需要对 flathub 仓库的写权限，public_repo 足够；
-          # workflow 范围只在推送改动 workflow 文件时才需要。复用同一个 token，
-          # 前提是 qier222 在 flathub/io.github.qier222.YesPlayMusic 有写权限
-          # （作为上游作者可向 flathub 申请协作者权限）。
+          # WINGET_TOKEN: a classic PAT (public_repo) with write access to
+          # flathub/io.github.qier222.YesPlayMusic.
           GH_TOKEN: ${{ secrets.WINGET_TOKEN }}
         run: |
           gh workflow run update.yml \
             -R flathub/io.github.qier222.YesPlayMusic \
             -f target_version="$TAG"
-          echo "已在 flathub/io.github.qier222.YesPlayMusic 触发 update.yml，版本 $TAG"
-          echo "查看运行状态：https://github.com/flathub/io.github.qier222.YesPlayMusic/actions/workflows/update.yml"
+          echo "https://github.com/flathub/io.github.qier222.YesPlayMusic/actions/workflows/update.yml"

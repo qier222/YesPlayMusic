@@ -77,6 +77,58 @@ jobs:
       - name: go test -race
         run: go test -race -skip 'TestTurningAnOrderRoundMovesNothing/ru' ./...
 
+  # The release packages, unsigned and without the updater: what
+  # release.yml builds, minus the keys.
+  package:
+    name: Package (${{ matrix.target }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: macos-arm64, runner: macos-latest }
+          - { target: macos-x64, runner: macos-latest }
+          - { target: windows-x64, runner: ubuntu-24.04 }
+          - { target: windows-arm64, runner: ubuntu-24.04 }
+          - { target: linux-x64, runner: ubuntu-24.04 }
+          - { target: linux-arm64, runner: ubuntu-24.04 }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: mygo/go.mod
+          cache-dependency-path: mygo/go.sum
+      - if: startsWith(matrix.target, 'windows-')
+        run: sudo apt-get update && sudo apt-get install -y libarchive-tools
+      - run: scripts/package.sh ${{ matrix.target }} "$RUNNER_TEMP/dist"
+      - if: matrix.target == 'windows-x64'
+        uses: actions/upload-artifact@v7
+        with:
+          name: windows-x64-files
+          path: ${{ runner.temp }}/dist/YesPlayMusic-*-windows-x64/
+          retention-days: 1
+
+  installer:
+    name: Package (Windows installer)
+    needs: package
+    runs-on: windows-2022
+    defaults:
+      run:
+        shell: bash
+        working-directory: .
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: windows-x64-files
+          path: files
+      - run: |
+          ISCC="/c/Program Files (x86)/Inno Setup 6/ISCC.exe"
+          [ -x "$ISCC" ] || choco install innosetup --no-progress -y
+          "$ISCC" //DAppVersion=0.0.0 //DAppArch=x64 "//DSourceDir=$(cygpath -w "$PWD/files")" \
+            "//DOutputDir=$(cygpath -w "$RUNNER_TEMP")" mygo/packaging/windows/installer.iss
+          test -f "$RUNNER_TEMP/YesPlayMusic-0.0.0-windows-x64-setup.exe"
+
   landing:
     name: Landing page
     runs-on: ubuntu-24.04

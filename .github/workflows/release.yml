@@ -1,14 +1,12 @@
-# NOTE (3.2): this workflow still builds/ships the Flutter app, which was removed
-# from the repository. Before releasing 3.2 it must be rewritten for the Go
-# version in mygo/ (see mygo/README.md and mygo/scripts/package.sh).
-# 注意（3.2）：本 workflow 仍按已删除的 Flutter 版构建/发布，3.2 发版前须改为
-# 打包 mygo/ 下的 Go 版。
+# Builds the packages of the Go version (mygo/) when a v* tag is pushed,
+# signs and notarizes them, writes the Sparkle and WinSparkle appcasts and
+# creates a draft Release. Apps get the update only once the draft is
+# published on GitHub.
 #
-# 推送 v* 标签时构建三个平台的安装包，生成 Sparkle / WinSparkle 的 appcast，
-# 创建一个草稿 Release。检查无误后在 GitHub 上点 Publish，应用才会收到更新。
-#
-# 需要的 Secrets / Variables 见 docs/releasing.md。没配签名的话照样出包，只是不签名、
-# 不公证、也不开启 Sparkle 自动更新。
+# The asset names, the appcast names and the keys are the 3.1 (Flutter)
+# releases', so that 3.1 installs update themselves to this version.
+# Secrets and variables: docs/releasing.md. Without them the packages are
+# still built, unsigned and without automatic updates.
 name: Release
 
 on:
@@ -17,17 +15,22 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "要发布的标签，例如 v3.0.0"
+        description: "The tag to release, e.g. v3.2.0"
         required: true
+      draft:
+        description: "Create the draft Release (off: only build, and keep the packages as workflow artifacts)"
+        type: boolean
+        default: true
 
 permissions:
   contents: read
 
 env:
-  # 3.50.1 fixes Linux compositing when glBlitFramebuffer is unavailable
-  # (flutter/flutter#195885).
-  FLUTTER_VERSION: "3.50.1"
   TAG: ${{ inputs.tag || github.ref_name }}
+
+defaults:
+  run:
+    shell: bash
 
 jobs:
   version:
@@ -40,73 +43,55 @@ jobs:
         with:
           ref: ${{ env.TAG }}
       - id: v
-        name: Check the tag matches pubspec.yaml
+        name: Check the tag matches appVersion in mygo/system.go
         run: |
           version="${TAG#v}"
-          pub=$(sed -n 's/^version: *\([0-9.]*\).*/\1/p' pubspec.yaml)
-          if [ "$version" != "$pub" ]; then
-            echo "::error::标签 $TAG 和 pubspec.yaml 的版本 $pub 不一致"
+          app=$(sed -n 's/^const appVersion = "\(.*\)"$/\1/p' mygo/system.go)
+          if [ "$version" != "$app" ]; then
+            echo "::error::The tag $TAG and appVersion $app in mygo/system.go differ"
             exit 1
           fi
           IFS=. read -r major minor patch <<< "$version"
           echo "version=$version" >> "$GITHUB_OUTPUT"
-          # Sparkle 按 CFBundleVersion 比较新旧，用 3.1.2 → 30102 保证递增
+          # Sparkle and WinSparkle compare build numbers: 3.1.1 was 30101.
           echo "build=$((major * 10000 + minor * 100 + patch))" >> "$GITHUB_OUTPUT"
 
   macos:
     name: macOS (${{ matrix.arch }})
     needs: version
-    runs-on: ${{ matrix.runner }}
+    runs-on: macos-latest
     strategy:
       fail-fast: false
       matrix:
         include:
           - arch: arm64
-            runner: xcode-27
             suffix: ""
           - arch: x64
-            runner: xcode-27
             suffix: -x64
     env:
-      MACOS_ARCH: ${{ matrix.arch }}
-      MACOS_APP: build/macos/packages/${{ matrix.arch }}/YesPlayMusic.app
-      MACOS_SUFFIX: ${{ matrix.suffix }}
       VERSION: ${{ needs.version.outputs.version }}
-      BUILD: ${{ needs.version.outputs.build }}
+      BUILD_NUMBER: ${{ needs.version.outputs.build }}
+      SUFFIX: ${{ matrix.suffix }}
       MACOS_CERTIFICATE_P12: ${{ secrets.MACOS_CERTIFICATE_P12 }}
       MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
-      MACOS_SIGNING_IDENTITY: ${{ vars.MACOS_SIGNING_IDENTITY }}
       APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
       APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
       APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
-      SPARKLE_PUBLIC_KEY: ${{ vars.SPARKLE_PUBLIC_KEY }}
       SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
-      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
     steps:
       - uses: actions/checkout@v7
         with:
           ref: ${{ env.TAG }}
-      - uses: subosito/flutter-action@v2
+      - uses: actions/setup-go@v7
         with:
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-          channel: stable
-          cache: true
+          go-version-file: mygo/go.mod
+          cache-dependency-path: mygo/go.sum
 
-      - name: Print Xcode version
-        run: xcodebuild -version
       - name: Enable Sparkle
-        id: sparkle
-        if: env.SPARKLE_PUBLIC_KEY != '' && env.SPARKLE_PRIVATE_KEY != ''
-        run: |
-          /usr/libexec/PlistBuddy -c "Add :SUPublicEDKey string $SPARKLE_PUBLIC_KEY" macos/Runner/Info.plist
-          echo "define=--dart-define=YPM_SPARKLE=true" >> "$GITHUB_OUTPUT"
+        if: vars.SPARKLE_PUBLIC_KEY != '' && env.SPARKLE_PRIVATE_KEY != ''
+        run: echo "SPARKLE_PUBLIC_KEY=${{ vars.SPARKLE_PUBLIC_KEY }}" >> "$GITHUB_ENV"
 
-      - name: Build
-        run: scripts/build-macos.sh "$MACOS_ARCH" --build-name "$VERSION" --build-number "$BUILD" ${{ steps.sparkle.outputs.define }}
-      - name: Verify macOS SDK linkage
-        run: scripts/check-macos-sdk.sh "$MACOS_APP"
-
-      - name: Import signing certificate
+      - name: Import the signing certificate
         if: env.MACOS_CERTIFICATE_P12 != ''
         run: |
           KEYCHAIN="$RUNNER_TEMP/signing.keychain-db"
@@ -119,209 +104,168 @@ jobs:
           security set-key-partition-list -S apple-tool:,apple: -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
           security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
           rm "$RUNNER_TEMP/cert.p12"
+          echo "MACOS_SIGNING_IDENTITY=${{ vars.MACOS_SIGNING_IDENTITY }}" >> "$GITHUB_ENV"
 
-      - name: Sign
-        if: env.MACOS_CERTIFICATE_P12 != ''
-        run: scripts/release/macos-sign.sh "$MACOS_APP" "$MACOS_SIGNING_IDENTITY"
-
-      - name: Notarize the app
+      - name: Notarization key
         if: env.MACOS_CERTIFICATE_P12 != '' && env.APPLE_API_KEY_P8 != ''
         run: |
           echo "$APPLE_API_KEY_P8" | base64 --decode > "$RUNNER_TEMP/key.p8"
-          ditto -c -k --keepParent "$MACOS_APP" "$RUNNER_TEMP/notarize.zip"
-          xcrun notarytool submit "$RUNNER_TEMP/notarize.zip" --key "$RUNNER_TEMP/key.p8" \
-            --key-id "$APPLE_API_KEY_ID" --issuer "$APPLE_API_ISSUER_ID" --wait
-          xcrun stapler staple "$MACOS_APP"
+          echo "APPLE_API_KEY_PATH=$RUNNER_TEMP/key.p8" >> "$GITHUB_ENV"
 
+      # Builds, signs (Developer ID, hardened) or signs ad hoc, notarizes and
+      # staples the app, then the zip Sparkle installs and the dmg.
       - name: Package
-        run: |
-          mkdir -p dist "$RUNNER_TEMP/dmg"
-          APP="$MACOS_APP"
-          # Sparkle update archive.
-          ditto -c -k --sequesterRsrc --keepParent "$APP" "dist/YesPlayMusic-$VERSION-macos${MACOS_SUFFIX}.zip"
-          # Downloadable disk image with the app and Applications shortcut.
-          cp -R "$APP" "$RUNNER_TEMP/dmg/"
-          ln -s /Applications "$RUNNER_TEMP/dmg/Applications"
-          hdiutil create -volname YesPlayMusic -srcfolder "$RUNNER_TEMP/dmg" -ov -format UDZO "dist/YesPlayMusic-$VERSION-macos${MACOS_SUFFIX}.dmg"
-
-      - name: Sign and notarize the dmg
-        if: env.MACOS_CERTIFICATE_P12 != '' && env.APPLE_API_KEY_P8 != ''
-        run: |
-          DMG="dist/YesPlayMusic-$VERSION-macos${MACOS_SUFFIX}.dmg"
-          codesign --force --timestamp --sign "$MACOS_SIGNING_IDENTITY" "$DMG"
-          xcrun notarytool submit "$DMG" --key "$RUNNER_TEMP/key.p8" \
-            --key-id "$APPLE_API_KEY_ID" --issuer "$APPLE_API_ISSUER_ID" --wait
-          xcrun stapler staple "$DMG"
+        run: mygo/scripts/package.sh "macos-${{ matrix.arch }}" "$PWD/dist"
 
       - name: Appcast
-        if: steps.sparkle.outcome == 'success'
+        if: env.SPARKLE_PUBLIC_KEY != ''
         run: |
-          ZIP="dist/YesPlayMusic-$VERSION-macos${MACOS_SUFFIX}.zip"
+          ZIP="dist/YesPlayMusic-$VERSION-macos$SUFFIX.zip"
           printf '%s' "$SPARKLE_PRIVATE_KEY" > "$RUNNER_TEMP/sparkle.key"
-          SIG=$(macos/Pods/Sparkle/bin/sign_update --ed-key-file "$RUNNER_TEMP/sparkle.key" "$ZIP" | sed -E 's/.*(sparkle:edSignature="[^"]+").*/\1/')
+          SIG=$(dist/sparkle-bin/sign_update -p --ed-key-file "$RUNNER_TEMP/sparkle.key" "$ZIP")
           rm "$RUNNER_TEMP/sparkle.key"
-          python3 scripts/release/appcast.py --os macos --version "$VERSION" --build "$BUILD" \
+          # minimumSystemVersion: Go's linker makes the app need macOS 13; a
+          # 3.1 install on macOS 12 is told nothing rather than broken.
+          python3 scripts/release/appcast.py --os macos --version "$VERSION" --build "$BUILD_NUMBER" \
             --url "https://github.com/${{ github.repository }}/releases/download/$TAG/$(basename "$ZIP")" \
-            --length "$(stat -f%z "$ZIP")" --signature "$SIG" --min-os 12.0 \
-            --notes "https://github.com/${{ github.repository }}/releases/tag/$TAG" > "dist/appcast-macos${MACOS_SUFFIX}.xml"
+            --length "$(stat -f%z "$ZIP")" --signature "sparkle:edSignature=\"$SIG\"" --min-os 13.0 \
+            --notes "https://github.com/${{ github.repository }}/releases/tag/$TAG" > "dist/appcast-macos$SUFFIX.xml"
 
-      - name: Clean up keychain
-        if: always() && env.MACOS_CERTIFICATE_P12 != ''
-        run: security delete-keychain "$RUNNER_TEMP/signing.keychain-db" || true
+      - name: Clean up
+        if: always()
+        run: |
+          security delete-keychain "$RUNNER_TEMP/signing.keychain-db" 2>/dev/null || true
+          rm -f "$RUNNER_TEMP/key.p8"
 
       - uses: actions/upload-artifact@v7
         with:
           name: macos-${{ matrix.arch }}
-          path: dist/*
+          path: |
+            dist/*.zip
+            dist/*.dmg
+            dist/*.xml
+
+  # The exe, libmpv and WinSparkle, and the portable zip. Go cross-compiles,
+  # so Linux builds them; the installer is made on Windows below.
+  windows-files:
+    name: Windows files (${{ matrix.arch }})
+    needs: version
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [x64, arm64]
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      BUILD_NUMBER: ${{ needs.version.outputs.build }}
+      WINDOWS_DSA_PRIVATE_KEY: ${{ secrets.WINDOWS_DSA_PRIVATE_KEY }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.TAG }}
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: mygo/go.mod
+          cache-dependency-path: mygo/go.sum
+      - run: sudo apt-get update && sudo apt-get install -y libarchive-tools
+      - name: Enable WinSparkle
+        if: vars.WINDOWS_DSA_PUBLIC_KEY != '' && env.WINDOWS_DSA_PRIVATE_KEY != ''
+        env:
+          KEY: ${{ vars.WINDOWS_DSA_PUBLIC_KEY }}
+        run: |
+          {
+            echo "WINDOWS_DSA_PUBLIC_KEY<<EOF"
+            printf '%s\n' "$KEY"
+            echo "EOF"
+          } >> "$GITHUB_ENV"
+      - name: Package
+        run: mygo/scripts/package.sh "windows-${{ matrix.arch }}" "$PWD/dist"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows-files-${{ matrix.arch }}
+          path: dist/
 
   windows:
-    name: Windows (${{ matrix.arch }})
-    needs: version
+    name: Windows installer (${{ matrix.arch }})
+    needs: [version, windows-files]
+    runs-on: windows-2022
     strategy:
       fail-fast: false
       matrix:
         include:
           - arch: x64
-            runner: windows-2022
             appcast: appcast-windows.xml
           - arch: arm64
-            runner: windows-11-arm
             appcast: appcast-windows-arm64.xml
-    runs-on: ${{ matrix.runner }}
     env:
-      ARCH: ${{ matrix.arch }}
-      APPCAST: ${{ matrix.appcast }}
       VERSION: ${{ needs.version.outputs.version }}
       BUILD: ${{ needs.version.outputs.build }}
-      WINDOWS_DSA_PUBLIC_KEY: ${{ vars.WINDOWS_DSA_PUBLIC_KEY }}
+      ARCH: ${{ matrix.arch }}
+      APPCAST: ${{ matrix.appcast }}
       WINDOWS_DSA_PRIVATE_KEY: ${{ secrets.WINDOWS_DSA_PRIVATE_KEY }}
-    defaults:
-      run:
-        shell: bash
     steps:
       - uses: actions/checkout@v7
         with:
           ref: ${{ env.TAG }}
-      - uses: subosito/flutter-action@v2
-        if: matrix.arch == 'x64'
+      - uses: actions/download-artifact@v8
         with:
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-          channel: stable
-          cache: true
-      # The Windows SDK archive is x64-only. Bootstrapping a Git checkout on a
-      # native ARM64 runner downloads the ARM64 Dart SDK and engine artifacts.
-      - name: Install Flutter (Windows arm64)
-        if: matrix.arch == 'arm64'
-        shell: pwsh
+          name: windows-files-${{ matrix.arch }}
+          path: dist
+      - name: Installer
         run: |
-          git clone --depth 1 -b "$env:FLUTTER_VERSION" https://github.com/flutter/flutter.git "$env:RUNNER_TEMP\flutter"
-          $flutterBin = "$env:RUNNER_TEMP\flutter\bin"
-          echo "$flutterBin" >> "$env:GITHUB_PATH"
-          echo "FLUTTER_HOST_ARCH=arm64" >> "$env:GITHUB_ENV"
-          $env:PATH = "$flutterBin;$env:PATH"
-          $env:FLUTTER_HOST_ARCH = "arm64"
-          flutter --version
-          $dartVersion = dart --version 2>&1 | Out-String
-          if ($dartVersion -notmatch 'windows_arm64') {
-            throw "Expected a Windows arm64 Dart SDK, got: $dartVersion"
-          }
-
-      - name: Enable WinSparkle
-        id: sparkle
-        if: env.WINDOWS_DSA_PUBLIC_KEY != '' && env.WINDOWS_DSA_PRIVATE_KEY != ''
-        run: |
-          printf '%s\n' "$WINDOWS_DSA_PUBLIC_KEY" > dsa_pub.pem
-          printf '\nDSAPub DSAPEM "../../dsa_pub.pem"\n' >> windows/runner/Runner.rc
-          echo "define=--dart-define=YPM_SPARKLE=true" >> "$GITHUB_OUTPUT"
-
-      - name: Verify media_kit libmpv archive
-        run: python scripts/verify-media-kit-libmpv.py "$ARCH" --build-root "build/windows/$ARCH"
-
-      - name: Build
-        run: flutter build windows --release --build-name "$VERSION" --build-number "$BUILD" ${{ steps.sparkle.outputs.define }}
-
-      - name: Package
-        run: |
-          mkdir -p dist
-          BUILD_DIR="build/windows/$ARCH/runner/Release"
-          test -f "$BUILD_DIR/YesPlayMusic.exe"
-          OUTPUT_BASE="YesPlayMusic-$VERSION-windows-$ARCH-setup"
-          REL="$(cygpath -w "$PWD/$BUILD_DIR")"
+          BASE="YesPlayMusic-$VERSION-windows-$ARCH"
+          test -f "dist/$BASE/YesPlayMusic.exe"
           ISCC="/c/Program Files (x86)/Inno Setup 6/ISCC.exe"
           [ -x "$ISCC" ] || choco install innosetup --no-progress -y
-          "$ISCC" "//DAppVersion=$VERSION" "//DAppArch=$ARCH" "//DSourceDir=$REL" "//DOutputBaseFilename=$OUTPUT_BASE" windows/packaging/installer.iss
-          (cd "$BUILD_DIR" && 7z a -tzip "$GITHUB_WORKSPACE/dist/YesPlayMusic-$VERSION-windows-$ARCH-portable.zip" .)
-
+          "$ISCC" "//DAppVersion=$VERSION" "//DAppArch=$ARCH" "//DSourceDir=$(cygpath -w "$PWD/dist/$BASE")" \
+            "//DOutputDir=$(cygpath -w "$PWD/dist")" "//DOutputBaseFilename=$BASE-setup" \
+            mygo/packaging/windows/installer.iss
       - name: Appcast
-        if: steps.sparkle.outcome == 'success'
+        if: vars.WINDOWS_DSA_PUBLIC_KEY != '' && env.WINDOWS_DSA_PRIVATE_KEY != ''
         run: |
           EXE="dist/YesPlayMusic-$VERSION-windows-$ARCH-setup.exe"
-          test -f "$EXE"
           printf '%s\n' "$WINDOWS_DSA_PRIVATE_KEY" > "$RUNNER_TEMP/dsa_priv.pem"
-          # WinSparkle 的 DSA 签名：对文件的 SHA-1 再做 DSA(SHA-1) 签名
+          # WinSparkle's DSA signature: DSA(SHA-1) over the file's SHA-1.
           SIG=$(openssl dgst -sha1 -binary < "$EXE" | openssl dgst -sha1 -sign "$RUNNER_TEMP/dsa_priv.pem" | openssl enc -base64 -A)
           rm "$RUNNER_TEMP/dsa_priv.pem"
+          # The exe's version string is "<version>+<build>", as 3.1's was.
           python scripts/release/appcast.py --os windows --version "$VERSION" --build "$VERSION+$BUILD" \
             --url "https://github.com/${{ github.repository }}/releases/download/$TAG/$(basename "$EXE")" \
             --length "$(stat -c%s "$EXE")" --signature "sparkle:dsaSignature=\"$SIG\"" \
             --notes "https://github.com/${{ github.repository }}/releases/tag/$TAG" > "dist/$APPCAST"
-
       - uses: actions/upload-artifact@v7
         with:
           name: windows-${{ matrix.arch }}
-          path: dist/*
+          path: |
+            dist/*-setup.exe
+            dist/*-portable.zip
+            dist/*.xml
 
   linux:
+    name: Linux (${{ matrix.arch }})
     needs: version
+    runs-on: ubuntu-24.04
     strategy:
       matrix:
-        include:
-          - arch: x64
-            runner: ubuntu-22.04
-          - arch: arm64
-            runner: ubuntu-22.04-arm
-    runs-on: ${{ matrix.runner }}
-    env:
-      VERSION: ${{ needs.version.outputs.version }}
-      BUILD: ${{ needs.version.outputs.build }}
+        arch: [x64, arm64]
     steps:
       - uses: actions/checkout@v7
         with:
           ref: ${{ env.TAG }}
-      - uses: subosito/flutter-action@v2
-        if: matrix.arch == 'x64'
+      - uses: actions/setup-go@v7
         with:
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-          channel: stable
-          cache: true
-      # Flutter publishes no prebuilt Linux arm64 SDK, so clone the release tag instead.
-      - name: Install Flutter (arm64)
-        if: matrix.arch == 'arm64'
-        run: |
-          git clone --depth 1 -b "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
-          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
-      - name: Install dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev liblzma-dev libmpv-dev binutils
-      - run: flutter build linux --release --build-name "$VERSION" --build-number "$BUILD"
-      - name: Check unwinder order
-        run: scripts/check-linux-unwind.sh "build/linux/${{ matrix.arch }}/release/bundle/yesplaymusic"
+          go-version-file: mygo/go.mod
+          cache-dependency-path: mygo/go.sum
       - name: Package
-        run: |
-          mkdir -p dist
-          DIR="YesPlayMusic-$VERSION-linux-${{ matrix.arch }}"
-          cp -r "build/linux/${{ matrix.arch }}/release/bundle" "$DIR"
-          cp linux/packaging/yesplaymusic.desktop linux/packaging/yesplaymusic.png "$DIR/"
-          tar -czf "dist/$DIR.tar.gz" "$DIR"
-
+        run: mygo/scripts/package.sh "linux-${{ matrix.arch }}" "$PWD/dist"
       - uses: actions/upload-artifact@v7
         with:
           name: linux-${{ matrix.arch }}
-          path: dist/*
+          path: dist/*.tar.gz
 
   release:
     needs: [version, macos, windows, linux]
+    if: github.event_name == 'push' || inputs.draft
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -335,6 +279,8 @@ jobs:
         with:
           path: dist
           merge-multiple: true
+      # windows-files-* also hold the folders the installers were made from.
+      - run: find dist -mindepth 1 -maxdepth 1 -type d -exec rm -rf {} +
       - name: Release notes from CHANGELOG.md
         run: |
           awk -v v="$VERSION" '
@@ -346,16 +292,16 @@ jobs:
 
           ---
 
-          - macOS：Apple Silicon 下载 `-macos.dmg`，Intel 下载 `-macos-x64.dmg`；分别构建，不提供通用包。
-            For macOS, download `-macos.dmg` for Apple Silicon or `-macos-x64.dmg` for Intel.
-          - Windows：Intel/AMD x64 电脑下载 `-windows-x64-setup.exe` 或 `-windows-x64-portable.zip`；Windows on ARM 设备下载 `-windows-arm64-setup.exe` 或 `-windows-arm64-portable.zip`。
-            For Windows, download `-windows-x64-setup.exe` or `-windows-x64-portable.zip` for Intel/AMD PCs, or `-windows-arm64-setup.exe` or `-windows-arm64-portable.zip` for Windows on ARM devices.
-          - Linux：按架构下载 `-linux-x64.tar.gz` 或 `-linux-arm64.tar.gz`，需要系统装有 libmpv（Debian / Ubuntu：`sudo apt install libmpv2`，较旧的系统是 `libmpv1`）。插件网页登录还需要 WebKitGTK 4.1（Debian / Ubuntu：`sudo apt install libwebkit2gtk-4.1-0`）；没有它应用仍能运行。
-            For Linux, `host.webSignIn` additionally needs WebKitGTK 4.1 (`libwebkit2gtk-4.1-0`); the app itself still runs without it.
+          - macOS 13 或更新：Apple Silicon 下载 `-macos.dmg`，Intel 下载 `-macos-x64.dmg`。
+            macOS 13 or later: download `-macos.dmg` for Apple Silicon or `-macos-x64.dmg` for Intel.
+          - Windows：Intel/AMD 电脑下载 `-windows-x64-setup.exe` 或 `-windows-x64-portable.zip`；Windows on ARM 下载 `-windows-arm64-setup.exe` 或 `-windows-arm64-portable.zip`。
+            Windows: `-windows-x64-setup.exe` or `-windows-x64-portable.zip` for Intel/AMD PCs, `-windows-arm64-setup.exe` or `-windows-arm64-portable.zip` for Windows on ARM.
+          - Linux：按架构下载 `-linux-x64.tar.gz` 或 `-linux-arm64.tar.gz`，需要 libmpv（Debian / Ubuntu：`libmpv2`）和 GTK 4.14 或更新（Ubuntu 24.04 起）；插件网页登录还需要 WebKitGTK 6.0（`libwebkitgtk-6.0-4`）。安装方法见包里的 README。
+            Linux: `-linux-x64.tar.gz` or `-linux-arm64.tar.gz`; needs libmpv (Debian/Ubuntu: `libmpv2`) and GTK 4.14 or later (Ubuntu 24.04 and later); plugin web sign-in also needs WebKitGTK 6.0 (`libwebkitgtk-6.0-4`). The README inside says how to install.
           EOF
       - name: Update notice for 0.4.x (Electron) users
-        # 旧版用 electron-updater 读 releases/latest 里的 latest*.yml，发现新版本就弹窗跳到 Releases 页。
-        # 这里只给它一个版本号；files 指向不存在的文件，旧版的自动下载会失败，不会把新安装包当成旧版的更新装上。
+        # electron-updater reads latest*.yml of releases/latest and sends people to the Releases page.
+        # It gets a version only: the files don't exist, so it never installs a package of this app.
         run: |
           for f in latest.yml latest-mac.yml latest-linux.yml; do
             cat > "dist/$f" <<EOF
@@ -369,9 +315,10 @@ jobs:
           releaseDate: '$(date -u +%Y-%m-%dT%H:%M:%S.000Z)'
           EOF
           done
-      - name: Create draft release
+      - name: Create the draft release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          ls -l dist
           gh release create "$TAG" dist/* --draft --verify-tag \
             --title "YesPlayMusic $VERSION" --notes-file notes.md
