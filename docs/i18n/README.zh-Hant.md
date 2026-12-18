@@ -75,6 +75,15 @@ macOS 和 Windows 正式版分別用 Sparkle 和 WinSparkle 更新；Linux 和�
   </tr>
 </table>
 
+<p>
+  <a href="https://apps.apple.com/app/id6826772133">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="../images/profile-rewind-zh-Hant-dark.png">
+      <img src="../images/profile-rewind-zh-Hant-light.png" width="100%" alt="Rewind — 在 iPhone 和 iPad 上收藏、妝點與播放你喜愛的音樂">
+    </picture>
+  </a>
+</p>
+
 ## 安裝外掛
 
 **官方外掛**
