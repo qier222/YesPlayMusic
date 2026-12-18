@@ -122,29 +122,20 @@ macOS 和 Windows 正式版分别用 Sparkle 和 WinSparkle 更新；Linux 和�
 }
 ```
 
-只支持 stdio 的客户端可以用仓库里的 `bin/ypm_mcp_bridge.dart` 桥接，设置页里能一键复制配置。
+只支持 stdio 的客户端可以把应用本身当作桥接运行（`YesPlayMusic --mcp-stdio`），设置页里能一键复制配置。
 
 ## 从源码构建
 
-从 3.2 起取代本版本的 Go 版在 [`mygo/`](mygo/) 目录，见 [mygo/README.md](mygo/README.md)。
-
-需要 Flutter 3.50.1 或更新的版本（Dart 3.14，用 Build Hooks 编译内置的 QuickJS）。
+从 3.2 起，应用改用 Go 和 [MyGo](https://github.com/egoist/mygo) 编写，代码在 [`mygo/`](mygo/)。需要 Go 1.27.3 或更新版本，运行时需要 libmpv（macOS 上 `brew install mpv`，Linux 上 `libmpv2`，Windows 上把 `libmpv-2.dll` 放在 exe 旁边）。
 
 ```sh
 git clone https://github.com/qier222/YesPlayMusic.git
-cd YesPlayMusic
-flutter pub get
-flutter run -d macos      # 或 windows / linux
-flutter test
+cd YesPlayMusic/mygo
+go run .
+go test -race ./...
 ```
 
-各平台额外需要：
-
-- **macOS**：Xcode 和 CocoaPods。按架构出包请参照[发布流程](docs/releasing.zh-CN.md#本地出包)。
-- **Windows**：Visual Studio 2022，勾选「使用 C++ 的桌面开发」
-- **Linux**：`sudo apt install clang cmake ninja-build pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev liblzma-dev libmpv-dev`
-
-Linux arm64 上请参照 [CI](.github/workflows/ci.yml) 从 Git 标签安装 Flutter。
+打包、交叉编译和代码结构见 [mygo/README.md](mygo/README.md)。
 
 ## 反馈
 

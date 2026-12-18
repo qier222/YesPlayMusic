@@ -122,29 +122,20 @@ The app has a built-in MCP server that lets AI agents such as Claude and Cursor 
 }
 ```
 
-Clients that only support stdio can use the `bin/ypm_mcp_bridge.dart` bridge in this repository; the settings page can copy the configuration for you.
+Clients that only support stdio can run the app itself as a bridge (`YesPlayMusic --mcp-stdio`); the settings page can copy the configuration for you.
 
 ## Building from source
 
-The Go version, which replaces this one from 3.2, lives in [`mygo/`](mygo/); see [mygo/README.md](mygo/README.md).
-
-Requires Flutter 3.50.1 or later (Dart 3.14, which uses Build Hooks to compile the bundled QuickJS).
+From 3.2 the app is written in Go with [MyGo](https://github.com/egoist/mygo), in [`mygo/`](mygo/). It needs Go 1.27.3 or later and, at run time, libmpv (`brew install mpv` on macOS, `libmpv2` on Linux, `libmpv-2.dll` beside the exe on Windows).
 
 ```sh
 git clone https://github.com/qier222/YesPlayMusic.git
-cd YesPlayMusic
-flutter pub get
-flutter run -d macos      # or windows / linux
-flutter test
+cd YesPlayMusic/mygo
+go run .
+go test -race ./...
 ```
 
-Additional requirements per platform:
-
-- **macOS**: Xcode and CocoaPods. See [Releasing](docs/releasing.md#build-packages-locally) to build a package for a specific architecture.
-- **Windows**: Visual Studio 2022 with the "Desktop development with C++" workload
-- **Linux**: `sudo apt install clang cmake ninja-build pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev liblzma-dev libmpv-dev`
-
-On Linux arm64, install Flutter from its Git tag as [CI does](.github/workflows/ci.yml).
+Packaging, cross-compiling and the layout of the code are described in [mygo/README.md](mygo/README.md).
 
 ## Feedback
 

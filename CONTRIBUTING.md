@@ -13,28 +13,27 @@ Thanks for helping out. Pull requests are welcome, from small fixes and translat
 
 ## Setting up
 
-You need Flutter 3.50.1 or later. Platform requirements are listed under [Building from source](README.md#building-from-source).
+The app is written in Go, in `mygo/`. You need Go 1.27.3 or later and libmpv; platform requirements are listed in [mygo/README.md](mygo/README.md).
 
 ```sh
 git clone https://github.com/qier222/YesPlayMusic.git
-cd YesPlayMusic
-flutter pub get
-flutter run -d macos   # or windows / linux
+cd YesPlayMusic/mygo
+go run .
 ```
 
 ## Before opening a pull request
 
-- `flutter analyze` and `flutter test` must both pass. CI runs them on every pull request, then builds for macOS arm64, macOS x64, Windows x64, Windows arm64, Linux x64 and Linux arm64.
-- Format the Dart files you changed with `dart format <files>`. Please don't reformat the whole tree; not every file is formatted yet, and unrelated changes make the diff hard to review.
+- `go vet ./...` and `go test -race ./...` (in `mygo/`) must both pass. CI runs the tests on Linux and macOS for every pull request, and vets and compiles for macOS, Windows and Linux on arm64 and amd64.
+- Format the Go files you changed with `gofmt -w <files>`.
 - Keep each pull request focused on one change.
 - Add or update tests when you change behavior.
 
 ## Text and translations
 
-- Don't hardcode UI strings. Add each new key to `lib/l10n/app_zh.arb` (the template, with an `@description`) and to every other `.arb` file in the same change, then run `flutter gen-l10n`. Don't leave a locale to fall back silently. If you can't translate a language, use the English text and say so in the PR so a native speaker can review it.
+- Don't hardcode UI strings. Add each new key to `mygo/internal/ui/l10n/arb/app_zh.arb` (the template, with an `@description`) and to every other `.arb` file in the same change, and add its function to `mygo/internal/ui/l10n/keys.go`. Don't leave a locale to fall back silently. If you can't translate a language, use the English text and say so in the PR so a native speaker can review it.
 - `app_zh_Hant.arb` uses Taiwan/Hong Kong wording, not a character-by-character conversion of Simplified Chinese (for example 影片, not 視頻; 設定, not 設置).
 - German and Russian strings can be two to three times longer than Chinese ones. Make sure buttons and menus still fit or truncate cleanly.
-- Format dates, numbers and durations with `intl` for the current locale instead of building them by string concatenation.
+- Format dates, numbers and durations with the helpers in `mygo/internal/ui/l10n/format.go` for the current locale instead of building them by string concatenation.
 
 ## Landing page
 

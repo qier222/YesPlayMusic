@@ -13,28 +13,27 @@
 
 ## 配置开发环境
 
-需要 Flutter 3.50.1 或更新版本。各平台的要求见[从源码构建](README.zh-CN.md#从源码构建)。
+应用用 Go 编写，代码在 `mygo/`。需要 Go 1.27.3 或更新版本和 libmpv；各平台的要求见 [mygo/README.md](mygo/README.md)。
 
 ```sh
 git clone https://github.com/qier222/YesPlayMusic.git
-cd YesPlayMusic
-flutter pub get
-flutter run -d macos   # or windows / linux
+cd YesPlayMusic/mygo
+go run .
 ```
 
 ## 提交 Pull Request 之前
 
-- `flutter analyze` 和 `flutter test` 都必须通过。CI 会在每个 Pull Request 上运行这两项检查，然后构建 macOS arm64、macOS x64、Windows x64、Windows arm64、Linux x64 和 Linux arm64 版本。
-- 用 `dart format <files>` 格式化改动的 Dart 文件。不要格式化整个项目，仓库里有些文件尚未格式化，无关改动会增加审阅难度。
+- （在 `mygo/` 下）`go vet ./...` 和 `go test -race ./...` 都必须通过。CI 会在每个 Pull Request 上于 Linux 和 macOS 运行测试，并为 macOS、Windows、Linux 的 arm64 和 amd64 做 vet 和编译。
+- 用 `gofmt -w <files>` 格式化改动的 Go 文件。
 - 每个 Pull Request 只做一件事。
 - 修改行为时，补充或更新测试。
 
 ## 文案和翻译
 
-- 不要硬编码界面文案。在同一改动中，把每个新键加入 `lib/l10n/app_zh.arb`（模板，需要 `@description`）和所有其他 `.arb` 文件，再运行 `flutter gen-l10n`。不要让任何语言静默回退。如果你无法翻译某个语言，用英文文案，并在 PR 里注明，让母语者帮忙审阅。
+- 不要硬编码界面文案。在同一改动中，把每个新键加入 `mygo/internal/ui/l10n/arb/app_zh.arb`（模板，需要 `@description`）和所有其他 `.arb` 文件，并在 `mygo/internal/ui/l10n/keys.go` 加上对应函数。不要让任何语言静默回退。如果你无法翻译某个语言，用英文文案，并在 PR 里注明，让母语者帮忙审阅。
 - `app_zh_Hant.arb` 使用台湾、香港的用词，不要逐字转换简体中文（例如用「影片」不用「視頻」，用「設定」不用「設置」）。
 - 德语和俄语文案可能比中文长两到三倍，按钮和菜单需要放得下，或能妥善截断。
-- 日期、数字和时长用 `intl` 按当前语言区域格式化，不要拼接字符串。
+- 日期、数字和时长用 `mygo/internal/ui/l10n/format.go` 里的函数按当前语言区域格式化，不要拼接字符串。
 
 ## 官网
 
