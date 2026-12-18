@@ -10,9 +10,9 @@
 #               Dynamic Island (scripts/island.sh) and the audio tap
 #               (scripts/tap.sh) are for both.
 # windows-*     a folder and a .zip with the exe and media_kit's libmpv-2.dll,
-#               checked against the SHA-256 pins of
-#               scripts/verify-media-kit-libmpv.py. MPV_7Z may name an archive
-#               already downloaded. scripts/winres puts the Flutter version's
+#               checked against SHA-256 pins (the same as the Flutter
+#               release used). MPV_7Z may name an archive
+#               already downloaded. scripts/winres puts the app's
 #               icon and the version information in the exe.
 # linux-*       a .tar.gz with the binary, yesplaymusic.desktop and the icon;
 #               libmpv.so.2 comes from the system (libmpv2 / mpv-libs).
@@ -22,7 +22,6 @@ set -eu
 
 target=${1:?usage: package.sh macos|windows-x64|windows-arm64|linux-amd64|linux-arm64 [out-dir]}
 here=$(cd "$(dirname "$0")/.." && pwd)
-repo=$(cd "$here/.." && pwd)
 out=${2:-/tmp/ypm-dist}
 version=$(sed -n 's/^const appVersion = "\(.*\)"$/\1/p' "$here/system.go")
 work=$(mktemp -d /tmp/ypm-package.XXXXXX)
@@ -76,7 +75,7 @@ macos)
 	"$here/scripts/tap.sh" "$app/Contents/Frameworks/libypmtap.dylib" >/dev/null
 	icons="$work/AppIcon.iconset"
 	mkdir -p "$icons"
-	src="$repo/macos/Runner/Assets.xcassets/AppIcon.appiconset"
+	src="$here/packaging/macos"
 	for s in 16 32 128 256 512; do
 		cp "$src/app_icon_$s.png" "$icons/icon_${s}x${s}.png"
 		d=$((s * 2))
@@ -125,7 +124,7 @@ windows-x64 | windows-arm64)
 	# The linker takes resources only from the package's own directory.
 	syso="$here/rsrc_windows_$goarch.syso"
 	trap 'rm -rf "$work" "$syso"' EXIT
-	(cd "$here" && go run ./scripts/winres -ico "$repo/windows/runner/resources/app_icon.ico" \
+	(cd "$here" && go run ./scripts/winres -ico "$here/packaging/windows/app_icon.ico" \
 		-version "$version" -arch "$goarch" -o "$syso")
 	build windows "$goarch" "$dir/YesPlayMusic.exe" "-H=windowsgui"
 	rm -f "$syso"
@@ -137,8 +136,8 @@ linux-amd64 | linux-arm64)
 	dir="$work/yesplaymusic-$version-linux-$arch"
 	mkdir -p "$dir/share/applications" "$dir/share/icons/hicolor/512x512/apps"
 	build linux "$arch" "$dir/yesplaymusic"
-	cp "$repo/linux/packaging/yesplaymusic.desktop" "$dir/share/applications/yesplaymusic.desktop"
-	cp "$repo/linux/packaging/yesplaymusic.png" "$dir/share/icons/hicolor/512x512/apps/yesplaymusic.png"
+	cp "$here/packaging/linux/yesplaymusic.desktop" "$dir/share/applications/yesplaymusic.desktop"
+	cp "$here/packaging/linux/yesplaymusic.png" "$dir/share/icons/hicolor/512x512/apps/yesplaymusic.png"
 	cat >"$dir/README" <<EOF
 YesPlayMusic $version (Go) for Linux $arch.
 Needs libmpv.so.2 (Debian/Ubuntu: libmpv2; Fedora: mpv-libs).

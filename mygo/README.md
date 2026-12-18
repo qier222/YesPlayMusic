@@ -73,6 +73,7 @@ written. Nothing is uploaded, notarized or signed with a real certificate.
 | `internal/analytics` | anonymous usage stats, only in release builds |
 | `native/island`, `native/tap` | the macOS Swift and C helpers, loaded with purego |
 | `scripts` | packaging, the native helpers, Windows resources (`winres`) |
+| `packaging` | the icons and the Linux .desktop entry the packages carry |
 
 `architecture_test.go` checks the layering: `internal/app` and below never
 import UI.

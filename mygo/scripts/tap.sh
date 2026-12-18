@@ -17,6 +17,6 @@ for arch in ${ARCHS:-arm64 x86_64}; do flags="$flags -arch $arch"; done
 # flags is a list.
 xcrun clang -dynamiclib -O2 -Wall $flags -mmacosx-version-min=12.0 \
 	-install_name @rpath/libypmtap.dylib -framework AudioToolbox -framework CoreAudio \
-	-o "$out" "$here/native/tap/tap.c" "$here/../native/spectrum.c"
+	-o "$out" "$here/native/tap/tap.c" "$here/native/tap/spectrum.c"
 codesign --force --sign - "$out" 2>/dev/null
 echo "$out"

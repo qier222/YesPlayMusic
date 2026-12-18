@@ -2,7 +2,7 @@
 
 What the playing bars and the Dynamic Island follow on macOS: the samples that
 libmpv hands to the sound card. `tap.c` builds the tap of the Flutter version,
-`native/audio_tap.c`, into a library that `internal/player/tap_darwin.go` loads
+`audio_tap.c` (with `spectrum.c`), into a library that `internal/player/tap_darwin.go` loads
 with purego, without cgo. The analysis itself is in Go, `spectrum.go`.
 
 - `scripts/package.sh macos` builds the library and puts it in the app.

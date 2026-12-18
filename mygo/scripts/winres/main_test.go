@@ -9,12 +9,12 @@ import (
 	"testing"
 )
 
-const flutterIcon = "../../../windows/runner/resources/app_icon.ico"
+const appIcon = "../../packaging/windows/app_icon.ico"
 
 // The resources are read back from linked exes of both architectures, as
 // Windows reads them: the icon's images are the Flutter version's, unchanged.
 func TestLinkedResources(t *testing.T) {
-	ico, err := os.ReadFile(flutterIcon)
+	ico, err := os.ReadFile(appIcon)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -28,7 +28,7 @@ func TestLinkedResources(t *testing.T) {
 			}
 			write("go.mod", "module x\n")
 			write("main.go", "package main\n\nfunc main() {}\n")
-			if err := run(flutterIcon, "3.1.1", arch, filepath.Join(dir, "rsrc_windows_"+arch+".syso")); err != nil {
+			if err := run(appIcon, "3.1.1", arch, filepath.Join(dir, "rsrc_windows_"+arch+".syso")); err != nil {
 				t.Fatal(err)
 			}
 			build := exec.Command("go", "build", "-o", "x.exe", ".")

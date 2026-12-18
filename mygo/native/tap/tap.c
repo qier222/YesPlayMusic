@@ -1,8 +1,8 @@
-// The audio tap of the Flutter version, native/audio_tap.c, for Go. Only where
-// it finds libmpv differs: Flutter's is the Mpv.framework, Go's is the library
-// it opened, of any name.
+// The audio tap, audio_tap.c (from the Flutter version), for Go. Only where
+// it finds libmpv differs: Flutter's was the Mpv.framework, Go's is the
+// library it opened, of any name.
 
-#include "../../../native/audio_tap.c"
+#include "audio_tap.c"
 
 #include <dlfcn.h>
 
