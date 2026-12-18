@@ -2214,11 +2214,24 @@ class AppState extends ChangeNotifier {
     final count = <String, int>{}, cover = <String, String>{};
     final found = <String, m.Artist>{};
     String k(m.Artist a) => a.id.isNotEmpty ? a.id : a.name.toLowerCase();
+
+    m.Artist preferAvatar(m.Artist previous, m.Artist next) =>
+        previous.imageUrl.isEmpty && next.imageUrl.isNotEmpty
+        ? m.Artist(
+            id: previous.id,
+            name: previous.name,
+            imageUrl: next.imageUrl,
+            images: next.images,
+            following: previous.following || next.following,
+          )
+        : previous;
+
     for (final t in lib.tracks) {
       for (final a in t.ref?.artists ?? const <m.Artist>[]) {
         count[k(a)] = (count[k(a)] ?? 0) + 1;
-        found.putIfAbsent(k(a), () => a);
-        if (t.cover.isNotEmpty) cover.putIfAbsent(k(a), () => t.cover);
+        final key = k(a);
+        found[key] = preferAvatar(found[key] ?? a, a);
+        if (t.cover.isNotEmpty) cover.putIfAbsent(key, () => t.cover);
       }
     }
     final byName = <String, String>{};
@@ -2232,19 +2245,27 @@ class AppState extends ChangeNotifier {
       }
     }
     final list = given.isNotEmpty ? given : found.values.toList();
+    // Rows are keyed by id or name in the UI. Merge duplicate entries from paged
+    // sources so keys stay unique without losing a later avatar.
+    final unique = <String, m.Artist>{};
+    for (final a in list) {
+      if (a.name.isEmpty) continue;
+      final key = k(a);
+      final previous = unique[key];
+      unique[key] = previous == null ? a : preferAvatar(previous, a);
+    }
     final out = [
-      for (final a in list)
-        if (a.name.isNotEmpty)
-          LibraryArtist(
-            id: a.id,
-            name: a.name,
-            cover: a.imageUrl.isNotEmpty
-                ? a.imageUrl
-                : cover[k(a)] ?? byName[a.name.toLowerCase()] ?? '',
-            hasAvatar: a.imageUrl.isNotEmpty,
-            route: a.id.isEmpty ? '' : remoteRoute('artist', source, a.id),
-            weight: count[k(a)] ?? count[a.name.toLowerCase()] ?? 0,
-          ),
+      for (final a in unique.values)
+        LibraryArtist(
+          id: a.id,
+          name: a.name,
+          cover: a.imageUrl.isNotEmpty
+              ? a.imageUrl
+              : cover[k(a)] ?? byName[a.name.toLowerCase()] ?? '',
+          hasAvatar: a.imageUrl.isNotEmpty,
+          route: a.id.isEmpty ? '' : remoteRoute('artist', source, a.id),
+          weight: count[k(a)] ?? count[a.name.toLowerCase()] ?? 0,
+        ),
     ]..sort((a, b) => b.weight.compareTo(a.weight));
     return out;
   }

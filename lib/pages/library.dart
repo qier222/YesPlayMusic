@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:file_selector/file_selector.dart';
@@ -6,11 +7,13 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import '../cache/requests.dart';
 import '../cover_color.dart';
 import '../data.dart';
 import '../l10n/l10n.dart';
 import '../menus.dart';
 import '../music/models.dart' as m;
+import '../music/source.dart';
 import '../sort_order.dart';
 import '../state.dart';
 import '../theme.dart';
@@ -2689,6 +2692,67 @@ class _ArtistsBodyState extends State<_ArtistsBody> {
   String _restorationKey(AppState app) =>
       scrollRestoreKey(['library', app.sourceId, 'artists', 'list']);
 
+  /// Rows are keyed so a re-sorted or refreshed list moves a row with its artist
+  /// instead of rebinding the row (and its image) to a different artist.
+  static String _key(LibraryArtist a) => a.id.isNotEmpty ? a.id : a.name;
+
+  /// Real avatars for artists whose list cover fell back to a track/album cover.
+  /// The artist page behind each lookup is cached, so a row is fetched once, not
+  /// on every visit. Concurrent requests are bounded so fast scrolling does not
+  /// flood the source with artist-detail requests.
+  static const _maxAvatarRequests = 4;
+  final _avatars = <String, String>{};
+  final _avatarLoading = <String>{};
+  final _avatarQueue = <(String, DataReq<m.ArtistPage>)>[];
+
+  String _coverOf(AppState app, LibraryArtist a) {
+    if (a.hasAvatar || a.id.isEmpty) return a.cover;
+    final source = app.sources[app.sourceId];
+    if (source == null || !source.can(Op.artist)) return a.cover;
+    final key = '${app.sourceId}/${a.id}';
+    final cached = _avatars[key];
+    if (cached != null) return cached.isNotEmpty ? cached : a.cover;
+    final req = DataReq.artist(app.sourceId, a.id);
+    final peeked = app.peekData(req);
+    if (peeked != null) {
+      final url = peeked.artist.imageUrl;
+      _avatars[key] = url;
+      return url.isNotEmpty ? url : a.cover;
+    }
+    if (_avatarLoading.contains(key) ||
+        _avatarQueue.any((entry) => entry.$1 == key)) {
+      return a.cover;
+    }
+    _avatarQueue.add((key, req));
+    scheduleMicrotask(_drainAvatars);
+    return a.cover;
+  }
+
+  void _drainAvatars() {
+    if (!mounted) {
+      _avatarQueue.clear();
+      return;
+    }
+    final app = context.appRead;
+    while (_avatarLoading.length < _maxAvatarRequests &&
+        _avatarQueue.isNotEmpty) {
+      final (key, req) = _avatarQueue.removeAt(0);
+      _avatarLoading.add(key);
+      unawaited(() async {
+        try {
+          final page = await app.getData(req);
+          if (!mounted) return;
+          setState(() => _avatars[key] = page.artist.imageUrl);
+        } catch (_) {
+          _avatars[key] = '';
+        } finally {
+          _avatarLoading.remove(key);
+          if (mounted) _drainAvatars();
+        }
+      }());
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -2701,6 +2765,7 @@ class _ArtistsBodyState extends State<_ArtistsBody> {
 
   @override
   void dispose() {
+    _avatarQueue.clear();
     _scroll.dispose();
     super.dispose();
   }
@@ -2722,12 +2787,15 @@ class _ArtistsBodyState extends State<_ArtistsBody> {
       _restorationKey(app),
       restoreToken: artists.length,
     );
+    final indexOfKey = {for (final (i, a) in artists.indexed) _key(a): i};
     return ScrollEdgeFade(
       child: ListView.builder(
         controller: _scroll,
         padding: const EdgeInsets.fromLTRB(32, 16, 122, 200),
         itemCount: artists.length,
         itemExtent: 56,
+        findChildIndexCallback: (key) =>
+            key is ValueKey<String> ? indexOfKey[key.value] : null,
         itemBuilder: (context, i) {
           final a = artists[i];
           final subtitle = a.weight <= 0
@@ -2736,7 +2804,9 @@ class _ArtistsBodyState extends State<_ArtistsBody> {
               ? context.l10n.countAlbums(a.weight)
               : context.l10n.countSongs(a.weight);
           return _ArtistRowView(
+            key: ValueKey(_key(a)),
             artist: a,
+            cover: _coverOf(app, a),
             subtitle: subtitle,
             selected: a.name == app.track.artist,
           );
@@ -2749,11 +2819,16 @@ class _ArtistsBodyState extends State<_ArtistsBody> {
 /// One artist in the library list: round cover, name, song or album count; opens the artist page.
 class _ArtistRowView extends StatelessWidget {
   const _ArtistRowView({
+    super.key,
     required this.artist,
+    required this.cover,
     required this.subtitle,
     required this.selected,
   });
   final LibraryArtist artist;
+
+  /// The avatar or fallback cover to show (see _ArtistsBodyState._coverOf).
+  final String cover;
   final String subtitle;
   final bool selected;
 
@@ -2770,7 +2845,7 @@ class _ArtistRowView extends StatelessWidget {
           context.appRead.sourceId,
           id: artist.id,
           name: artist.name,
-          cover: artist.cover,
+          cover: cover,
           subtitle: subtitle,
           route: route,
         ),
@@ -2792,7 +2867,7 @@ class _ArtistRowView extends StatelessWidget {
               child: SizedBox(
                 width: 44,
                 height: 44,
-                child: ClipOval(child: _art(artist.cover, 18)),
+                child: ClipOval(child: _art(cover, 18)),
               ),
             ),
             const SizedBox(width: 14),
@@ -2824,14 +2899,13 @@ class _ArtistRowView extends StatelessWidget {
 
 /// The cover; a background with a music note when there's no cover.
 Widget _art(String cover, double icon) {
-  if (cover.isEmpty) {
-    return ColoredBox(
-      color: P.dark ? wa(0.08) : ba(0.06),
-      child: Center(
-        child: Ico('music', size: icon, color: P.faint),
-      ),
-    );
-  }
+  Widget placeholder() => ColoredBox(
+    color: P.dark ? wa(0.08) : ba(0.06),
+    child: Center(
+      child: Ico('music', size: icon, color: P.faint),
+    ),
+  );
+  if (cover.isEmpty) return placeholder();
   return LayoutBuilder(
     builder: (context, box) {
       final dpr = MediaQuery.maybeDevicePixelRatioOf(context) ?? 2;
@@ -2854,8 +2928,12 @@ Widget _art(String cover, double icon) {
         height: box.maxHeight.isFinite ? box.maxHeight : null,
         fit: BoxFit.cover,
         filterQuality: FilterQuality.medium,
-        gaplessPlayback: true,
-        errorBuilder: (_, _, _) => _art('', icon),
+        // Lists recycle rows: gapless playback would keep the previous row's cover on screen
+        // until the new one finishes downloading, which reads as the wrong artist's artwork.
+        gaplessPlayback: false,
+        frameBuilder: (_, child, frame, _) =>
+            frame == null ? placeholder() : child,
+        errorBuilder: (_, _, _) => placeholder(),
       );
     },
   );
