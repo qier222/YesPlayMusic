@@ -75,13 +75,13 @@ De officiële macOS- en Windows-versies worden bijgewerkt met respectievelijk Sp
   </tr>
 </table>
 
-### Also by the creator of YesPlayMusic
+### Andere projecten van de maker van YesPlayMusic
 
 <p>
   <a href="https://apps.apple.com/app/id6826772133">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="../images/profile-rewind-dark.png">
-      <img src="../images/profile-rewind-light.png" width="100%" alt="Rewind — Collect, style and play the music you love on iPhone and iPad">
+      <img src="../images/profile-rewind-light.png" width="100%" alt="Rewind — Verzamel en personaliseer je favoriete muziek en speel die af op iPhone en iPad">
     </picture>
   </a>
 </p>

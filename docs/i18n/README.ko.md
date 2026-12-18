@@ -75,13 +75,13 @@ macOS 및 Windows 공식 빌드는 각각 Sparkle과 WinSparkle로 업데이트�
   </tr>
 </table>
 
-### Also by the creator of YesPlayMusic
+### YesPlayMusic 제작자의 다른 작품
 
 <p>
   <a href="https://apps.apple.com/app/id6826772133">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="../images/profile-rewind-dark.png">
-      <img src="../images/profile-rewind-light.png" width="100%" alt="Rewind — Collect, style and play the music you love on iPhone and iPad">
+      <img src="../images/profile-rewind-light.png" width="100%" alt="Rewind — iPhone과 iPad에서 좋아하는 음악을 모으고, 취향에 맞게 꾸미고, 재생하세요">
     </picture>
   </a>
 </p>

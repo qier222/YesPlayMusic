@@ -82,7 +82,7 @@ macOS 和 Windows 正式版分别用 Sparkle 和 WinSparkle 更新，3.0 和 3.1
   <a href="https://apps.apple.com/app/id6826772133">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="./docs/images/profile-rewind-zh-CN-dark.png">
-      <img src="./docs/images/profile-rewind-zh-CN-light.png" width="100%" alt="Rewind — 在 iPhone 和 iPad 上收藏、装扮和播放你喜爱的音乐">
+      <img src="./docs/images/profile-rewind-zh-CN-light.png" width="100%" alt="Rewind — 在 iPhone 和 iPad 上收藏、定制和播放你喜爱的音乐">
     </picture>
   </a>
 </p>

@@ -75,13 +75,13 @@ Die offiziellen macOS- und Windows-Builds nutzen Sparkle bzw. WinSparkle für Up
   </tr>
 </table>
 
-### Also by the creator of YesPlayMusic
+### Weitere Projekte vom Entwickler von YesPlayMusic
 
 <p>
   <a href="https://apps.apple.com/app/id6826772133">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="../images/profile-rewind-dark.png">
-      <img src="../images/profile-rewind-light.png" width="100%" alt="Rewind — Collect, style and play the music you love on iPhone and iPad">
+      <img src="../images/profile-rewind-light.png" width="100%" alt="Rewind – Lieblingsmusik auf dem iPhone und iPad sammeln, nach eigenem Geschmack gestalten und abspielen">
     </picture>
   </a>
 </p>

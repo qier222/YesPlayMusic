@@ -75,13 +75,13 @@ YesPlayMusic คือเครื่องเล่นเพลงเดสก�
   </tr>
 </table>
 
-### Also by the creator of YesPlayMusic
+### ผลงานอื่น ๆ ของผู้สร้าง YesPlayMusic
 
 <p>
   <a href="https://apps.apple.com/app/id6826772133">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="../images/profile-rewind-dark.png">
-      <img src="../images/profile-rewind-light.png" width="100%" alt="Rewind — Collect, style and play the music you love on iPhone and iPad">
+      <img src="../images/profile-rewind-light.png" width="100%" alt="Rewind — สะสม ปรับแต่ง และเล่นเพลงโปรดของคุณบน iPhone และ iPad">
     </picture>
   </a>
 </p>
