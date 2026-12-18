@@ -199,6 +199,7 @@ func (p *Playback) Next() {
 		p.engine.SetPaused(true)
 		p.Seek(0)
 	}
+	p.listening.finish()
 	p.rest()
 }
 
@@ -228,6 +229,8 @@ func (p *Playback) Seek(to time.Duration) {
 	p.savePlace()
 	p.tellState(true)
 	if p.loaded {
+		// Even a short explicit seek is not time spent listening.
+		p.listening.last = p.position.Peek()
 		p.engine.Seek(p.position.Peek())
 		p.arm()
 	}
@@ -274,7 +277,7 @@ func (p *Playback) Handle(e player.Event) {
 // ended goes on after a song played to its end.
 func (p *Playback) ended() {
 	p.loaded = false
-	p.listening.again()
+	p.listening.finish()
 	next, more := p.queue.next(p.repeat.Peek() != RepeatOff)
 	switch {
 	case p.sleep.state.Peek().AfterSong:
@@ -322,7 +325,7 @@ func (p *Playback) fail(err error) {
 func (p *Playback) start(index int, back bool) {
 	p.loaded, p.armed, p.chosen = false, armed{}, false
 	p.station.stalled = false
-	p.listening.again()
+	p.listening.finish()
 	p.show(index, back)
 	p.load(0)
 }
@@ -401,6 +404,7 @@ func (p *Playback) show(index int, back bool) {
 
 // halt takes the song from the engine.
 func (p *Playback) halt() {
+	p.listening.finish()
 	p.loaded, p.armed = false, armed{}
 	p.engine.Stop()
 }

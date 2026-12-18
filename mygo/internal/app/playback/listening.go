@@ -28,6 +28,8 @@ type Reports struct {
 	// Heard is told of a song that was listened to long enough to count:
 	// when it started, and how much was heard until now.
 	Heard func(t *model.Track, started time.Time, played time.Duration)
+	// Ended is told once when this play ends, even below the Heard threshold.
+	Ended func(t *model.Track, started time.Time, played time.Duration)
 	// State is told of another song, of playing and pausing, and of seeks. The
 	// song is nil with an empty queue.
 	State func(t *model.Track, playing bool, position time.Duration)
@@ -93,8 +95,15 @@ func (l *listening) at(t *model.Track, at time.Duration, playing bool) {
 	}
 }
 
-// again has the same song, when it plays once more, count as another listen.
-func (l *listening) again() { l.track = nil }
+// finish ends this play before the player moves to the next (possibly the
+// same song). A selected song that never started has no listen to report.
+func (l *listening) finish() {
+	t, started, heard := l.track, l.started, l.heard
+	l.track, l.started = nil, time.Time{}
+	if t != nil && !started.IsZero() && l.reports.Ended != nil {
+		l.reports.Ended(t, started, heard)
+	}
+}
 
 // tellState tells the state in a moment, if it is another than the one told
 // last or fresh: a song that opened, or a seek.
