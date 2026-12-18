@@ -46,7 +46,8 @@ func TestTheMenuBarHasPlaybackAndView(t *testing.T) {
 	if mb.settings.Label != l10n.MenuBarSettings() || mb.settings.Keys == "" {
 		t.Errorf("settings item: %+v", mb.settings)
 	}
-	if it := mb.item(l10n.ShortcutSeekForward()); !strings.Contains(it.Keys, "→") {
+	// The platform's own name of the key: "→" on macOS, "Right" elsewhere.
+	if it := mb.item(l10n.ShortcutSeekForward()); !strings.HasSuffix(it.Keys, ui.ShortcutText(0, ui.KeyRight)) {
 		t.Errorf("seek forward keys %q", it.Keys)
 	}
 	if it := mb.item(l10n.NavLibrary()); it.Run == nil || it.Keys == "" {

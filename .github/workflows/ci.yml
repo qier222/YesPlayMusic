@@ -52,14 +52,16 @@ jobs:
         with:
           go-version-file: mygo/go.mod
           cache-dependency-path: mygo/go.sum
-      # No libmpv here: the player's tests skip without it. With Ubuntu
-      # 24.04's libmpv2 and no sound card, TestLevelsFollowTheSound and
-      # TestStreamsGoThroughTheProxy fail on the runner.
-      # internal/ui/shell drives whole windows and checks what they draw;
-      # it runs on macOS below. Its text and keys differ on Linux, where some
-      # of its checks still assume macOS.
+      # The player's tests need libmpv and somewhere for the sound to go.
+      # The runner has no sound card, so PulseAudio plays into its null sink.
+      - name: Install libmpv and PulseAudio
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libmpv2 pulseaudio
+          pulseaudio --daemonize --exit-idle-time=-1
+          pactl info | grep 'Default Sink'
       - name: go test -race
-        run: go test -race $(go list ./... | grep -v '/internal/ui/shell$')
+        run: go test -race ./...
 
   test-macos:
     name: Test (macOS)

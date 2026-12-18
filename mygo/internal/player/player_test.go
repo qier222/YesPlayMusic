@@ -12,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 	"unsafe"
@@ -342,7 +343,8 @@ func TestStreamsGoThroughTheProxy(t *testing.T) {
 	waitFor(t, events, "failure", func(e Event) bool { return e.Kind == EventFailed && e.ID == 1 })
 	select {
 	case got := <-asked:
-		if got != "http://far.invalid/song.mp3" {
+		// Some builds of ffmpeg write the default port out.
+		if got = strings.Replace(got, "far.invalid:80/", "far.invalid/", 1); got != "http://far.invalid/song.mp3" {
 			t.Errorf("the proxy was asked for %q", got)
 		}
 	default:
