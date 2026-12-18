@@ -76,6 +76,8 @@ The official macOS and Windows builds use Sparkle and WinSparkle for updates; 3.
   </tr>
 </table>
 
+### Also by the creator of YesPlayMusic
+
 <p>
   <a href="https://apps.apple.com/app/id6826772133">
     <picture>

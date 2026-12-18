@@ -76,6 +76,8 @@ macOS 和 Windows 正式版分别用 Sparkle 和 WinSparkle 更新，3.0 和 3.1
   </tr>
 </table>
 
+### YesPlayMusic 作者的其他作品
+
 <p>
   <a href="https://apps.apple.com/app/id6826772133">
     <picture>
