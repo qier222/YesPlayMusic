@@ -13,105 +13,66 @@ concurrency:
 permissions:
   contents: read
 
-env:
-  # 3.50.1 fixes Linux compositing when glBlitFramebuffer is unavailable
-  # (flutter/flutter#195885).
-  FLUTTER_VERSION: "3.50.1"
+defaults:
+  run:
+    working-directory: mygo
 
 jobs:
-  test:
-    name: Analyze & test
+  vet:
+    name: Vet & build (6 platforms)
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
-      - uses: subosito/flutter-action@v2
+      - uses: actions/setup-go@v7
         with:
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-          channel: stable
-          cache: true
-      - name: Install build tools
-        run: sudo apt-get update && sudo apt-get install -y clang libglib2.0-dev libgtk-3-dev pkg-config xvfb dbus-x11
-      # The MPRIS teardown test links the real embedder library, which
-      # precache downloads into the Flutter SDK cache.
-      - run: flutter precache --linux
-      - run: flutter pub get
-      - run: flutter analyze
-      - run: flutter test
-      - name: Run native web sign-in utility tests
+          go-version-file: mygo/go.mod
+          cache-dependency-path: mygo/go.sum
+      - name: Check formatting
+        run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
+      # MyGo needs no cgo, so one runner vets and compiles every platform.
+      - name: Vet and build
         run: |
-          clang++ -std=c++14 -Wall -Wextra -Werror -Ilinux/runner \
-            linux/test/web_sign_in_protocol_test.cc -o "$RUNNER_TEMP/web_sign_in_protocol_test"
-          "$RUNNER_TEMP/web_sign_in_protocol_test"
-          clang++ -std=c++17 -Wall -Wextra -Werror -Iwindows/runner \
-            windows/test/web_sign_in_profile_test.cc -o "$RUNNER_TEMP/web_sign_in_profile_test"
-          "$RUNNER_TEMP/web_sign_in_profile_test"
-          clang++ -std=c++17 -Wall -Wextra -Werror -Iwindows/runner \
-            windows/test/single_instance_loop_test.cc -o "$RUNNER_TEMP/single_instance_loop_test"
-          "$RUNNER_TEMP/single_instance_loop_test"
-          clang++ -std=c++14 -Wall -Wextra -Werror -Ilinux/runner \
-            $(pkg-config --cflags glib-2.0) linux/test/web_sign_in_child_test.cc \
-            -o "$RUNNER_TEMP/web_sign_in_child_test" $(pkg-config --libs glib-2.0)
-          "$RUNNER_TEMP/web_sign_in_child_test"
-          clang++ -std=c++14 -Wall -Wextra -Werror -DYPM_WEB_SIGN_IN_DISABLE_PIDFD \
-            -Ilinux/runner $(pkg-config --cflags glib-2.0) \
-            linux/test/web_sign_in_child_test.cc -o "$RUNNER_TEMP/web_sign_in_child_test_nopidfd" \
-            $(pkg-config --libs glib-2.0)
-          "$RUNNER_TEMP/web_sign_in_child_test_nopidfd"
-      - name: Run native MPRIS teardown test (issue #2622)
-        run: |
-          FLUTTER_ROOT=$(dirname "$(dirname "$(readlink -f "$(command -v flutter)")")")
-          ENGINE="$FLUTTER_ROOT/bin/cache/artifacts/engine/linux-x64"
-          clang++ -std=c++17 -Wall -Werror -Ilinux/runner -I"$ENGINE" \
-            $(pkg-config --cflags gtk+-3.0) \
-            linux/test/mpris_teardown_test.cc linux/runner/mpris_media_session.cc \
-            -o "$RUNNER_TEMP/mpris_teardown_test" \
-            -L"$ENGINE" -lflutter_linux_gtk -Wl,-rpath,"$ENGINE" \
-            $(pkg-config --libs gtk+-3.0)
-          xvfb-run -a dbus-run-session "$RUNNER_TEMP/mpris_teardown_test"
-      - name: Run native StatusNotifier smoke test (issue #2530)
-        run: |
-          clang++ -std=c++17 -Wall -Werror -pthread -Ilinux/runner \
-            $(pkg-config --cflags gtk+-3.0 gdk-pixbuf-2.0) \
-            linux/test/status_notifier_test.cc linux/runner/status_notifier.cc \
-            -o "$RUNNER_TEMP/status_notifier_test" \
-            $(pkg-config --libs gtk+-3.0 gdk-pixbuf-2.0)
-          dbus-run-session "$RUNNER_TEMP/status_notifier_test"
-      - name: Run native StatusNotifier utils tests
-        run: |
-          clang++ -std=c++17 -Wall -Wextra -Werror -Ilinux/runner \
-            $(pkg-config --cflags gio-2.0 glib-2.0) \
-            linux/test/status_notifier_utils_test.cc \
-            -o "$RUNNER_TEMP/status_notifier_utils_test" \
-            $(pkg-config --libs gio-2.0 glib-2.0)
-          "$RUNNER_TEMP/status_notifier_utils_test"
-      - run: python3 -m unittest discover -s test -p '*_test.py'
+          for os in darwin linux windows; do
+            for arch in amd64 arm64; do
+              echo "::group::$os/$arch"
+              CGO_ENABLED=0 GOOS=$os GOARCH=$arch go vet ./...
+              CGO_ENABLED=0 GOOS=$os GOARCH=$arch go build -trimpath -o /dev/null .
+              echo "::endgroup::"
+            done
+          done
 
-  ui-e2e:
-    name: UI e2e (Linux, xvfb)
+  test-linux:
+    name: Test (Linux)
     runs-on: ubuntu-24.04
+    env:
+      YPM_MUTE: "1"
     steps:
       - uses: actions/checkout@v7
-      - uses: subosito/flutter-action@v2
+      - uses: actions/setup-go@v7
         with:
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-          channel: stable
-          cache: true
-      - name: Install desktop dependencies
-        # Full Linux desktop build deps: the integration-test device builds
-        # the real app bundle. xvfb provides the display; media_kit and the
-        # engine need the runtime libs present even though the tests never
-        # play audio (the playback engine is a Dart fake).
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y clang cmake ninja-build pkg-config \
-            libgtk-3-dev libwebkit2gtk-4.1-dev liblzma-dev libmpv-dev \
-            xvfb xauth
-      - run: flutter pub get
-      - name: Run UI e2e tests under xvfb
-        # Software rendering under xvfb: no GPU on CI runners.
-        run: |
-          xvfb-run -a -s "-screen 0 1600x1000x24" \
-            integration_test/run-ui-e2e.sh linux
+          go-version-file: mygo/go.mod
+          cache-dependency-path: mygo/go.sum
+      # libmpv for the player's tests, which skip without it.
+      - run: sudo apt-get update && sudo apt-get install -y libmpv2
+      # internal/ui/shell drives whole windows and checks what they draw;
+      # it runs on macOS below. Its text and keys differ on Linux, where some
+      # of its checks still assume macOS.
+      - name: go test -race
+        run: go test -race $(go list ./... | grep -v '/internal/ui/shell$')
+
+  test-macos:
+    name: Test (macOS)
+    runs-on: macos-latest
+    env:
+      YPM_MUTE: "1"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: mygo/go.mod
+          cache-dependency-path: mygo/go.sum
+      - name: go test -race
+        run: go test -race ./...
 
   landing:
     name: Landing page
@@ -129,108 +90,3 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npm test
-
-  build:
-    name: Build (${{ matrix.name }})
-    needs: test
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - name: macos-arm64
-            os: macos
-            arch: arm64
-            runner: xcode-27
-          - name: macos-x64
-            os: macos
-            arch: x64
-            runner: xcode-27
-          - name: windows-x64
-            os: windows
-            arch: x64
-            runner: windows-2022
-          - name: windows-arm64
-            os: windows
-            arch: arm64
-            runner: windows-11-arm
-          - name: linux-x64
-            os: linux
-            arch: x64
-            runner: ubuntu-22.04
-          - name: linux-arm64
-            os: linux
-            arch: arm64
-            runner: ubuntu-22.04-arm
-    runs-on: ${{ matrix.runner }}
-    env:
-      # Xcode 27.2 ships only on the arm64-only xcode-27 image. macOS builds
-      # (including x64, which Xcode cross-compiles on the arm64 runner) must
-      # use it so the app links against the macOS 27 SDK.
-      DEVELOPER_DIR: ${{ matrix.os == 'macos' && '/Applications/Xcode_27.2.app/Contents/Developer' || '' }}
-    steps:
-      - uses: actions/checkout@v7
-      - uses: subosito/flutter-action@v2
-        if: matrix.name != 'linux-arm64' && matrix.name != 'windows-arm64'
-        with:
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-          channel: stable
-          cache: true
-      # Flutter publishes no prebuilt Linux arm64 SDK, so clone the release tag instead.
-      - name: Install Flutter (Linux arm64)
-        if: matrix.name == 'linux-arm64'
-        run: |
-          git clone --depth 1 -b "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
-          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
-      # The Windows SDK archive is x64-only. Bootstrapping a Git checkout on a
-      # native ARM64 runner downloads the ARM64 Dart SDK and engine artifacts.
-      - name: Install Flutter (Windows arm64)
-        if: matrix.name == 'windows-arm64'
-        shell: pwsh
-        run: |
-          git clone --depth 1 -b "$env:FLUTTER_VERSION" https://github.com/flutter/flutter.git "$env:RUNNER_TEMP\flutter"
-          $flutterBin = "$env:RUNNER_TEMP\flutter\bin"
-          echo "$flutterBin" >> "$env:GITHUB_PATH"
-          echo "FLUTTER_HOST_ARCH=arm64" >> "$env:GITHUB_ENV"
-          $env:PATH = "$flutterBin;$env:PATH"
-          $env:FLUTTER_HOST_ARCH = "arm64"
-          flutter --version
-          $dartVersion = dart --version 2>&1 | Out-String
-          if ($dartVersion -notmatch 'windows_arm64') {
-            throw "Expected a Windows arm64 Dart SDK, got: $dartVersion"
-          }
-      - name: Install Linux dependencies
-        if: matrix.os == 'linux'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev liblzma-dev libmpv-dev binutils
-      - name: Print Xcode version
-        if: matrix.os == 'macos'
-        run: xcodebuild -version
-      - if: matrix.os == 'macos'
-        run: scripts/build-macos.sh "${{ matrix.arch }}"
-      - name: Verify macOS SDK linkage
-        if: matrix.os == 'macos'
-        run: scripts/check-macos-sdk.sh "build/macos/packages/${{ matrix.arch }}/YesPlayMusic.app"
-      - name: Upload macOS app
-        if: matrix.os == 'macos' && github.event_name == 'workflow_dispatch'
-        # Zip first so the artifact extracts as a single YesPlayMusic.app
-        # bundle instead of a bare Contents directory.
-        run: |
-          ditto -c -k --sequesterRsrc --keepParent \
-            "build/macos/packages/${{ matrix.arch }}/YesPlayMusic.app" \
-            "build/macos/packages/${{ matrix.arch }}/YesPlayMusic-macos-${{ matrix.arch }}.zip"
-      - if: matrix.os == 'macos' && github.event_name == 'workflow_dispatch'
-        uses: actions/upload-artifact@v7
-        with:
-          name: ci-app-macos-${{ matrix.arch }}
-          path: build/macos/packages/${{ matrix.arch }}/YesPlayMusic-macos-${{ matrix.arch }}.zip
-          compression-level: 0
-      - name: Verify media_kit libmpv archive
-        if: matrix.os == 'windows'
-        shell: bash
-        run: python scripts/verify-media-kit-libmpv.py "${{ matrix.arch }}" --build-root "build/windows/${{ matrix.arch }}"
-      - if: matrix.os != 'macos'
-        run: flutter build ${{ matrix.os }} --release
-      - name: Check Linux unwinder order
-        if: matrix.os == 'linux'
-        run: scripts/check-linux-unwind.sh "build/linux/${{ matrix.arch }}/release/bundle/yesplaymusic"
