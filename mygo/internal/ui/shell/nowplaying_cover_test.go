@@ -3,6 +3,7 @@ package shell_test
 import (
 	"image"
 	"image/color"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -44,24 +45,44 @@ func near(a, b color.RGBA, d int) bool {
 // or a click in the queue. The cover that goes is
 // seen on its way, not swapped at once.
 func TestNowPlayingShowsTheCoverOfTheSongThatPlays(t *testing.T) {
+	// Covers and their tones load on goroutines of their own, which a busy
+	// machine runs late: before each look, every cover asked for has been
+	// handed to the window.
+	var loads, posts atomic.Int64
+	load := func(path string, side int) (image.Image, error) { loads.Add(1); return plainCover(path, side) }
 	w := launch(t, nil, func(app *shell.App) {
-		app.Artwork = artwork.New(plainCover, app.System.Post)
-		app.Tone = artwork.NewTone(plainCover, app.System.Post)
+		post := app.System.Post
+		counted := func(fn func()) { post(fn); posts.Add(1) }
+		app.Artwork = artwork.New(load, counted)
+		app.Tone = artwork.NewTone(load, counted)
 	})
+	step := func(d time.Duration) {
+		t.Helper()
+		for end := time.Now().Add(5 * time.Second); ; {
+			time.Sleep(5 * time.Millisecond)
+			if loads.Load() == posts.Load() {
+				break
+			}
+			if time.Now().After(end) {
+				t.Fatalf("%d covers loaded, %d handed over", loads.Load(), posts.Load())
+			}
+		}
+		w.step(d)
+	}
 	var songs []*model.Track
 	for _, c := range []string{"red", "blue", "green"} {
 		songs = append(songs, &model.Track{Source: "test", ID: c, Title: "Song " + c, Cover: c, Duration: 3 * time.Minute, Album: model.AlbumRef{ID: c}})
 	}
 	w.playback.PlayInOrder(playback.Songs{Tracks: songs})
 	w.app.Navigation.OpenNowPlaying(navigation.Lyrics)
-	w.step(2 * time.Second)
+	step(2 * time.Second)
 
 	// The middle of the cover, and a place of the page beside the lyrics.
 	cover, page := ui.Point{X: 1165, Y: 437}, ui.Point{X: 20, Y: 600}
 	at := func(p ui.Point) color.RGBA { return w.Image().RGBAAt(int(p.X), int(p.Y)) }
 	shows := func(how, want string) {
 		t.Helper()
-		w.step(2 * time.Second)
+		step(2 * time.Second)
 		if got := at(cover); !near(got, plainCovers[want], 12) {
 			t.Errorf("after %s the cover is %v, want %s %v", how, got, want, plainCovers[want])
 		}
@@ -70,7 +91,7 @@ func TestNowPlayingShowsTheCoverOfTheSongThatPlays(t *testing.T) {
 	shows("opening", "red")
 
 	w.playback.Next()
-	w.step(280 * time.Millisecond) // with the frame it ends on, 296 ms
+	step(280 * time.Millisecond) // with the frame it ends on, 296 ms
 	if got := at(cover); near(got, plainCovers["red"], 12) || near(got, plainCovers["blue"], 12) {
 		t.Errorf("296 ms after Next the middle of the cover is %v, not between the two", got)
 	}
@@ -90,15 +111,9 @@ func TestNowPlayingShowsTheCoverOfTheSongThatPlays(t *testing.T) {
 	shows("the end of a song", "blue")
 
 	w.app.Navigation.OpenNowPlaying(navigation.Queue)
-	w.step(time.Second)
+	step(time.Second)
 	w.ClickCount(w.middle("Song green"), 2)
 	shows("a click in the queue", "green")
-	// The tone of a cover not seen before is worked out on its own
-	// goroutine, which a busy machine runs late.
-	for end := time.Now().Add(5 * time.Second); near(at(page), tones["blue"], 8) && time.Now().Before(end); {
-		w.step(10 * time.Millisecond)
-		time.Sleep(time.Millisecond)
-	}
 	if got := at(page); near(got, tones["blue"], 8) {
 		t.Errorf("after a click in the queue the page kept its color %v", got)
 	}
@@ -107,9 +122,9 @@ func TestNowPlayingShowsTheCoverOfTheSongThatPlays(t *testing.T) {
 	w.app.Navigation.OpenNowPlaying(navigation.Lyrics)
 	for range 5 {
 		w.playback.Previous()
-		w.step(100 * time.Millisecond)
+		step(100 * time.Millisecond)
 		w.playback.Next()
-		w.step(100 * time.Millisecond)
+		step(100 * time.Millisecond)
 	}
 	shows("many changes", "green")
 }
