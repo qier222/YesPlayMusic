@@ -22,16 +22,17 @@ const libraryHeader = 122
 // Library is the page of the user's music, in four tabs.
 type Library struct {
 	*Pages
-	folders     *ui.Memo[[]musicFolder]
-	songOrder   *ui.Signal[songOrder]
-	shelfSort   *ui.Signal[int] // 0 by title, 1 by release
-	playlistTab *ui.Signal[int] // all, created, collected
-	shelf       *shelfState
-	avatars     *avatars
+	folders      *ui.Memo[[]musicFolder]
+	folderByPath *ui.Memo[map[string]musicFolder]
+	songOrder    *ui.Signal[songOrder]
+	shelfSort    *ui.Signal[int] // 0 by title, 1 by release
+	playlistTab  *ui.Signal[int] // all, created, collected
+	shelf        *shelfState
+	avatars      *avatars
 }
 
 func newLibrary(p *Pages) *Library {
-	return &Library{
+	l := &Library{
 		Pages: p,
 		folders: ui.NewMemoFunc(func() []musicFolder {
 			return musicFolders(p.Library.Folders().Get(), p.Library.Tracks().Get())
@@ -42,6 +43,15 @@ func newLibrary(p *Pages) *Library {
 		shelf:       newShelfState(),
 		avatars:     &avatars{found: map[string]*ui.Signal[string]{}},
 	}
+	l.folderByPath = ui.NewMemoFunc(func() map[string]musicFolder {
+		folders := l.folders.Get()
+		byPath := make(map[string]musicFolder, len(folders))
+		for _, f := range folders {
+			byPath[f.path] = f
+		}
+		return byPath
+	}, nil)
+	return l
 }
 
 // tab is the tab that shows.

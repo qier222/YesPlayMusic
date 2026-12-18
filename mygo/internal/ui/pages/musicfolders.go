@@ -83,20 +83,13 @@ func (l *Library) folderGrid() {
 	grid.Style(s.Size(s.Fill)).Children(func() {
 		ui.Row().Style(s.Wrap(true), s.Gap(16), s.Padding(8, 40, 120)).Children(func() {
 			ui.For(l.folders.Get, func(f musicFolder) string { return f.path + "\x00" + f.cover }, func(f musicFolder) {
-				current := func() musicFolder {
-					for _, now := range l.folders.Peek() {
-						if now.path == f.path {
-							return now
-						}
-					}
-					return musicFolder{}
-				}
+				current := func() musicFolder { return l.folderByPath.Peek()[f.path] }
 				open := func() { l.open(navigation.Route{Page: navigation.Folder, ID: f.path, Source: model.SourceLocal}) }
 				play := func() { l.Playback.PlayInOrder(current().songs()) }
 				shuffle := func() { l.Playback.PlayShuffled(current().songs()) }
 				subtitle := func() string {
-					now := current()
-					return l10n.TrackCountShort(len(now.tracks)) + " · " + filepath.Dir(now.path)
+					now := l.folderByPath.Get()[f.path]
+					return l10n.TrackCountShort(len(now.tracks)) + " · " + filepath.Dir(f.path)
 				}
 				l.collectionCard(f.name, f.cover, subtitle, card, open, play, func() menu {
 					return menu{title: f.name, subtitle: subtitle(), cover: f.cover, groups: [][]menuEntry{{
@@ -115,17 +108,15 @@ func (l *Library) folder(id string) {
 		if !l.showFolders() {
 			return nil
 		}
-		for _, f := range l.folders.Get() {
-			if f.path != id {
-				continue
-			}
-			d := &model.PlaylistDetail{Playlist: model.Playlist{Name: f.name, Cover: f.cover, Count: len(f.tracks)}}
-			for _, t := range f.tracks {
-				d.Rows = append(d.Rows, model.PlaylistRow{Track: t})
-			}
-			return d
+		f, ok := l.folderByPath.Get()[id]
+		if !ok {
+			return nil
 		}
-		return nil
+		d := &model.PlaylistDetail{Playlist: model.Playlist{Name: f.name, Cover: f.cover, Count: len(f.tracks)}}
+		for _, t := range f.tracks {
+			d.Rows = append(d.Rows, model.PlaylistRow{Track: t})
+		}
+		return d
 	}, nil)
 	ui.DynamicOn(func() phase {
 		d := detail.Get()

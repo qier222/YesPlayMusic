@@ -73,6 +73,9 @@ func TestTheLibraryFoldersTabIsOptionalAndPlaysIndexedTracks(t *testing.T) {
 	if !w.playback.Shuffle().Peek() || w.playback.Origin().Peek().Kind != model.FromFolder {
 		t.Fatal("not shuffling the folder")
 	}
+	w.app.Library.Open([]string{"/elsewhere"}, false)
+	w.until(func() bool { return w.HasText("没有包含音乐的文件夹") })
+
 	w.click("设置")
 	w.click("在音乐库中显示文件夹")
 	w.click("音乐库")
