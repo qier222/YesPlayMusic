@@ -374,14 +374,27 @@ func (l *Library) count() {
 		}
 	}
 	var out []*model.Artist
+	at := map[string]*model.Artist{}
 	put := func(a model.Artist, f *found) {
 		if a.Name == "" {
 			return
 		}
+		// A source that lists by pages may list an artist twice: rows are
+		// of an artist, so they are one, with a picture either has.
+		k := key(a.ID, a.Name)
+		if had := at[k]; had != nil {
+			if !had.Pictured && a.Cover != "" {
+				had.Cover, had.Images, had.Pictured = a.Cover, a.Images, true
+			}
+			had.Following = had.Following || a.Following
+			return
+		}
+		a.Pictured = a.Cover != ""
 		if f != nil {
 			a.Songs, a.Cover = f.n, cmp.Or(a.Cover, f.cover)
 		}
 		a.Cover = cmp.Or(a.Cover, covers[strings.ToLower(a.Name)])
+		at[k] = &a
 		out = append(out, &a)
 	}
 	if len(l.given) > 0 {
@@ -395,7 +408,7 @@ func (l *Library) count() {
 	}
 	slices.SortStableFunc(out, func(x, y *model.Artist) int { return cmp.Compare(y.Songs, x.Songs) })
 	if !slices.EqualFunc(out, l.Artists.items.Peek(), func(x, y *model.Artist) bool {
-		return x.ID == y.ID && x.Name == y.Name && x.Cover == y.Cover && x.Songs == y.Songs
+		return x.ID == y.ID && x.Name == y.Name && x.Cover == y.Cover && x.Songs == y.Songs && x.Pictured == y.Pictured
 	}) {
 		l.Artists.items.Set(out)
 	}

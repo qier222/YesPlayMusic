@@ -69,6 +69,9 @@ type Artist struct {
 	ID, Name string
 	Cover    string // of a song of theirs
 	Songs    int
+	// Pictured is whether Cover is their own picture rather than the cover
+	// of a song or album of theirs.
+	Pictured bool
 
 	Images    ImageSet
 	Following bool

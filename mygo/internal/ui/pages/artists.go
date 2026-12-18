@@ -1,6 +1,7 @@
 package pages
 
 import (
+	"cmp"
 	"slices"
 
 	s "github.com/egoist/mygo/style"
@@ -60,11 +61,13 @@ func (l *Library) artistRow(a *model.Artist, playing func() bool) {
 		s.When(playing, s.Background(theme.Surface)), theme.FadeColors,
 	).Children(func() {
 		ui.Box().Style(widget.Press(0.94), s.GroupHover(s.Scale(1.06)), s.When(held, s.Scale(1.06))).Children(func() {
-			if a.Cover == "" {
-				ui.Box().Style(s.Size(44), s.Radius(22), s.Overflow(s.Clip)).Children(func() { noPicture(18) })
-				return
-			}
-			widget.Cover(l.Artwork, a.Cover, 44, 22)
+			ui.DynamicOn(l.avatarOf(a), func(cover string) {
+				if cover == "" {
+					ui.Box().Style(s.Size(44), s.Radius(22), s.Overflow(s.Clip)).Children(func() { noPicture(18) })
+					return
+				}
+				widget.Cover(l.Artwork, cover, 44, 22)
+			})
 		})
 		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(4)).Children(func() {
 			ui.Text(a.Name).Style(
@@ -86,4 +89,54 @@ func (p *Pages) mineArtistMenu(a *model.Artist, subtitle string) menu {
 	m := p.remoteArtistMenu(a, false)
 	m.subtitle = subtitle
 	return m
+}
+
+// maxAvatars is how many artists' pages are asked for their pictures at once,
+// so that scrolling fast does not flood the source.
+const maxAvatars = 4
+
+// avatars are the pictures of the artists of the library whose row would
+// show the cover of a song of theirs, found on their pages as the rows show.
+type avatars struct {
+	found   map[string]*ui.Signal[string] // by source and ID, "" until found
+	queue   []func()
+	loading int
+}
+
+// avatarOf is the picture a row of an artist shows: theirs, found on their
+// page when the source lists none, or else a cover of theirs. A page is asked
+// for once; the source's cache keeps it for the next visit.
+func (l *Library) avatarOf(a *model.Artist) func() string {
+	if a.Pictured || a.ID == "" || !remoteSource(a.Source) || l.Content == nil || !l.Content.SourceCan(a.Source, "artist") {
+		return func() string { return a.Cover }
+	}
+	av := l.avatars
+	key := a.Source + "\x00" + a.ID
+	found := av.found[key]
+	if found == nil {
+		found = ui.NewSignal("")
+		av.found[key] = found
+		source, id := a.Source, a.ID
+		av.queue = append(av.queue, func() {
+			l.Content.ArtistNow(source, id, func(page *model.ArtistPage, err error) {
+				if err == nil && page != nil && page.Artist != nil {
+					found.Set(page.Artist.Cover)
+				}
+				av.loading--
+				l.nextAvatars()
+			})
+		})
+		l.nextAvatars()
+	}
+	return func() string { return cmp.Or(found.Get(), a.Cover) }
+}
+
+func (l *Library) nextAvatars() {
+	av := l.avatars
+	for av.loading < maxAvatars && len(av.queue) > 0 {
+		ask := av.queue[0]
+		av.queue = av.queue[1:]
+		av.loading++
+		ask()
+	}
 }

@@ -25,6 +25,7 @@ type Library struct {
 	shelfSort   *ui.Signal[int] // 0 by title, 1 by release
 	playlistTab *ui.Signal[int] // all, created, collected
 	shelf       *shelfState
+	avatars     *avatars
 }
 
 func newLibrary(p *Pages) *Library {
@@ -34,6 +35,7 @@ func newLibrary(p *Pages) *Library {
 		shelfSort:   ui.NewSignal(1),
 		playlistTab: ui.NewSignal(0),
 		shelf:       newShelfState(),
+		avatars:     &avatars{found: map[string]*ui.Signal[string]{}},
 	}
 }
 
