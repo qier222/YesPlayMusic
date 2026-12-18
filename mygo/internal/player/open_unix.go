@@ -11,25 +11,43 @@ import (
 	"github.com/ebitengine/purego"
 )
 
-// openLibrary opens the libmpv shipped with the app, else the system's.
+// openLibrary opens the libmpv shipped with the app, else the system's. The
+// macOS app carries media_kit's Mpv.framework, as the Flutter app did. That
+// build leaves the subtitle functions of libass unresolved, as it never calls
+// them, so it is opened lazily, as Flutter's DynamicLibrary.open did: bound
+// now, it fails, or binds them to whatever libass the process found first.
+// A library the app carries is the only one tried, so that it never quietly
+// plays through another.
 func openLibrary() (uintptr, error) {
-	var names []string
+	var shipped, system []string
 	if exe, err := os.Executable(); err == nil {
 		dir := filepath.Dir(exe)
 		if runtime.GOOS == "darwin" {
-			names = append(names, filepath.Join(dir, "..", "Frameworks", "libmpv.2.dylib"))
+			shipped = append(shipped, filepath.Join(dir, "..", "Frameworks", "Mpv.framework", "Mpv"),
+				filepath.Join(dir, "..", "Frameworks", "libmpv.2.dylib"))
 		} else {
-			names = append(names, filepath.Join(dir, "lib", "libmpv.so.2"))
+			shipped = append(shipped, filepath.Join(dir, "lib", "libmpv.so.2"))
 		}
 	}
 	if runtime.GOOS == "darwin" {
-		names = append(names, "/opt/homebrew/lib/libmpv.2.dylib", "/usr/local/lib/libmpv.2.dylib")
+		system = append(system, "/opt/homebrew/lib/libmpv.2.dylib", "/usr/local/lib/libmpv.2.dylib")
 	} else {
-		names = append(names, "libmpv.so.2")
+		system = append(system, "libmpv.so.2")
+	}
+	names := system
+	for _, name := range shipped {
+		if _, err := os.Stat(name); err == nil {
+			names = []string{name}
+			break
+		}
+	}
+	mode := purego.RTLD_NOW
+	if runtime.GOOS == "darwin" {
+		mode = purego.RTLD_LAZY
 	}
 	var errs []error
 	for _, name := range names {
-		lib, err := purego.Dlopen(name, purego.RTLD_NOW|purego.RTLD_LOCAL)
+		lib, err := purego.Dlopen(name, mode|purego.RTLD_LOCAL)
 		if err == nil {
 			return lib, nil
 		}
