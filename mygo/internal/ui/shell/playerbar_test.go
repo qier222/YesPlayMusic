@@ -1,0 +1,206 @@
+package shell_test
+
+import (
+	"fmt"
+	"io/fs"
+	"math"
+	"testing"
+	"time"
+
+	"github.com/egoist/mygo/ui"
+
+	"github.com/qier222/YesPlayMusic/mygo/internal/model"
+	"github.com/qier222/YesPlayMusic/mygo/internal/player"
+	"github.com/qier222/YesPlayMusic/mygo/internal/ui/shell"
+)
+
+// playing is a window playing Song 1, of 200 seconds.
+func playing(t *testing.T, changes ...func(*shell.App)) *window {
+	t.Helper()
+	w := openWith(t, nil, changes...)
+	w.ClickCount(w.middle("Song 1"), 2)
+	w.step(time.Second)
+	if w.engine.loaded != "/music/001.m4a" {
+		t.Fatalf("a double click loaded %q", w.engine.loaded)
+	}
+	return w
+}
+
+// along is a point of a control, at a fraction of its width and height.
+func (w *window) along(label string, x, y float32) ui.Point {
+	w.t.Helper()
+	r, ok := w.Find(label)
+	if !ok {
+		w.t.Fatalf("no %q", label)
+	}
+	return ui.Point{X: r.X + r.W*x, Y: r.Y + r.H*y}
+}
+
+// The player tells its position many times a second, also while the user drags
+// the progress. Nothing it changes may take the drag out of the user's hands.
+func TestDragProgressWhileItPlays(t *testing.T) {
+	w := playing(t)
+	made := w.Stats().Made
+	w.Press(w.along("播放进度", 0.1, 0.5), 0)
+	const steps = 80
+	for i := range steps {
+		at := 0.1 + 0.8*float32(i+1)/steps
+		w.MoveTo(w.along("播放进度", at, 0.5))
+		w.position(time.Duration(i) * 100 * time.Millisecond)
+		want := time.Duration(float64(at) * float64(200*time.Second))
+		if got := w.playback.Position().Peek(); (got - want).Abs() > 100*time.Millisecond {
+			t.Fatalf("step %d: shows %v, the pointer is at %v", i, got, want)
+		}
+	}
+	if len(w.engine.seeks) != 0 {
+		t.Errorf("sought %v during the drag", w.engine.seeks)
+	}
+	w.Release(w.along("播放进度", 0.9, 0.5))
+	if len(w.engine.seeks) != 1 || w.engine.seeks[0].Round(time.Second) != 180*time.Second {
+		t.Errorf("sought %v, want 3m0s once", w.engine.seeks)
+	}
+	if n := w.Stats().Made - made; n != 0 {
+		t.Errorf("made %d elements anew", n)
+	}
+	w.position(181 * time.Second)
+	if !w.HasExactText("3:01") {
+		t.Errorf("does not go on after the drag: %q", w.Texts())
+	}
+}
+
+func TestDragProgressToItsEnds(t *testing.T) {
+	w := playing(t)
+	for _, c := range []struct {
+		to   float32
+		want time.Duration
+	}{{2, 200 * time.Second}, {-1, 0}} {
+		w.engine.seeks = nil
+		w.Drag(w.along("播放进度", 0.5, 0.5), w.along("播放进度", c.to, 0.5))
+		if len(w.engine.seeks) != 1 || w.engine.seeks[0] != c.want {
+			t.Errorf("sought %v, want %v", w.engine.seeks, c.want)
+		}
+	}
+}
+
+func TestDragVolumeWhileItPlays(t *testing.T) {
+	w := playing(t)
+	w.MoveTo(w.middle("音量"))
+	w.step(time.Second) // it opens
+	w.Press(w.along("音量", 0.5, 0.9), 0)
+	w.MoveTo(w.along("音量", 0.5, 0.85))
+	made := w.Stats().Made
+	for i := range 40 {
+		at := 0.85 - 0.75*float32(i+1)/40
+		w.MoveTo(w.along("音量", 0.5, at))
+		w.position(time.Duration(i) * 100 * time.Millisecond)
+		if got, want := w.engine.volume, 1-float64(at); math.Abs(got-want) > 0.01 {
+			t.Fatalf("step %d: volume %v, want %v", i, got, want)
+		}
+	}
+	for _, c := range []struct {
+		at   float32
+		want float64
+	}{{-1, 1}, {2, 0}, {0.5, 0.5}} {
+		w.MoveTo(w.along("音量", 0.5, c.at))
+		if math.Abs(w.engine.volume-c.want) > 0.01 {
+			t.Errorf("at %v of the slider: volume %v, want %v", c.at, w.engine.volume, c.want)
+		}
+	}
+	if n := w.Stats().Made - made; n != 0 {
+		t.Errorf("made %d elements anew", n)
+	}
+	w.Release(w.along("音量", 0.5, 0.5))
+	if w.playback.Muted().Peek() {
+		t.Error("the end of the drag muted")
+	}
+}
+
+func TestVolumeIconMutes(t *testing.T) {
+	w := playing(t)
+	w.ClickAt(w.middle("音量"))
+	if w.engine.volume != 0 || !w.playback.Muted().Peek() {
+		t.Errorf("volume %v after a click on the icon", w.engine.volume)
+	}
+	w.step(time.Second) // it opens under the pointer
+	w.ClickAt(w.along("音量", 0.5, 0.9))
+	if w.engine.volume != 0.5 {
+		t.Errorf("volume %v after another", w.engine.volume)
+	}
+}
+
+// What the position changes must stay cheap: it comes ten times a second for
+// as long as music plays.
+func TestPositionMakesNothing(t *testing.T) {
+	w := playing(t)
+	w.step(time.Second)
+	before := w.Stats()
+	for i := range 50 {
+		w.position(time.Duration(i) * 100 * time.Millisecond)
+	}
+	after := w.Stats()
+	if n := after.Made - before.Made; n != 0 {
+		t.Errorf("made %d elements", n)
+	}
+	// The time shown changes once a second, and two lines are sung.
+	if n := after.Shaped - before.Shaped; n > 7 {
+		t.Errorf("shaped %d texts in 5 seconds", n)
+	}
+	if n := after.Restyled - before.Restyled; n != 0 {
+		t.Errorf("restyled %d elements", n)
+	}
+}
+
+func TestQueueGoesOn(t *testing.T) {
+	w := playing(t)
+	current := func(want string) {
+		t.Helper()
+		w.step(time.Second)
+		if w.engine.loaded != want {
+			t.Errorf("plays %q, want %q", w.engine.loaded, want)
+		}
+	}
+	w.ClickAt(w.middle("下一首"))
+	current("/music/002.m4a")
+	w.playback.Handle(player.Event{Kind: player.EventEnded, ID: w.engine.load})
+	current("/music/003.m4a")
+	w.ClickAt(w.middle("上一首"))
+	current("/music/002.m4a")
+	if err := w.Click("暂停"); err != nil || !w.engine.paused {
+		t.Errorf("not paused: %v", err)
+	}
+}
+
+func TestFailureSaysWhy(t *testing.T) {
+	for _, c := range []struct {
+		err  error
+		says string
+	}{
+		{fmt.Errorf("loading: %w", fs.ErrNotExist), "文件已被移动或删除"},
+		{&model.SourceError{Kind: model.SourceUnavailable, Reason: "没有版权"}, "没有版权"},
+		{&model.SourceError{Kind: model.SourceUnavailable}, "无法播放「Song 1」"},
+	} {
+		w := playing(t)
+		w.playback.Handle(player.Event{Kind: player.EventFailed, ID: w.engine.load, Err: c.err})
+		w.step(100 * time.Millisecond)
+		if !w.HasExactText(c.says) {
+			t.Errorf("%v says %q", c.err, w.Texts())
+		}
+	}
+}
+
+func TestFailureShows(t *testing.T) {
+	w := playing(t)
+	w.playback.Handle(player.Event{Kind: player.EventFailed, ID: w.engine.load, Err: noFile{}})
+	w.step(100 * time.Millisecond)
+	if !w.HasExactText("无法播放「Song 1」") {
+		t.Errorf("says nothing: %q", w.Texts())
+	}
+	w.step(3 * time.Second)
+	if w.HasExactText("无法播放「Song 1」") {
+		t.Error("the message stays")
+	}
+}
+
+type noFile struct{}
+
+func (noFile) Error() string { return "no such file" }

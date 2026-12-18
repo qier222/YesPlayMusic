@@ -126,6 +126,8 @@ macOS 和 Windows 正式版分别用 Sparkle 和 WinSparkle 更新；Linux 和�
 
 ## 从源码构建
 
+从 3.2 起取代本版本的 Go 版在 [`mygo/`](mygo/) 目录，见 [mygo/README.md](mygo/README.md)。
+
 需要 Flutter 3.50.1 或更新的版本（Dart 3.14，用 Build Hooks 编译内置的 QuickJS）。
 
 ```sh

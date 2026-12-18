@@ -1,0 +1,228 @@
+// Package nowplaying is the page about the current song, which rises over the
+// others: its cover, its lyrics, what plays next and the controls.
+package nowplaying
+
+import (
+	"time"
+
+	s "github.com/egoist/mygo/style"
+	"github.com/egoist/mygo/ui"
+
+	"github.com/qier222/YesPlayMusic/mygo/internal/app/artwork"
+	"github.com/qier222/YesPlayMusic/mygo/internal/app/likes"
+	"github.com/qier222/YesPlayMusic/mygo/internal/app/lyrics"
+	"github.com/qier222/YesPlayMusic/mygo/internal/app/navigation"
+	"github.com/qier222/YesPlayMusic/mygo/internal/app/online"
+	"github.com/qier222/YesPlayMusic/mygo/internal/app/playback"
+	"github.com/qier222/YesPlayMusic/mygo/internal/model"
+	"github.com/qier222/YesPlayMusic/mygo/internal/ui/l10n"
+	"github.com/qier222/YesPlayMusic/mygo/internal/ui/theme"
+	"github.com/qier222/YesPlayMusic/mygo/internal/ui/widget"
+)
+
+const (
+	margin    = 40  // at the left, and around the controls
+	leftWidth = 780 // of the column with the lyrics
+	barRoom   = 110 // what the controls take at the bottom
+	titleRoom = 80  // the window moves by what is above
+	bodyTop   = 232 // where the lyrics begin, under the song's name
+	queueTop  = 228
+	barBottom = 32
+	tabsTop   = 32
+	infoTop   = 108
+	openTime  = 560 * time.Millisecond
+	closeTime = 250 * time.Millisecond
+	toneTime  = 1200 * time.Millisecond
+
+	// One part of the column fades out, and the next in when that is nearly
+	// done.
+	switchTime  = 156 * time.Millisecond
+	switchDelay = 104 * time.Millisecond
+)
+
+// Page is what Now Playing shows and controls.
+type Page struct {
+	Navigation *navigation.Navigation
+	Playback   *playback.Playback
+	Artwork    *artwork.Artwork
+	Tone       *artwork.Tone
+	Lyrics     *lyrics.Lyrics
+	Likes      *likes.Likes
+	Notify     func(text string) // tells what a menu did
+	// Content is what online sources tell of the song: comments and songs
+	// like it. It may be nil.
+	Content *online.Content
+	// SongMenu gives target the menu of a song.
+	SongMenu func(target ui.Element, song func() *model.Track) (held func() bool)
+
+	drafting *ui.Signal[*draft] // the comment being written, if one is
+	// feeds are the comments read, and feedKeys in which order they were
+	// shown.
+	feeds    map[[3]string]*feed
+	feedKeys [][3]string
+}
+
+// View makes the page, which comes up while Now Playing is open. covers is
+// whether it hides all that is under it.
+func (n *Page) View() (covers ui.Reader[bool]) {
+	open := n.Navigation.NowPlaying()
+	up := ui.NewAnimated(0, ui.Animation{})
+	ui.Watch(open.Get, func(open, _ bool) {
+		if open {
+			up.Animate(1, theme.Curve(openTime, theme.Springy(0.04)))
+		} else {
+			up.Animate(0, theme.Curve(closeTime, theme.EaseInCubicBack))
+		}
+	})
+	here := ui.NewMemo(func() bool { return open.Get() || up.Get() > 0 })
+	// On its way down it is already closed: the page under it takes the clicks
+	// and the scrolls, and another click where the one that closed it was
+	// takes it back up.
+	closing := ui.NewMemo(func() bool { return !open.Get() && up.Get() > 0 })
+	ui.Show(here.Get, func() { n.page(up, closing.Get) })
+	ui.Show(closing.Get, func() {
+		ui.Box().AccessHidden(true).OnClick(func() { n.Navigation.OpenNowPlaying(n.Navigation.Tab().Peek()) }).Style(
+			s.Position(s.Absolute), s.Left(margin), s.Bottom(barBottom), s.Width(button.Width), s.Height(barHeight),
+		)
+	})
+	return ui.NewMemo(func() bool { return up.Settled() && up.Get() >= 1 })
+}
+
+func (n *Page) page(up *ui.Animated, closing func() bool) {
+	n.drafting = ui.NewSignal[*draft](nil)
+	ui.Shortcut(0, ui.KeyEscape, n.Navigation.CloseNowPlaying)
+	color := func() s.Color { c := n.Tone.Color().Get(); return s.RGB(c.R, c.G, c.B) }
+	// Escape is the panel's own key, with the focus in it, so that it comes
+	// before the tip under the pointer, which the window's Escape closes first.
+	ui.Box().IgnoreInput(closing).Label(l10n.NowPlaying()).TabStop(false).FocusRing(false).AutoFocus(ui.FocusOptions{PreventScroll: true}).
+		OnShortcut(0, ui.KeyEscape, n.Navigation.CloseNowPlaying).Style(
+		s.Position(s.Absolute), s.Left(0), s.Right(0), s.Top(0), s.Bottom(0), s.Overflow(s.Clip),
+		s.Background(color), ui.Animate(&ui.Transition{Colors: true, Animation: theme.Curve(toneTime, theme.EaseInOut)}),
+		ui.LivePose(func() s.Transform { return s.Transform{YPercent: 100 * (1 - up.Get())} }),
+	).Children(func() {
+		// Tab keeps to the composer while it is over the rest.
+		writing := func() bool { return n.drafting.Get() != nil }
+		ui.Box().IgnoreInput(writing).AccessHidden(writing).Style(s.Size(s.Fill)).Children(func() {
+			n.deck()
+			ui.Box().DragWindow().Style(s.Position(s.Absolute), s.Left(0), s.Right(0), s.Top(0), s.Height(titleRoom))
+			ui.Box().PassThrough(true).Style(
+				s.Position(s.Absolute), s.Left(margin), s.Top(0), s.Bottom(barRoom), s.Width(leftWidth),
+			).Children(n.column)
+			n.tabs()
+			n.bar()
+		})
+		n.composer()
+	})
+}
+
+// part is what fills the column at the left.
+type part struct {
+	kind partKind
+	song string // of partSong, partComments and partSimilar, which change with it
+}
+
+type partKind int
+
+const (
+	partLyrics partKind = iota
+	partQueue
+	partSong // the song alone, large, for want of lyrics
+	partComments
+	partSimilar
+)
+
+func (n *Page) column() {
+	shows := ui.NewMemo(func() part {
+		song := ""
+		if t := n.Playback.Current().Get(); t != nil {
+			song = t.Key()
+		}
+		switch tab := n.Navigation.Tab().Get(); {
+		case tab == navigation.Comments && n.can("comments"):
+			return part{partComments, song}
+		case tab == navigation.Similar && n.can("similar"):
+			return part{partSimilar, song}
+		case tab != navigation.Lyrics:
+			return part{kind: partQueue}
+		case len(n.Lyrics.Lines().Get()) == 0 && !n.Lyrics.Loading().Get():
+			return part{partSong, song}
+		}
+		return part{kind: partLyrics}
+	})
+	large := func() bool { return shows.Get().kind == partSong }
+	// Faded out, it is not read out either.
+	ui.Box().IgnoreInput(large).AccessHidden(large).Style(
+		s.Position(s.Absolute), s.Left(0), s.Right(0), s.Top(infoTop),
+		s.When(large, s.Opacity(0)),
+		ui.Animate(&ui.Transition{Opacity: true, Animation: theme.Curve(200*time.Millisecond, ui.Linear)}),
+	).Children(n.song)
+	ui.DynamicOn(shows.Get, func(p part) {
+		ui.Box().PassThrough(true).Style(
+			s.Position(s.Absolute), s.Left(0), s.Right(0), s.Top(0), s.Bottom(0),
+			ui.Animate(&ui.Transition{
+				Opacity:      true,
+				Animation:    ui.Animation{Duration: switchTime, Ease: theme.EaseOutCubic, Delay: switchDelay},
+				ExitDuration: switchTime, ExitEase: theme.EaseInCubic, ExitDelay: -1,
+			}),
+			s.Enter(s.Opacity(0)), s.Exit(s.Opacity(0)),
+		).Children(func() {
+			switch p.kind {
+			case partLyrics:
+				n.lyrics()
+			case partQueue:
+				n.queue()
+			case partSong:
+				n.largeSong()
+			case partComments:
+				n.comments()
+			case partSimilar:
+				n.similar()
+			}
+		})
+	})
+}
+
+// tabs choose what the column shows.
+func (n *Page) tabs() {
+	ui.Row().PassThrough(true).Style(
+		s.Position(s.Absolute), s.Left(0), s.Right(0), s.Top(tabsTop), s.Justify(s.Center), s.Gap(8),
+	).Children(func() {
+		n.tab(l10n.NowPlaying(), navigation.Lyrics)
+		ui.Show(func() bool { return n.can("comments") }, func() { n.tab(l10n.NpComments(), navigation.Comments) })
+		n.tab(l10n.Queue(), navigation.Queue)
+		ui.Show(func() bool { return n.can("similar") }, func() { n.tab(l10n.NpSimilar(), navigation.Similar) })
+	})
+}
+
+// can reports whether the source of the song playing has op.
+func (n *Page) can(op string) bool {
+	t := n.Playback.Current().Get()
+	return n.Content != nil && t != nil && n.Content.SourceCan(t.Source, op)
+}
+
+func (n *Page) tab(label string, tab navigation.Tab) {
+	chosen := func() bool {
+		at := n.Navigation.Tab().Get()
+		if at == navigation.Comments && !n.can("comments") || at == navigation.Similar && !n.can("similar") {
+			at = navigation.Queue
+		}
+		return at == tab
+	}
+	fade := ui.Animate(&ui.Transition{Colors: true, Animation: theme.Curve(160*time.Millisecond, ui.Linear)})
+	ui.ButtonBase().Label(label).OnClick(func() { n.Navigation.OpenNowPlaying(tab) }).Group().
+		Style(widget.Press(0.95)).Children(func() {
+		ui.Row().Style(
+			s.Height(40), s.PaddingX(16), s.Radius(20), s.Align(s.Center), s.Background(white(0.08)),
+			s.GroupHover(s.Background(white(0.12))), s.GroupPressed(s.Background(white(0.04))),
+			s.When(chosen, s.Background(theme.Ink), s.GroupHover(s.Background(theme.Ink)), s.GroupPressed(s.Background(theme.Ink))), fade,
+		).Children(func() {
+			ui.Text(label).Style(
+				theme.Text(14, 700, theme.Semi), s.TextColor(theme.Ink), s.When(chosen, s.TextColor(theme.Ground)),
+			)
+		})
+	})
+}
+
+// white and black are laid over the color of the cover.
+func white(alpha float32) s.Color { return s.RGBA(255, 255, 255, alpha) }
+func black(alpha float32) s.Color { return s.RGBA(0, 0, 0, alpha) }

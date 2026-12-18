@@ -126,6 +126,8 @@ Clients that only support stdio can use the `bin/ypm_mcp_bridge.dart` bridge in 
 
 ## Building from source
 
+The Go version, which replaces this one from 3.2, lives in [`mygo/`](mygo/); see [mygo/README.md](mygo/README.md).
+
 Requires Flutter 3.50.1 or later (Dart 3.14, which uses Build Hooks to compile the bundled QuickJS).
 
 ```sh

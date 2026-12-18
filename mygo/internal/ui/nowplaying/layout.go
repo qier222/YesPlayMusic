@@ -1,0 +1,82 @@
+package nowplaying
+
+import (
+	"sort"
+	"sync/atomic"
+
+	"github.com/qier222/YesPlayMusic/mygo/internal/app/lyrics"
+)
+
+const (
+	// Every line is laid out at the size that it is sung at. The others show
+	// scaled down, so that no line breaks elsewhere when its turn comes.
+	wordsSmall       = 0.55
+	translationSmall = 0.8
+
+	lineGap        = 34 // between the lines
+	translationGap = 8  // between a line and its translation
+)
+
+// layout is where the lines of the lyrics lie under each other.
+type layout struct {
+	lines []lineBox
+	// growth is the most that a line grows by as it is sung, and tallest the
+	// height of the tallest small line.
+	growth, tallest float32
+	// gen tells layouts apart in the keys of their lines, which are printed
+	// in the accessibility tree.
+	gen int64
+}
+
+var layouts atomic.Int64
+
+type lineBox struct {
+	lyrics.Line
+	top          float32 // with all lines small
+	words        float32 // the height of the words alone, large
+	small, large float32 // the height with the translation
+}
+
+// newLayout lays the lines out. The functions give the heights of the words
+// and of a translation, both large.
+func newLayout(lines []lyrics.Line, words, translation func(string) float32) *layout {
+	l := &layout{lines: make([]lineBox, len(lines)), gen: layouts.Add(1)}
+	var y float32
+	for i, line := range lines {
+		b := lineBox{Line: line, top: y, words: words(line.Text)}
+		b.small, b.large = b.words*wordsSmall, b.words
+		if line.Translation != "" {
+			h := translation(line.Translation)
+			b.small += translationGap + h*translationSmall
+			b.large += translationGap + h
+		}
+		l.growth, l.tallest = max(l.growth, b.large-b.small), max(l.tallest, b.small)
+		y += b.small + lineGap
+		l.lines[i] = b
+	}
+	return l
+}
+
+// top is where a line begins while the line large, or none for -1, is large.
+func (l *layout) top(i, large int) float32 {
+	y := l.lines[i].top
+	if large >= 0 && i > large {
+		y += l.lines[large].large - l.lines[large].small
+	}
+	return y
+}
+
+func (l *layout) height(i, large int) float32 {
+	if i == large {
+		return l.lines[i].large
+	}
+	return l.lines[i].small
+}
+
+// between are the lines from one height to another: those from first up to
+// but not including end.
+func (l *layout) between(large int, from, to float32) (first, end int) {
+	first = sort.Search(len(l.lines), func(i int) bool { return l.top(i, large)+l.height(i, large) >= from })
+	end = sort.Search(len(l.lines), func(i int) bool { return l.top(i, large) > to })
+	return first, max(first, end)
+}

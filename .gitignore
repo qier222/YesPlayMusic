@@ -46,3 +46,10 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Go (mygo/) build output
+/mygo/mygo
+/mygo/mygo.exe
+/mygo/YesPlayMusic
+/mygo/YesPlayMusic.exe
+/mygo/*.syso

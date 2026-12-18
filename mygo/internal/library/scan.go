@@ -1,0 +1,224 @@
+package library
+
+import (
+	"context"
+	"errors"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"runtime"
+	"slices"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"time"
+)
+
+// audioExts are the files the app plays.
+var audioExts = []string{
+	".mp3", ".flac", ".m4a", ".mp4", ".aac", ".ogg", ".opus", ".wav", ".aif", ".aiff", ".aifc", ".ape",
+}
+
+type folderResult struct {
+	entries []entry
+	parsed  int
+}
+
+// scanFolder scans one folder, and gives up on it when it makes no progress
+// for l.stall: a call to a drive that went away may never return, and nothing
+// can interrupt it, so its goroutine is left behind.
+func (l *Library) scanFolder(ctx context.Context, root string, cached map[string]entry, onFile func()) (folderResult, error) {
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	type outcome struct {
+		res folderResult
+		err error
+	}
+	alive := make(chan struct{}, 1)
+	done := make(chan outcome, 1)
+	scan := folderScan{
+		covers: newCovers(l.coverDir),
+		cached: cached,
+		alive: func() {
+			select {
+			case alive <- struct{}{}:
+			default:
+			}
+		},
+		onFile: onFile,
+	}
+	go func() {
+		res, err := scan.run(ctx, root)
+		done <- outcome{res, err}
+	}()
+	stalled := time.NewTimer(l.stall)
+	defer stalled.Stop()
+	for {
+		select {
+		case o := <-done:
+			return o.res, o.err
+		case <-alive:
+			stalled.Reset(l.stall)
+		case <-stalled.C:
+			return folderResult{}, ErrStalled
+		case <-ctx.Done():
+			return folderResult{}, ctx.Err()
+		}
+	}
+}
+
+// folderScan is the work of scanning one folder.
+type folderScan struct {
+	covers *covers
+	cached map[string]entry
+	alive  func() // tells that the folder still answers
+	onFile func()
+}
+
+func (s folderScan) run(ctx context.Context, root string) (folderResult, error) {
+	paths, err := s.walk(ctx, root)
+	if err != nil {
+		return folderResult{}, err
+	}
+	slices.Sort(paths)
+
+	entries := make([]entry, len(paths))
+	found := make([]bool, len(paths))
+	var parsed atomic.Int64
+	var next atomic.Int64
+	var wg sync.WaitGroup
+	// Reading tags is mostly waiting for the disk: a few files at once are
+	// much faster, and leave cores for the interface.
+	for range min(4, runtime.NumCPU()) {
+		wg.Go(func() {
+			for ctx.Err() == nil {
+				i := int(next.Add(1)) - 1
+				if i >= len(paths) {
+					return
+				}
+				e, read, ok := s.entry(paths[i])
+				entries[i], found[i] = e, ok
+				if read {
+					parsed.Add(1)
+				}
+				s.alive()
+				if ctx.Err() == nil {
+					s.onFile()
+				}
+			}
+		})
+	}
+	wg.Wait()
+
+	res := folderResult{parsed: int(parsed.Load())}
+	for i, e := range entries {
+		if found[i] {
+			res.entries = append(res.entries, e)
+		}
+	}
+	return res, ctx.Err()
+}
+
+// walk returns the audio files under root. It fails only when root itself
+// cannot be read; a root that does not exist, as an unplugged drive, is empty.
+func (s folderScan) walk(ctx context.Context, root string) ([]string, error) {
+	var out []string
+	var visit func(dir string) error
+	visit = func(dir string) error {
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		items, err := os.ReadDir(dir)
+		s.alive()
+		if err != nil {
+			return err
+		}
+		for _, it := range items {
+			name, path := it.Name(), filepath.Join(dir, it.Name())
+			switch {
+			case it.IsDir():
+				if !strings.HasPrefix(name, ".") {
+					_ = visit(path) // the rest of the folder is still worth showing
+				}
+			case it.Type().IsRegular() && isAudio(name):
+				out = append(out, path)
+			}
+		}
+		return nil
+	}
+	err := visit(root)
+	if errors.Is(err, fs.ErrNotExist) {
+		err = nil
+	}
+	return out, err
+}
+
+func isAudio(name string) bool {
+	// "._" files are where macOS keeps resource forks on foreign disks.
+	return !strings.HasPrefix(name, "._") && slices.Contains(audioExts, strings.ToLower(filepath.Ext(name)))
+}
+
+// entry returns what is known of the file at path, reading its tags when it
+// changed since it was cached. It reports false for a file that went away.
+func (s folderScan) entry(path string) (e entry, read, ok bool) {
+	st, err := os.Stat(path)
+	if err != nil {
+		return entry{}, false, false
+	}
+	dir := filepath.Dir(path)
+	folderCover := s.covers.inFolder(dir)
+	if c, ok := s.cached[path]; ok && c.ModifiedMs == st.ModTime().UnixMilli() && c.Size == st.Size() {
+		if folderCover != "" {
+			c.Cover = folderCover
+			return c, false, true
+		}
+		if s.covers.usable(c.Cover) {
+			return c, false, true
+		}
+	}
+
+	tags := readTags(path)
+	fileArtist, fileTitle := fromFilename(path)
+	albumDir, folderDisc := albumLocation(dir)
+	e = entry{
+		Path:       path,
+		ModifiedMs: st.ModTime().UnixMilli(),
+		Size:       st.Size(),
+		Title:      tags.title,
+		Artists:    tags.artists,
+		Album:      tags.album,
+		Year:       tags.year,
+		Disc:       tags.disc,
+		Number:     tags.number,
+		DurationMs: tags.durationMs,
+		Cover:      folderCover,
+	}
+	if e.Title == "" {
+		e.Title = fileTitle
+	}
+	if len(e.Artists) == 0 && fileArtist != "" {
+		e.Artists = []string{fileArtist}
+	}
+	if e.Disc == 0 {
+		e.Disc = folderDisc
+	}
+	albumKey := path
+	if e.Album != "" {
+		e.AlbumArtist = tags.albumArtist
+		albumKey = albumDir + "\x01" + fold(e.Album)
+	}
+	if e.Cover == "" && len(tags.images) > 0 {
+		e.Cover = s.covers.fromTags(albumKey, func() ([]byte, string) { return tags.readCover(path) })
+	}
+	return e, true, true
+}
+
+// counter counts files across folders and goroutines.
+type counter struct {
+	n        atomic.Int64
+	progress func(done int)
+}
+
+func newCounter(progress func(int)) *counter { return &counter{progress: progress} }
+
+func (c *counter) add() { c.progress(int(c.n.Add(1))) }
