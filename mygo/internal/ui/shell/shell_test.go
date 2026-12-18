@@ -169,6 +169,9 @@ func launch(t *testing.T, src playlists.Source, changes ...func(*shell.App)) *wi
 	prefs := settings.New(platform.NewPrefsFile(t.TempDir()))
 	t.Cleanup(prefs.Flush) // or it is written as its folder goes
 	prefs.SetSource(chosen)
+	// Made before the plugins, so it goes after they close: a source that
+	// answers as the test ends must not write into a folder being removed.
+	contentDir := t.TempDir()
 	w.plugins = plugins.New(plugins.Options{
 		Explain: l10n.Explain,
 		Root:    filepath.Join(t.TempDir(), "plugins"), DataRoot: filepath.Join(t.TempDir(), "plugin-data"),
@@ -181,12 +184,13 @@ func launch(t *testing.T, src playlists.Source, changes ...func(*shell.App)) *wi
 		},
 	})
 	t.Cleanup(w.plugins.Close)
-	w.content = &online.Content{Data: &online.Data{Dir: t.TempDir()}, Plugin: w.plugins.Plugin, Chosen: w.plugins.Chosen, Post: w.post}
+	w.content = &online.Content{Data: &online.Data{Dir: contentDir}, Plugin: w.plugins.Plugin, Chosen: w.plugins.Chosen, Post: w.post}
 	w.content.Account = func(source string) string { return w.accounts[source] }
 	w.likes = likes.New()
 	w.playlists = playlistsOf(w, src)
 	w.prefs = platform.NewPrefsFile(t.TempDir())
 	w.settings = settings.NewLive(settings.New(w.prefs))
+	t.Cleanup(w.settings.Flush) // or it is written as its folder goes
 	w.settings.OnLang = append(w.settings.OnLang, l10n.Set)
 	t.Cleanup(func() { l10n.Set("zh") })
 	w.media = &fakeMedia{}
