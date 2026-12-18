@@ -1,5 +1,5 @@
-// Package l10n holds the texts of the interface, in the languages of the
-// Flutter app's lib/l10n arb files.
+// Package l10n holds the texts of the interface, in the languages of the arb
+// files in arb/ (app_zh.arb is the template, as in the Flutter version).
 package l10n
 
 import (

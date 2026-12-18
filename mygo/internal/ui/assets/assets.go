@@ -1,5 +1,4 @@
-// Package assets embeds the fonts and icons of the interface. They are copies
-// of those in the repository's assets folder, which go:embed cannot reach.
+// Package assets embeds the fonts and icons of the interface.
 package assets
 
 import (

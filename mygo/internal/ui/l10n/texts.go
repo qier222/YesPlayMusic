@@ -1,4 +1,4 @@
-// Code from the keys of lib/l10n/app_zh.arb; each text is looked up in the current language.
+// Code from the keys of arb/app_zh.arb; each text is looked up in the current language.
 
 package l10n
 

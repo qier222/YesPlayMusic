@@ -1,7 +1,6 @@
 package l10n
 
 import (
-	"bytes"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -69,24 +68,6 @@ func TestEveryKeyTheAppAsksForExists(t *testing.T) {
 	}
 	if n < 400 {
 		t.Errorf("only %d keys found", n)
-	}
-}
-
-func TestTheArbFilesAreFlutters(t *testing.T) {
-	flutter, _ := filepath.Glob("../../../../lib/l10n/*.arb")
-	if len(flutter) == 0 {
-		t.Skip("the Flutter app is not beside this one")
-	}
-	ours, _ := filepath.Glob("arb/*.arb")
-	if len(ours) != len(flutter) || len(ours) != len(Languages)-1 {
-		t.Fatalf("%d arb files here, %d in Flutter, %d languages", len(ours), len(flutter), len(Languages)-1)
-	}
-	for _, p := range flutter {
-		a, _ := os.ReadFile(p)
-		b, err := os.ReadFile(filepath.Join("arb", filepath.Base(p)))
-		if err != nil || !bytes.Equal(a, b) {
-			t.Errorf("arb/%s differs from Flutter's; copy lib/l10n/*.arb again", filepath.Base(p))
-		}
 	}
 }
 
