@@ -88,6 +88,14 @@ class MainFlutterWindow: NSWindow {
       case "zoom":
         self.zoom(nil)
         result(nil)
+      case "close":
+        // ⌘W over the same channel as the Windows close button: native
+        // File > Close semantics, performClose on the key window. A
+        // frontmost sign-in window closes itself (cancelling its sign-in);
+        // a non-closable key panel beeps and stays; the main window takes
+        // the red button's close() path (hides when keep-running is on).
+        (NSApp.keyWindow ?? self).performClose(nil)
+        result(nil)
       case "prefs":
         let a = call.arguments as? [String: Any]
         MainFlutterWindow.keepRunning = a?["keepRunning"] as? Bool ?? false
