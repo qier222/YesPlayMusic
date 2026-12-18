@@ -24,7 +24,7 @@ flutter run -d macos   # or windows / linux
 
 ## 提交 Pull Request 之前
 
-- `flutter analyze` 和 `flutter test` 都必须通过。CI 会在每个 Pull Request 上运行这两项检查，然后构建 macOS arm64、macOS x64、Windows x64、Linux x64 和 Linux arm64 版本。
+- `flutter analyze` 和 `flutter test` 都必须通过。CI 会在每个 Pull Request 上运行这两项检查，然后构建 macOS arm64、macOS x64、Windows x64、Windows arm64、Linux x64 和 Linux arm64 版本。
 - 用 `dart format <files>` 格式化改动的 Dart 文件。不要格式化整个项目，仓库里有些文件尚未格式化，无关改动会增加审阅难度。
 - 每个 Pull Request 只做一件事。
 - 修改行为时，补充或更新测试。

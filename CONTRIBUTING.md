@@ -24,7 +24,7 @@ flutter run -d macos   # or windows / linux
 
 ## Before opening a pull request
 
-- `flutter analyze` and `flutter test` must both pass. CI runs them on every pull request, then builds for macOS arm64, macOS x64, Windows x64, Linux x64 and Linux arm64.
+- `flutter analyze` and `flutter test` must both pass. CI runs them on every pull request, then builds for macOS arm64, macOS x64, Windows x64, Windows arm64, Linux x64 and Linux arm64.
 - Format the Dart files you changed with `dart format <files>`. Please don't reformat the whole tree; not every file is formatted yet, and unrelated changes make the diff hard to review.
 - Keep each pull request focused on one change.
 - Add or update tests when you change behavior.
