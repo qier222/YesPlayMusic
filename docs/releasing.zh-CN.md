@@ -115,8 +115,9 @@ openssl dsa -in dsa_priv.pem -pubout -out dsa_pub.pem  # 文件内容 → WINDOW
 - Action 只在 Release *发布* 时运行——草稿 Release 的资产不公开下载，
   这正是它作为独立 workflow 而不是 `release.yml` 的一个 job 的原因
   （Release 在手动发布前一直是草稿）。
-- Action 固定到 commit hash；winget-releaser 更新时 Dependabot 会开 PR
-  （见 `.github/dependabot.yml`）。
+- Action 的 `v2` 标签在 `.github/workflows/actions.lock` 中锁定到一个 commit。
+  要使用更新的 v2 commit，运行 `gh actions-lock --relock`（GitHub CLI 扩展：
+  `gh extension install github/gh-actions-lock`）并提交 lockfile。
 - 清单由 [komac](https://github.com/russellbanks/Komac) 根据上一版 winget 清单
   加新安装包生成。如果生成的 PR 在 winget 校验中失败，需在该 PR 里手动修复——
   winget-releaser 没有逐字段覆盖的配置项。

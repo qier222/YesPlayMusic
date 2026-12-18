@@ -27,9 +27,9 @@ jobs:
   publish:
     runs-on: ubuntu-24.04
     steps:
-      # Pinned to the current v2 tag commit; dependabot (github-actions ecosystem)
-      # can raise update PRs for newer commits.
-      - uses: vedantmgoyal9/winget-releaser@b7370d4d152efdce803a26cc6ca9eee58cb2ad54 # v2
+      # The v2 tag is locked to its current commit in actions.lock, so a moved
+      # tag does not change what runs here until the lockfile is regenerated.
+      - uses: vedantmgoyal9/winget-releaser@v2
         with:
           identifier: qier222.YesPlayMusic
           # Only the Inno Setup installers; portable zips, dmgs, tarballs and
