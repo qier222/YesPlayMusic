@@ -93,6 +93,12 @@ func TestNowPlayingShowsTheCoverOfTheSongThatPlays(t *testing.T) {
 	w.step(time.Second)
 	w.ClickCount(w.middle("Song green"), 2)
 	shows("a click in the queue", "green")
+	// The tone of a cover not seen before is worked out on its own
+	// goroutine, which a busy machine runs late.
+	for end := time.Now().Add(5 * time.Second); near(at(page), tones["blue"], 8) && time.Now().Before(end); {
+		w.step(10 * time.Millisecond)
+		time.Sleep(time.Millisecond)
+	}
 	if got := at(page); near(got, tones["blue"], 8) {
 		t.Errorf("after a click in the queue the page kept its color %v", got)
 	}
