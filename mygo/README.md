@@ -13,7 +13,8 @@ their API are unchanged; see [docs/plugins.md](../docs/plugins.md).
   every platform cross-compiles from any machine with `CGO_ENABLED=0`.
 - libmpv at run time:
   - **macOS**: `brew install mpv` (the app looks in `/opt/homebrew/lib` and
-    `/usr/local/lib`; a packaged app carries its own in `Contents/Frameworks`).
+    `/usr/local/lib`). A packaged app carries media_kit's `Mpv.framework` in
+    `Contents/Frameworks`, as 3.1 did, and uses only that one.
   - **Linux**: `libmpv.so.2` (Debian/Ubuntu `libmpv2`, Fedora `mpv-libs`),
     GTK 4.14 or later and, for web sign-in, WebKitGTK 6.0
     (`libwebkitgtk-6.0-4`).
@@ -47,12 +48,15 @@ done; done
 
 | Target | Output |
 |---|---|
-| `macos` | `YesPlayMusic.app` and a .zip, for this Mac's architecture, signed ad hoc |
-| `windows-x64`, `windows-arm64` | a folder and a .zip with the exe and `libmpv-2.dll` |
-| `linux-amd64`, `linux-arm64` | a .tar.gz with the binary, the .desktop entry and the icon |
+| `macos-arm64`, `macos-x64` (`macos`: this Mac's) | `YesPlayMusic.app`, the .zip Sparkle installs and the .dmg (macOS 13+) |
+| `windows-x64`, `windows-arm64` | a folder and the portable .zip with the exe and `libmpv-2.dll`; with `ISCC` set, the installer |
+| `linux-x64`, `linux-arm64` | a .tar.gz with the binary, the .desktop entry, the icon and a README |
 
-The version comes from `appVersion` in `system.go`, the only place it is
-written. Nothing is uploaded, notarized or signed with a real certificate.
+The names are the 3.1 releases'. The version comes from `appVersion` in
+`system.go`, the only place it is written. Without keys the packages are
+signed ad hoc and don't update themselves; `.github/workflows/release.yml`
+sets the Developer ID, the notarization key and the update keys, as
+[docs/releasing.md](../docs/releasing.md) describes. Nothing is uploaded.
 
 ## Layout
 
@@ -71,9 +75,9 @@ written. Nothing is uploaded, notarized or signed with a real certificate.
 | `internal/ui/*` | pages, shell, widgets, theme, translations (`l10n/arb`) |
 | `internal/mcp` | the MCP server for AI assistants |
 | `internal/analytics` | anonymous usage stats, only in release builds |
-| `native/island`, `native/tap` | the macOS Swift and C helpers, loaded with purego |
+| `native/island`, `native/tap`, `native/updater` | the macOS Swift and C helpers, loaded with purego (the updater calls Sparkle) |
 | `scripts` | packaging, the native helpers, Windows resources (`winres`) |
-| `packaging` | the icons and the Linux .desktop entry the packages carry |
+| `packaging` | the icons, the Linux .desktop entry, the macOS entitlements, the Windows installer and the Flathub manifest |
 
 `architecture_test.go` checks the layering: `internal/app` and below never
 import UI.

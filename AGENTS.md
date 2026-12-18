@@ -4,7 +4,7 @@ English | [简体中文](AGENTS.zh-CN.md)
 
 - The app is the Go version in `mygo/` (built with [MyGo](https://github.com/egoist/mygo)); the Flutter app was removed in 3.2. See [mygo/README.md](mygo/README.md).
 - Verify (in `mygo/`): `go vet ./...` and `go test -race ./...` must pass, and every platform must compile (`CGO_ENABLED=0 GOOS=darwin|linux|windows GOARCH=amd64|arm64 go build .`). Run `gofmt -w` on the Go files you touch. Start test instances with `YPM_MUTE=1`.
-- Build: Go 1.27.3 or later (`mygo/go.mod`); `go run .` in `mygo/` for development, `mygo/scripts/package.sh macos|windows-x64|windows-arm64|linux-amd64|linux-arm64` for a package. libmpv is loaded at run time: Homebrew `mpv` on macOS, `libmpv2` on Linux, `libmpv-2.dll` beside the exe on Windows.
+- Build: Go 1.27.3 or later (`mygo/go.mod`); `go run .` in `mygo/` for development, `mygo/scripts/package.sh macos-arm64|macos-x64|windows-x64|windows-arm64|linux-x64|linux-arm64` for a package. libmpv is loaded at run time: Homebrew `mpv` on macOS, `libmpv2` on Linux, `libmpv-2.dll` beside the exe on Windows.
 - The version lives only in `appVersion` in `mygo/system.go`; `mygo/scripts/package.sh` reads it from there (`TestThePackagesTakeTheAppsVersion` checks it).
 - The app has no built-in online source: everything online comes from plugins ([plugin guide](docs/plugins.md)). New source ops go in `mygo/internal/plugin/source.go` (`Op` constants and `Source`), models in `mygo/internal/model`, cached requests in `mygo/internal/app/online`, and the docs.
 - Release process and required secrets: [release guide](docs/releasing.md).

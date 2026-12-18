@@ -4,7 +4,7 @@
 
 - 应用是 `mygo/` 下的 Go 版（基于 [MyGo](https://github.com/egoist/mygo)），Flutter 版已在 3.2 删除。见 [mygo/README.md](mygo/README.md)。
 - 验证（在 `mygo/` 下）：`go vet ./...` 和 `go test -race ./...` 都必须通过，且各平台都要能编译（`CGO_ENABLED=0 GOOS=darwin|linux|windows GOARCH=amd64|arm64 go build .`）。用 `gofmt -w` 格式化改动的 Go 文件。测试实例带 `YPM_MUTE=1` 启动。
-- 构建：Go 1.27.3 或更新版本（见 `mygo/go.mod`）；开发时在 `mygo/` 下运行 `go run .`，打包用 `mygo/scripts/package.sh macos|windows-x64|windows-arm64|linux-amd64|linux-arm64`。libmpv 在运行时加载：macOS 用 Homebrew 的 `mpv`，Linux 用 `libmpv2`，Windows 把 `libmpv-2.dll` 放在 exe 旁边。
+- 构建：Go 1.27.3 或更新版本（见 `mygo/go.mod`）；开发时在 `mygo/` 下运行 `go run .`，打包用 `mygo/scripts/package.sh macos-arm64|macos-x64|windows-x64|windows-arm64|linux-x64|linux-arm64`。libmpv 在运行时加载：macOS 用 Homebrew 的 `mpv`，Linux 用 `libmpv2`，Windows 把 `libmpv-2.dll` 放在 exe 旁边。
 - 版本号只写在 `mygo/system.go` 的 `appVersion`；`mygo/scripts/package.sh` 从这里读取（`TestThePackagesTakeTheAppsVersion` 会检查）。
 - 应用不内置在线音乐源：所有在线音乐源都由插件提供（见[插件开发指南](docs/plugins.zh-CN.md)）。新增源操作时，更新 `mygo/internal/plugin/source.go`（`Op` 常量和 `Source`）、`mygo/internal/model` 中的模型、`mygo/internal/app/online` 中的缓存请求和文档。
 - 发布流程和所需的 Secrets 见[发布流程](docs/releasing.zh-CN.md)。

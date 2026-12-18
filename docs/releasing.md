@@ -4,9 +4,9 @@ English | [简体中文](releasing.zh-CN.md)
 
 ## Publish a new version
 
-`scripts/release/prepare.py` can help with the first two steps: `notes` drafts a changelog from commits since the last tag, `bump <version>` updates both version fields and moves `[Unreleased]` to the new version, and `check` verifies the versions, changelog and tag before tagging. It only changes local files.
+`scripts/release/prepare.py` can help with the first two steps: `notes` drafts a changelog from commits since the last tag, `bump <version>` updates `appVersion` in `mygo/system.go` and moves `[Unreleased]` to the new version, and `check` verifies the versions, changelog and tag before tagging. It only changes local files.
 
-1. Update `version` in `pubspec.yaml` and `appVersion` in `lib/version.dart` (`flutter test` checks that they match).
+1. Update `appVersion` in `mygo/system.go`, the only place the version is written. The release workflow checks that the tag matches it.
 2. Move the contents of `[Unreleased]` in `CHANGELOG.md` under the new version.
 3. Commit, tag and push:
 
@@ -15,7 +15,7 @@ English | [简体中文](releasing.zh-CN.md)
    git push origin main v3.0.1
    ```
 
-4. The GitHub Actions Release workflow builds packages for macOS (Apple Silicon arm64 and Intel x64), Windows (x64 and arm64) and Linux (x64 and arm64), then creates a **draft** release. Download and install the packages to check them, then click **Publish release**. Once published and marked latest, apps built with Sparkle or WinSparkle get updates from `releases/latest/download/appcast-*.xml`; other builds show new versions in Settings → About. Apple Silicon keeps `appcast-macos.xml`; Intel uses `appcast-macos-x64.xml`. Windows x64 keeps `appcast-windows.xml` for compatibility with installed apps; Windows arm64 uses `appcast-windows-arm64.xml`. Each feed points to the package for its own architecture.
+4. The GitHub Actions Release workflow builds the Go version's packages (`mygo/scripts/package.sh`) for macOS (Apple Silicon arm64 and Intel x64), Windows (x64 and arm64) and Linux (x64 and arm64), signs, notarizes and writes the appcasts, then creates a **draft** release. The asset names, appcast names, bundle identifier, installer AppId and update keys are those of 3.0/3.1, so installed Flutter versions update to it. Download and install the packages to check them, then click **Publish release**. Once published and marked latest, apps built with Sparkle or WinSparkle get updates from `releases/latest/download/appcast-*.xml`; other builds show new versions in Settings → About. Apple Silicon keeps `appcast-macos.xml`; Intel uses `appcast-macos-x64.xml`. Windows x64 keeps `appcast-windows.xml` for compatibility with installed apps; Windows arm64 uses `appcast-windows-arm64.xml`. Each feed points to the package for its own architecture.
 
    The website's download page reads the assets from GitHub's latest stable release. You don't need to redeploy the site for each release.
 
@@ -80,19 +80,21 @@ Update packages are signed with separate keys, unrelated to the Apple certificat
 | `WINDOWS_DSA_PUBLIC_KEY` | Variable | Windows (WinSparkle) DSA public key, full PEM |
 | `WINDOWS_DSA_PRIVATE_KEY` | Secret | Matching private key, full PEM |
 
-Generate the keys on a Mac, after running `flutter build macos` once so CocoaPods installs Sparkle:
+The keys of 3.0/3.1 must be kept: installed apps only accept updates signed with them. To make new keys (a new app only), on a Mac, after `mygo/scripts/updater.sh` has downloaded Sparkle:
 
 ```sh
 # Sparkle: the private key is stored in the login keychain; -x exports it to a file
-macos/Pods/Sparkle/bin/generate_keys            # prints the public key → SPARKLE_PUBLIC_KEY
-macos/Pods/Sparkle/bin/generate_keys -x sparkle_private.key   # file contents → SPARKLE_PRIVATE_KEY
+mygo/native/updater/build/bin/generate_keys            # prints the public key → SPARKLE_PUBLIC_KEY
+mygo/native/updater/build/bin/generate_keys -x sparkle_private.key   # file contents → SPARKLE_PRIVATE_KEY
 
 # WinSparkle: DSA keys
 openssl dsaparam -genkey 2048 -out dsa_priv.pem  # file contents → WINDOWS_DSA_PRIVATE_KEY
 openssl dsa -in dsa_priv.pem -pubout -out dsa_pub.pem  # file contents → WINDOWS_DSA_PUBLIC_KEY
 ```
 
-Once configured, release builds use `--dart-define=YPM_SPARKLE=true`. Sparkle and WinSparkle check daily on macOS and Windows. Source builds and Linux builds show the newest GitHub version in Settings → About.
+Once configured, `package.sh` bundles Sparkle 2 (macOS, called through `mygo/native/updater`) or WinSparkle 0.8.1 (Windows) and builds with `-X main.updates=sparkle`. They check daily, as 3.1 did. Source builds and Linux builds show the newest GitHub version in Settings → About.
+
+The macOS jobs run on GitHub's `macos-latest` runners; the Go version needs no particular Xcode (3.1's runner label `xcode-27` is no longer used).
 
 ### WinGet submission (winget-pkgs)
 
@@ -123,6 +125,14 @@ Notes:
   validation fails on a generated PR, fix the manifest in that PR manually —
   winget-releaser has no per-field overrides.
 
+### Flathub
+
+The Flathub manifest of the Go version is `mygo/packaging/flathub/io.github.qier222.YesPlayMusic.yaml`: libmpv as in 3.1, then the app, built offline with Go's archive and the Go modules flatpak-go-mod lists. When a release is published, `.github/workflows/flathub.yml` fills in the tag and commit, runs `flatpak-go-mod -dest-pref mygo/ mygo` and keeps the manifest, `go.mod.yml` and `modules.txt` as the workflow artifact `flathub-<tag>`.
+
+The update workflow of [flathub/io.github.qier222.YesPlayMusic](https://github.com/flathub/io.github.qier222.YesPlayMusic) still regenerates the Flutter manifest. For 3.2, copy the three files there (with a `<release>` entry in the metainfo) in a pull request, and change its `update.yml` to do the same as `flathub.yml`. Then set the repository variable `FLATHUB_UPDATE_GO` to `true`, and `flathub.yml` triggers it again on each release (with `WINGET_TOKEN`, which needs write access there).
+
+The MPRIS name of the Go version is `org.mpris.MediaPlayer2.YesPlayMusic` (3.1's was lower case); the manifest owns it and its `.instance<n>` names.
+
 ### Automatic website deployment (Cloudflare Workers)
 
 When changes under `landing/` land on `main`, or when you run `.github/workflows/landing.yml` manually, the workflow builds and deploys the website to Cloudflare Workers. Without the following secrets, it builds the site but skips deployment.
@@ -135,18 +145,17 @@ When changes under `landing/` land on `main`, or when you run `.github/workflows
 ## Build packages locally
 
 ```sh
-scripts/build-macos.sh arm64      # build/macos/packages/arm64/YesPlayMusic.app
-scripts/build-macos.sh x64        # build/macos/packages/x64/YesPlayMusic.app
-flutter build windows --release   # build\windows\x64\runner\Release\ (build\windows\arm64\runner\Release\ on arm64 machines)
-flutter build linux --release     # build/linux/x64/release/bundle/ (build/linux/arm64/... on arm64 machines)
+cd mygo
+scripts/package.sh macos-arm64     # on a Mac: YesPlayMusic-<v>-macos.zip and .dmg
+scripts/package.sh macos-x64       # on a Mac too: -macos-x64.zip and .dmg
+scripts/package.sh windows-x64     # anywhere with bsdtar: the folder and -portable.zip
+scripts/package.sh windows-arm64
+scripts/package.sh linux-x64       # anywhere: -linux-x64.tar.gz
+scripts/package.sh linux-arm64
 ```
 
-Linux builds require: `clang cmake ninja-build pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev liblzma-dev libmpv-dev`. On Linux arm64, install Flutter from its Git tag as in [CI](../.github/workflows/ci.yml). At runtime, plugin `host.webSignIn` also needs the optional `libwebkit2gtk-4.1-0` package; YesPlayMusic itself still runs without it.
+They go to `/tmp/ypm-dist` unless a second argument names a folder. Without keys the packages are signed ad hoc (macOS) and have no automatic updates; the comments at the top of `package.sh` list the variables release.yml sets. With `ISCC` (Inno Setup's compiler) set, on Windows, the Windows targets also make `-setup.exe` from `mygo/packaging/windows/installer.iss`, which keeps 3.1's AppId, install folder and AppUserModelID, and removes what the Flutter version left there.
 
-The macOS architectures are built separately, not as a universal package. The script forwards Flutter build arguments, for example `scripts/build-macos.sh x64 --build-name 3.0.1 --build-number 30001`. It checks that the executable contains only the requested architecture and that the bundled native libraries support it before copying the app to a separate directory. Running `flutter build macos --release` directly defaults to the current Mac's architecture.
+macOS packages need macOS 13 or later (Go's linker), where 3.1 needed 12; their appcast says so (`minimumSystemVersion`), so 3.1 on macOS 12 is not offered the update. They carry media_kit's libmpv frameworks, as 3.1 did, the Dynamic Island, the audio tap and, with the key, Sparkle. Each architecture is its own package and feed.
 
-The release workflow produces `-macos.dmg` / `-macos.zip` for Apple Silicon and `-macos-x64.dmg` / `-macos-x64.zip` for Intel. Each uses its own update feed (`appcast-macos.xml` or `appcast-macos-x64.xml`), so neither downloads the other architecture's package. CI verifies each build on a runner with the matching architecture.
-
-Windows x64 and arm64 are also built natively on separate runners. The release assets are `YesPlayMusic-<version>-windows-x64-setup.exe`, `YesPlayMusic-<version>-windows-x64-portable.zip`, `YesPlayMusic-<version>-windows-arm64-setup.exe` and `YesPlayMusic-<version>-windows-arm64-portable.zip`. Windows arm64 currently depends on the temporary `media_kit_libs_windows_audio` Git override in `pubspec.yaml` until a pub.dev release includes ARM64 support. On Windows arm64, install Flutter by cloning its release tag rather than downloading the x64-only SDK archive, as CI does.
-
-The pinned media_kit CMake script verifies its downloaded libmpv archive with MD5 only. CI and release builds first run `scripts/verify-media-kit-libmpv.py <arch>` to place a SHA-256-verified archive where CMake expects it; the plugin then reuses that file. A direct local `flutter build windows` without this preparation still relies on upstream's weaker MD5 check.
+The Linux tarball has the program, the desktop entry, the icon and a README; it needs libmpv (`libmpv2`), GTK 4.14 or later and, for web sign-in, WebKitGTK 6.0, so Ubuntu 22.04 is no longer supported.

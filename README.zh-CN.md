@@ -20,7 +20,7 @@
 
 YesPlayMusic 是一款开源、跨平台的桌面音乐播放器，支持 macOS、Windows 与 Linux。它拥有克制而精心打磨的界面，告别臃肿与干扰，把注意力重新放回音乐本身。依托本地曲库管理与开放的插件系统，你可以自由扩展更多音源与能力，将所有喜爱的音乐汇聚于一处。
 
-应用基于 Flutter 从头重写（旧版 Electron 的代码在 [`1.x` 分支](https://github.com/qier222/YesPlayMusic/tree/1.x)），本身**不内置任何在线音乐服务**：开箱即可播放本地音乐，在线曲库、歌单、歌词、评论等都由插件提供。插件跑在应用内置的沙箱里，能访问哪些网站、连接哪些本机应用通道、启动哪些程序，都要在插件清单里声明。
+应用从头重写，现在基于 Go 和 [MyGo](https://github.com/egoist/mygo)（3.0 和 3.1 是 Flutter 版；旧版 Electron 的代码在 [`1.x` 分支](https://github.com/qier222/YesPlayMusic/tree/1.x)），本身**不内置任何在线音乐服务**：开箱即可播放本地音乐，在线曲库、歌单、歌词、评论等都由插件提供。插件跑在应用内置的沙箱里，能访问哪些网站、连接哪些本机应用通道、启动哪些程序，都要在插件清单里声明。
 
 ## 下载
 
@@ -28,13 +28,13 @@ YesPlayMusic 是一款开源、跨平台的桌面音乐播放器，支持 macOS�
 
 | 系统              | 文件                                        | 说明                                                                        |
 | ----------------- | ------------------------------------------- | --------------------------------------------------------------------------- |
-| macOS 12+（Apple Silicon） | `YesPlayMusic-<版本>-macos.dmg` | M 系列芯片 |
-| macOS 12+（Intel） | `YesPlayMusic-<版本>-macos-x64.dmg` | Intel 专用安装包 |
+| macOS 13+（Apple Silicon） | `YesPlayMusic-<版本>-macos.dmg` | M 系列芯片 |
+| macOS 13+（Intel） | `YesPlayMusic-<版本>-macos-x64.dmg` | Intel 专用安装包 |
 | Windows 10/11 x64 | `-windows-x64-setup.exe` 或 `-portable.zip` | 安装包没有代码签名，SmartScreen 提示时点「更多信息 → 仍要运行」             |
 | Windows 10/11 arm64 | `-windows-arm64-setup.exe` 或 `-portable.zip` | Windows on ARM；安装包同样没有代码签名 |
-| Linux x64 / arm64 | `-linux-x64.tar.gz` 或 `-linux-arm64.tar.gz` | 需要系统装有 libmpv：`sudo apt install libmpv2`（较旧的发行版是 `libmpv1`）。插件 `host.webSignIn` 还需要 `libwebkit2gtk-4.1-0`；没有它应用仍能运行，但网页登录不可用。 |
+| Linux x64 / arm64 | `-linux-x64.tar.gz` 或 `-linux-arm64.tar.gz` | 需要 libmpv（`sudo apt install libmpv2`）和 GTK 4.14 或更新（Ubuntu 24.04 起）。插件 `host.webSignIn` 还需要 WebKitGTK 6.0（`libwebkitgtk-6.0-4`）；没有它应用仍能运行，但网页登录不可用。安装方法见压缩包里的 README。 |
 
-macOS 和 Windows 正式版分别用 Sparkle 和 WinSparkle 更新；Linux 和未启用这两种更新器的自行构建版本会在 设置 → 关于 里提示新版本。
+macOS 和 Windows 正式版分别用 Sparkle 和 WinSparkle 更新，3.0 和 3.1 也这样更新到 3.2（macOS 需要 13 或更新）；Linux 和未启用这两种更新器的自行构建版本会在 设置 → 关于 里提示新版本。
 
 ## 功能
 

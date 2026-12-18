@@ -4,6 +4,13 @@
 
 ## [Unreleased]
 
+<!-- 3.2 草稿 / 3.2 draft -->
+
+- 应用改用 Go（[MyGo](https://github.com/egoist/mygo)）重写，界面和功能与 3.1 保持一致；设置、播放队列、搜索记录、插件和插件的登录状态在第一次启动时从 3.1 自动迁移。 / The app is rewritten in Go ([MyGo](https://github.com/egoist/mygo)) with the same interface and features as 3.1; settings, the play queue, search history, plugins and their sign-ins move over from 3.1 on first launch.
+- 3.0 / 3.1 通过自动更新直接升级到 3.2，安装包、文件名和安装位置不变。 / 3.0 and 3.1 update to 3.2 through the built-in updater; installers, file names and install locations stay the same.
+- macOS 最低版本改为 macOS 13；macOS 12 上的 3.1 不会收到这次更新。 / macOS 13 or later is now required; 3.1 on macOS 12 is not offered this update.
+- Linux 版改用 GTK 4（4.14 或更新，Ubuntu 24.04 起），网页登录改用 WebKitGTK 6.0；不再支持 Ubuntu 22.04。 / Linux now uses GTK 4 (4.14 or later, Ubuntu 24.04 and later) and WebKitGTK 6.0 for web sign-in; Ubuntu 22.04 is no longer supported.
+- 修复音乐库「艺人」里同一位艺人重复出现、没有头像的问题，头像按需加载。 / Fixed library artists appearing twice or without pictures; pictures now load as rows appear.
 - macOS：⌘W 关闭窗口，与红点按钮一致（受「关闭窗口后继续在后台运行」控制，最前的登录窗口优先关闭）；Windows/Linux 上 Ctrl+W 与各自的关闭按钮同路径。 / macOS: ⌘W closes the window like the red button (honors "keep running after closing window", and closes a frontmost sign-in window first); on Windows and Linux Ctrl+W takes the same path as the close button.
 
 ## [3.1.1] - 2026-12-01
