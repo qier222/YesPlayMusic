@@ -169,6 +169,10 @@ func (p *Pages) appearance() {
 			return items
 		})
 	})
+	settingsRule()
+	settingsRow(64, l10n.SettingsLibraryFolders(), "", nil, func() {
+		widget.Toggle(l10n.SettingsLibraryFolders(), func() bool { return set.On(settings.ShowLibraryFolders) }, func(v bool) { set.Set(settings.ShowLibraryFolders, v) })
+	})
 }
 
 // lyricsChoices is whether the mini player always shows the line sung.

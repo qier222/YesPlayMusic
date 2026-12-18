@@ -358,6 +358,9 @@
   "mcpStdioConfigLabel": "Stdio-bridgeconfiguratie",
   "mcpPortStartFailed": "Starten op poort {port} mislukt: {error}",
 
+  "tabFolders": "Mappen",
+  "settingsLibraryFolders": "Mappen in de bibliotheek tonen",
+  "libraryNoFolders": "Geen mappen met muziek",
   "tabSongs": "Nummers",
   "tabAlbums": "Albums",
   "tabPlaylists": "Afspeellijsten",

@@ -358,6 +358,9 @@
   "mcpStdioConfigLabel": "การตั้งค่าสะพาน Stdio",
   "mcpPortStartFailed": "เริ่มทำงานบนพอร์ต {port} ไม่สำเร็จ: {error}",
 
+  "tabFolders": "โฟลเดอร์",
+  "settingsLibraryFolders": "แสดงโฟลเดอร์ในคลังเพลง",
+  "libraryNoFolders": "ไม่มีโฟลเดอร์ที่มีเพลง",
   "tabSongs": "เพลง",
   "tabAlbums": "อัลบั้ม",
   "tabPlaylists": "เพลย์ลิสต์",

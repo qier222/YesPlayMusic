@@ -356,6 +356,9 @@
   "mcpStdioConfigLabel": "Configuration pont Stdio",
   "mcpPortStartFailed": "Échec du démarrage sur le port {port} : {error}",
 
+  "tabFolders": "Dossiers",
+  "settingsLibraryFolders": "Afficher les dossiers dans la bibliothèque",
+  "libraryNoFolders": "Aucun dossier contenant de la musique",
   "tabSongs": "Titres",
   "tabAlbums": "Albums",
   "tabPlaylists": "Playlists",

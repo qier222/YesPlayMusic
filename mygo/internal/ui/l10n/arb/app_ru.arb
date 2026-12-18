@@ -356,6 +356,9 @@
   "mcpStdioConfigLabel": "Конфигурация Stdio-моста",
   "mcpPortStartFailed": "Не удалось запустить на порту {port}: {error}",
 
+  "tabFolders": "Папки",
+  "settingsLibraryFolders": "Показывать папки в медиатеке",
+  "libraryNoFolders": "Нет папок с музыкой",
   "tabSongs": "Треки",
   "tabAlbums": "Альбомы",
   "tabPlaylists": "Плейлисты",

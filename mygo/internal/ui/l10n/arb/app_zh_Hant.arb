@@ -356,6 +356,9 @@
   "mcpStdioConfigLabel": "Stdio 橋接設定",
   "mcpPortStartFailed": "連接埠 {port} 啟動失敗：{error}",
 
+  "tabFolders": "資料夾",
+  "settingsLibraryFolders": "在音樂庫中顯示資料夾",
+  "libraryNoFolders": "沒有包含音樂的資料夾",
   "tabSongs": "歌曲",
   "tabAlbums": "專輯",
   "tabPlaylists": "歌單",

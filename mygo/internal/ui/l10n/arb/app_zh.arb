@@ -655,6 +655,12 @@
     }
   },
 
+  "tabFolders": "文件夹",
+  "@tabFolders": { "description": "Local library tab label" },
+  "settingsLibraryFolders": "在音乐库中显示文件夹",
+  "@settingsLibraryFolders": { "description": "Setting to show the optional folders tab for local music" },
+  "libraryNoFolders": "没有包含音乐的文件夹",
+  "@libraryNoFolders": { "description": "Shown when the local library has no music folders" },
   "tabSongs": "歌曲",
   "tabAlbums": "专辑",
   "tabPlaylists": "歌单",

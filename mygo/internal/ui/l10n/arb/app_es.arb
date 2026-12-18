@@ -356,6 +356,9 @@
   "mcpStdioConfigLabel": "Configuración puente Stdio",
   "mcpPortStartFailed": "Error al iniciar en el puerto {port}: {error}",
 
+  "tabFolders": "Carpetas",
+  "settingsLibraryFolders": "Mostrar carpetas en la biblioteca",
+  "libraryNoFolders": "No hay carpetas con música",
   "tabSongs": "Canciones",
   "tabAlbums": "Álbumes",
   "tabPlaylists": "Playlists",

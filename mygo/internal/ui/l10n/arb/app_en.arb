@@ -356,6 +356,9 @@
   "mcpStdioConfigLabel": "Stdio bridge config",
   "mcpPortStartFailed": "Failed to start on port {port}: {error}",
 
+  "tabFolders": "Folders",
+  "settingsLibraryFolders": "Show folders in Library",
+  "libraryNoFolders": "No folders with music",
   "tabSongs": "Songs",
   "tabAlbums": "Albums",
   "tabPlaylists": "Playlists",

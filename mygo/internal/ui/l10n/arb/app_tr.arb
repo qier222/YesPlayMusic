@@ -358,6 +358,9 @@
   "mcpStdioConfigLabel": "Stdio köprü yapılandırması",
   "mcpPortStartFailed": "{port} bağlantı noktasında başlatılamadı: {error}",
 
+  "tabFolders": "Klasörler",
+  "settingsLibraryFolders": "Kitaplıkta klasörleri göster",
+  "libraryNoFolders": "Müzik içeren klasör yok",
   "tabSongs": "Şarkılar",
   "tabAlbums": "Albümler",
   "tabPlaylists": "Çalma Listeleri",

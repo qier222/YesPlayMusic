@@ -4,6 +4,9 @@
 package l10n
 
 func NavSearchPage() string                   { return t("navSearchPage") }
+func TabFolders() string                      { return t("tabFolders") }
+func SettingsLibraryFolders() string          { return t("settingsLibraryFolders") }
+func LibraryNoFolders() string                { return t("libraryNoFolders") }
 func ActionPrev() string                      { return t("actionPrev") }
 func ActionFollow() string                    { return t("actionFollow") }
 func ActionFollowing() string                 { return t("actionFollowing") }
