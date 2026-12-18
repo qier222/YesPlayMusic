@@ -129,7 +129,7 @@ func View(app App) func() {
 						Navigation: app.Navigation, Playback: app.Playback, Artwork: app.Artwork, Tone: app.Tone, Lyrics: app.Lyrics,
 						Likes:   app.Likes,
 						Notify:  toast.Show,
-						Content: app.Content, SongMenu: views.SongMenu,
+						Content: app.Content, SongMenu: views.SongMenu, SongMenuItems: views.SongMenuItems,
 					}
 					// What Now Playing covers costs nothing: it takes no frames.
 					covered := now.View().Get
