@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- The 3.1 app's: no sandbox, to read any music folder the user picks and let plugins reach any site. Not for the Mac App Store. -->
+	<key>com.apple.security.app-sandbox</key>
+	<false/>
+	<key>com.apple.security.network.client</key>
+	<true/>
+	<!-- taglib runs as WebAssembly, which wazero compiles to machine code in
+	     memory it maps writable, then executable, without MAP_JIT: under the
+	     hardened runtime the first scan is killed (Code Signature Invalid)
+	     without this. -->
+	<key>com.apple.security.cs.allow-unsigned-executable-memory</key>
+	<true/>
+</dict>
+</plist>

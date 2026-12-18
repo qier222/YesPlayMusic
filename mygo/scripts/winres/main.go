@@ -41,7 +41,7 @@ type resource struct {
 
 func main() {
 	ico := flag.String("ico", "", "the .ico file")
-	version := flag.String("version", "", "the version of the app, as 3.2.0")
+	version := flag.String("version", "", "the version of the app, as 3.2.0 or 3.2.0+30200")
 	arch := flag.String("arch", "", "amd64 or arm64")
 	out := flag.String("o", "", "the .syso file to write")
 	flag.Parse()
@@ -100,10 +100,16 @@ func iconResources(ico []byte) ([]resource, error) {
 }
 
 // versionResource is what Explorer shows under Properties › Details, and the
-// name Task Manager and the taskbar's menu show for the app.
+// name Task Manager and the taskbar's menu show for the app. A version may end
+// in +build, as the Flutter exe's 3.1.1+30101: the texts keep it, and
+// WinSparkle compares them with the appcast's sparkle:version.
 func versionResource(version string) (resource, error) {
 	var v [4]uint16
-	parts := strings.Split(version, ".")
+	numbers, build, hasBuild := strings.Cut(version, "+")
+	if _, err := strconv.ParseUint(build, 10, 32); hasBuild && err != nil {
+		return resource{}, fmt.Errorf("version %q: build %w", version, err)
+	}
+	parts := strings.Split(numbers, ".")
 	if len(parts) > len(v) {
 		return resource{}, fmt.Errorf("version %q: too many parts", version)
 	}

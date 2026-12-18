@@ -71,10 +71,13 @@ func TestRefusesWhatItCantUse(t *testing.T) {
 			t.Errorf("took %q as an icon", ico)
 		}
 	}
-	for _, version := range []string{"", "3.x", "1.2.3.4.5", "70000"} {
+	for _, version := range []string{"", "3.x", "1.2.3.4.5", "70000", "3.2.0+", "3.2.0+x"} {
 		if _, err := versionResource(version); err == nil {
 			t.Errorf("took %q as a version", version)
 		}
+	}
+	if _, err := versionResource("3.2.0+30200"); err != nil {
+		t.Errorf("refused a version with its build: %v", err)
 	}
 	if _, err := coff(nil, "386"); err == nil {
 		t.Error("took 386")

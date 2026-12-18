@@ -1,0 +1,438 @@
+# The Flathub manifest of the Go version (3.2 and later), kept here and copied
+# to flathub/io.github.qier222.YesPlayMusic by hand or by its update workflow;
+# .github/workflows/flathub.yml fills in the tag and makes go.mod.yml and
+# modules.txt, the Go modules vendored for the offline build, with
+# flatpak-go-mod. The libmpv modules are the 3.1 manifest's, unchanged.
+id: io.github.qier222.YesPlayMusic
+runtime: org.gnome.Platform
+runtime-version: '51'
+sdk: org.gnome.Sdk
+command: yesplaymusic
+rename-desktop-file: yesplaymusic.desktop
+rename-icon: yesplaymusic
+finish-args:
+  - --share=ipc
+  - --socket=fallback-x11
+  - --socket=wayland
+  - --socket=pulseaudio
+  - --device=dri
+  - --share=network
+  - --talk-name=org.freedesktop.Notifications
+  - --talk-name=org.kde.StatusNotifierWatcher
+  # The Go version's MPRIS name (the Flutter one's was lower case), and the
+  # one of each further instance (.instance<n>).
+  - --own-name=org.mpris.MediaPlayer2.YesPlayMusic
+  - --own-name=org.mpris.MediaPlayer2.YesPlayMusic.*
+modules:
+  - name: libmpv
+    buildsystem: meson
+    cleanup:
+      - /include
+      - /lib/pkgconfig
+      - /share/applications
+      - /share/bash-completion
+      - /share/doc
+      - /share/icons
+      - /share/man
+      - /share/zsh
+      - /share/metainfo
+    config-opts:
+      - -Dalsa=enabled
+      - -Dbuild-date=false
+      - -Dcdda=enabled
+      - -Dcplayer=true
+      - -Dcplugins=enabled
+      - -Dcuda-hwaccel=enabled
+      - -Dcuda-interop=enabled
+      - -Ddmabuf-wayland=enabled
+      - -Ddrm=enabled
+      - -Ddvbin=enabled
+      - -Ddvdnav=enabled
+      - -Degl-drm=enabled
+      - -Degl-wayland=enabled
+      - -Degl-x11=enabled
+      - -Degl=enabled
+      - -Dgbm=enabled
+      - -Dgl-x11=enabled
+      - -Dgl=enabled
+      - -Diconv=enabled
+      - -Djack=enabled
+      - -Djavascript=enabled
+      - -Djpeg=enabled
+      - -Dlcms2=enabled
+      - -Dlibarchive=enabled
+      - -Dlibavdevice=enabled
+      - -Dlibbluray=enabled
+      - -Dlibmpv=true
+      - -Dlua=enabled
+      - -Dmanpage-build=disabled
+      - -Dopenal=enabled
+      - -Dpipewire=enabled
+      - -Dplain-gl=enabled
+      - -Dpulse=enabled
+      - -Drubberband=enabled
+      - -Dsdl2-audio=enabled
+      - -Dsdl2-gamepad=enabled
+      - -Dsdl2-video=enabled
+      - -Duchardet=enabled
+      - -Dvaapi-drm=enabled
+      - -Dvaapi-wayland=enabled
+      - -Dvaapi-x11=enabled
+      - -Dvaapi=enabled
+      - -Dvapoursynth=disabled
+      - -Dvdpau-gl-x11=enabled
+      - -Dvdpau=enabled
+      - -Dvector=enabled
+      - -Dvulkan=enabled
+      - -Dwayland=enabled
+      - -Dwerror=false
+      - -Dx11=enabled
+      - -Dxv=enabled
+      - -Dx11-clipboard=enabled
+      - -Dzimg=enabled
+      - -Dzlib=enabled
+    sources:
+      - type: git
+        url: https://github.com/mpv-player/mpv.git
+        tag: v0.42.0
+        commit: b0841e8c4d156b8403dc1876c4cbd9011eb583f3
+        x-checker-data:
+          type: git
+          tag-pattern: ^v([\d.]+)$
+    modules:
+      - name: libXpresent
+        buildsystem: autotools
+        sources:
+          - type: git
+            url: https://gitlab.freedesktop.org/xorg/lib/libxpresent.git
+            tag: libXpresent-1.0.2
+            commit: 4d92149372461bf575e8a09b1064a2884c38c3aa
+            x-checker-data:
+              type: git
+              tag-pattern: ^libXpresent-([\d.]+)$
+      - name: libass
+        config-opts:
+          - --disable-static
+        sources:
+          - type: git
+            url: https://github.com/libass/libass.git
+            tag: 0.17.5
+            commit: 4a05d8127f525943ebf45fdc6497c9e665947f0d
+            x-checker-data:
+              type: git
+              tag-pattern: ^([\d.]+)$
+      - name: uchardet
+        buildsystem: cmake-ninja
+        config-opts:
+          - -DCMAKE_POLICY_VERSION_MINIMUM=3.5
+          - -DCMAKE_BUILD_TYPE=Release
+          - -DBUILD_STATIC=0
+        sources:
+          - type: git
+            url: https://gitlab.freedesktop.org/uchardet/uchardet.git
+            tag: v0.0.8
+            commit: ae6302a016088ad07177f86d417b20010053632b
+            x-checker-data:
+              type: git
+              tag-pattern: ^v([\d.]+)$
+      - name: zimg
+        config-opts:
+          - --disable-static
+        cleanup:
+          - /include
+          - /lib/pkgconfig
+          - /share/doc
+        sources:
+          - type: git
+            url: https://github.com/sekrit-twc/zimg.git
+            tag: release-3.0.6
+            commit: f819b14e8f39d1282400b0d9543e8ef73c1b2bbd
+            x-checker-data:
+              type: git
+              tag-pattern: ^release-([\d.]+)$
+      - name: libsixel
+        buildsystem: autotools
+        cleanup:
+          - /include
+          - /lib/pkgconfig
+        sources:
+          - type: git
+            url: https://github.com/saitoha/libsixel.git
+            tag: v1.8.7
+            commit: 24c34a23461a7d5034a43a365723ceda04eecdf5
+            x-checker-data:
+              type: git
+              tag-pattern: ^v([\d.]+)$
+      - name: libbluray
+        buildsystem: meson
+        cleanup:
+          - /include
+          - /lib/pkgconfig
+        sources:
+          - type: git
+            url: https://code.videolan.org/videolan/libbluray.git
+            tag: 1.5.2
+            commit: 9a9f9c7c10c911dcf5bb95548947b5047c72159d
+            x-checker-data:
+              type: git
+              tag-pattern: ^([\d.]+)$
+      - name: rubberband
+        buildsystem: meson
+        cleanup:
+          - /include
+          - /lib/pkgconfig
+        sources:
+          - type: git
+            url: https://github.com/breakfastquay/rubberband.git
+            tag: v4.0.0
+            commit: 1d95888bec3ae0a17c0c4af791810d5a63f6bc35
+            x-checker-data:
+              type: git
+              tag-pattern: ^v([\d.]+)$
+      - name: luajit
+        no-autogen: true
+        cleanup:
+          - /bin
+          - /include
+          - /lib/pkgconfig
+          - /share/man
+        sources:
+          - type: git
+            url: https://github.com/openresty/luajit2.git
+            tag: v2.1-20261117
+            commit: 2769af8852a4b32687dfdfc55040c4cb4e6a8417
+            x-checker-data:
+              type: git
+              tag-pattern: ^v2.1-([\d\.\-]+)$
+          - type: shell
+            commands:
+              - sed -i 's|/usr/local|/app|' ./Makefile
+      - name: mujs
+        buildsystem: autotools
+        no-autogen: true
+        make-args:
+          - release
+        make-install-args:
+          - prefix=/app
+          - install-shared
+        cleanup:
+          - /bin
+          - /include
+          - /lib/pkgconfig
+        sources:
+          - type: git
+            url: https://codeberg.org/ccxvii/mujs.git
+            tag: 1.3.11
+            commit: 01a75ff4324ae8a54cae91a26edd38029424edaa
+            x-checker-data:
+              type: git
+              tag-pattern: ^([\d.]+)$
+          - type: file
+            url: https://www.unicode.org/Public/16.0.0/ucd/UnicodeData.txt
+            sha256: ff58e5823bd095166564a006e47d111130813dcf8bf234ef79fa51a870edb48f
+          - type: file
+            url: https://www.unicode.org/Public/16.0.0/ucd/SpecialCasing.txt
+            sha256: 8d5de354eef79f2395a54c9c7dcebbaf3d30fc962d0f85611ea97aa973a0c451
+      - name: yt-dlp
+        no-autogen: true
+        no-make-install: true
+        make-args:
+          - yt-dlp
+          - PYTHON=/usr/bin/python3
+        post-install:
+          - install yt-dlp /app/bin
+        sources:
+          - type: git
+            url: https://github.com/yt-dlp/yt-dlp.git
+            tag: 2026.11.23
+            commit: 6f73a8d1664a58cdef8c25f01ffb5ab9cf730408
+            x-checker-data:
+              type: git
+              tag-pattern: ^([\d.]+)$
+      - name: libcdio-paranoia
+        config-opts:
+          - --disable-static
+          - --disable-example-progs
+        cleanup:
+          - /include
+          - /lib/pkgconfig
+        sources:
+          - type: archive
+            url: https://github.com/libcdio/libcdio-paranoia/releases/download/release-10.2%2B2.0.2/libcdio-paranoia-10.2%2B2.0.2.tar.gz
+            sha256: 99488b8b678f497cb2e2f4a1a9ab4a6329c7e2537a366d5e4fef47df52907ff6
+            x-checker-data:
+              type: json
+              url: https://api.github.com/repos/libcdio/libcdio-paranoia/releases/latest
+              version-query: .tag_name | sub("^release-"; "")
+              url-query: .assets[] | select(.name=="libcdio-paranoia-" + $version
+                + ".tar.gz") | .browser_download_url
+        modules:
+          - name: libcdio
+            config-opts:
+              - --disable-static
+              - --disable-example-progs
+            cleanup:
+              - /include
+              - /lib/pkgconfig
+            sources:
+              - type: archive
+                url: https://github.com/libcdio/libcdio/releases/download/2.4.0/libcdio-2.4.0.tar.gz
+                sha256: bf7cde63762bb12db7755c395c441e49406fde7e1d9f9a9be7e3b940b1f405d7
+                x-checker-data:
+                  type: json
+                  url: https://api.github.com/repos/libcdio/libcdio/releases/latest
+                  version-query: .tag_name
+                  url-query: .assets[] | select(.name=="libcdio-" + $version + ".tar.gz")
+                    | .browser_download_url
+      - name: libdvdnav
+        buildsystem: meson
+        cleanup:
+          - /include
+          - /lib/pkgconfig
+        sources:
+          - type: archive
+            url: https://download.videolan.org/pub/videolan/libdvdnav/7.0.0/libdvdnav-7.0.0.tar.xz
+            sha256: a2a18f5ad36d133c74bf9106b6445806fa253b09141a46392550394b647b221e
+            x-checker-data:
+              type: html
+              url: https://www.videolan.org/developers/libdvdnav.html
+              version-pattern: The latest version of <code>libdvdnav</code> is <b>([\d\-\.]+)</b>\.
+              url-template: https://download.videolan.org/pub/videolan/libdvdnav/$version/libdvdnav-$version.tar.xz
+        modules:
+          - name: libdvdread
+            buildsystem: meson
+            cleanup:
+              - /include
+              - /lib/pkgconfig
+            sources:
+              - type: archive
+                url: https://download.videolan.org/pub/videolan/libdvdread/7.1.1/libdvdread-7.1.1.tar.xz
+                sha256: a0d47876548bec806774bbf8dbf20bb19ba139464383156b32eb8e59915b90a9
+                x-checker-data:
+                  type: html
+                  url: https://www.videolan.org/developers/libdvdnav.html
+                  version-pattern: The latest version of <code>libdvdread</code> is
+                    <b>([\d\-\.]+)<
+                  url-template: https://download.videolan.org/pub/videolan/libdvdread/$version/libdvdread-$version.tar.xz
+      - name: libdisplay-info
+        buildsystem: meson
+        sources:
+          - type: git
+            url: https://gitlab.freedesktop.org/emersion/libdisplay-info.git
+            tag: 0.4.0
+            commit: c67a3e9bedb05ab61c7443704a1a107e76254595
+            x-checker-data:
+              type: git
+              tag-pattern: ^([\d.]+)$
+        modules:
+          - name: hwdata
+            buildsystem: autotools
+            sources:
+              - type: git
+                url: https://github.com/vcrhonek/hwdata.git
+                tag: v0.413
+                commit: 1cf7032160ad57e2eaad36c4f23eede1edd8203b
+                x-checker-data:
+                  type: git
+                  tag-pattern: ^v([\d.]+)$
+      - name: libplacebo
+        buildsystem: meson
+        config-opts:
+          - -Dvulkan=enabled
+          - -Dshaderc=enabled
+          - -Dd3d11=disabled
+          - -Ddemos=false
+        sources:
+          - type: git
+            url: https://code.videolan.org/videolan/libplacebo.git
+            tag: v7.387.0
+            commit: 275f7dea27924cdd34ab2e6c20e448b6bc4fab65
+            x-checker-data:
+              type: git
+              tag-pattern: ^v([\d.]+)$
+        modules:
+          - name: shaderc
+            buildsystem: cmake-ninja
+            builddir: true
+            config-opts:
+              - -DSHADERC_SKIP_COPYRIGHT_CHECK=ON
+              - -DSHADERC_SKIP_EXAMPLES=ON
+              - -DSHADERC_SKIP_TESTS=ON
+              - -DSPIRV_SKIP_EXECUTABLES=ON
+              - -DENABLE_GLSLANG_BINARIES=OFF
+            cleanup:
+              - /bin
+              - /include
+              - /lib/cmake
+              - /lib/pkgconfig
+            sources:
+              - type: git
+                url: https://github.com/google/shaderc.git
+                tag: v2026.4
+                commit: b64fd42c4a2a9d501c47aca5d3571f7673a5e9cc
+                x-checker-data:
+                  type: git
+                  tag-pattern: ^v(\d{4}\.\d{1,2})$
+              - type: git
+                url: https://github.com/KhronosGroup/SPIRV-Headers.git
+                tag: vulkan-sdk-1.4.363.0
+                commit: 496543121ce6419f23d6fa5d7194ba66c36212d2
+                dest: third_party/spirv-headers
+                x-checker-data:
+                  type: git
+                  tag-pattern: ^vulkan-sdk-([\d.]+)$
+              - type: git
+                url: https://github.com/KhronosGroup/SPIRV-Tools.git
+                tag: vulkan-sdk-1.4.363.0
+                commit: ef96ed763b43b59b33b31b362f09a02b729fa1c9
+                dest: third_party/spirv-tools
+                x-checker-data:
+                  type: git
+                  tag-pattern: ^vulkan-sdk-([\d.]+)$
+              - type: git
+                url: https://github.com/KhronosGroup/glslang.git
+                tag: vulkan-sdk-1.4.363.0
+                commit: e1b562a8bed273a02f30b59b66a5d499793cede5
+                dest: third_party/glslang
+                x-checker-data:
+                  type: git
+                  tag-pattern: ^vulkan-sdk-([\d.]+)$
+  - name: YesPlayMusic
+    buildsystem: simple
+    build-options:
+      append-path: /run/build/YesPlayMusic/go/bin
+      env:
+        CGO_ENABLED: '0'
+        GOTOOLCHAIN: local
+        GOFLAGS: -mod=vendor
+        GOPATH: /run/build/YesPlayMusic/gopath
+        GOCACHE: /run/build/YesPlayMusic/gocache
+    build-commands:
+      - cd mygo && go build -trimpath -ldflags "-s -w -X main.release=1" -o /app/bin/yesplaymusic .
+      - install -Dm644 mygo/packaging/linux/yesplaymusic.desktop -t /app/share/applications/
+      - install -Dm644 mygo/packaging/linux/yesplaymusic.png -t /app/share/icons/hicolor/512x512/apps/
+      - install -Dm644 io.github.qier222.YesPlayMusic.metainfo.xml -t /app/share/metainfo
+    sources:
+      - type: git
+        url: https://github.com/qier222/YesPlayMusic.git
+        tag: v0.0.0 # set by flathub.yml
+        commit: '0000000000000000000000000000000000000000' # set by flathub.yml
+        x-checker-data:
+          type: git
+          tag-pattern: ^v([\d.]+)$
+      # Go itself, at least mygo/go.mod's version.
+      - type: archive
+        only-arches: [x86_64]
+        url: https://go.dev/dl/go1.27.4.linux-amd64.tar.gz
+        sha256: 7226736c2339719cda28fbf3a54d71aa63bcefe376e98cef00034268dab24840
+        dest: go
+      - type: archive
+        only-arches: [aarch64]
+        url: https://go.dev/dl/go1.27.4.linux-arm64.tar.gz
+        sha256: 3392582988a273a87ab5043ee1b2c9c17a2c3c00580bf9326c47a2e0aaaeac92
+        dest: go
+      # flatpak-go-mod -dest-pref mygo/ mygo: each Go module into mygo/vendor,
+      # and modules.txt.
+      - go.mod.yml
+      - type: file
+        path: io.github.qier222.YesPlayMusic.metainfo.xml
