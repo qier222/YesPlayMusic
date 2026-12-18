@@ -75,6 +75,17 @@ Oficjalne wersje na macOS i Windows aktualizują się przez Sparkle i WinSparkle
   </tr>
 </table>
 
+### Also by the creator of YesPlayMusic
+
+<p>
+  <a href="https://apps.apple.com/app/id6826772133">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="../images/profile-rewind-dark.png">
+      <img src="../images/profile-rewind-light.png" width="100%" alt="Rewind — Collect, style and play the music you love on iPhone and iPad">
+    </picture>
+  </a>
+</p>
+
 ## Instalowanie wtyczek
 
 **Oficjalne wtyczki**

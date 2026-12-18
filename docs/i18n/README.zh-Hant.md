@@ -80,8 +80,8 @@ macOS 和 Windows 正式版分別用 Sparkle 和 WinSparkle 更新；Linux 和�
 <p>
   <a href="https://apps.apple.com/app/id6826772133">
     <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="../images/profile-rewind-zh-Hant-dark.png">
-      <img src="../images/profile-rewind-zh-Hant-light.png" width="100%" alt="Rewind — 在 iPhone 和 iPad 上收藏、妝點與播放你喜愛的音樂">
+      <source media="(prefers-color-scheme: dark)" srcset="../images/profile-rewind-zh-CN-dark.png">
+      <img src="../images/profile-rewind-zh-CN-light.png" width="100%" alt="Rewind — 在 iPhone 和 iPad 上收藏、妝點與播放你喜愛的音樂">
     </picture>
   </a>
 </p>
