@@ -35,6 +35,10 @@ type Updater struct {
 	Post func(func())
 	// Save keeps the automatic check's choice.
 	Save func(bool)
+	// Native is the system's updater, Sparkle or WinSparkle, which checks,
+	// downloads and installs in its own windows; nil checks GitHub's latest
+	// release and links to it.
+	Native Native
 
 	version   *ui.Signal[int]
 	autoCheck bool
@@ -45,6 +49,14 @@ type Updater struct {
 	timer     *time.Timer
 	// FirstCheck and Every are when the automatic checks run.
 	FirstCheck, Every time.Duration
+}
+
+// Native is an updater of the system's.
+type Native interface {
+	// Check checks now; by hand, it tells even that there is nothing new.
+	Check(manual bool)
+	// SetAutoCheck turns the daily checks on or off.
+	SetAutoCheck(on bool)
 }
 
 // NewUpdater checks automatically unless autoCheck is false; Start starts it.
@@ -93,6 +105,10 @@ func (u *Updater) Stop() {
 
 func (u *Updater) schedule() {
 	u.Stop()
+	if u.Native != nil {
+		u.Native.SetAutoCheck(u.autoCheck)
+		return
+	}
 	if !u.autoCheck {
 		return
 	}
@@ -122,6 +138,10 @@ func (u *Updater) SetAutoCheck(on bool) {
 
 // Check asks for the latest release; by hand, it tells that it checks.
 func (u *Updater) Check(manual bool) {
+	if u.Native != nil {
+		u.Native.Check(manual)
+		return
+	}
 	if u.checking || u.Latest == nil {
 		return
 	}

@@ -2,6 +2,7 @@ package about
 
 import (
 	"errors"
+	"slices"
 	"testing"
 	"time"
 )
@@ -79,5 +80,37 @@ func TestTheAutomaticCheckFollowsTheChoice(t *testing.T) {
 	case <-posted:
 		t.Error("checked while off")
 	case <-time.After(50 * time.Millisecond):
+	}
+}
+
+type fakeNative struct {
+	checks []bool
+	auto   []bool
+}
+
+func (f *fakeNative) Check(manual bool)    { f.checks = append(f.checks, manual) }
+func (f *fakeNative) SetAutoCheck(on bool) { f.auto = append(f.auto, on) }
+
+// With Sparkle or WinSparkle, they check and keep the daily checks, and
+// GitHub is not asked, as with Flutter's auto_updater.
+func TestTheSystemsUpdaterChecksInstead(t *testing.T) {
+	n := &fakeNative{}
+	u := NewUpdater("3.2.0", true)
+	u.Native = n
+	u.Latest = func() (string, string, bool, error) {
+		t.Error("GitHub was asked")
+		return "", "", false, nil
+	}
+	u.Post = func(f func()) { f() }
+	u.FirstCheck = time.Millisecond
+	u.Start()
+	u.Check(true)
+	u.SetAutoCheck(false)
+	time.Sleep(20 * time.Millisecond)
+	if !slices.Equal(n.checks, []bool{true}) || !slices.Equal(n.auto, []bool{true, false}) {
+		t.Errorf("checks %v, daily checks %v", n.checks, n.auto)
+	}
+	if st, _ := u.Status(); st != Unchecked || u.Checking() {
+		t.Errorf("status %v, checking %v", st, u.Checking())
 	}
 }

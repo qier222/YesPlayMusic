@@ -386,6 +386,7 @@ func run() error {
 		opening(window)
 		keys.Attach(globalShortcuts, func(a shortcuts.Action) { shell.RunShortcut(shellApp, a) })
 		mygo.App.OnWillQuit(func(*mygo.QuitEvent) { keys.Detach() })
+		updater.Native = systemUpdater(updater.AutoCheck())
 		updater.Start()
 		stats.Start(func() []analyticsEvent {
 			events := make(chan []analyticsEvent, 1)
