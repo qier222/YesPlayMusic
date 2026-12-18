@@ -83,3 +83,52 @@ Root: HKCU; Subkey: "Software\Classes\AppUserModelId\{#AppUserModelId}"; ValueTy
 
 [Run]
 Filename: "{app}\YesPlayMusic.exe"; Description: "{cm:LaunchProgram,YesPlayMusic}"; Flags: nowait postinstall skipifsilent
+
+[Code]
+// The app keeps running in the tray when its window is closed (the default),
+// and then neither the Restart Manager's request (CloseApplications) nor
+// WinSparkle's (3.1) ends it: Setup waits at "Closing applications..." and the
+// uninstaller leaves the running exe behind. So both end the copy that runs
+// from {app} themselves first, and wait until its exe is free (it can stay
+// locked a moment after the process ends); copies elsewhere, such as a
+// portable one, keep running.
+procedure StopAppRunningFrom(Dir: String);
+var
+  Exe, Script: String;
+  ResultCode: Integer;
+begin
+  Dir := AddBackslash(Dir);
+  StringChangeEx(Dir, '''', '''''', True);
+  Exe := Dir + 'YesPlayMusic.exe';
+  // Exits 0 when none ran, 1 once they ended and the exe is free, 2 when it
+  // stayed locked for 10 seconds.
+  Script :=
+    '$p = @(Get-CimInstance Win32_Process | Where-Object { $_.Name -eq ''YesPlayMusic.exe'' -and ' +
+    '$_.ExecutablePath -and $_.ExecutablePath.StartsWith(''' + Dir + ''', ''OrdinalIgnoreCase'') }); ' +
+    'if ($p.Count -eq 0) { exit 0 }; ' +
+    '$p | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }; ' +
+    '$p | ForEach-Object { Wait-Process -Id $_.ProcessId -Timeout 10 -ErrorAction SilentlyContinue }; ' +
+    'for ($i = 0; $i -lt 50; $i++) { if (-not (Test-Path -LiteralPath ''' + Exe + ''')) { exit 1 }; ' +
+    'try { [IO.File]::Open(''' + Exe + ''', ''Open'', ''ReadWrite'', ''None'').Close(); exit 1 } ' +
+    'catch { Start-Sleep -Milliseconds 200 } }; exit 2';
+  Log('Stopping YesPlayMusic.exe running from ' + ExpandConstant('{app}'));
+  if Exec(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'),
+    '-NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "' + Script + '"',
+    '', SW_HIDE, ewWaitUntilTerminated, ResultCode) then
+    Log(Format('Stopping YesPlayMusic.exe: exit code %d', [ResultCode]))
+  else
+    Log('Stopping YesPlayMusic.exe: ' + SysErrorMessage(ResultCode));
+end;
+
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+begin
+  // Runs before Setup looks for applications using the files.
+  StopAppRunningFrom(ExpandConstant('{app}'));
+  Result := '';
+end;
+
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+begin
+  if CurUninstallStep = usUninstall then
+    StopAppRunningFrom(ExpandConstant('{app}'));
+end;
