@@ -107,7 +107,7 @@ jobs:
       - if: startsWith(matrix.target, 'windows-')
         run: sudo apt-get update && sudo apt-get install -y libarchive-tools
       - if: startsWith(matrix.target, 'macos-')
-        run: brew install meson ninja pkgconf
+        run: packaging/macos/mpv/ci-tools.sh
       - run: scripts/package.sh ${{ matrix.target }} "$RUNNER_TEMP/dist"
       - name: Verify the packaged libmpv at the app's actual load path
         if: startsWith(matrix.target, 'macos-')
