@@ -30,7 +30,7 @@ func sameHits(a, b []model.SearchHit) bool {
 }
 
 func trackHit(t *model.Track) model.SearchHit {
-	return model.SearchHit{Kind: hitTrack, Source: t.Source, ID: t.ID, Title: t.Title, Sub: t.ArtistNames(), Cover: t.Cover, Track: t}
+	return model.SearchHit{Kind: hitTrack, Source: t.Source, ID: t.ID, Title: t.Title, Sub: t.ArtistNames(), Cover: t.Cover, Track: t, ContentRating: t.ContentRating}
 }
 
 // rememberHit puts a result opened first among those remembered.
@@ -124,7 +124,11 @@ func (p *Pages) hitRow(h model.SearchHit) {
 		radius, icon = 22, "user"
 	}
 	over := ui.NewSignal(false)
-	row := ui.ButtonBase().Label(h.Title).OnHover(over.Set).OnClick(func() { p.openHit(h) })
+	rating := h.ContentRating
+	if h.Track != nil {
+		rating = h.Track.ContentRating
+	}
+	row := ui.ButtonBase().Label(widget.RatingLabel(h.Title, rating)).OnHover(over.Set).OnClick(func() { p.openHit(h) })
 	held := func() bool { return false }
 	if ui.Untrack(func() bool { _, ok := p.hitMenu(h); return ok }) {
 		held = p.contextMenu(row, func() menu { m, _ := p.hitMenu(h); return m })
@@ -142,7 +146,7 @@ func (p *Pages) hitRow(h model.SearchHit) {
 				widget.Cover(p.Artwork, cover, 44, radius)
 			}
 			ui.Column().Style(s.MarginX(12), s.Grow(1), s.MinWidth(0), s.Gap(3)).Children(func() {
-				ui.Text(h.Title).Style(theme.Text(15, 700, theme.Semi), s.TextColor(theme.Ink))
+				widget.RatedTitle(h.Title, rating, theme.Text(15, 700, theme.Semi), s.TextColor(theme.Ink))
 				if h.Sub != "" {
 					ui.Text(h.Sub).Style(theme.Text(13, 500, theme.Body), s.TextColor(theme.Muted))
 				}

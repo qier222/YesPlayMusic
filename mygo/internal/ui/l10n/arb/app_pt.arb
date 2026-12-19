@@ -658,5 +658,6 @@
 
   "pluginDiagnostics": "Diagnóstico",
   "pluginDiagnosticsEmpty": "Nenhum registro de diagnóstico",
-  "pluginDiagnosticsEmptySub": "Saídas do console, eventos de ciclo de vida e resultados de chamadas desta sessão aparecerão aqui"
+  "pluginDiagnosticsEmptySub": "Saídas do console, eventos de ciclo de vida e resultados de chamadas desta sessão aparecerão aqui",
+  "explicitContent": "Conteúdo explícito"
 }

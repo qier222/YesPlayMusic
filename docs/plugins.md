@@ -561,12 +561,14 @@ type Album = {
   released?: string;          // "2024-03-01" or "2024"
   kind?: "album" | "single" | "ep" | "compilation";
   trackCount?: number; saved?: boolean;
+  contentRating?: "clean" | "explicit"; // Only return this when the source provides it. An omitted rating means unknown; only explicit shows an E badge. Rate tracks and albums independently.
   added?: string;             // When added to the library
   copyright?: string;         // Copyright line, shown as-is at the bottom of the album page, e.g. "℗ 2024 XX Records"
 };
 
 type Track = {
   id: string; name: string; artists?: Artist[]; album?: Album;
+  contentRating?: "clean" | "explicit"; // Only return this when the source provides it. An omitted rating means unknown; only explicit shows an E badge. Rate tracks and albums independently.
   duration?: number;          // Milliseconds
   url?: string;               // Track URL on the service, for sharing
   unavailable?: boolean;      // Unavailable (rights, subscription, etc.): grayed out and cannot be double-clicked to play

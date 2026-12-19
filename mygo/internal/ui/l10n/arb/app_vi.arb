@@ -658,5 +658,6 @@
 
   "pluginDiagnostics": "Chẩn đoán",
   "pluginDiagnosticsEmpty": "Chưa có bản ghi chẩn đoán",
-  "pluginDiagnosticsEmptySub": "Đầu ra bảng điều khiển, sự kiện vòng đời và kết quả gọi hàm trong phiên này sẽ hiển thị tại đây"
+  "pluginDiagnosticsEmptySub": "Đầu ra bảng điều khiển, sự kiện vòng đời và kết quả gọi hàm trong phiên này sẽ hiển thị tại đây",
+  "explicitContent": "Nội dung nhạy cảm"
 }

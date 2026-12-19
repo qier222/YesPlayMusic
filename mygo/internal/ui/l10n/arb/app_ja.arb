@@ -646,5 +646,6 @@
   "pluginErrSyncIdMismatch": "フォルダ内のプラグイン id は {actual} ですが、{expected} が必要です",
   "pluginDiagnostics": "診断ログ",
   "pluginDiagnosticsEmpty": "診断記録はまだありません",
-  "pluginDiagnosticsEmptySub": "このアプリセッションのコンソール出力、ライフサイクルイベント、呼び出し結果がここに表示されます"
+  "pluginDiagnosticsEmptySub": "このアプリセッションのコンソール出力、ライフサイクルイベント、呼び出し結果がここに表示されます",
+  "explicitContent": "露骨な表現を含むコンテンツ"
 }

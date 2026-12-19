@@ -466,7 +466,7 @@ func (sh *shelf) record(it shelfItem, frame *ui.Memo[shelfFrame], sel *ui.Memo[i
 	height := func() float32 { return shelfSpine + 36*open.Get() }
 	lifted := func() bool { return sh.hovered.Get() == i && still() && open.Get() == 0 }
 
-	slot := ui.Box().Label(a.Name).Style(
+	slot := ui.Box().Label(widget.RatingLabel(a.Name, a.ContentRating)).Style(
 		s.Position(s.Absolute), s.Left(0), s.Bottom(0),
 		s.Width(func() float32 { return max(spine+(shelfOpenWidth+16-spine)*open.Get(), 1) }), s.Height(height),
 		ui.LivePose(func() s.Transform { f := frame.Get(); return s.Transform{X: f.shift + f.leftAt(i)} }),
@@ -552,7 +552,9 @@ func (sh *shelf) card(a *model.Album, palette func() paletteColors, fade s.Attr)
 	fg := func() s.Color { return palette().onCard }
 	ui.Column().Style(s.Position(s.Absolute), s.Left(20), s.Top(20), s.Width(380), fade).Children(func() {
 		widget.Cover(sh.l.Artwork, a.Cover, 380, 10)
-		ui.Text(a.Name).Style(theme.Text(30, 900, theme.Wide), s.TextColor(fg), s.MarginTop(10))
+		ui.Box().Style(s.MarginTop(10)).Children(func() {
+			widget.RatedTitle(a.Name, a.ContentRating, theme.Text(30, 900, theme.Wide), s.TextColor(fg))
+		})
 		ui.Row().Style(s.MarginTop(6), s.PaddingLeft(2), s.Gap(12), s.Align(s.Center)).Children(func() {
 			ui.Text(a.Artist).Style(theme.Text(13, 600, theme.Body), s.TextColor(func() s.Color { return fg().Alpha(0.75) }), s.Shrink(1))
 			if a.Year > 0 {
