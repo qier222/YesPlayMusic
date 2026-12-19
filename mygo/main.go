@@ -303,6 +303,7 @@ func run() error {
 		Content:   content,
 		Caches:    caches(post, space, colors, content.Data, prefs, dirs.Cache),
 	}
+	shellApp.ShowMainWindow = func() { showWindow(window) }
 	shellApp.Island = newIsland(platform.IslandOptions{
 		Command: func(cmd platform.IslandCommand, to time.Duration) {
 			post(func() { islandDoes(shellApp, func() { showWindow(window) }, cmd, to) })
@@ -313,7 +314,7 @@ func run() error {
 		run: func(a shell.TrayAction) {
 			switch a {
 			case shell.TrayShowWindow:
-				showWindow(window)
+				shellApp.ShowMainWindow()
 			case shell.TrayQuit:
 				mygo.App.Quit()
 			default:

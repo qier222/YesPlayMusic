@@ -623,6 +623,7 @@
   "shortcutScopeApp": "In-App",
   "shortcutScopeGlobal": "Global",
   "shortcutUnset": "Unset",
+  "shortcutShowMainWindow": "Show Main Window",
   "shortcutOpenSearch": "Open Search",
   "shortcutModifiers": "Modifiers",
   "shortcutMainKey": "Key",

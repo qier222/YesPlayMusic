@@ -623,6 +623,7 @@
   "shortcutScopeApp": "應用程式內",
   "shortcutScopeGlobal": "全域",
   "shortcutUnset": "未設定",
+  "shortcutShowMainWindow": "顯示主視窗",
   "shortcutOpenSearch": "開啟搜尋",
   "shortcutModifiers": "修飾鍵",
   "shortcutMainKey": "主鍵",

@@ -633,6 +633,7 @@
   "shortcutScopeApp": "Uygulama İçi",
   "shortcutScopeGlobal": "Genel",
   "shortcutUnset": "Atanmadı",
+  "shortcutShowMainWindow": "Ana pencereyi göster",
   "shortcutOpenSearch": "Aramayı Aç",
   "shortcutModifiers": "Değiştiriciler",
   "shortcutMainKey": "Tuş",

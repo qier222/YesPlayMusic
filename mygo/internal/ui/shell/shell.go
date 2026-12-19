@@ -82,6 +82,8 @@ type App struct {
 	// CloseWindow closes the window as its close button does, so keeping
 	// the app running applies; nil for none.
 	CloseWindow func()
+	// ShowMainWindow restores and focuses the current window without navigating.
+	ShowMainWindow func()
 	// AppVersion is the version running; LogDir the folder of its log.
 	AppVersion, LogDir string
 }

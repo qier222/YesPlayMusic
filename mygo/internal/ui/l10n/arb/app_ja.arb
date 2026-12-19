@@ -623,6 +623,7 @@
   "shortcutScopeApp": "アプリ内",
   "shortcutScopeGlobal": "グローバル",
   "shortcutUnset": "未設定",
+  "shortcutShowMainWindow": "メインウィンドウを表示",
   "shortcutOpenSearch": "検索を開く",
   "shortcutModifiers": "修飾キー",
   "shortcutMainKey": "メインキー",

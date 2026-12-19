@@ -1489,6 +1489,8 @@
   "@shortcutScopeGlobal": { "description": "Shortcuts column header and popover scope label for global shortcuts" },
   "shortcutUnset": "未设置",
   "@shortcutUnset": { "description": "Placeholder text for an unbound shortcut slot" },
+  "shortcutShowMainWindow": "显示主窗口",
+  "@shortcutShowMainWindow": { "description": "Global shortcut action to show and focus the main window" },
   "shortcutOpenSearch": "打开搜索",
   "@shortcutOpenSearch": { "description": "Shortcut action label for opening search" },
   "shortcutModifiers": "修饰键",

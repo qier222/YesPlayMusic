@@ -633,6 +633,7 @@
   "shortcutScopeApp": "Nell'app",
   "shortcutScopeGlobal": "Globale",
   "shortcutUnset": "Non assegnato",
+  "shortcutShowMainWindow": "Mostra la finestra principale",
   "shortcutOpenSearch": "Apri ricerca",
   "shortcutModifiers": "Modificatori",
   "shortcutMainKey": "Tasto",

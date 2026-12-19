@@ -267,6 +267,7 @@ func ShortcutColumnAction() string              { return t("shortcutColumnAction
 func ShortcutScopeApp() string                  { return t("shortcutScopeApp") }
 func ShortcutScopeGlobal() string               { return t("shortcutScopeGlobal") }
 func ShortcutUnset() string                     { return t("shortcutUnset") }
+func ShortcutShowMainWindow() string            { return t("shortcutShowMainWindow") }
 func ShortcutOpenSearch() string                { return t("shortcutOpenSearch") }
 func ShortcutModifiers() string                 { return t("shortcutModifiers") }
 func ShortcutMainKey() string                   { return t("shortcutMainKey") }
