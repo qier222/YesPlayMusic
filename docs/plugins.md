@@ -162,7 +162,7 @@ The plugin data directory contains:
 | `permissions.network` | | Hosts `fetch` can access; see below. Without it, no network access is allowed. |
 | `permissions.process` | | Programs `host.spawn` can start; see [host.spawn](#hostspawncommand-args). `true` is equivalent to `["*"]`. |
 | `permissions.ipc` | | Local channels `host.ipc` can connect to; see [host.ipc](#hostipcconnectname). |
-| `permissions.player` | | Read-only player access. Supported values are `"state"` (current track, play/pause and position) and `"lyrics"` (current lyrics and the `lyricsChanged` event). Unknown values make the manifest invalid. |
+| `permissions.player` | | Independent scopes: `"state"` (current playback state), `"lyrics"` (current lyrics and `lyricsChanged`), and `"control"` (request play/pause for the current track). Control also requires a separate user grant; installation alone never grants it. Unknown values make the manifest invalid. |
 | `settings` | | Fields shown when Settings is opened from the plugin card. Values are always strings (`"true"` / `""` for `boolean`). Types are `text` (default), `password`, `boolean`, and `select`. `help` is explanatory text and `link` is a link for getting the value. |
 | `searchKinds` | | Supported search categories: `tracks`, `albums`, `artists`, `playlists`. When omitted, inferred from exported functions (always includes `tracks`, plus `album` / `artist` / `playlist` if exported); unsupported categories are hidden on the search page. |
 
@@ -223,6 +223,7 @@ Available globals:
 | `host.ipc.connect(name)` | See below. |
 | `host.player.current()` | Read-only current playback snapshot; see below. Requires `permissions.player` to contain `"state"`. |
 | `host.player.lyrics()` | Read-only current lyrics snapshot; see below. Requires `permissions.player` to contain `"lyrics"`. |
+| `host.player.play()` / `host.player.pause()` | Resume / pause the current track. Requires declared `"control"` and a user grant for this plugin. |
 | `host.ui.toast(text)` | Shows a short toast attributed to the plugin. Fire-and-forget; no permission required. |
 | `host.ui.dialog(options)` | Shows a confirmation dialog attributed to the plugin and returns `Promise<boolean>`. No permission required. |
 
@@ -300,9 +301,17 @@ Returns a Promise for a connection:
 Reads and writes complete in order, one at a time. Windows pipes can't write during a pending read, so only `read()` when you expect a reply. Each plugin can have at most four open connections; they all close when it stops.
 
 
+### host.player.play() and host.player.pause() (Go app)
+
+Declare `"permissions": {"player": ["control"]}`. The user must also enable **Allow play and pause** in Settings → Plugins → this plugin’s settings and save. Turning it off and saving revokes the grant. It is off by default, independent of read access to state or lyrics.
+
+Set `minAppVersion` to `3.2.0` when declaring `"control"`. Older hosts reject that permission. A grant takes effect after it is saved. If saving a revocation fails, control is blocked for the current session. Retry saving before restarting to make the revocation permanent.
+
+`await host.player.play()` resumes the selected track; `await host.player.pause()` pauses it. These are not toggles. Both do nothing if there is no current track or it is already in the requested state. Neither returns player data. Ungranted, revoked and stopped plugins cannot control playback. There are no track or position parameters, skip/seek operations or queue reads/writes. Handle Promise rejection when permission is unavailable.
+
 ### host.player.current() and host.player.lyrics()
 
-These two read-only snapshot APIs are available since 3.1.0. They are for bridge-style plugins that forward state to another local app; they do **not** provide desktop windows, overlay UI, arbitrary plugin UI, or playback control (there is no `playPause`, `next` or `seek` host API).
+These two read-only snapshot APIs are available since 3.1.0. They are for bridge-style plugins that forward state to another local app; they do not provide desktop windows, overlay UI or arbitrary plugin UI. Reading snapshots neither requires nor grants playback control.
 
 `host.player.current()` requires `"state"` in `permissions.player` and returns a Promise like:
 

@@ -190,6 +190,18 @@ func (p *Playback) Toggle() {
 	}
 }
 
+// SetCurrentPlaying resumes or pauses the selected song, without toggling
+// or choosing one. A failed attempt to reload it must not start a different song.
+func (p *Playback) SetCurrentPlaying(on bool) {
+	if p.queue.empty() || p.playing.Peek() == on {
+		return
+	}
+	if !p.loaded && on {
+		p.chosen = true
+	}
+	p.Toggle()
+}
+
 // Next plays the next song of the queue. After the last one it starts over,
 // or stops when nothing repeats. A station waits for more songs instead.
 func (p *Playback) Next() {

@@ -29,6 +29,7 @@ import (
 type Prefs interface {
 	Plugins() platform.PluginPrefs
 	EditPlugins(func(*platform.PluginPrefs))
+	SetPlaybackGrant(string, bool) error
 	Source() string
 	SetSource(id string)
 	// AccountID is who was last known signed in to a plugin, "" for no one.
@@ -49,6 +50,9 @@ type Options struct {
 	// Ask answers what plugins ask of the app besides toasts, dialogs and
 	// signing in: player.*, cache.invalidate.
 	Ask func(s *plugin.Source, op string, args map[string]any) (any, error)
+	// SetPlaying runs on the main thread only for a live, explicitly authorized
+	// plugin. It controls only the current song; it does not return player data.
+	SetPlaying func(bool)
 	// SourceChanged is told on the main thread that another music source was
 	// chosen, or local music in place of one turned off or removed.
 	SourceChanged func()
@@ -93,6 +97,8 @@ type Manager struct {
 	rev       *ui.Signal[int]
 	diagRev   *ui.Signal[int]
 	diagDue   atomic.Bool
+
+	control playbackControl
 
 	work sync.Mutex // one load, install or removal at a time
 
@@ -276,6 +282,8 @@ func (m *Manager) options() plugin.SourceOptions {
 func (m *Manager) ask(s *plugin.Source, op string, args map[string]any) (any, error) {
 	name := s.Translate(m.lang(), s.Info().Name)
 	switch op {
+	case "player.play", "player.pause":
+		return nil, m.controlPlaying(s, op == "player.play")
 	case "ui.toast":
 		if m.o.Toast != nil {
 			m.o.Toast(fmt.Sprintf("%s · %v", name, args["text"]))
@@ -641,6 +649,13 @@ func (m *Manager) Install(p *plugin.Package) error {
 		"is_update": strconv.FormatBool(old != "" && !replace), "is_replace": strconv.FormatBool(replace),
 	})
 	m.o.Prefs.EditPlugins(func(pp *platform.PluginPrefs) {
+		// Carry a control grant only across an update from the same recorded
+		// install origin. A newly installed same-id folder is not that plugin.
+		same := p.Local != "" && pp.PluginLocalSources[id] == filepath.Clean(p.Local) ||
+			p.Origin != "" && pp.PluginOrigins[id] == p.Origin
+		if old == "" || replace || !same || !slices.Contains(p.Manifest.Player, "control") {
+			pp.AllowPlayback = toggle(pp.AllowPlayback, id, false)
+		}
 		if pp.PluginOrigins == nil {
 			pp.PluginOrigins = map[string]string{}
 		}
@@ -746,6 +761,7 @@ func (m *Manager) Uninstall(id, dir string) {
 	m.o.Prefs.EditPlugins(func(p *platform.PluginPrefs) {
 		p.DisabledPlugins = toggle(p.DisabledPlugins, id, false)
 		p.AllowPrograms = toggle(p.AllowPrograms, id, false)
+		p.AllowPlayback = toggle(p.AllowPlayback, id, false)
 		p.AutoUpdatePlugins = toggle(p.AutoUpdatePlugins, id, false)
 		delete(p.PluginOrigins, id)
 		delete(p.PluginLocalSources, id)

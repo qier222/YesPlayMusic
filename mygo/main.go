@@ -233,6 +233,7 @@ func run() error {
 		AutoUpdated: l10n.PluginAutoUpdatedToast,
 		Explain:     l10n.Explain,
 		Ask:         host.Ask,
+		SetPlaying:  playing.SetCurrentPlaying,
 		// Songs of the source left don't stay in the queue.
 		SourceChanged: playing.Leave,
 		AccountChanged: func(id string) {

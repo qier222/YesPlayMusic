@@ -94,31 +94,32 @@ type window struct {
 	engine   *engine
 	playback *playback.Playback
 
-	plugins   *plugins.Manager
-	pick      string // what a folder or file dialog answers
-	copied    string
-	content   *online.Content
-	accounts  map[string]string // who is signed in, by source
-	likes     *likes.Likes
-	caches    map[model.CacheKind]int64
-	cleared   []model.CacheKind
-	playlists *playlists.Playlists
-	settings  *settings.Live
-	prefs     platform.PrefsFile
-	shortcuts *shortcuts.Service
-	updater   *about.Updater
-	mcp       *fakeMCP
-	media     *fakeMedia
-	dock      []string
-	tray      *fakeTray
-	menuBar   *fakeMenuBar
-	notices   []shell.TrackNotice
-	stats     []string
-	noArt     bool
-	app       shell.App
-	opened    []string
-	queries   []string
-	hits      []model.SearchHit
+	plugins     *plugins.Manager
+	pick        string // what a folder or file dialog answers
+	copied      string
+	content     *online.Content
+	accounts    map[string]string // who is signed in, by source
+	likes       *likes.Likes
+	caches      map[model.CacheKind]int64
+	cleared     []model.CacheKind
+	playlists   *playlists.Playlists
+	settings    *settings.Live
+	prefs       platform.PrefsFile
+	pluginPrefs platform.PrefsFile
+	shortcuts   *shortcuts.Service
+	updater     *about.Updater
+	mcp         *fakeMCP
+	media       *fakeMedia
+	dock        []string
+	tray        *fakeTray
+	menuBar     *fakeMenuBar
+	notices     []shell.TrackNotice
+	stats       []string
+	noArt       bool
+	app         shell.App
+	opened      []string
+	queries     []string
+	hits        []model.SearchHit
 
 	mu     sync.Mutex
 	posted []func()
@@ -166,7 +167,8 @@ func launch(t *testing.T, src playlists.Source, changes ...func(*shell.App)) *wi
 	// The tests start on the songs: the library opens on the albums.
 	nav := navigation.New()
 	nav.Replace(navigation.Route{Page: navigation.Library, Tab: navigation.Songs})
-	prefs := settings.New(platform.NewPrefsFile(t.TempDir()))
+	w.pluginPrefs = platform.NewPrefsFile(t.TempDir())
+	prefs := settings.New(w.pluginPrefs)
 	t.Cleanup(prefs.Flush) // or it is written as its folder goes
 	prefs.SetSource(chosen)
 	// Made before the plugins, so it goes after they close: a source that
@@ -177,6 +179,7 @@ func launch(t *testing.T, src playlists.Source, changes ...func(*shell.App)) *wi
 		Root:    filepath.Join(t.TempDir(), "plugins"), DataRoot: filepath.Join(t.TempDir(), "plugin-data"),
 		AppVersion: "3.1.1", Prefs: prefs, Post: w.post,
 		SourceChanged: w.playback.Leave,
+		SetPlaying:    w.playback.SetCurrentPlaying,
 		Ask: func(_ *plugin.Source, op string, _ map[string]any) (any, error) {
 			answer := make(chan any, 1)
 			w.post(func() { answer <- shell.PlayerAnswer(op, w.playback, w.app.Lyrics) })
