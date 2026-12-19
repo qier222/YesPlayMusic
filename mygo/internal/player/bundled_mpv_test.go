@@ -36,21 +36,24 @@ func TestBundledMPVStereo(t *testing.T) {
 	// Alternating left-only/right-only segments. A collapsed or swapped pair
 	// fails this even if the decoder reports a nominal stereo channel layout.
 	const rate = 44100
-	input := make([]int16, 2*rate)
-	for i := 0; i < rate; i++ {
+	// Give the PCM sink time to drain on a fast, headless runner. With a
+	// one-second clip its 65536-frame buffer can cover the entire clip.
+	const frames = 5 * rate
+	input := make([]int16, 2*frames)
+	for i := 0; i < frames; i++ {
 		channel := 0
-		if i >= rate/2 {
+		if i >= frames/2 {
 			channel = 1
 		}
 		input[2*i+channel] = int16(12000 * math.Sin(2*math.Pi*440*float64(i)/rate))
 	}
 	got := record(t, writeWAV(t, 2, rate, input), "", nil)
-	if len(got) < 2*rate*9/10 {
+	if len(got) < 2*(frames/2+rate) {
 		t.Fatalf("short stereo recording: %d samples", len(got))
 	}
 	for half := 0; half < 2; half++ {
 		var energy [2]float64
-		for i := rate/10 + half*rate/2; i < rate*4/10+half*rate/2; i++ {
+		for i := rate/4 + half*frames/2; i < rate*3/4+half*frames/2; i++ {
 			for ch := range energy {
 				v := float64(got[2*i+ch])
 				energy[ch] += v * v
