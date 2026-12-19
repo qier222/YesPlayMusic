@@ -23,6 +23,8 @@
   "actionFollowing": "Siguiendo",
   "actionUnfollow": "Dejar de seguir",
   "actionMore": "Más",
+  "actionFullScreen": "Pantalla completa",
+  "actionExitFullScreen": "Salir de pantalla completa",
   "actionBack": "Atrás",
   "actionClose": "Cerrar",
   "windowMinimize": "Minimizar",

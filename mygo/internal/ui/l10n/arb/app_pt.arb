@@ -23,6 +23,8 @@
   "actionFollowing": "Seguindo",
   "actionUnfollow": "Deixar de seguir",
   "actionMore": "Mais",
+  "actionFullScreen": "Tela cheia",
+  "actionExitFullScreen": "Sair da tela cheia",
   "actionBack": "Voltar",
   "actionClose": "Fechar",
   "windowMinimize": "Minimizar",

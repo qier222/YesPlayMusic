@@ -13,6 +13,8 @@ func ActionPrevious() string                  { return t("actionPrev") }
 func ActionShuffle() string                   { return t("actionShuffle") }
 func ActionCancel() string                    { return t("actionCancel") }
 func ActionCollapse() string                  { return t("actionCollapse") }
+func ActionFullScreen() string                { return t("actionFullScreen") }
+func ActionExitFullScreen() string            { return t("actionExitFullScreen") }
 func ActionExpandAllCategories() string       { return t("actionExpandAllCategories") }
 func ActionPrevPage() string                  { return t("actionPrevPage") }
 func ActionNextPage() string                  { return t("actionNextPage") }

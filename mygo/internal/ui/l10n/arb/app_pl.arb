@@ -23,6 +23,8 @@
   "actionFollowing": "Obserwujesz",
   "actionUnfollow": "Przestań obserwować",
   "actionMore": "Więcej",
+  "actionFullScreen": "Pełny ekran",
+  "actionExitFullScreen": "Wyjdź z pełnego ekranu",
   "actionBack": "Wstecz",
   "actionClose": "Zamknij",
   "windowMinimize": "Minimalizuj",

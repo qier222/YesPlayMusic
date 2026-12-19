@@ -54,6 +54,10 @@ type Page struct {
 	Content *online.Content
 	// SongMenu gives target the menu of a song.
 	SongMenu func(target ui.Element, song func() *model.Track) (held func() bool)
+	// FullScreen tells whether the window is in full screen; ToggleFullScreen
+	// enters or leaves it. Both may be nil in tests.
+	FullScreen       *ui.Signal[bool]
+	ToggleFullScreen func()
 
 	drafting *ui.Signal[*draft] // the comment being written, if one is
 	// feeds are the comments read, and feedKeys in which order they were
@@ -90,12 +94,12 @@ func (n *Page) View() (covers ui.Reader[bool]) {
 
 func (n *Page) page(up *ui.Animated, closing func() bool) {
 	n.drafting = ui.NewSignal[*draft](nil)
-	ui.Shortcut(0, ui.KeyEscape, n.Navigation.CloseNowPlaying)
+	ui.Shortcut(0, ui.KeyEscape, n.escape)
 	color := func() s.Color { c := n.Tone.Color().Get(); return s.RGB(c.R, c.G, c.B) }
 	// Escape is the panel's own key, with the focus in it, so that it comes
 	// before the tip under the pointer, which the window's Escape closes first.
 	ui.Box().IgnoreInput(closing).Label(l10n.NowPlaying()).TabStop(false).FocusRing(false).AutoFocus(ui.FocusOptions{PreventScroll: true}).
-		OnShortcut(0, ui.KeyEscape, n.Navigation.CloseNowPlaying).Style(
+		OnShortcut(0, ui.KeyEscape, n.escape).Style(
 		s.Position(s.Absolute), s.Left(0), s.Right(0), s.Top(0), s.Bottom(0), s.Overflow(s.Clip),
 		s.Background(color), ui.Animate(&ui.Transition{Colors: true, Animation: theme.Curve(toneTime, theme.EaseInOut)}),
 		ui.LivePose(func() s.Transform { return s.Transform{YPercent: 100 * (1 - up.Get())} }),
@@ -221,6 +225,33 @@ func (n *Page) tab(label string, tab navigation.Tab) {
 			)
 		})
 	})
+}
+
+// fullScreen reports whether the window is in full screen.
+func (n *Page) fullScreen() bool { return n.FullScreen != nil && n.FullScreen.Get() }
+
+// toggleFullScreen enters or leaves full screen.
+func (n *Page) toggleFullScreen() {
+	if n.ToggleFullScreen != nil {
+		n.ToggleFullScreen()
+	}
+}
+
+// collapse leaves full screen, if it is in, and closes the page.
+func (n *Page) collapse() {
+	if n.fullScreen() {
+		n.toggleFullScreen()
+	}
+	n.Navigation.CloseNowPlaying()
+}
+
+// escape leaves full screen first, and closes the page the second time.
+func (n *Page) escape() {
+	if n.fullScreen() {
+		n.toggleFullScreen()
+		return
+	}
+	n.Navigation.CloseNowPlaying()
 }
 
 // white and black are laid over the color of the cover.

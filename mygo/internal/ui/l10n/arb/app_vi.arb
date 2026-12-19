@@ -23,6 +23,8 @@
   "actionFollowing": "Đang theo dõi",
   "actionUnfollow": "Bỏ theo dõi",
   "actionMore": "Thêm",
+  "actionFullScreen": "Toàn màn hình",
+  "actionExitFullScreen": "Thoát toàn màn hình",
   "actionBack": "Quay lại",
   "actionClose": "Đóng",
   "windowMinimize": "Thu nhỏ",

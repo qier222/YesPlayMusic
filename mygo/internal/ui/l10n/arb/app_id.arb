@@ -23,6 +23,8 @@
   "actionFollowing": "Mengikuti",
   "actionUnfollow": "Berhenti mengikuti",
   "actionMore": "Lainnya",
+  "actionFullScreen": "Layar penuh",
+  "actionExitFullScreen": "Keluar dari layar penuh",
   "actionBack": "Kembali",
   "actionClose": "Tutup",
   "windowMinimize": "Perkecil",
