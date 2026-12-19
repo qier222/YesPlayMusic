@@ -2,7 +2,6 @@ package shell_test
 
 import (
 	"testing"
-	"time"
 
 	"github.com/egoist/mygo/ui"
 
@@ -45,19 +44,4 @@ func TestTheCachesMoveAndComeBack(t *testing.T) {
 	if len(moves) != 2 {
 		t.Fatalf("a cancelled pick moved: %q", moves)
 	}
-}
-
-// clickScrolled clicks what is labeled so, scrolling the page down to it
-// first as a user would: Settings grows past the window.
-func (w *window) clickScrolled(label string) {
-	w.t.Helper()
-	for range 20 {
-		if w.Click(label) == nil {
-			w.step(300 * time.Millisecond)
-			return
-		}
-		w.Scroll(ui.Point{X: width / 2, Y: height / 2}, 0, 120)
-		w.step(300 * time.Millisecond)
-	}
-	w.t.Fatalf("no %q to click; the window shows %q", label, w.Texts())
 }
