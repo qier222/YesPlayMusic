@@ -4,6 +4,7 @@ package lyrics
 import (
 	"reflect"
 	"sort"
+	"strings"
 	"time"
 
 	"github.com/egoist/mygo/ui"
@@ -157,4 +158,19 @@ func visible(words *model.Lyrics) []Line {
 		lines = append(lines, line)
 	}
 	return lines
+}
+
+// Display returns a copy for presentation. An untranslated line keeps its
+// original even in translation-only mode; timing and source data never change.
+func (l Line) Display(d model.LyricDisplay) Line {
+	switch d {
+	case model.LyricTranslation:
+		if strings.TrimSpace(l.Translation) != "" {
+			l.Text = l.Translation
+		}
+		l.Translation = ""
+	case model.LyricOriginal:
+		l.Translation = ""
+	}
+	return l
 }

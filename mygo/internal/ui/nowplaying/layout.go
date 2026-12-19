@@ -5,6 +5,7 @@ import (
 	"sync/atomic"
 
 	"github.com/qier222/YesPlayMusic/mygo/internal/app/lyrics"
+	"github.com/qier222/YesPlayMusic/mygo/internal/model"
 )
 
 const (
@@ -41,13 +42,14 @@ type lineBox struct {
 
 // newLayout lays the lines out. The functions give the heights of the words
 // and of a translation, both large.
-func newLayout(lines []lyrics.Line, words, translation func(string) float32) *layout {
+func newLayout(lines []lyrics.Line, words, translation func(string) float32, mode model.LyricDisplay) *layout {
 	l := &layout{lines: make([]lineBox, len(lines)), gen: layouts.Add(1)}
 	if len(lines) != 0 {
 		l.sheet = &lines[0]
 	}
 	var y float32
-	for i, line := range lines {
+	for i, raw := range lines {
+		line := raw.Display(mode)
 		b := lineBox{Line: line, top: y, words: words(line.Text)}
 		b.small, b.large = b.words*wordsSmall, b.words
 		if line.Translation != "" {

@@ -82,7 +82,7 @@ func (n *Page) lyrics() {
 		}
 		standard := n.Settings != nil && n.Settings.LyricFont() == settings.LyricFontStandard
 		lines := n.Lyrics.Lines().Get()
-		l := newLayout(lines, heightIn(wordsStyle(standard)), heightIn(translationStyle))
+		l := newLayout(lines, heightIn(wordsStyle(standard)), heightIn(translationStyle), n.Settings.LyricDisplay())
 		l.standard = standard
 		return l
 	})
