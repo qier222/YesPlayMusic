@@ -82,6 +82,8 @@ type App struct {
 	// CloseWindow closes the window as its close button does, so keeping
 	// the app running applies; nil for none.
 	CloseWindow func()
+	// ShowMainWindow restores and focuses the current window without navigating.
+	ShowMainWindow func()
 	// AppVersion is the version running; LogDir the folder of its log.
 	AppVersion, LogDir string
 }
@@ -129,7 +131,7 @@ func View(app App) func() {
 						Navigation: app.Navigation, Playback: app.Playback, Artwork: app.Artwork, Tone: app.Tone, Lyrics: app.Lyrics,
 						Likes:   app.Likes,
 						Notify:  toast.Show,
-						Content: app.Content, SongMenu: views.SongMenu,
+						Content: app.Content, SongMenu: views.SongMenu, SongMenuItems: views.SongMenuItems,
 					}
 					// What Now Playing covers costs nothing: it takes no frames.
 					covered := now.View().Get
@@ -178,9 +180,17 @@ func likeAtSource(app App, toast func(string)) {
 	if app.Content == nil || app.Likes == nil || app.Likes.Send != nil {
 		return
 	}
+	app.Likes.AllowChange = func(key string) bool {
+		source, _, _ := strings.Cut(key, ":")
+		if source == "" || source == model.SourceLocal || app.Content.SourceCan(source, "like") {
+			return true
+		}
+		toast(l10n.ToastLikesReadOnly())
+		return false
+	}
 	app.Likes.Send = func(key string, on bool, done func(error)) {
 		source, id, _ := strings.Cut(key, ":")
-		if source == "" || source == model.SourceLocal || !app.Content.SourceCan(source, "like") {
+		if source == "" || source == model.SourceLocal {
 			done(nil)
 			return
 		}
@@ -239,7 +249,8 @@ func setUp(app App) {
 	ui.Watch(app.Library.Scans().Get, func(int, int) { app.Lyrics.Reload() })
 	if app.Plugins != nil {
 		app.Playback.Report(playback.Reports{
-			Started: app.Plugins.NowPlaying, Heard: app.Plugins.Scrobble, State: app.Plugins.PlaybackChanged,
+			Started: app.Plugins.NowPlaying, Heard: app.Plugins.Scrobble, Ended: app.Plugins.PlayEnded,
+			State:  app.Plugins.PlaybackChanged,
 			Wanted: func() bool { return app.Plugins.Hears("playback") },
 		})
 		ui.Watch(func() string {

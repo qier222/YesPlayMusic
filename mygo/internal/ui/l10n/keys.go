@@ -4,6 +4,9 @@
 package l10n
 
 func NavSearchPage() string                   { return t("navSearchPage") }
+func TabFolders() string                      { return t("tabFolders") }
+func SettingsLibraryFolders() string          { return t("settingsLibraryFolders") }
+func LibraryNoFolders() string                { return t("libraryNoFolders") }
 func ActionPrev() string                      { return t("actionPrev") }
 func ActionFollow() string                    { return t("actionFollow") }
 func ActionFollowing() string                 { return t("actionFollowing") }
@@ -35,6 +38,7 @@ func NpQueueEmpty() string                    { return t("npQueueEmpty") }
 func NpFromPrefix() string                    { return t("npFromPrefix") }
 func NpViewAlbum() string                     { return t("npViewAlbum") }
 func NpViewArtist() string                    { return t("npViewArtist") }
+func ToastLikesReadOnly() string              { return t("toastLikesReadOnly") }
 func MenuDislike() string                     { return t("menuDislike") }
 func MenuRemoveFromPlaylist() string          { return t("menuRemoveFromPlaylist") }
 func ShortcutGroupPlayback() string           { return t("shortcutGroupPlayback") }
@@ -78,6 +82,9 @@ func SettingsKeepRunning() string             { return t("settingsKeepRunning") 
 func SettingsTrackChangeNotification() string { return t("settingsTrackChangeNotification") }
 func TrayShowWindow() string                  { return t("trayShowWindow") }
 func TrayQuit() string                        { return t("trayQuit") }
+func IslandDisplay() string                   { return t("islandDisplay") }
+func IslandPrimary() string                   { return t("islandPrimary") }
+func IslandPreferNotch() string               { return t("islandPreferNotch") }
 func SettingsDynamicIsland() string           { return t("settingsDynamicIsland") }
 func SettingsDynamicIslandHint() string       { return t("settingsDynamicIslandHint") }
 func SettingsDockArt() string                 { return t("settingsDockArt") }
@@ -170,6 +177,7 @@ func PlaylistTagCount(tag string, count int) string {
 	return f("playlistTagCount", "tag", tag, "count", num(count))
 }
 func SearchRecentResults() string                 { return t("searchRecentResults") }
+func ExplicitContent() string                     { return t("explicitContent") }
 func SearchRemoveHistory() string                 { return t("searchRemoveHistory") }
 func SearchMcpQueueName(query string) string      { return f("searchMcpQueueName", "query", query) }
 func ProfileLocalUnsupported() string             { return t("profileLocalUnsupported") }
@@ -266,6 +274,7 @@ func ShortcutColumnAction() string              { return t("shortcutColumnAction
 func ShortcutScopeApp() string                  { return t("shortcutScopeApp") }
 func ShortcutScopeGlobal() string               { return t("shortcutScopeGlobal") }
 func ShortcutUnset() string                     { return t("shortcutUnset") }
+func ShortcutShowMainWindow() string            { return t("shortcutShowMainWindow") }
 func ShortcutOpenSearch() string                { return t("shortcutOpenSearch") }
 func ShortcutModifiers() string                 { return t("shortcutModifiers") }
 func ShortcutMainKey() string                   { return t("shortcutMainKey") }

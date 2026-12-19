@@ -114,11 +114,19 @@ func noPicture(icon int) {
 }
 
 func (l *Library) playlistCard(pl model.Playlist, width func() float32) {
-	colors := func() paletteColors { return colorsOf(l.Palettes.Of(pl.Cover)) }
-	open := func() { l.open(navigation.Route{Page: navigation.Playlist, ID: pl.ID, Source: pl.Source}) }
-	card := ui.ButtonBase().Label(pl.Name).OnClick(open).Group()
+	l.collectionCard(pl.Name, pl.Cover, func() string { return playlistMeta(pl) }, false, width,
+		func() { l.open(navigation.Route{Page: navigation.Playlist, ID: pl.ID, Source: pl.Source}) },
+		func() { l.playPlaylist(pl.Source, pl.ID, false) },
+		func() menu { return l.remotePlaylistMenu(pl, playlistMeta(pl)) })
+}
+
+// collectionCard is a playlist's card, or one like it. oneLine keeps a
+// long subtitle, such as a folder's path, on one line.
+func (l *Library) collectionCard(name, cover string, subtitle func() string, oneLine bool, width func() float32, open, play func(), menu func() menu) {
+	colors := func() paletteColors { return colorsOf(l.Palettes.Of(cover)) }
+	card := ui.ButtonBase().Label(name).OnClick(open).Group()
 	widget.ComeIn(card, 0)
-	held := l.contextMenu(card, func() menu { return l.remotePlaylistMenu(pl, playlistMeta(pl)) })
+	held := l.contextMenu(card, menu)
 	lifted := s.Of(s.Y(-6), s.Shadow(s.BoxShadow{Y: 18, Blur: 40, Spread: -10, Color: s.RGBA(0, 0, 0, 0.6)}))
 	card.Style(
 		s.Direction(s.Vertical), s.Align(s.Stretch), s.Justify(s.Start), s.Width(width), s.Height(playlistCardHeight), s.Padding(8), s.Radius(24),
@@ -131,25 +139,25 @@ func (l *Library) playlistCard(pl model.Playlist, width func() float32) {
 				s.Size(s.Fill), s.Scale(1), s.GroupHover(s.Scale(1.04)), s.When(held, s.Scale(1.04)),
 				ui.Animate(&ui.Transition{Pose: true, Animation: theme.Curve(400*time.Millisecond, theme.EaseOutCubic)}),
 			).Children(func() {
-				if pl.Cover == "" {
+				if cover == "" {
 					noPicture(48)
 					return
 				}
-				widget.Card(l.Artwork, pl.Cover, func() float32 { return max(width(), 206) }, func() float32 { return 0 })
+				widget.Card(l.Artwork, cover, func() float32 { return max(width(), 206) }, func() float32 { return 0 })
 			})
 		})
 		ui.Row().Style(s.Grow(1), s.PaddingX(12), s.Align(s.Center), s.Gap(8)).Children(func() {
 			fg := func() s.Color { return colors().onCard }
 			ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(6)).Children(func() {
-				ui.Text(pl.Name).Style(theme.Text(20, 800, theme.Semi), s.TextColor(fg))
-				ui.Text(playlistMeta(pl)).Style(theme.Text(12, 600, theme.Body), s.TextColor(func() s.Color { return fg().Alpha(0.7) }))
+				ui.Text(name).Style(theme.Text(20, 800, theme.Semi), s.TextColor(fg))
+				ui.Text(subtitle).Style(s.SingleLine(oneLine), theme.Text(12, 600, theme.Body), s.TextColor(func() s.Color { return fg().Alpha(0.7) }))
 			})
 			ui.DynamicOn(func() bool { return colors().dark }, func(dark bool) {
 				back, ink := theme.White, theme.Ground
 				if dark {
 					back, ink = theme.Ground, theme.White
 				}
-				ui.ButtonBase().Label(l10n.ActionPlay()).OnClick(func() { l.playPlaylist(pl.Source, pl.ID, false) }).
+				ui.ButtonBase().Label(l10n.ActionPlay()).OnClick(play).
 					Group().Style(widget.Press(0.94), s.GroupHover(s.Scale(1.1))).Children(func() {
 					ui.Row().Style(s.Size(44), s.Radius(22), s.Align(s.Center), s.Justify(s.Center), s.Background(back)).
 						Children(func() { widget.Icon("play", 20, ink) })

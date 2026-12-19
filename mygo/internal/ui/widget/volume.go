@@ -16,8 +16,9 @@ import (
 
 const (
 	volumeOpen = 160
-	// wheelRange is how far the wheel turns from silent to full.
-	wheelRange = 600
+	// scrollRange is the precise scroll distance from silent to full.
+	scrollRange = 600
+	wheelStep   = 0.05
 	// dragSlop is how far the pointer moves before a press is a drag.
 	dragSlop = 2
 )
@@ -62,11 +63,32 @@ func Volume(pb *playback.Playback, look VolumeLook) {
 		OnHover(v.hovered.Set).
 		OnPointer(v.drag).
 		OnScroll(func(e ui.ScrollEvent) bool {
-			pb.ChangeVolume(float64(-e.DY) / wheelRange)
+			if d := volumeScroll(e); d != 0 {
+				pb.ChangeVolume(d)
+			}
 			return true
 		})
 	ui.Watch(v.audible, func(float64, float64) { el.Repaint() })
 	ui.Watch(v.dragging.Get, func(bool, bool) { el.Repaint() })
+}
+
+// volumeScroll distinguishes the wheel from a continuous scroll using
+// MyGo's input metadata, not the size or timing of the events.
+func volumeScroll(e ui.ScrollEvent) float64 {
+	dy := float64(e.DY)
+	if dy == 0 {
+		return 0
+	}
+	if e.Precise || e.Momentum || e.Phase != ui.ScrollNoPhase {
+		// A touchpad, or a fraction of a notch. One event never moves
+		// more than a notch does, however the system scales its deltas.
+		return math.Copysign(math.Min(math.Abs(dy)/scrollRange, wheelStep), -dy)
+	}
+	// One step per wheel event, whatever its size: Windows deltas include
+	// the user's lines-per-notch setting, macOS non-precise deltas are
+	// AppKit lines, and on Linux the compositor may scale whole notches by
+	// the desktop's scroll speed (KDE's, for one).
+	return math.Copysign(wheelStep, -dy)
 }
 
 func (v *volume) audible() float64 {

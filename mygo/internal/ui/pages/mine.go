@@ -89,6 +89,8 @@ func (p *Pages) hasArtistTab() bool {
 // myCount is how many a tab of the library has.
 func (p *Pages) myCount(tab string) int {
 	switch tab {
+	case navigation.Folders:
+		return len(p.library.folders.Get())
 	case navigation.Songs:
 		return len(p.myTracks())
 	case navigation.Playlists:

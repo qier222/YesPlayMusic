@@ -126,7 +126,7 @@ func capabilityGroups() []capability {
 		{l10n.CapRadio(), []string{"station"}},
 		{l10n.CapSimilar(), []string{"similar"}},
 		{l10n.CapHistory(), []string{"recent", "played"}},
-		{l10n.CapScrobble(), []string{"nowPlaying", "scrobble"}},
+		{l10n.CapScrobble(), []string{"nowPlaying", "scrobble", "playEnded"}},
 		{l10n.CapPlaybackStatus(), []string{"playback"}},
 		{l10n.NpComments(), []string{"comments", "postComment", "likeComment"}},
 		{l10n.NavProfile(), []string{"profile"}},

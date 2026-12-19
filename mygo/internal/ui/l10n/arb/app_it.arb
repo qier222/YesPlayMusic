@@ -158,6 +158,9 @@
   "settingsTrackChangeNotification": "Notifica al cambio brano",
   "trayShowWindow": "Mostra finestra",
   "trayQuit": "Esci",
+  "islandDisplay": "Schermo dell’isola dinamica",
+  "islandPrimary": "Schermo principale",
+  "islandPreferNotch": "Preferisci il notch integrato",
   "settingsDynamicIsland": "Dynamic Island",
   "settingsDynamicIslandHint": "Mostra il brano in riproduzione attorno al notch superiore; passa il mouse per espandere i controlli",
   "settingsDockArt": "Usa la copertina dell'album come icona del Dock",
@@ -358,6 +361,9 @@
   "mcpStdioConfigLabel": "Configurazione bridge Stdio",
   "mcpPortStartFailed": "Avvio fallito sulla porta {port}: {error}",
 
+  "tabFolders": "Cartelle",
+  "settingsLibraryFolders": "Mostra le cartelle nella libreria",
+  "libraryNoFolders": "Nessuna cartella con musica",
   "tabSongs": "Brani",
   "tabAlbums": "Album",
   "tabPlaylists": "Playlist",
@@ -527,6 +533,7 @@
   "toastActionFailed": "\"{title}\" non riuscito",
   "toastDisliked": "Consiglieremo meno brani come questo",
   "toastDislikeFailed": "Impossibile notificare {name}",
+  "toastLikesReadOnly": "Questa sorgente non consente di modificare i brani preferiti.",
   "toastLikeFailed": "Impossibile mettere Mi piace",
   "toastUnlikeFailed": "Impossibile rimuovere Mi piace",
   "toastSaveAlbumFailed": "Impossibile salvare questo album",
@@ -632,6 +639,7 @@
   "shortcutScopeApp": "Nell'app",
   "shortcutScopeGlobal": "Globale",
   "shortcutUnset": "Non assegnato",
+  "shortcutShowMainWindow": "Mostra la finestra principale",
   "shortcutOpenSearch": "Apri ricerca",
   "shortcutModifiers": "Modificatori",
   "shortcutMainKey": "Tasto",
@@ -656,5 +664,6 @@
 
   "pluginDiagnostics": "Diagnostica",
   "pluginDiagnosticsEmpty": "Nessun evento di diagnostica",
-  "pluginDiagnosticsEmptySub": "Output della console, eventi del ciclo di vita e risultati delle chiamate di questa sessione appariranno qui"
+  "pluginDiagnosticsEmptySub": "Output della console, eventi del ciclo di vita e risultati delle chiamate di questa sessione appariranno qui",
+  "explicitContent": "Contenuto esplicito"
 }

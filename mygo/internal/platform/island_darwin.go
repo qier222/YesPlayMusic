@@ -19,6 +19,7 @@ const islandLibrary = "libypmisland.dylib"
 type Island struct {
 	lib        uintptr
 	close      func()
+	setPrimary func(int32)
 	setEnabled func(int32)
 	update     func(title, artist string, duration, position float64, playing int32)
 	setArt     func(unsafe.Pointer, int)
@@ -60,6 +61,7 @@ func OpenIsland(o IslandOptions) (*Island, error) {
 	for name, fn := range map[string]any{
 		"ypm_island_open":        &open,
 		"ypm_island_close":       &i.close,
+		"ypm_island_set_primary": &i.setPrimary,
 		"ypm_island_set_enabled": &i.setEnabled,
 		"ypm_island_update":      &i.update,
 		"ypm_island_set_art":     &i.setArt,
@@ -105,6 +107,9 @@ func openIslandLibrary(path string) (uintptr, error) {
 	}
 	return 0, fmt.Errorf("platform: island: %w", errors.Join(errs...))
 }
+
+// SetPrimaryDisplay applies the display preference immediately.
+func (i *Island) SetPrimaryDisplay(on bool) { i.setPrimary(cBool(on)) }
 
 // SetEnabled shows the island, or takes it away.
 func (i *Island) SetEnabled(on bool) { i.setEnabled(cBool(on)) }

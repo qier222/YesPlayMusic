@@ -382,6 +382,33 @@ func TestPlaylistsOfAnotherSourceInTheMenu(t *testing.T) {
 	w.until(func() bool { return slices.Contains(w.menu(), "没能加载") })
 }
 
+// The player can show a source's likes even when it cannot change them.
+func TestNowPlayingHeartOnAReadOnlySource(t *testing.T) {
+	for _, liked := range []bool{false, true} {
+		t.Run(fmt.Sprint(liked), func(t *testing.T) {
+			v := newService(t)
+			v.answer("isLiked", dict{"t1": liked})
+			w := openSources(t)
+			w.addSource("src.readonly", v.plugin("isLiked", "search"), toItself)
+			song := &model.Track{Source: "src.readonly", ID: "t1", Title: "那边的歌"}
+			w.playback.PlayInOrder(playback.Songs{Tracks: []*model.Track{song}})
+			w.until(func() bool { return v.times("isLiked") > 0 && w.likes.Has(song.Key()) == liked })
+			w.ClickAt(w.middle("打开正在播放"))
+			w.step(time.Second)
+			label := "喜欢"
+			if liked {
+				label = "取消喜欢"
+			}
+			w.click(label)
+			w.until(func() bool { return w.HasText("此音源不支持更改歌曲的喜欢状态") })
+			w.wants(label, true)
+			if w.likes.Has(song.Key()) != liked || v.times("like") != 0 {
+				t.Fatal("read-only heart changed")
+			}
+		})
+	}
+}
+
 // A like on its way is not sent again, however often it is clicked.
 func TestLikesAreSentOneAtATime(t *testing.T) {
 	v := newService(t)

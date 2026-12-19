@@ -157,6 +157,9 @@
   "settingsTrackChangeNotification": "Уведомлять о смене трека",
   "trayShowWindow": "Показать окно",
   "trayQuit": "Выйти",
+  "islandDisplay": "Экран динамического острова",
+  "islandPrimary": "Основной экран",
+  "islandPreferNotch": "Предпочитать встроенный экран с вырезом",
   "settingsDynamicIsland": "Динамический остров",
   "settingsDynamicIslandHint": "Показывать текущий трек у выреза вверху экрана; наведите курсор, чтобы открыть управление",
   "settingsDockArt": "Показывать обложку альбома вместо значка в Dock во время воспроизведения",
@@ -356,6 +359,9 @@
   "mcpStdioConfigLabel": "Конфигурация Stdio-моста",
   "mcpPortStartFailed": "Не удалось запустить на порту {port}: {error}",
 
+  "tabFolders": "Папки",
+  "settingsLibraryFolders": "Показывать папки в медиатеке",
+  "libraryNoFolders": "Нет папок с музыкой",
   "tabSongs": "Треки",
   "tabAlbums": "Альбомы",
   "tabPlaylists": "Плейлисты",
@@ -522,6 +528,7 @@
   "toastActionFailed": "«{title}» не удалось",
   "toastDisliked": "Мы будем реже рекомендовать такие треки",
   "toastDislikeFailed": "Не удалось уведомить {name}",
+  "toastLikesReadOnly": "В этом источнике нельзя менять список любимых треков.",
   "toastLikeFailed": "Не удалось добавить в любимые",
   "toastUnlikeFailed": "Не удалось убрать из любимых",
   "toastSaveAlbumFailed": "Не удалось сохранить альбом",
@@ -622,6 +629,7 @@
   "shortcutScopeApp": "В приложении",
   "shortcutScopeGlobal": "Глобальные",
   "shortcutUnset": "Не задано",
+  "shortcutShowMainWindow": "Показать главное окно",
   "shortcutOpenSearch": "Открыть поиск",
   "shortcutModifiers": "Модификаторы",
   "shortcutMainKey": "Клавиша",
@@ -644,5 +652,6 @@
   "pluginErrSyncIdMismatch": "В папке плагин «{actual}», ожидался «{expected}»",
   "pluginDiagnostics": "Диагностика",
   "pluginDiagnosticsEmpty": "Диагностики пока нет",
-  "pluginDiagnosticsEmptySub": "Вывод консоли, события жизненного цикла и результаты вызовов за этот сеанс приложения появятся здесь"
+  "pluginDiagnosticsEmptySub": "Вывод консоли, события жизненного цикла и результаты вызовов за этот сеанс приложения появятся здесь",
+  "explicitContent": "Контент для взрослых"
 }

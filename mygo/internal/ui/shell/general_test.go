@@ -1,6 +1,7 @@
 package shell_test
 
 import (
+	"runtime"
 	"time"
 
 	"testing"
@@ -98,5 +99,30 @@ func TestTheSettingsTitleSitsByScript(t *testing.T) {
 	en, _ := w.Find("Settings")
 	if en.Y-zh.Y != 8 {
 		t.Errorf("titles at %v (en) and %v (zh)", en.Y, zh.Y)
+	}
+}
+
+func TestIslandDisplayPicker(t *testing.T) {
+	w := open(t)
+	w.click("设置")
+	const label = "灵动岛显示位置"
+	if runtime.GOOS != "darwin" {
+		if w.HasExactText(label) {
+			t.Fatal("macOS-only setting shown")
+		}
+		return
+	}
+	if !w.HasExactText("优先内建刘海屏") {
+		t.Fatal("no default display label")
+	}
+	w.click(label)
+	w.click("主显示器")
+	if !w.settings.IslandPrimaryDisplay() {
+		t.Fatal("primary display not selected")
+	}
+	w.click(label)
+	w.click("优先内建刘海屏")
+	if w.settings.IslandPrimaryDisplay() {
+		t.Fatal("notched display no longer selectable")
 	}
 }

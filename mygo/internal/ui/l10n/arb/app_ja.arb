@@ -157,6 +157,9 @@
   "settingsTrackChangeNotification": "曲の切り替え時にシステム通知を表示",
   "trayShowWindow": "ウィンドウを表示",
   "trayQuit": "終了",
+  "islandDisplay": "表示先のディスプレイ",
+  "islandPrimary": "メインディスプレイ",
+  "islandPreferNotch": "内蔵ノッチを優先",
   "settingsDynamicIsland": "ダイナミックアイランド",
   "settingsDynamicIslandHint": "画面上部のノッチ周りに再生中の曲を表示。マウスを重ねると操作パネルが開きます",
   "settingsDockArt": "再生中は Dock アイコンをアルバムアートにする",
@@ -356,6 +359,9 @@
   "mcpStdioConfigLabel": "Stdio ブリッジ設定",
   "mcpPortStartFailed": "ポート {port} の起動に失敗しました：{error}",
 
+  "tabFolders": "フォルダー",
+  "settingsLibraryFolders": "ライブラリにフォルダーを表示",
+  "libraryNoFolders": "音楽が入ったフォルダーがありません",
   "tabSongs": "曲",
   "tabAlbums": "アルバム",
   "tabPlaylists": "プレイリスト",
@@ -522,6 +528,7 @@
   "toastActionFailed": "「{title}」が失敗しました",
   "toastDisliked": "今後このような曲のおすすめを減らします",
   "toastDislikeFailed": "{name} に送信できませんでした",
+  "toastLikesReadOnly": "この音楽ソースでは曲のお気に入りを変更できません",
   "toastLikeFailed": "いいねできませんでした",
   "toastUnlikeFailed": "いいねを解除できませんでした",
   "toastSaveAlbumFailed": "アルバムを保存できませんでした",
@@ -622,6 +629,7 @@
   "shortcutScopeApp": "アプリ内",
   "shortcutScopeGlobal": "グローバル",
   "shortcutUnset": "未設定",
+  "shortcutShowMainWindow": "メインウィンドウを表示",
   "shortcutOpenSearch": "検索を開く",
   "shortcutModifiers": "修飾キー",
   "shortcutMainKey": "メインキー",
@@ -644,5 +652,6 @@
   "pluginErrSyncIdMismatch": "フォルダ内のプラグイン id は {actual} ですが、{expected} が必要です",
   "pluginDiagnostics": "診断ログ",
   "pluginDiagnosticsEmpty": "診断記録はまだありません",
-  "pluginDiagnosticsEmptySub": "このアプリセッションのコンソール出力、ライフサイクルイベント、呼び出し結果がここに表示されます"
+  "pluginDiagnosticsEmptySub": "このアプリセッションのコンソール出力、ライフサイクルイベント、呼び出し結果がここに表示されます",
+  "explicitContent": "露骨な表現を含むコンテンツ"
 }

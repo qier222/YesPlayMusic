@@ -69,6 +69,13 @@ func (l Links) From(o model.Origin) []widget.LinkPart {
 	switch o.Kind {
 	case model.FromAlbum:
 		part = l.part(name, navigation.Album, "album", o.Source, o.ID)
+	case model.FromFolder:
+		if o.ID != "" {
+			part.Open = func() {
+				l.Navigation.CloseNowPlaying()
+				l.Navigation.Go(navigation.Route{Page: navigation.Folder, ID: o.ID, Source: model.SourceLocal})
+			}
+		}
 	case model.FromPlaylist:
 		part = l.part(name, navigation.Playlist, "playlist", o.Source, o.ID)
 	}
