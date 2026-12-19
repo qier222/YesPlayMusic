@@ -36,6 +36,14 @@ func Text(size float32, weight int, face Face) s.Attr {
 	)
 }
 
+// LyricText is the main lyrics' typeface, also used by the settings preview.
+func LyricText(size float32, standard bool) s.Attr {
+	if standard {
+		return Text(size, 600, Body)
+	}
+	return Text(size, 900, Wide)
+}
+
 // Field is the caret and the hint of a text field.
 var Field = s.Of(s.CaretColor(Accent), s.CaretWidth(2), s.PlaceholderColor(Faint))
 

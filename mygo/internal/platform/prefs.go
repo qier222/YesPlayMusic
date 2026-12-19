@@ -39,6 +39,7 @@ type Prefs struct {
 	HomeLayout         map[string][]string `json:"homeLayout,omitempty"`
 	ShowLibraryFolders bool                `json:"showLibraryFolders,omitempty"`
 	MiniLyric          bool                `json:"miniLyric,omitempty"`
+	LyricFont          string              `json:"lyricFont,omitempty"`
 	// These are on unless turned off, so nil is on.
 	KeepRunning             *bool `json:"keepRunning,omitempty"`
 	TrackChangeNotification *bool `json:"trackChangeNotification,omitempty"`

@@ -3,12 +3,17 @@ package shell_test
 import (
 	"fmt"
 	"math"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/egoist/mygo/ui"
 
+	"github.com/qier222/YesPlayMusic/mygo/internal/app/lyrics"
 	"github.com/qier222/YesPlayMusic/mygo/internal/app/navigation"
+	"github.com/qier222/YesPlayMusic/mygo/internal/app/settings"
+	"github.com/qier222/YesPlayMusic/mygo/internal/model"
+	"github.com/qier222/YesPlayMusic/mygo/internal/ui/shell"
 )
 
 // nowPlaying is a window with Now Playing open over Song 1.
@@ -211,6 +216,39 @@ func TestLyricsFollowTheSong(t *testing.T) {
 	w.Advance(2 * time.Second)
 	if now := w.top("Line 44"); math.Abs(float64(now-at)) > 1 {
 		t.Errorf("the line sung after a seek is at %v, the one before was at %v", now, at)
+	}
+}
+
+func TestLyricFontReflowsNowPlaying(t *testing.T) {
+	long := strings.TrimSpace(strings.Repeat("ever ", 8))
+	w := playing(t, func(a *shell.App) {
+		a.Lyrics = lyrics.New(func(t *model.Track) *model.Lyrics {
+			l := words(t)
+			if l != nil {
+				l.Lines[9].Text = long
+				l.Lines[9].Translation = "Translated sample"
+			}
+			return l
+		}, a.System.Post)
+	})
+	w.ClickAt(w.middle("打开正在播放"))
+	w.step(time.Second)
+	w.position(20 * time.Second)
+	w.waitFor(long)
+	w.Advance(2 * time.Second)
+	at, translated := w.top(long), w.top("Translated sample")
+	w.settings.SetLyricFont(settings.LyricFontStandard)
+	w.Advance(2 * time.Second)
+	if now := w.top(long); math.Abs(float64(now-at)) > 1 {
+		t.Errorf("font change moved the active line from %v to %v", at, now)
+	}
+	if now := w.top("Translated sample"); now >= translated {
+		t.Errorf("translation did not move up when the lyric reflowed: %v >= %v", now, translated)
+	}
+	w.position(26 * time.Second)
+	w.Advance(2 * time.Second)
+	if now := w.top("Line 12"); math.Abs(float64(now-at)) > 1 {
+		t.Errorf("highlight no longer follows the song: %v, want %v", now, at)
 	}
 }
 

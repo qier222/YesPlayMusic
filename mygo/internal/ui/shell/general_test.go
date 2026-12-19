@@ -30,6 +30,45 @@ func TestGeneralSettingsChangeTheChoices(t *testing.T) {
 	}
 }
 
+func TestLyricFontSettings(t *testing.T) {
+	w := open(t)
+	w.click("设置")
+	w.wants("晨光 · Morning light", true)
+	w.step(time.Second)
+	box, ok := w.shown("晨光 · Morning light")
+	if !ok {
+		t.Fatal("no lyric font preview")
+	}
+	before := w.Image()
+	w.click("歌词字体")
+	w.click("标准半粗")
+	w.step(time.Second)
+	w.wants("晨光 · Morning light", true)
+	after := w.Image()
+	scale := float32(after.Bounds().Dy()) / height
+	changed := 0
+	for y := int(box.Y * scale); y < int((box.Y+box.H)*scale); y++ {
+		for x := int(box.X * scale); x < int((box.X+box.W)*scale); x++ {
+			if after.At(x, y) != before.At(x, y) {
+				changed++
+			}
+		}
+	}
+	if changed < 30 {
+		t.Errorf("switching fonts changed only %d preview pixels", changed)
+	}
+	w.settings.Flush()
+	if got := settings.New(w.prefs).LyricFont(); got != settings.LyricFontStandard {
+		t.Errorf("reloaded lyric font = %q", got)
+	}
+	w.click("歌词字体")
+	w.click("宽体特粗（默认）")
+	w.settings.Flush()
+	if got := settings.New(w.prefs).LyricFont(); got != settings.LyricFontWide {
+		t.Errorf("reloaded default lyric font = %q", got)
+	}
+}
+
 // Choosing a language shows the window in it at once, on the same page.
 func TestALanguageChosenShowsAtOnce(t *testing.T) {
 	w := open(t)

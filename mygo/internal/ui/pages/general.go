@@ -175,12 +175,37 @@ func (p *Pages) appearance() {
 	})
 }
 
-// lyricsChoices is whether the mini player always shows the line sung.
+func lyricFontName(font settings.LyricFont) string {
+	if font == settings.LyricFontStandard {
+		return l10n.LyricFontStandard()
+	}
+	return l10n.LyricFontWide()
+}
+
+// lyricsChoices are the font of the main lyrics and whether the mini player
+// always shows the line sung.
 func (p *Pages) lyricsChoices() {
 	set := p.Settings
 	ui.Row().Style(s.Height(56), s.Width(s.Fill), s.Align(s.Center)).Children(func() {
 		ui.Text(l10n.SettingsMiniLyric()).Style(s.Grow(1), s.MinWidth(0), theme.Text(13, 600, theme.Body), s.TextColor(theme.Muted))
 		widget.Toggle(l10n.SettingsMiniLyric(), func() bool { return set.On(settings.MiniLyric) }, func(v bool) { set.Set(settings.MiniLyric, v) })
+	})
+	settingsRule()
+	settingsRow(64, l10n.SettingsLyricFont(), "", nil, func() {
+		pick(l10n.SettingsLyricFont(), func() string { return lyricFontName(set.LyricFont()) }, func() []widget.Option {
+			var items []widget.Option
+			for _, font := range []settings.LyricFont{settings.LyricFontWide, settings.LyricFontStandard} {
+				items = append(items, widget.Option{Label: lyricFontName(font), Chosen: set.LyricFont() == font, Choose: func() { set.SetLyricFont(font) }})
+			}
+			return items
+		})
+	})
+	ui.Row().Style(s.Width(s.Fill), s.MinWidth(0), s.Height(42), s.MarginBottom(16), s.PaddingX(12), s.Align(s.Center),
+		s.Radius(10), s.Background(s.RGBA(255, 255, 255, 0.05)),
+	).Children(func() {
+		ui.Text(l10n.LyricFontPreview()).Style(s.Grow(1), s.MinWidth(0), s.TextColor(theme.White),
+			s.Dynamic(func() s.Attr { return theme.LyricText(23, set.LyricFont() == settings.LyricFontStandard) }),
+		)
 	})
 }
 

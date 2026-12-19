@@ -54,6 +54,28 @@ func (s *Settings) LibraryDefaultTab() string {
 	return tab
 }
 
+// LyricFont names a style of the main lyrics. Empty and unknown saved
+// values use the original wide style.
+type LyricFont string
+
+const (
+	LyricFontWide     LyricFont = ""
+	LyricFontStandard LyricFont = "standard"
+)
+
+func (s *Settings) LyricFont() LyricFont {
+	if s.read(func(p *platform.Prefs) any { return p.LyricFont }).(string) == string(LyricFontStandard) {
+		return LyricFontStandard
+	}
+	return LyricFontWide
+}
+
+func (s *Settings) SetLyricFont(font LyricFont) {
+	if font == LyricFontWide || font == LyricFontStandard {
+		s.change(func(p *platform.Prefs) { p.LyricFont = string(font) })
+	}
+}
+
 // Start is the page the app began at last, "" when that is not known.
 func (s *Settings) Start() string {
 	return s.read(func(p *platform.Prefs) any { return p.Start }).(string)

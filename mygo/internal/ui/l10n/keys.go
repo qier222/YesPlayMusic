@@ -77,6 +77,10 @@ func SettingsAccentColor() string             { return t("settingsAccentColor") 
 func SettingsLanguage() string                { return t("settingsLanguage") }
 func SettingsLibraryDefaultPage() string      { return t("settingsLibraryDefaultPage") }
 func LangSystem() string                      { return t("langSystem") }
+func SettingsLyricFont() string               { return t("settingsLyricFont") }
+func LyricFontWide() string                   { return t("lyricFontWide") }
+func LyricFontStandard() string               { return t("lyricFontStandard") }
+func LyricFontPreview() string                { return t("lyricFontPreview") }
 func SettingsMiniLyric() string               { return t("settingsMiniLyric") }
 func SettingsKeepRunning() string             { return t("settingsKeepRunning") }
 func SettingsTrackChangeNotification() string { return t("settingsTrackChangeNotification") }
