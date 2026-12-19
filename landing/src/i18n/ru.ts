@@ -18,7 +18,7 @@ const ru: typeof zh = {
     label: 'ВОЗМОЖНОСТИ',
     title: 'Красив снаружи. Ещё лучше внутри.',
     coverflow: { title: 'Coverflow', body: 'Листайте альбомы, плейлисты и исполнителей мышью, колёсиком или стрелками. Один клик — и играет.' },
-    native: { title: 'По-настоящему нативный', body: 'Написан с нуля на Flutter и компилируется в нативное приложение для каждой платформы. Никакой веб-обёртки.', builtWith: 'Built with' },
+    native: { title: 'По-настоящему нативный', body: 'Написан с нуля на MyGo и компилируется в нативное приложение для каждой платформы. Никакой веб-обёртки.', builtWith: 'Built with' },
     shelf: { title: 'Полка с пластинками', body: 'Ваши альбомы выстроены, как винил на полке, в порядке выхода.' },
     local: { title: 'Локальная музыка', body: 'Сканирует папки и читает теги и встроенные обложки.' },
     media: { title: 'Системные элементы управления', body: 'Пауза и переключение треков, не возвращаясь к окну.', chips: ['Медиаклавиши', 'Наушники', 'Экран блокировки'] },
@@ -71,7 +71,7 @@ const ru: typeof zh = {
     title: 'Выберите платформу',
     installVia: 'Или установите через {tool}',
     platforms: [
-      { os: 'macOS', detail: 'macOS 12 и новее', assets: [{ label: 'Apple Silicon', url: '/download/macos.dmg' }, { label: 'Intel', url: '/download/macos-x64.dmg' }], installCmd: 'brew install --cask yesplaymusic' },
+      { os: 'macOS', detail: 'macOS 13 и новее', assets: [{ label: 'Apple Silicon', url: '/download/macos.dmg' }, { label: 'Intel', url: '/download/macos-x64.dmg' }], installCmd: 'brew install --cask yesplaymusic' },
       { os: 'Windows', detail: 'Windows 10 / 11', assets: [{ label: 'x64', url: '/download/windows-x64-setup.exe' }, { label: 'ARM64', url: '/download/windows-arm64-setup.exe' }], note: 'Установщик не имеет цифровой подписи; если появится предупреждение SmartScreen, нажмите «Подробнее → Выполнить в любом случае».', installCmd: 'winget install qier222.YesPlayMusic' },
       { os: 'Linux', detail: 'x64 / arm64', assets: [{ label: 'x64', url: '/download/linux-x64.tar.gz' }, { label: 'ARM64', url: '/download/linux-arm64.tar.gz' }], noteBefore: 'Требуется libmpv. Установите его пакетным менеджером вашего дистрибутива, например:', noteCmd: 'sudo apt install libmpv2', noteAfter: 'В более старых дистрибутивах пакет называется libmpv1.', installCmd: 'flatpak install flathub io.github.qier222.YesPlayMusic' },
     ],

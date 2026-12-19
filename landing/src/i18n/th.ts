@@ -18,7 +18,7 @@ const th: typeof zh = {
     label: 'ฟีเจอร์เด่น',
     title: 'ไม่ใช่แค่สวย แต่ใช้งานลื่นไหลด้วย',
     coverflow: { title: 'Coverflow', body: 'ลาก เลื่อนลูกกลิ้ง หรือใช้ปุ่มลูกศรเพื่อพลิกดูอัลบั้ม เพลย์ลิสต์ เพลง และศิลปิน คลิกเดียวเพื่อเล่นทันที' },
-    native: { title: 'แอปเนทีฟแท้ๆ', body: 'เขียนใหม่ตั้งแต่ต้นด้วย Flutter คอมไพล์เป็นแอปเนทีฟสำหรับแต่ละระบบ ไม่ใช่เว็บห่อเปลือก', builtWith: 'Built with' },
+    native: { title: 'แอปเนทีฟแท้ๆ', body: 'เขียนใหม่ตั้งแต่ต้นด้วย MyGo คอมไพล์เป็นแอปเนทีฟสำหรับแต่ละระบบ ไม่ใช่เว็บห่อเปลือก', builtWith: 'Built with' },
     shelf: { title: 'คลังเพลงแบบชั้นแผ่นเสียง', body: 'อัลบั้มเรียงรายเหมือนสันแผ่นเสียงบนชั้น เรียงตามวันที่วางจำหน่าย' },
     local: { title: 'เพลงในเครื่อง', body: 'สแกนโฟลเดอร์ อ่านแท็กเพลงและปกอัลบั้มที่ฝังมาโดยอัตโนมัติ' },
     media: { title: 'ปุ่มสื่อและศูนย์ควบคุม', body: 'หยุดชั่วคราวหรือเปลี่ยนเพลงได้ทันทีโดยไม่ต้องสลับกลับมาที่หน้าต่างแอป', chips: ['ปุ่มสื่อ', 'ปุ่มหูฟัง', 'หน้าจอล็อก'] },
@@ -71,7 +71,7 @@ const th: typeof zh = {
     title: 'เลือกแพลตฟอร์มของคุณ',
     installVia: 'หรือติดตั้งผ่าน {tool}',
     platforms: [
-      { os: 'macOS', detail: 'macOS 12+', assets: [{ label: 'Apple Silicon', url: '/download/macos.dmg' }, { label: 'Intel', url: '/download/macos-x64.dmg' }], installCmd: 'brew install --cask yesplaymusic' },
+      { os: 'macOS', detail: 'macOS 13+', assets: [{ label: 'Apple Silicon', url: '/download/macos.dmg' }, { label: 'Intel', url: '/download/macos-x64.dmg' }], installCmd: 'brew install --cask yesplaymusic' },
       { os: 'Windows', detail: 'Windows 10 / 11', assets: [{ label: 'x64', url: '/download/windows-x64-setup.exe' }, { label: 'ARM64', url: '/download/windows-arm64-setup.exe' }], note: 'ตัวติดตั้งไม่มี code signing หาก SmartScreen เตือน ให้คลิก “More info → Run anyway”', installCmd: 'winget install qier222.YesPlayMusic' },
       { os: 'Linux', detail: 'x64 / arm64', assets: [{ label: 'x64', url: '/download/linux-x64.tar.gz' }, { label: 'ARM64', url: '/download/linux-arm64.tar.gz' }], noteBefore: 'ต้องมี libmpv2 ติดตั้งด้วยตัวจัดการแพ็กเกจของดิสทริบิวชัน เช่น:', noteCmd: 'sudo apt install libmpv2', noteAfter: 'ในดิสทริบิวชันเก่า แพ็กเกจชื่อ libmpv1', installCmd: 'flatpak install flathub io.github.qier222.YesPlayMusic' },
     ],

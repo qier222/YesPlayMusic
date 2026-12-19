@@ -18,7 +18,7 @@ const pl: typeof zh = {
     label: 'FUNKCJE',
     title: 'Świetnie wygląda. Jeszcze lepiej działa.',
     coverflow: { title: 'Coverflow', body: 'Przeciągaj, przewijaj lub używaj strzałek, aby przeglądać albumy, playlisty, utwory i wykonawców. Kliknij, aby odtworzyć.' },
-    native: { title: 'Natywna aplikacja', body: 'Napisana od zera we Flutterze i kompilowana natywnie dla każdego systemu — żadnej przeglądarki w opakowaniu.', builtWith: 'Built with' },
+    native: { title: 'Natywna aplikacja', body: 'Napisana od zera z użyciem MyGo i kompilowana natywnie dla każdego systemu — żadnej przeglądarki w opakowaniu.', builtWith: 'Built with' },
     shelf: { title: 'Półka z płytami', body: 'Twoje albumy ustawione jak grzbiety płyt na półce, ułożone według daty wydania.' },
     local: { title: 'Muzyka lokalna', body: 'Skanuje foldery, odczytuje tagi i osadzone okładki.' },
     media: { title: 'Klawisze multimedialne i centrum sterowania', body: 'Wstrzymuj i przełączaj utwory bez wracania do okna aplikacji.', chips: ['Klawisze multimedialne', 'Słuchawki', 'Ekran blokady'] },
@@ -71,7 +71,7 @@ const pl: typeof zh = {
     title: 'Wybierz swoją platformę',
     installVia: 'Lub zainstaluj przez {tool}',
     platforms: [
-      { os: 'macOS', detail: 'macOS 12+', assets: [{ label: 'Apple Silicon', url: '/download/macos.dmg' }, { label: 'Intel', url: '/download/macos-x64.dmg' }], installCmd: 'brew install --cask yesplaymusic' },
+      { os: 'macOS', detail: 'macOS 13+', assets: [{ label: 'Apple Silicon', url: '/download/macos.dmg' }, { label: 'Intel', url: '/download/macos-x64.dmg' }], installCmd: 'brew install --cask yesplaymusic' },
       { os: 'Windows', detail: 'Windows 10 / 11', assets: [{ label: 'x64', url: '/download/windows-x64-setup.exe' }, { label: 'ARM64', url: '/download/windows-arm64-setup.exe' }], note: 'Instalator nie ma podpisu kodu; gdy SmartScreen wyświetli ostrzeżenie, kliknij „Więcej informacji → Uruchom mimo to”.', installCmd: 'winget install qier222.YesPlayMusic' },
       { os: 'Linux', detail: 'x64 / arm64', assets: [{ label: 'x64', url: '/download/linux-x64.tar.gz' }, { label: 'ARM64', url: '/download/linux-arm64.tar.gz' }], noteBefore: 'Wymaga libmpv2. Zainstaluj menedżerem pakietów swojej dystrybucji, np.:', noteCmd: 'sudo apt install libmpv2', noteAfter: 'W starszych dystrybucjach pakiet nazywa się libmpv1.', installCmd: 'flatpak install flathub io.github.qier222.YesPlayMusic' },
     ],

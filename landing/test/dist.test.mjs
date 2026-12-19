@@ -49,7 +49,7 @@ for (const [lang, html] of Object.entries(pages)) {
     assert.equal(ld['@graph'], undefined, 'no other types in the JSON-LD');
     assert.equal(ld.name, 'YesPlayMusic');
     assert.equal(ld.applicationCategory, 'MultimediaApplication');
-    assert.equal(ld.operatingSystem, 'macOS, Windows, Linux');
+    assert.equal(ld.operatingSystem, 'macOS 13+, Windows, Linux');
     assert.deepEqual(ld.offers, { '@type': 'Offer', price: '0', priceCurrency: 'USD' });
     assert.equal(ld.downloadUrl, 'https://github.com/qier222/YesPlayMusic/releases/latest');
     assert.equal(ld.description, d.description);

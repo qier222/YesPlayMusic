@@ -18,7 +18,7 @@ const vi: typeof zh = {
     label: 'TÍNH NĂNG',
     title: 'Không chỉ đẹp mắt, mà còn mượt mà.',
     coverflow: { title: 'Coverflow', body: 'Kéo, cuộn hoặc dùng phím mũi tên để lật xem album, danh sách phát, bài hát và nghệ sĩ. Nhấp một lần để phát.' },
-    native: { title: 'Ứng dụng gốc', body: 'Viết lại hoàn toàn bằng Flutter và biên dịch thành ứng dụng gốc cho từng nền tảng, không phải trình duyệt bọc web.', builtWith: 'Built with' },
+    native: { title: 'Ứng dụng gốc', body: 'Viết lại hoàn toàn bằng MyGo và biên dịch thành ứng dụng gốc cho từng nền tảng, không phải trình duyệt bọc web.', builtWith: 'Built with' },
     shelf: { title: 'Kệ đĩa nhạc', body: 'Các album xếp ngay ngắn như gáy đĩa trên kệ, sắp xếp theo ngày phát hành.' },
     local: { title: 'Nhạc trên máy', body: 'Quét thư mục, đọc thẻ siêu dữ liệu và ảnh bìa nhúng sẵn.' },
     media: { title: 'Phím media và trung tâm điều khiển', body: 'Tạm dừng hoặc chuyển bài mọi lúc mà không cần quay lại cửa sổ ứng dụng.', chips: ['Phím media', 'Nút tai nghe', 'Màn hình khóa'] },
@@ -71,7 +71,7 @@ const vi: typeof zh = {
     title: 'Chọn nền tảng của bạn',
     installVia: 'Hoặc cài qua {tool}',
     platforms: [
-      { os: 'macOS', detail: 'macOS 12+', assets: [{ label: 'Apple Silicon', url: '/download/macos.dmg' }, { label: 'Intel', url: '/download/macos-x64.dmg' }], installCmd: 'brew install --cask yesplaymusic' },
+      { os: 'macOS', detail: 'macOS 13+', assets: [{ label: 'Apple Silicon', url: '/download/macos.dmg' }, { label: 'Intel', url: '/download/macos-x64.dmg' }], installCmd: 'brew install --cask yesplaymusic' },
       { os: 'Windows', detail: 'Windows 10 / 11', assets: [{ label: 'x64', url: '/download/windows-x64-setup.exe' }, { label: 'ARM64', url: '/download/windows-arm64-setup.exe' }], note: 'Bộ cài chưa có chữ ký số; nếu SmartScreen cảnh báo, hãy bấm “More info → Run anyway”.', installCmd: 'winget install qier222.YesPlayMusic' },
       { os: 'Linux', detail: 'x64 / arm64', assets: [{ label: 'x64', url: '/download/linux-x64.tar.gz' }, { label: 'ARM64', url: '/download/linux-arm64.tar.gz' }], noteBefore: 'Cần libmpv2. Cài bằng trình quản lý gói của bản phân phối, ví dụ:', noteCmd: 'sudo apt install libmpv2', noteAfter: 'Trên các bản phân phối cũ, gói có tên libmpv1.', installCmd: 'flatpak install flathub io.github.qier222.YesPlayMusic' },
     ],

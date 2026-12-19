@@ -18,7 +18,7 @@ const ja: typeof zh = {
     label: 'FEATURES',
     title: '見た目は美しく、使いやすさも本格派',
     coverflow: { title: 'Coverflow', body: 'ドラッグ、スクロール、矢印キーでアルバム、プレイリスト、アーティストをめくり、クリックで再生。' },
-    native: { title: '真のネイティブアプリ', body: 'Flutter でゼロから作り直した、各プラットフォーム向けのネイティブアプリ。Web サイトのラッパーではありません。', builtWith: 'Built with' },
+    native: { title: '真のネイティブアプリ', body: 'MyGo でゼロから作り直した、各プラットフォーム向けのネイティブアプリ。Web サイトのラッパーではありません。', builtWith: 'Built with' },
     shelf: { title: 'レコード棚のライブラリ', body: 'アルバムがレコードの背表紙のように棚に並び、リリース順に整理されます。' },
     local: { title: 'ローカル音楽', body: 'フォルダーをスキャンして、タグや埋め込みのカバーアートを読み込みます。' },
     media: { title: 'メディアキーとシステムコントロール', body: 'ウィンドウに戻らなくても、一時停止や曲送りができます。', chips: ['メディアキー', 'ヘッドホンのボタン', 'ロック画面'] },
@@ -71,7 +71,7 @@ const ja: typeof zh = {
     title: 'プラットフォームを選択',
     installVia: 'または {tool} でインストール',
     platforms: [
-      { os: 'macOS', detail: 'macOS 12 以降', assets: [{ label: 'Apple Silicon', url: '/download/macos.dmg' }, { label: 'Intel', url: '/download/macos-x64.dmg' }], installCmd: 'brew install --cask yesplaymusic' },
+      { os: 'macOS', detail: 'macOS 13 以降', assets: [{ label: 'Apple Silicon', url: '/download/macos.dmg' }, { label: 'Intel', url: '/download/macos-x64.dmg' }], installCmd: 'brew install --cask yesplaymusic' },
       { os: 'Windows', detail: 'Windows 10 / 11', assets: [{ label: 'x64', url: '/download/windows-x64-setup.exe' }, { label: 'ARM64', url: '/download/windows-arm64-setup.exe' }], note: 'インストーラーはコード署名されていません。SmartScreen の警告が出たら「詳細情報」→「実行」の順にクリックしてください。', installCmd: 'winget install qier222.YesPlayMusic' },
       { os: 'Linux', detail: 'x64 / arm64', assets: [{ label: 'x64', url: '/download/linux-x64.tar.gz' }, { label: 'ARM64', url: '/download/linux-arm64.tar.gz' }], noteBefore: 'libmpv が必要です。ディストリビューションのパッケージマネージャーでインストールしてください。例:', noteCmd: 'sudo apt install libmpv2', noteAfter: '古いディストリビューションではパッケージ名は libmpv1 です。', installCmd: 'flatpak install flathub io.github.qier222.YesPlayMusic' },
     ],

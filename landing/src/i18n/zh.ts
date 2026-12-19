@@ -16,7 +16,7 @@ export default {
     label: 'FEATURES',
     title: '不只是好看，也好用',
     coverflow: { title: 'Coverflow', body: '拖拽、滚轮或方向键翻阅专辑、歌单、歌曲和艺人，点一下就播放' },
-    native: { title: '原生应用', body: '用 Flutter 从头重写，编译成各平台的原生程序，不是网页套壳', builtWith: 'Built with' },
+    native: { title: '原生应用', body: '用 MyGo 从头重写，编译成各平台的原生程序，不是网页套壳', builtWith: 'Built with' },
     shelf: { title: '唱片架音乐库', body: '专辑像书脊一样排在架上，按发行时间排列' },
     local: { title: '本地音乐', body: '扫描文件夹，读取标签和内嵌封面' },
     media: { title: '媒体键和控制中心', body: '不用切回窗口，也能暂停、切歌', chips: ['媒体键', '耳机按键', '锁屏'] },
@@ -69,7 +69,7 @@ export default {
     title: '选择你的平台',
     installVia: '或通过 {tool} 安装',
     platforms: [
-      { os: 'macOS', detail: 'macOS 12 及以上', assets: [{ label: 'Apple Silicon', url: '/download/macos.dmg' }, { label: 'Intel', url: '/download/macos-x64.dmg' }], installCmd: 'brew install --cask yesplaymusic' },
+      { os: 'macOS', detail: 'macOS 13 及以上', assets: [{ label: 'Apple Silicon', url: '/download/macos.dmg' }, { label: 'Intel', url: '/download/macos-x64.dmg' }], installCmd: 'brew install --cask yesplaymusic' },
       { os: 'Windows', detail: 'Windows 10 / 11', assets: [{ label: 'x64', url: '/download/windows-x64-setup.exe' }, { label: 'ARM64', url: '/download/windows-arm64-setup.exe' }], note: '安装包没有代码签名，SmartScreen 提示时点「更多信息 → 仍要运行」。', installCmd: 'winget install qier222.YesPlayMusic' },
       { os: 'Linux', detail: 'x64 / arm64', assets: [{ label: 'x64', url: '/download/linux-x64.tar.gz' }, { label: 'ARM64', url: '/download/linux-arm64.tar.gz' }], noteBefore: '需要系统装有 libmpv。用发行版的包管理器安装，例如：', noteCmd: 'sudo apt install libmpv2', noteAfter: '较旧的发行版包名为 libmpv1。', installCmd: 'flatpak install flathub io.github.qier222.YesPlayMusic' },
     ],
