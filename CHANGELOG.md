@@ -4,14 +4,28 @@
 
 ## [Unreleased]
 
-<!-- 3.2 草稿 / 3.2 draft -->
+## [3.2.0] - 未发布 / Unreleased
 
-- 应用改用 Go（[MyGo](https://github.com/egoist/mygo)）重写，界面和功能与 3.1 保持一致；设置、播放队列、搜索记录、插件和插件的登录状态在第一次启动时从 3.1 自动迁移。 / The app is rewritten in Go ([MyGo](https://github.com/egoist/mygo)) with the same interface and features as 3.1; settings, the play queue, search history, plugins and their sign-ins move over from 3.1 on first launch.
-- 3.0 / 3.1 通过自动更新直接升级到 3.2，安装包、文件名和安装位置不变。 / 3.0 and 3.1 update to 3.2 through the built-in updater; installers, file names and install locations stay the same.
-- macOS 最低版本改为 macOS 13；macOS 12 上的 3.1 不会收到这次更新。 / macOS 13 or later is now required; 3.1 on macOS 12 is not offered this update.
-- Linux 版改用 GTK 4（4.14 或更新，Ubuntu 24.04 起），网页登录改用 WebKitGTK 6.0；不再支持 Ubuntu 22.04。 / Linux now uses GTK 4 (4.14 or later, Ubuntu 24.04 and later) and WebKitGTK 6.0 for web sign-in; Ubuntu 22.04 is no longer supported.
-- 修复音乐库「艺人」里同一位艺人重复出现、没有头像的问题，头像按需加载。 / Fixed library artists appearing twice or without pictures; pictures now load as rows appear.
-- macOS：⌘W 关闭窗口，与红点按钮一致（受「关闭窗口后继续在后台运行」控制，最前的登录窗口优先关闭）；Windows/Linux 上 Ctrl+W 与各自的关闭按钮同路径。 / macOS: ⌘W closes the window like the red button (honors "keep running after closing window", and closes a frontmost sign-in window first); on Windows and Linux Ctrl+W takes the same path as the close button.
+- 桌面应用从 Flutter 迁移到 Go，使用原生界面工具包 [MyGo](https://github.com/egoist/mygo)。首次启动从 3.0 / 3.1 自动导入设置（含音量和静音）、播放队列、搜索记录、插件及其登录状态，已缓存的歌曲在后台导入。 / The desktop app moves from Flutter to Go using the [MyGo](https://github.com/egoist/mygo) native UI toolkit. On first launch it imports settings (including volume and mute), the play queue, search history, plugins and their sign-ins from 3.0 or 3.1, then imports cached songs in the background.
+- 官方 macOS、Windows 版沿用安装包命名和安装位置，可用内置更新器从 3.0 / 3.1 升级；Linux 仍在「设置 → 关于」提示新版本。 / Official macOS and Windows builds keep the package names and install locations and support upgrades from 3.0 and 3.1 through the built-in updaters. Linux continues to show updates in Settings → About.
+- macOS 最低要求为 macOS 13，支持 Apple Silicon 和 Intel；macOS 12 上的 3.1 不会收到这次更新。Windows 继续支持 Windows 10 / 11（x64、ARM64）。Linux（x64、ARM64）需要 `libmpv.so.2`（Ubuntu 包名为 `libmpv2`）和 GTK 4.14 或更新版本（Ubuntu 24.04 起），插件网页登录另需 WebKitGTK 6.0。 / macOS now requires version 13 or later on Apple Silicon and Intel. The updater will skip 3.1 installations on macOS 12. Windows 10 and 11 remain supported on x64 and ARM64. Linux builds for x64 and ARM64 require `libmpv.so.2` (`libmpv2` on Ubuntu) and GTK 4.14 or later (Ubuntu 24.04 onward). Plugin web sign-in also requires WebKitGTK 6.0.
+- macOS 安装包改用从锁定的上游源码构建的 libmpv 0.42.0，支持 CoreAudio 和 HTTPS。应用附带第三方许可声明，发布资产增加对应的 libmpv 源码归档（含依赖源码和构建脚本）。 / macOS packages now bundle libmpv 0.42.0 built from pinned upstream sources, with CoreAudio and HTTPS support. The app includes third-party notices, and the release assets include a matching libmpv source archive with dependency sources and build scripts. (#2706)
+- 音乐库「艺人」改为圆形头像卡片，去除重复艺人并按需加载头像。本地音乐库显示全部歌曲的艺人；插件音乐源只显示已关注的艺人。 / The Library Artists tab uses cards with round portraits, deduplicates artists and loads artwork on demand. It lists artists from all local tracks in the local library and followed artists for plugin sources.
+- 插件兼容性：音乐源需提供 `followedArtists` 才会显示「艺人」页签，关注按钮还需 `followArtist`。`library({kind: "artists"})` 已停止使用。 / Plugin compatibility: music sources need `followedArtists` to show the Artists tab and `followArtist` as well for follow buttons. The app no longer calls `library({kind: "artists"})`.
+- 本地音乐库可在「设置 → 外观」开启「文件夹」页签，按一级文件夹浏览、播放或随机播放。 / Enable the Folders tab in Settings → Appearance to browse, play or shuffle top-level folders in the local library.
+- 「设置 → 歌词」可选择主歌词字体并预览，也可选择独立的歌词插件。歌词插件可通过 `lookupLyrics` 提供 TTML、YRC、QRC、LRC / ELRC 或纯文本。 / Settings → Lyrics offers a main lyric font picker with a preview and a choice of independent lyrics provider. Providers can return TTML, YRC, QRC, LRC / ELRC or plain text through `lookupLyrics`.
+- 「设置 → 通用 → 歌词」可选择仅原文、原文与译文（默认）或仅译文，适用于「正在播放」和底部播放栏。仅译文模式下，某行没有译文时显示该行原文。 / Settings → General → Lyrics lets you show the original only, original and translation (default), or translation only in Now Playing and the player bar. In translation-only mode, a line without a translation shows the original. (#2707)
+- 歌曲和专辑可根据音乐源提供的内容分级显示 E 标记；「正在播放」的「更多」菜单加入歌曲操作。 / Tracks and albums can show an E badge based on the source's content rating. The Now Playing More menu now includes track actions.
+- 不可播放的歌曲会置灰，新建播放队列时会过滤，播放过程中遇到也会跳过。只读音乐源的收藏按钮会提示操作不可用，收藏状态保持原样。 / Unavailable tracks are dimmed, filtered out when building queues and skipped during playback. Like buttons for read-only music sources explain that the action is unavailable and preserve the current state.
+- 已开始播放的 HTTP(S) 音频渐进下载若确认响应体被截短并导致提前结束，应用可额外重开一次，从原位置恢复并保留队列及暂停或拖动进度的操作。再次失败会报告错误并停留在该曲目。 / If progressive HTTP(S) audio has started playing and ends early because the response body was confirmed to be truncated, the app can reopen it once, resume from the saved position, and preserve the queue and any pause or seek action. If recovery fails, it reports the error and stays on that track. (#2708)
+- 音乐源插件可用 `expiresAt`（Unix 毫秒时间戳）声明 HTTP(S) 播放地址的过期时间。切歌时才打开带期限的地址。开播或跳转前如果地址已过期，应用可使用同一次恢复机会向插件获取新地址和请求头，并从原位置继续。HTTP 状态码本身不会触发续签，已打开的连接和完整缓存可继续播放。 / Source plugins can declare HTTP(S) stream URL expiry using `expiresAt` (Unix time in milliseconds). Time-limited URLs open at track handoff. If a URL has expired before opening or seeking, the app can use the same single recovery attempt to fetch a fresh URL and headers and resume from the saved position. HTTP status codes alone do not trigger renewal. Already-open connections and complete cached files can keep playing. (#2710)
+- 音量滚轮每个滚动事件固定调整 5%，触控板仍可连续调节。插件可通过 `playEnded` 获取每次播放结束时的实际收听时长，拖动进度不会计入。 / Volume changes by five percentage points per mouse-wheel event, while touchpad adjustments remain continuous. Plugins can use `playEnded` to receive the final listening time for each play, excluding seeks.
+- 新增「显示主窗口」全局快捷键，可在设置中分配；macOS 灵动岛可选择跟随主显示器或优先显示在刘海屏上。 / A global Show Main Window shortcut can be assigned in Settings. On macOS, the Dynamic Island can follow the primary display or prefer a notched display.
+- macOS 的 ⌘W 和 Windows / Linux 的 Ctrl+W 与窗口关闭按钮行为一致，遵循后台运行设置；macOS 优先关闭最前方的登录窗口。主窗口会调整到屏幕工作区内，避免标题栏移出屏幕。 / The close shortcut (⌘W on macOS, Ctrl+W on Windows and Linux) behaves like the window close button and honors the background-running setting. On macOS it closes a frontmost sign-in window first. The main window fits the display's work area so the title bar stays reachable.
+- Linux 支持系统托盘菜单，可显示窗口和控制播放。Windows 重复启动会唤回已有窗口，安装更新或卸载时会退出安装目录中的应用实例。 / Linux supports a system tray menu for restoring the window and controlling playback. On Windows, a second launch brings back the existing window, and the installer or uninstaller stops the copy running from the installation folder.
+- 插件安装菜单整理了本地安装入口，诊断日志以可复制的纯文本显示；应用会按显示大小选用插件提供的封面规格。 / The plugin install menu groups local install options, diagnostics appear as copyable plain text, and the app picks from plugin-provided artwork sizes to suit the display size.
+- 插件可请求播放控制权限。经插件声明并由用户单独授权后，插件只能播放或暂停当前曲目。授权默认关闭，撤销后先前排队的请求会失效。 / Plugins can request playback control. A plugin must declare the permission and receive a separate user grant to play or pause the current track. The grant is off by default, and revoking it invalidates queued requests. (#2709)
+- 官网补齐 7 种语言，并在下载区提供可复制的 Homebrew、WinGet 和 Flatpak 安装命令。 / The website adds seven languages and provides copyable Homebrew, WinGet and Flatpak commands in the download section.
 
 ## [3.1.1] - 2026-12-01
 
@@ -82,7 +96,8 @@ YesPlayMusic 用 Flutter 重写的第一个版本。
 - 日志写进本地文件，设置 → 关于 里可以打开。
 - 匿名使用统计，可以在 设置 → 关于 里关闭。
 
-[Unreleased]: https://github.com/qier222/YesPlayMusic/compare/v3.1.1...HEAD
+[Unreleased]: https://github.com/qier222/YesPlayMusic/compare/v3.2.0...HEAD
+[3.2.0]: https://github.com/qier222/YesPlayMusic/compare/v3.1.1...v3.2.0
 [3.1.1]: https://github.com/qier222/YesPlayMusic/compare/v3.1.0...v3.1.1
 [3.1.0]: https://github.com/qier222/YesPlayMusic/compare/v3.0.0...v3.1.0
 [3.0.0]: https://github.com/qier222/YesPlayMusic/releases/tag/v3.0.0
