@@ -189,6 +189,9 @@
     "description": "Settings label: default tab opened when entering the Library page"
   },
   "langSystem": "跟随系统",
+  "lyricsSource": "歌词来源",
+  "lyricsOriginal": "歌曲原有歌词",
+  "lyricsSourceHint": "所选插件会收到歌名、艺人、专辑和时长。",
   "settingsLyricFont": "歌词字体",
   "@settingsLyricFont": {
     "description": "Label for the main lyrics font selector."

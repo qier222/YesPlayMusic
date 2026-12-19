@@ -40,6 +40,9 @@ func PlayerLyrics(t *model.Track, loading bool, words *model.Lyrics) map[string]
 		return j
 	}
 	out := map[string]any{}
+	if words.Untimed {
+		out["untimed"] = true
+	}
 	if words.LRC != "" {
 		out["lrc"] = words.LRC
 	}

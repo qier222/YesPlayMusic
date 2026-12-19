@@ -24,6 +24,7 @@ import (
 	"github.com/qier222/YesPlayMusic/mygo/internal/app/settings"
 	"github.com/qier222/YesPlayMusic/mygo/internal/app/shortcuts"
 	"github.com/qier222/YesPlayMusic/mygo/internal/model"
+	"github.com/qier222/YesPlayMusic/mygo/internal/plugin"
 	"github.com/qier222/YesPlayMusic/mygo/internal/ui/l10n"
 	"github.com/qier222/YesPlayMusic/mygo/internal/ui/nowplaying"
 	"github.com/qier222/YesPlayMusic/mygo/internal/ui/pages"
@@ -261,6 +262,21 @@ func setUp(app App) {
 			return ""
 		}, func(source, _ string) { app.Plugins.SetPlaying(source) })
 		startWithSource(app)
+		if app.Settings != nil && app.Lyrics != nil {
+			type provider struct {
+				id     string
+				source *plugin.Source
+			}
+			ui.Watch(func() provider {
+				app.Plugins.Watch()
+				id := app.Settings.LyricsProvider()
+				return provider{id, app.Plugins.Plugin(id)}
+			}, func(now, old provider) {
+				if now != old {
+					app.Lyrics.Reload()
+				}
+			})
+		}
 		// With a plugin as the source, the folders of the computer wait to be
 		// looked through until its library shows.
 		ui.Watch(func() bool {

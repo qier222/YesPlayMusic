@@ -176,8 +176,10 @@ func (v *lyricsView) line(k lineKey) {
 	scale := func(small float32) float32 { return small + (1-small)*large.Get() }
 
 	ui.Box().OnHover(hovered.Set).OnClick(func() {
-		v.follow()
-		v.page.Playback.Seek(box.Start)
+		if !box.Untimed {
+			v.follow()
+			v.page.Playback.Seek(box.Start)
+		}
 	}).Style(
 		s.Position(s.Absolute), s.Left(0), s.Top(0), s.Width(lyricsWidth), s.Cursor(s.CursorPointer),
 		s.Height(func() float32 { return k.of.height(k.i, v.shown.Get().large) }),
@@ -221,6 +223,9 @@ func (v *lyricsView) move(y *ui.Animated, to float32) {
 // opacity fades the lines with their distance from the one being sung. While
 // the user browses they are all easy to read.
 func (v *lyricsView) opacity(i int, hovered bool) float32 {
+	if lines := v.layout.Get().lines; len(lines) > 0 && lines[0].Untimed {
+		return .85
+	}
 	distance := max(i-v.last(), v.last()-i)
 	if v.active() < 0 {
 		distance++
@@ -268,7 +273,9 @@ func (v *lyricsView) scroll(e ui.ScrollEvent) bool {
 	if v.cancel != nil {
 		v.cancel()
 	}
-	v.cancel = v.context.After(browseTime, v.follow)
+	if !l.lines[0].Untimed {
+		v.cancel = v.context.After(browseTime, v.follow)
+	}
 	return true
 }
 

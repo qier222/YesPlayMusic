@@ -205,6 +205,14 @@ func (s *Settings) SetRaw(name string, v any) {
 	})
 }
 
+// LyricsProvider is empty for original lyrics; never select a provider implicitly.
+func (s *Settings) LyricsProvider() string {
+	return s.read(func(p *platform.Prefs) any { return p.LyricsProvider }).(string)
+}
+func (s *Settings) SetLyricsProvider(id string) {
+	s.change(func(p *platform.Prefs) { p.LyricsProvider = id })
+}
+
 // CacheDir is where the user moved the caches, "" for the default place.
 func (s *Settings) CacheDir() string {
 	return s.read(func(p *platform.Prefs) any { return p.CacheDir }).(string)
