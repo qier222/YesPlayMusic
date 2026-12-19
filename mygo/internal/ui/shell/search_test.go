@@ -6,6 +6,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
+	"github.com/qier222/YesPlayMusic/mygo/internal/app/navigation"
 	"github.com/qier222/YesPlayMusic/mygo/internal/ui/l10n"
 )
 
@@ -67,5 +68,47 @@ func TestSuggestionsComeIn(t *testing.T) {
 	w.step(time.Millisecond)
 	if _, ok := w.shown(name); ok {
 		t.Error("they still show as they close")
+	}
+}
+
+// Only explicitly rated results get a badge, including one of two albums
+// with the same title. A track's rating does not stand in for its album's.
+func TestExplicitBadgesInSearchAndAlbum(t *testing.T) {
+	w := withSource(t, `
+const explicit = {id: "explicit", name: "Same Album", contentRating: "explicit"};
+const clean = {id: "clean", name: "Same Album", contentRating: "clean"};
+const tracks = [
+  {id: "one", name: "Explicit Track", contentRating: "explicit"},
+  {id: "two", name: "Clean Track", contentRating: "clean", album: explicit},
+  {id: "three", name: "Unknown Track", contentRating: "unknown"}
+];
+export function search({kind}) {
+  if (kind === "tracks") return {tracks};
+  if (kind === "albums") return {albums: [explicit, clean]};
+  return {};
+}
+export function album({id}) { return {album: id === "explicit" ? explicit : clean, tracks}; }
+`)
+	w.Key(ui.Cmd, ui.KeyF)
+	w.until(func() bool { return w.Focused("搜索歌曲、专辑、歌手和歌单") })
+	w.Type("same")
+	w.Key(0, ui.KeyEnter)
+	w.until(func() bool { return w.HasExactText("Explicit Track") && w.HasExactText("Same Album") })
+	badges := func() int {
+		n := 0
+		for _, text := range w.Texts() {
+			if text == "E" {
+				n++
+			}
+		}
+		return n
+	}
+	if n := badges(); n != 2 {
+		t.Fatalf("got %d badges in search, want one track and one album: %q", n, w.Texts())
+	}
+	w.app.Navigation.Go(navigation.Route{Page: navigation.Album, ID: "clean", Source: w.plugins.Chosen()})
+	w.until(func() bool { return w.HasExactText("Clean Track") })
+	if n := badges(); n != 1 {
+		t.Fatalf("got %d badges in a clean album, want only the explicit track: %q", n, w.Texts())
 	}
 }

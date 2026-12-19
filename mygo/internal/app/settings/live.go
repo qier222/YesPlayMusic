@@ -12,6 +12,7 @@ import (
 type Live struct {
 	*Settings
 	lang         *ui.Signal[string]
+	lyricFont    *ui.Signal[LyricFont]
 	changes      *ui.Signal[int]
 	lyricDisplay *ui.Signal[model.LyricDisplay]
 	// OnLang is called with the language chosen before the interface is
@@ -24,9 +25,17 @@ type Live struct {
 // NewLive follows s; on the main thread.
 func NewLive(s *Settings) *Live {
 	return &Live{
-		Settings: s, lang: ui.NewSignal(s.Lang()), changes: ui.NewSignal(0),
+		Settings: s, lang: ui.NewSignal(s.Lang()), changes: ui.NewSignal(0), lyricFont: ui.NewSignal(s.LyricFont()),
 		lyricDisplay: ui.NewSignal(s.Prefs().LyricDisplay.Valid()),
 	}
+}
+
+// LyricFont follows the main lyrics' font while settings change.
+func (l *Live) LyricFont() LyricFont { return l.lyricFont.Get() }
+
+func (l *Live) SetLyricFont(font LyricFont) {
+	l.Settings.SetLyricFont(font)
+	l.lyricFont.Set(l.Settings.LyricFont())
 }
 
 // Language is the language code chosen, "system" to follow the system's.
@@ -58,6 +67,9 @@ func (l *Live) LibraryDefaultTab() string { l.changes.Get(); return l.Settings.L
 // SetLibraryDefaultTab chooses the tab the library opens on.
 func (l *Live) SetLibraryDefaultTab(tab string) { l.Settings.SetLibraryDefaultTab(tab); l.bump() }
 
+func (l *Live) LyricsProvider() string      { l.changes.Get(); return l.Settings.LyricsProvider() }
+func (l *Live) SetLyricsProvider(id string) { l.Settings.SetLyricsProvider(id); l.bump() }
+
 // On tells whether a choice is on.
 func (l *Live) On(t Toggle) bool { l.changes.Get(); return l.Settings.On(t) }
 
@@ -87,3 +99,9 @@ func (l *Live) SetLyricDisplay(d model.LyricDisplay) {
 	l.Settings.change(func(p *platform.Prefs) { p.LyricDisplay = d })
 	l.lyricDisplay.Set(d)
 }
+
+// IslandPrimaryDisplay follows changes to the island's target display.
+func (l *Live) IslandPrimaryDisplay() bool { l.changes.Get(); return l.Settings.IslandPrimaryDisplay() }
+
+// SetIslandPrimaryDisplay both saves the choice and moves an open island.
+func (l *Live) SetIslandPrimaryDisplay(on bool) { l.Settings.SetIslandPrimaryDisplay(on); l.bump() }

@@ -43,7 +43,7 @@ func TestAClearedSearchTakesWhatIsTyped(t *testing.T) {
 
 // The tip of the song that plays is over the middle of all of its card.
 func TestTheTipOfTheSongIsOverItsCard(t *testing.T) {
-	w := playing(t)
+	w := pluginSong(t)
 	w.step(time.Second)
 	tip := l10n.OpenNowPlaying()
 	card := w.middle(tip)

@@ -48,14 +48,16 @@ type Page struct {
 	Artwork    *artwork.Artwork
 	Tone       *artwork.Tone
 	Lyrics     *lyrics.Lyrics
-	Settings   *settings.Live
 	Likes      *likes.Likes
+	Settings   *settings.Live
 	Notify     func(text string) // tells what a menu did
 	// Content is what online sources tell of the song: comments and songs
 	// like it. It may be nil.
 	Content *online.Content
 	// SongMenu gives target the menu of a song.
 	SongMenu func(target ui.Element, song func() *model.Track) (held func() bool)
+	// SongMenuItems fills the More menu with the actions of its song.
+	SongMenuItems func(*ui.MenuParts, *model.Track)
 
 	drafting *ui.Signal[*draft] // the comment being written, if one is
 	// feeds are the comments read, and feedKeys in which order they were

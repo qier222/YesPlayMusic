@@ -197,6 +197,25 @@
     "description": "Settings label: default tab opened when entering the Library page"
   },
   "langSystem": "跟随系统",
+  "lyricsSource": "歌词来源",
+  "lyricsOriginal": "歌曲原有歌词",
+  "lyricsSourceHint": "所选插件会收到歌名、艺人、专辑和时长。",
+  "settingsLyricFont": "歌词字体",
+  "@settingsLyricFont": {
+    "description": "Label for the main lyrics font selector."
+  },
+  "lyricFontWide": "宽体特粗（默认）",
+  "@lyricFontWide": {
+    "description": "Default wide extra-bold main lyric font option."
+  },
+  "lyricFontStandard": "标准半粗",
+  "@lyricFontStandard": {
+    "description": "Standard-width semi-bold main lyric font option."
+  },
+  "lyricFontPreview": "晨光 · Morning light",
+  "@lyricFontPreview": {
+    "description": "A neutral one-line lyric font sample. Include Latin letters if the translation uses a non-Latin script, to demonstrate the Archivo font change."
+  },
   "settingsMiniLyric": "迷你播放器始终显示歌词",
   "@settingsMiniLyric": {
     "description": "Settings toggle: on, the mini player always shows the current lyric; off, only while hovering its progress bar"
@@ -217,6 +236,9 @@
   "@trayQuit": {
     "description": "Windows/Linux tray icon menu item that quits the app"
   },
+  "islandDisplay": "灵动岛显示位置",
+  "islandPrimary": "主显示器",
+  "islandPreferNotch": "优先内建刘海屏",
   "settingsDynamicIsland": "灵动岛",
   "settingsDynamicIslandHint": "在屏幕顶部的刘海处显示正在播放，鼠标移上去展开控制",
   "settingsDockArt": "播放时将 Dock 图标显示为专辑封面",
@@ -663,6 +685,12 @@
     }
   },
 
+  "tabFolders": "文件夹",
+  "@tabFolders": { "description": "Local library tab label" },
+  "settingsLibraryFolders": "在音乐库中显示文件夹",
+  "@settingsLibraryFolders": { "description": "Setting to show the optional folders tab for local music" },
+  "libraryNoFolders": "没有包含音乐的文件夹",
+  "@libraryNoFolders": { "description": "Shown when the local library has no music folders" },
   "tabSongs": "歌曲",
   "tabAlbums": "专辑",
   "tabPlaylists": "歌单",
@@ -1125,6 +1153,8 @@
       "name": { "type": "String" }
     }
   },
+  "toastLikesReadOnly": "此音源不支持更改歌曲的喜欢状态",
+  "@toastLikesReadOnly": { "description": "Shown when trying to like or unlike a track from a read-only source." },
   "toastLikeFailed": "没能喜欢这首歌",
   "toastUnlikeFailed": "没能取消喜欢",
   "toastSaveAlbumFailed": "没能收藏这张专辑",
@@ -1495,6 +1525,8 @@
   "@shortcutScopeGlobal": { "description": "Shortcuts column header and popover scope label for global shortcuts" },
   "shortcutUnset": "未设置",
   "@shortcutUnset": { "description": "Placeholder text for an unbound shortcut slot" },
+  "shortcutShowMainWindow": "显示主窗口",
+  "@shortcutShowMainWindow": { "description": "Global shortcut action to show and focus the main window" },
   "shortcutOpenSearch": "打开搜索",
   "@shortcutOpenSearch": { "description": "Shortcut action label for opening search" },
   "shortcutModifiers": "修饰键",
@@ -1552,5 +1584,7 @@
   "pluginDiagnosticsEmpty": "还没有诊断记录",
   "@pluginDiagnosticsEmpty": {"description": "Empty state title in the plugin diagnostics dialog"},
   "pluginDiagnosticsEmptySub": "本次应用运行期间的控制台输出、生命周期事件和调用结果会显示在这里",
-  "@pluginDiagnosticsEmptySub": {"description": "Empty state explanation in the plugin diagnostics dialog"}
+  "@pluginDiagnosticsEmptySub": {"description": "Empty state explanation in the plugin diagnostics dialog"},
+  "explicitContent": "露骨内容",
+  "@explicitContent": { "description": "Accessible label and tooltip for the explicit content rating badge" }
 }

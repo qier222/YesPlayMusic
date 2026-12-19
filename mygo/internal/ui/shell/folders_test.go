@@ -7,6 +7,8 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
+	"github.com/qier222/YesPlayMusic/mygo/internal/app/settings"
+	"github.com/qier222/YesPlayMusic/mygo/internal/model"
 )
 
 func TestTheLocalFoldersAreManaged(t *testing.T) {
@@ -46,4 +48,36 @@ func TestTheLocalFoldersAreManaged(t *testing.T) {
 	if w.HasExactText(dir) || len(w.app.Library.Folders().Peek()) != 0 {
 		t.Fatalf("shows %q", w.Texts())
 	}
+}
+
+func TestTheLibraryFoldersTabIsOptionalAndPlaysIndexedTracks(t *testing.T) {
+	w := open(t)
+	w.wants("文件夹", false)
+	w.click("设置")
+	w.click("在音乐库中显示文件夹")
+	w.settings.Flush()
+	if !settings.New(w.prefs).On(settings.ShowLibraryFolders) {
+		t.Fatal("toggle did not persist")
+	}
+	w.app.Library.Open([]string{"/music"}, false)
+	w.until(func() bool { return !w.app.Library.Scanning().Peek() })
+	w.click("音乐库")
+	w.click("文件夹")
+	w.click("music")
+	w.wants("Song 1", true)
+	w.click("播放")
+	if w.playback.Current().Peek().ID != "/music/001.m4a" || w.playback.Origin().Peek().Kind != model.FromFolder {
+		t.Fatal("not playing the folder")
+	}
+	w.click("随机播放")
+	if !w.playback.Shuffle().Peek() || w.playback.Origin().Peek().Kind != model.FromFolder {
+		t.Fatal("not shuffling the folder")
+	}
+	w.app.Library.Open([]string{"/elsewhere"}, false)
+	w.until(func() bool { return w.HasText("没有包含音乐的文件夹") })
+
+	w.click("设置")
+	w.click("在音乐库中显示文件夹")
+	w.click("音乐库")
+	w.wants("文件夹", false)
 }

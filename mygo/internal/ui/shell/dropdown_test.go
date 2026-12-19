@@ -124,7 +124,7 @@ func TestDropdownsOpenBesideTheirButtons(t *testing.T) {
 		at := ui.Point{X: size.Width / 2, Y: size.Height / 2}
 		w.Scroll(at, 0, -5000)
 		w.wait(time.Second)
-		for scrolled := 0; scrolled <= 300; scrolled += 100 {
+		for scrolled := 0; scrolled <= 600; scrolled += 100 {
 			for _, c := range picks {
 				b, shows := w.dropdown(c.label())
 				if !shows || b.Y < 170 || b.Y+b.H > size.Height-100 {

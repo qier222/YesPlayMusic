@@ -115,10 +115,11 @@ func (s *Source) track(j obj) *model.Track {
 	released := str(album["released"])
 	return &model.Track{
 		Source: s.ID(), ID: str(j["id"]), Title: str(j["name"]),
-		Artists:  artistRefs(j["artists"]),
-		Album:    model.AlbumRef{ID: str(album["id"]), Name: str(album["name"])},
-		Duration: time.Duration(intOf(j["duration"])) * time.Millisecond,
-		Cover:    cover, Images: images,
+		Artists:       artistRefs(j["artists"]),
+		Album:         model.AlbumRef{ID: str(album["id"]), Name: str(album["name"]), ContentRating: model.ParseContentRating(str(album["contentRating"]))},
+		ContentRating: model.ParseContentRating(str(j["contentRating"])),
+		Duration:      time.Duration(intOf(j["duration"])) * time.Millisecond,
+		Cover:         cover, Images: images,
 		Added:       timeOf(j["added"]),
 		Year:        YearOf(released),
 		Unavailable: j["unavailable"] == true,
@@ -140,7 +141,7 @@ func (s *Source) album(j obj) *model.Album {
 		Source: s.ID(), ID: str(j["id"]), Name: str(j["name"]), Cover: cover, Images: images,
 		Artists: artistRefs(j["artists"]), Released: str(j["released"]), Saved: j["saved"] == true,
 		Kind: str(j["kind"]), Count: intOf(j["trackCount"]), Copyright: str(j["copyright"]),
-		Added: timeOf(j["added"]),
+		Added: timeOf(j["added"]), ContentRating: model.ParseContentRating(str(j["contentRating"])),
 	}
 	a.Year = YearOf(a.Released)
 	if len(a.Artists) > 0 {
@@ -328,7 +329,8 @@ func trackJSON(t *model.Track) obj {
 	if len(artists) > 0 {
 		j["artists"] = artists
 	}
-	album := obj{"id": t.Album.ID, "name": t.Album.Name}
+	album := obj{"id": t.Album.ID, "name": t.Album.Name, "contentRating": string(t.Album.ContentRating)}
+	j["contentRating"] = string(t.ContentRating)
 	if strings.HasPrefix(t.Cover, "http://") || strings.HasPrefix(t.Cover, "https://") {
 		album["imageUrl"] = t.Cover
 	}

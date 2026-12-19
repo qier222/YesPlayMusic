@@ -62,6 +62,11 @@ func (m *Manager) Scrobble(t *model.Track, started time.Time, played time.Durati
 	m.tell(plugin.OpScrobble, func(s *plugin.Source) error { return s.Scrobble(t, started, played) })
 }
 
+// PlayEnded reports the final listening time without recording another scrobble.
+func (m *Manager) PlayEnded(t *model.Track, started time.Time, played time.Duration) {
+	m.tell(plugin.OpPlayEnded, func(s *plugin.Source) error { return s.PlayEnded(t, started, played) })
+}
+
 // LyricsChanged tells the plugins allowed to read lyrics that those of the
 // song playing are known, as host.player.lyrics answers.
 func (m *Manager) LyricsChanged(answer map[string]any) {

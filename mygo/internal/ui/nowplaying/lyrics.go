@@ -7,6 +7,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"github.com/qier222/YesPlayMusic/mygo/internal/app/lyrics"
+	"github.com/qier222/YesPlayMusic/mygo/internal/app/settings"
 	"github.com/qier222/YesPlayMusic/mygo/internal/ui/theme"
 )
 
@@ -26,11 +27,14 @@ const (
 	touchpadSpeed = 2
 )
 
-var (
-	wordsStyle = s.Of(
-		theme.Text(wordsSize, 900, theme.Wide), s.SingleLine(false), s.FixedLineHeight(wordsSize*wordsHeight),
+func wordsStyle(standard bool) s.Attr {
+	return s.Of(
+		theme.LyricText(wordsSize, standard), s.SingleLine(false), s.FixedLineHeight(wordsSize*wordsHeight),
 		s.TextColor(theme.White),
 	)
+}
+
+var (
 	translationStyle = s.Of(
 		theme.Text(translationSize, 700, theme.Body), s.SingleLine(false), s.FixedLineHeight(translationSize*translationHeight), s.TextColor(white(0.85)),
 	)
@@ -76,18 +80,36 @@ func (n *Page) lyrics() {
 		heightIn := func(style s.Attr) func(string) float32 {
 			return func(text string) float32 { return c.ShapeText(text, style, lyricsWidth).Height }
 		}
-		return newLayout(n.Lyrics.Lines().Get(), heightIn(wordsStyle), heightIn(translationStyle), n.Settings.LyricDisplay())
+		standard := n.Settings != nil && n.Settings.LyricFont() == settings.LyricFontStandard
+		lines := n.Lyrics.Lines().Get()
+		l := newLayout(lines, heightIn(wordsStyle(standard)), heightIn(translationStyle), n.Settings.LyricDisplay())
+		l.standard = standard
+		return l
 	})
 	v.place = ui.NewMemo(func() lyrics.Place { return lyrics.At(n.Lyrics.Lines().Get(), n.Playback.Position().Get()) })
 	v.height = ui.NewMemo(func() float32 { return max(c.Size().Get().Height-bodyTop-barRoom, 0) })
 	v.shown = ui.NewMemo(v.window)
-	ui.Watch(v.layout.Get, func(_, _ *layout) { v.follow() })
+	ui.Watch(v.layout.Get, v.relayout)
 
 	ui.Box().Mask(lyricsFade).OnScroll(v.scroll).Style(
 		s.Position(s.Absolute), s.Left(0), s.Right(0), s.Top(bodyTop), s.Bottom(0), s.Overflow(s.Clip),
 	).Children(func() {
 		ui.For(v.near, func(k lineKey) [2]int64 { return [2]int64{k.of.gen, int64(k.i)} }, v.line)
 	})
+}
+
+// relayout keeps the browsed line in place when the same lyrics reflow.
+func (v *lyricsView) relayout(next, prev *layout) {
+	if prev == nil || next.sheet == nil || next.sheet != prev.sheet {
+		v.follow()
+		return
+	}
+	if v.browsing.Peek() {
+		offset := v.browsed.Peek()
+		at, _ := prev.between(-1, offset+v.height.Peek()*anchorAt, offset+v.height.Peek()*anchorAt)
+		at = min(at, len(prev.lines)-1)
+		v.browsed.Set(offset + next.top(at, -1) - prev.top(at, -1))
+	}
 }
 
 func (v *lyricsView) window() window {
@@ -154,8 +176,10 @@ func (v *lyricsView) line(k lineKey) {
 	scale := func(small float32) float32 { return small + (1-small)*large.Get() }
 
 	ui.Box().OnHover(hovered.Set).OnClick(func() {
-		v.follow()
-		v.page.Playback.Seek(box.Start)
+		if !box.Untimed {
+			v.follow()
+			v.page.Playback.Seek(box.Start)
+		}
 	}).Style(
 		s.Position(s.Absolute), s.Left(0), s.Top(0), s.Width(lyricsWidth), s.Cursor(s.CursorPointer),
 		s.Height(func() float32 { return k.of.height(k.i, v.shown.Get().large) }),
@@ -164,7 +188,7 @@ func (v *lyricsView) line(k lineKey) {
 	).Children(func() {
 		part := s.Of(s.Position(s.Absolute), s.Left(0), s.Top(0), s.Width(lyricsWidth), s.Origin(0, 0))
 		ui.Text(box.Text).IgnoreInput(true).Style(
-			part, wordsStyle, ui.LivePose(func() s.Transform {
+			part, wordsStyle(k.of.standard), ui.LivePose(func() s.Transform {
 				k := scale(wordsSmall)
 				return s.Transform{Y: theme.Raise(box.Text, wordsSize, wordsHeight) * k, Scale: k}
 			}),
@@ -199,6 +223,9 @@ func (v *lyricsView) move(y *ui.Animated, to float32) {
 // opacity fades the lines with their distance from the one being sung. While
 // the user browses they are all easy to read.
 func (v *lyricsView) opacity(i int, hovered bool) float32 {
+	if lines := v.layout.Get().lines; len(lines) > 0 && lines[0].Untimed {
+		return .85
+	}
 	distance := max(i-v.last(), v.last()-i)
 	if v.active() < 0 {
 		distance++
@@ -246,7 +273,9 @@ func (v *lyricsView) scroll(e ui.ScrollEvent) bool {
 	if v.cancel != nil {
 		v.cancel()
 	}
-	v.cancel = v.context.After(browseTime, v.follow)
+	if !l.lines[0].Untimed {
+		v.cancel = v.context.After(browseTime, v.follow)
+	}
 	return true
 }
 

@@ -18,6 +18,8 @@ func TestArtistsOfTheLibraryFindTheirPictures(t *testing.T) {
 		"tracks": []dict{
 			{"id": "t1", "name": "歌一", "duration": 1000, "artists": []dict{{"id": "a1", "name": "没图的歌手"}}, "album": dict{"id": "al", "name": "专辑", "imageUrl": v.URL + "/song.jpg"}},
 		},
+	})
+	v.answer("followedArtists", dict{
 		"artists": []dict{
 			{"id": "a1", "name": "没图的歌手"},
 			{"id": "a2", "name": "两次的歌手"},
@@ -27,7 +29,7 @@ func TestArtistsOfTheLibraryFindTheirPictures(t *testing.T) {
 	})
 	v.answer("artist", dict{"artist": dict{"id": "a1", "name": "没图的歌手", "imageUrl": v.URL + "/a1.jpg"}, "tracks": []dict{}})
 	w := openPlugins(t)
-	w.addSource("src.one", v.plugin("library", "artist"), `,"permissions":{"network":["127.0.0.1"]}`)
+	w.addSource("src.one", v.plugin("library", "artist", "followedArtists"), `,"permissions":{"network":["127.0.0.1"]}`)
 	w.plugins.SetSource("src.one")
 	w.step(time.Second)
 	w.library(navigation.Artists)

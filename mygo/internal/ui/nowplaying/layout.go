@@ -26,7 +26,9 @@ type layout struct {
 	growth, tallest float32
 	// gen tells layouts apart in the keys of their lines, which are printed
 	// in the accessibility tree.
-	gen int64
+	gen      int64
+	sheet    *lyrics.Line // the same slice of lyrics, before and after reflow
+	standard bool
 }
 
 var layouts atomic.Int64
@@ -42,6 +44,9 @@ type lineBox struct {
 // and of a translation, both large.
 func newLayout(lines []lyrics.Line, words, translation func(string) float32, mode model.LyricDisplay) *layout {
 	l := &layout{lines: make([]lineBox, len(lines)), gen: layouts.Add(1)}
+	if len(lines) != 0 {
+		l.sheet = &lines[0]
+	}
 	var y float32
 	for i, raw := range lines {
 		line := raw.Display(mode)
