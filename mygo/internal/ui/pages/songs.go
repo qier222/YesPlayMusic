@@ -94,7 +94,7 @@ func (l songList) songRow(r songRow, current func() bool) {
 		l.play(r.index)
 	}
 	detail := theme.Text(13, 500, theme.Body)
-	row := ui.Row().Group().Label(t.Title).OnPointer(func(e ui.PointerEvent) {
+	row := ui.Row().Group().Label(widget.RatingLabel(t.Title, t.ContentRating)).OnPointer(func(e ui.PointerEvent) {
 		if e.Kind == ui.PointerPress && e.Button == 0 && e.Clicks == 2 {
 			play()
 		}
@@ -111,7 +111,7 @@ func (l songList) songRow(r songRow, current func() bool) {
 		l.indexCell(r, current, held, play)
 		widget.Cover(l.artwork, t.Cover, 40, 8)
 		ui.Column().Style(s.Width(456), s.MarginLeft(12), s.Gap(4)).Children(func() {
-			ui.Text(t.Title).Style(
+			widget.RatedTitle(t.Title, t.ContentRating,
 				theme.Text(15, 700, theme.Semi), s.TextColor(theme.Ink), s.When(t.Unavailable, s.TextColor(theme.Faint)),
 				s.When(current, s.TextColor(theme.Accent)),
 			)

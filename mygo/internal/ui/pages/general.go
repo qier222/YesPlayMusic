@@ -169,6 +169,10 @@ func (p *Pages) appearance() {
 			return items
 		})
 	})
+	settingsRule()
+	settingsRow(64, l10n.SettingsLibraryFolders(), "", nil, func() {
+		widget.Toggle(l10n.SettingsLibraryFolders(), func() bool { return set.On(settings.ShowLibraryFolders) }, func(v bool) { set.Set(settings.ShowLibraryFolders, v) })
+	})
 }
 
 func lyricFontName(font settings.LyricFont) string {
@@ -229,6 +233,21 @@ func (p *Pages) playbackChoices() {
 	toggle(l10n.SettingsTrackChangeNotification(), "", settings.TrackChangeNotification)
 	if goos == "darwin" {
 		toggle(l10n.SettingsDynamicIsland(), l10n.SettingsDynamicIslandHint(), settings.DynamicIsland)
+		settingsRow(64, l10n.IslandDisplay(), "", nil, func() {
+			label := func(primary bool) string {
+				if primary {
+					return l10n.IslandPrimary()
+				}
+				return l10n.IslandPreferNotch()
+			}
+			pick(l10n.IslandDisplay(), func() string { return label(set.IslandPrimaryDisplay()) }, func() []widget.Option {
+				var opts []widget.Option
+				for _, primary := range []bool{false, true} {
+					opts = append(opts, widget.Option{Label: label(primary), Chosen: set.IslandPrimaryDisplay() == primary, Choose: func() { set.SetIslandPrimaryDisplay(primary) }})
+				}
+				return opts
+			})
+		})
 		toggle(l10n.SettingsDockArt(), "", settings.DockArt)
 	}
 	settingsRule()

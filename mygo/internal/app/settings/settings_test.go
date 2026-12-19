@@ -52,3 +52,22 @@ func TestChoicesSurviveRestartWithFlutterDefaults(t *testing.T) {
 		t.Errorf("read back %+v", r.Prefs())
 	}
 }
+
+func TestIslandDisplaySurvivesRestart(t *testing.T) {
+	file := platform.NewPrefsFile(t.TempDir())
+	if err := os.WriteFile(file.Path(), []byte(`{"dynamicIsland":false}`), 0600); err != nil {
+		t.Fatal(err)
+	}
+	s := New(file)
+	if s.IslandPrimaryDisplay() || s.On(DynamicIsland) {
+		t.Fatal("old preferences changed")
+	}
+	for _, primary := range []bool{true, false} {
+		s.SetIslandPrimaryDisplay(primary)
+		s.Flush()
+		s = New(file)
+		if s.IslandPrimaryDisplay() != primary || s.On(DynamicIsland) {
+			t.Fatalf("after choosing primary=%t: %+v", primary, s.Prefs())
+		}
+	}
+}

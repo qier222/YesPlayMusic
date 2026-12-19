@@ -162,6 +162,9 @@
   "settingsTrackChangeNotification": "Parça değiştiğinde bildirim gönder",
   "trayShowWindow": "Pencereyi göster",
   "trayQuit": "Çıkış",
+  "islandDisplay": "Dinamik Ada ekranı",
+  "islandPrimary": "Ana ekran",
+  "islandPreferNotch": "Yerleşik çentiği tercih et",
   "settingsDynamicIsland": "Dynamic Island",
   "settingsDynamicIslandHint": "Üst çentik çevresinde çalan parçayı gösterir; kontrolleri açmak için üzerine gelin",
   "settingsDockArt": "Çalarken Dock simgesi olarak albüm kapağını kullan",
@@ -362,6 +365,9 @@
   "mcpStdioConfigLabel": "Stdio köprü yapılandırması",
   "mcpPortStartFailed": "{port} bağlantı noktasında başlatılamadı: {error}",
 
+  "tabFolders": "Klasörler",
+  "settingsLibraryFolders": "Kitaplıkta klasörleri göster",
+  "libraryNoFolders": "Müzik içeren klasör yok",
   "tabSongs": "Şarkılar",
   "tabAlbums": "Albümler",
   "tabPlaylists": "Çalma Listeleri",
@@ -531,6 +537,7 @@
   "toastActionFailed": "\"{title}\" başarısız oldu",
   "toastDisliked": "Buna benzer daha az parça önereceğiz",
   "toastDislikeFailed": "{name} bilgilendirilemedi",
+  "toastLikesReadOnly": "Bu kaynak beğenilen şarkıları değiştirmeyi desteklemiyor.",
   "toastLikeFailed": "Bu parça beğenilemedi",
   "toastUnlikeFailed": "Beğeni kaldırılamadı",
   "toastSaveAlbumFailed": "Bu albüm kaydedilemedi",
@@ -636,6 +643,7 @@
   "shortcutScopeApp": "Uygulama İçi",
   "shortcutScopeGlobal": "Genel",
   "shortcutUnset": "Atanmadı",
+  "shortcutShowMainWindow": "Ana pencereyi göster",
   "shortcutOpenSearch": "Aramayı Aç",
   "shortcutModifiers": "Değiştiriciler",
   "shortcutMainKey": "Tuş",
@@ -660,5 +668,6 @@
 
   "pluginDiagnostics": "Tanılama",
   "pluginDiagnosticsEmpty": "Henüz tanılama kaydı yok",
-  "pluginDiagnosticsEmptySub": "Bu oturumdaki konsol çıktıları, yaşam döngüsü olayları ve çağrı sonuçları burada görünür"
+  "pluginDiagnosticsEmptySub": "Bu oturumdaki konsol çıktıları, yaşam döngüsü olayları ve çağrı sonuçları burada görünür",
+  "explicitContent": "Müstehcen içerik"
 }

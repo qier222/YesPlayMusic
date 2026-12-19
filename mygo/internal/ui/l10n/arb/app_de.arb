@@ -161,6 +161,9 @@
   "settingsTrackChangeNotification": "Bei Titelwechsel benachrichtigen",
   "trayShowWindow": "Fenster anzeigen",
   "trayQuit": "Beenden",
+  "islandDisplay": "Display für Dynamic Island",
+  "islandPrimary": "Hauptdisplay",
+  "islandPreferNotch": "Integrierte Notch bevorzugen",
   "settingsDynamicIsland": "Dynamic Island",
   "settingsDynamicIslandHint": "Zeigt die aktuelle Wiedergabe an der Notch oben am Bildschirm; zum Aufklappen mit der Maus darüberfahren",
   "settingsDockArt": "Dock-Symbol während der Wiedergabe als Albumcover anzeigen",
@@ -360,6 +363,9 @@
   "mcpStdioConfigLabel": "Stdio-Bridge-Konfiguration",
   "mcpPortStartFailed": "Start auf Port {port} fehlgeschlagen: {error}",
 
+  "tabFolders": "Ordner",
+  "settingsLibraryFolders": "Ordner in der Bibliothek anzeigen",
+  "libraryNoFolders": "Keine Ordner mit Musik",
   "tabSongs": "Titel",
   "tabAlbums": "Alben",
   "tabPlaylists": "Playlists",
@@ -526,6 +532,7 @@
   "toastActionFailed": "„{title}“ fehlgeschlagen",
   "toastDisliked": "Wir empfehlen weniger ähnliche Titel",
   "toastDislikeFailed": "{name} konnte nicht benachrichtigt werden",
+  "toastLikesReadOnly": "Diese Musikquelle erlaubt keine Änderungen an den Lieblingssongs.",
   "toastLikeFailed": "Titel konnte nicht geliked werden",
   "toastUnlikeFailed": "Like konnte nicht entfernt werden",
   "toastSaveAlbumFailed": "Album konnte nicht gespeichert werden",
@@ -626,6 +633,7 @@
   "shortcutScopeApp": "In der App",
   "shortcutScopeGlobal": "Global",
   "shortcutUnset": "Nicht festgelegt",
+  "shortcutShowMainWindow": "Hauptfenster anzeigen",
   "shortcutOpenSearch": "Suche öffnen",
   "shortcutModifiers": "Sondertasten",
   "shortcutMainKey": "Taste",
@@ -648,5 +656,6 @@
   "pluginErrSyncIdMismatch": "Der Ordner enthält das Plugin „{actual}“, erwartet wurde „{expected}“",
   "pluginDiagnostics": "Diagnose",
   "pluginDiagnosticsEmpty": "Noch keine Diagnosen",
-  "pluginDiagnosticsEmptySub": "Konsolenausgaben, Lebenszyklusereignisse und Aufrufergebnisse dieser App-Sitzung erscheinen hier"
+  "pluginDiagnosticsEmptySub": "Konsolenausgaben, Lebenszyklusereignisse und Aufrufergebnisse dieser App-Sitzung erscheinen hier",
+  "explicitContent": "Explizite Inhalte"
 }

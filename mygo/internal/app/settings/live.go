@@ -69,3 +69,9 @@ func (l *Live) Set(t Toggle, on bool) {
 	}
 	l.bump()
 }
+
+// IslandPrimaryDisplay follows changes to the island's target display.
+func (l *Live) IslandPrimaryDisplay() bool { l.changes.Get(); return l.Settings.IslandPrimaryDisplay() }
+
+// SetIslandPrimaryDisplay both saves the choice and moves an open island.
+func (l *Live) SetIslandPrimaryDisplay(on bool) { l.Settings.SetIslandPrimaryDisplay(on); l.bump() }

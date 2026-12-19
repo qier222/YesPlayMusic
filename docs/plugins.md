@@ -484,12 +484,15 @@ For `movePlaylistTrack`, `to` is the final zero-based position of the moved item
 | --- | --- | --- | --- |
 | `nowPlaying` | `{ track }` | | A track started playing. |
 | `scrobble` | `{ track, startedAt, played }` | | A track has been heard long enough to record a listen. `startedAt` is the playback start time (ISO 8601 in UTC); `played` is the actual listening time in milliseconds. |
+| `playEnded` | `{ track, startedAt, played }` | | This play finished, was skipped or stopped. Same start time and units as `scrobble`, but `played` is the final listening time. Available since 3.2.0. |
 | `playback` | `{ track, playing, position }` | | Playback state changed: new track, play/pause, seek or stop. `track` is `null` if nothing is playing, and `position` is the current position in milliseconds. Only the last of a burst of changes is sent. Useful for displaying what is playing in an app like Discord. This existing event does not require a player permission. |
 | `lyricsChanged` | `{ track, loading, lyrics }` | | The current track's lyrics load settled (success, empty result or failure), or already loaded lyrics changed after a track/source change. The payload has the same shape as `host.player.lyrics()`. Sent at most once per lyrics load/change, never per playback frame or lyric line. Requires the plugin to export it and `permissions.player` to contain `"lyrics"`. Available since 3.1.0. |
 
-Unlike other functions, these events are called **regardless of the track's source**, including local tracks and tracks from other plugins. Any enabled plugin that exports `nowPlaying`, `scrobble` or `playback` receives it; `lyricsChanged` additionally requires the `"lyrics"` player permission. Scrobbling-only plugins don't need to provide music and won't appear in Music Source. `track.source` is the source that owns the track (`local` for local music).
+Unlike other functions, these events are called **regardless of the track's source**, including local tracks and tracks from other plugins. Any enabled plugin that exports `nowPlaying`, `scrobble`, `playEnded` or `playback` receives it; `lyricsChanged` additionally requires the `"lyrics"` player permission. Scrobbling-only plugins don't need to provide music and won't appear in Music Source. `track.source` is the source that owns the track (`local` for local music).
 
 The app follows Last.fm's listening rules: tracks under 30 seconds don't count. A listen is recorded once half the track or four minutes have actually played, whichever comes first. Time skipped by seeking doesn't count. At most one scrobble is made per play.
+
+Use the optional `playEnded` instead if your service records time listened. It is sent once per started play, even below the scrobble threshold. Pausing and seeking do not end a play; repeating a track starts a new one. Do not submit both callbacks as two listens. As with other plugin calls, delivery is not guaranteed on app exit.
 
 Errors are ignored and aren't shown to the user. If you want to queue listens during network failures and retry later, use `host.storage`.
 
@@ -558,12 +561,14 @@ type Album = {
   released?: string;          // "2024-03-01" or "2024"
   kind?: "album" | "single" | "ep" | "compilation";
   trackCount?: number; saved?: boolean;
+  contentRating?: "clean" | "explicit"; // Only return this when the source provides it. An omitted rating means unknown; only explicit shows an E badge. Rate tracks and albums independently.
   added?: string;             // When added to the library
   copyright?: string;         // Copyright line, shown as-is at the bottom of the album page, e.g. "℗ 2024 XX Records"
 };
 
 type Track = {
   id: string; name: string; artists?: Artist[]; album?: Album;
+  contentRating?: "clean" | "explicit"; // Only return this when the source provides it. An omitted rating means unknown; only explicit shows an E badge. Rate tracks and albums independently.
   duration?: number;          // Milliseconds
   url?: string;               // Track URL on the service, for sharing
   unavailable?: boolean;      // Unavailable (rights, subscription, etc.): grayed out and cannot be double-clicked to play

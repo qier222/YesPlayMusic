@@ -221,3 +221,25 @@ func TestCompareVersions(t *testing.T) {
 		}
 	}
 }
+
+func TestSourceContentRatings(t *testing.T) {
+	tmp := t.TempDir()
+	s := startSource(t, writeFixture(t, filepath.Join(tmp, "plugins"), "fixture", nil), filepath.Join(tmp, "data"), nil)
+	clean := s.track(obj{"contentRating": "clean", "album": obj{"contentRating": "explicit"}})
+	if clean.ContentRating != model.ContentClean || clean.Album.ContentRating != model.ContentExplicit || clean.Unavailable {
+		t.Fatalf("converted rating: %+v", clean)
+	}
+	j := trackJSON(clean)
+	if j["contentRating"] != "clean" || asObj(j["album"])["contentRating"] != "explicit" {
+		t.Fatalf("serialized rating: %v", j)
+	}
+	for _, value := range []any{nil, "unknown", false} {
+		tr := s.track(obj{"contentRating": value, "name": "Title [Explicit]"})
+		if tr.ContentRating != "" || trackJSON(tr)["contentRating"] != nil {
+			t.Errorf("unexpected rating for %v: %q", value, tr.ContentRating)
+		}
+	}
+	if a := s.album(obj{"contentRating": "explicit"}); a.ContentRating != model.ContentExplicit {
+		t.Errorf("album rating: %q", a.ContentRating)
+	}
+}

@@ -161,6 +161,9 @@
   "settingsTrackChangeNotification": "Notificar al cambiar de canción",
   "trayShowWindow": "Mostrar ventana",
   "trayQuit": "Salir",
+  "islandDisplay": "Pantalla de la isla dinámica",
+  "islandPrimary": "Pantalla principal",
+  "islandPreferNotch": "Preferir la muesca integrada",
   "settingsDynamicIsland": "Isla dinámica",
   "settingsDynamicIslandHint": "Muestra lo que suena junto al notch en la parte superior de la pantalla; pasa el ratón para ver los controles",
   "settingsDockArt": "Usar la carátula del álbum como icono del Dock durante la reproducción",
@@ -360,6 +363,9 @@
   "mcpStdioConfigLabel": "Configuración puente Stdio",
   "mcpPortStartFailed": "Error al iniciar en el puerto {port}: {error}",
 
+  "tabFolders": "Carpetas",
+  "settingsLibraryFolders": "Mostrar carpetas en la biblioteca",
+  "libraryNoFolders": "No hay carpetas con música",
   "tabSongs": "Canciones",
   "tabAlbums": "Álbumes",
   "tabPlaylists": "Playlists",
@@ -526,6 +532,7 @@
   "toastActionFailed": "«{title}» falló",
   "toastDisliked": "Recomendaremos menos canciones como esta",
   "toastDislikeFailed": "No se pudo avisar a {name}",
+  "toastLikesReadOnly": "Esta fuente no permite modificar las canciones favoritas.",
   "toastLikeFailed": "No se pudo dar me gusta",
   "toastUnlikeFailed": "No se pudo quitar me gusta",
   "toastSaveAlbumFailed": "No se pudo guardar este álbum",
@@ -626,6 +633,7 @@
   "shortcutScopeApp": "En la app",
   "shortcutScopeGlobal": "Global",
   "shortcutUnset": "Sin asignar",
+  "shortcutShowMainWindow": "Mostrar la ventana principal",
   "shortcutOpenSearch": "Abrir búsqueda",
   "shortcutModifiers": "Modificadores",
   "shortcutMainKey": "Tecla",
@@ -648,5 +656,6 @@
   "pluginErrSyncIdMismatch": "La carpeta contiene el plugin “{actual}”, se esperaba “{expected}”",
   "pluginDiagnostics": "Diagnóstico",
   "pluginDiagnosticsEmpty": "Aún no hay diagnósticos",
-  "pluginDiagnosticsEmptySub": "La salida de consola, los eventos de ciclo de vida y los resultados de llamadas de esta sesión aparecerán aquí"
+  "pluginDiagnosticsEmptySub": "La salida de consola, los eventos de ciclo de vida y los resultados de llamadas de esta sesión aparecerán aquí",
+  "explicitContent": "Contenido explícito"
 }
