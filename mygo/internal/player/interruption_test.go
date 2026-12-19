@@ -263,6 +263,7 @@ func TestCurlRecoveryRequiresTerminalShortTransfer(t *testing.T) {
 		{"past retries", partial, 100, 500, false, true},
 		{"sequential stream", partial, 100, 0, true, true},
 		{"later bytes completed", partial, 500, 500, false, false},
+		{"known completion overrides sequential flag", partial, 500, 500, true, false},
 		{"retry still in progress", "Transferred a partial file, retrying (#1) from 100", 100, 500, false, false},
 		{"ordinary failure", "transfer failed: Could not connect to server", 100, 500, false, false},
 		{"unknown seekable size", partial, 100, 0, false, false},

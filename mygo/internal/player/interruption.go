@@ -60,10 +60,13 @@ func (f playing) interrupted() bool {
 		return false
 	}
 	if f.curlPartial {
-		// Non-seekable transfers cannot have been replaced after this terminal
-		// diagnostic. For seekable streams require evidence of missing bytes,
-		// even when the demuxer has revised the media duration down.
-		return f.sequential || f.streamPos > 0 && f.streamPos < f.streamSize
+		// Compare bytes when the backend knows the size, even if the demuxer
+		// revised the duration down. Without a size, require a sequential
+		// transfer that cannot have been replaced by a later range request.
+		if f.streamSize == 0 {
+			return f.sequential
+		}
+		return f.streamPos > 0 && f.streamPos < f.streamSize
 	}
 	return f.shortAt > 0 && f.duration-f.position > time.Second
 }
