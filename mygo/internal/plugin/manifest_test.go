@@ -27,7 +27,7 @@ func TestManifestPlayerPermissions(t *testing.T) {
 		b, _ := json.Marshal(map[string]any{"id": "bridge.test", "name": "Bridge", "permissions": map[string]any{"player": player}})
 		return ParseManifest(b)
 	}
-	if m, err := parse([]any{"state", "lyrics", "state"}); err != nil || !reflect.DeepEqual(m.Player, []string{"state", "lyrics"}) {
+	if m, err := parse([]any{"state", "control", "lyrics", "state"}); err != nil || !reflect.DeepEqual(m.Player, []string{"state", "control", "lyrics"}) {
 		t.Errorf("dedupe: %v, %v", m, err)
 	}
 	if m, err := parse([]any{}); err != nil || len(m.Player) != 0 {
@@ -36,7 +36,7 @@ func TestManifestPlayerPermissions(t *testing.T) {
 	if m, err := ParseManifest([]byte(`{"id":"bridge.test","name":"Bridge"}`)); err != nil || len(m.Player) != 0 {
 		t.Errorf("missing: %v, %v", m, err)
 	}
-	for _, v := range []any{"statee", "control", "", 1, nil} {
+	for _, v := range []any{"statee", "queue", "", 1, nil} {
 		if _, err := parse([]any{v}); err == nil {
 			t.Errorf("[%v] was accepted", v)
 		}

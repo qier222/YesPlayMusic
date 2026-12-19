@@ -423,6 +423,8 @@ g.host = Object.freeze({
   openURL: (url) => { sync("openURL", { url: String(url) }); },
   player: Object.freeze({
     current: () => later("player.current", {}).promise,
+    play: () => later("player.play", {}).promise,
+    pause: () => later("player.pause", {}).promise,
     lyrics: () => later("player.lyrics", {}).promise,
   }),
   ui: Object.freeze({

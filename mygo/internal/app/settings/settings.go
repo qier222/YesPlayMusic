@@ -114,6 +114,7 @@ func (s *Settings) Plugins() platform.PluginPrefs {
 	defer s.mu.Unlock()
 	p := s.prefs.PluginPrefs
 	p.DisabledPlugins = slices.Clone(p.DisabledPlugins)
+	p.AllowPlayback = slices.Clone(p.AllowPlayback)
 	p.AllowPrograms = slices.Clone(p.AllowPrograms)
 	p.AutoUpdatePlugins = slices.Clone(p.AutoUpdatePlugins)
 	p.PluginOrigins = maps.Clone(p.PluginOrigins)

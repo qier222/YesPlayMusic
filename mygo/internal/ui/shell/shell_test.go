@@ -177,6 +177,7 @@ func launch(t *testing.T, src playlists.Source, changes ...func(*shell.App)) *wi
 		Root:    filepath.Join(t.TempDir(), "plugins"), DataRoot: filepath.Join(t.TempDir(), "plugin-data"),
 		AppVersion: "3.1.1", Prefs: prefs, Post: w.post,
 		SourceChanged: w.playback.Leave,
+		SetPlaying:    w.playback.SetCurrentPlaying,
 		Ask: func(_ *plugin.Source, op string, _ map[string]any) (any, error) {
 			answer := make(chan any, 1)
 			w.post(func() { answer <- shell.PlayerAnswer(op, w.playback, w.app.Lyrics) })

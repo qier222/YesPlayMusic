@@ -6,6 +6,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/egoist/mygo/ui"
+
 	"github.com/qier222/YesPlayMusic/mygo/internal/app/lyrics"
 	"github.com/qier222/YesPlayMusic/mygo/internal/app/playback"
 	"github.com/qier222/YesPlayMusic/mygo/internal/model"
@@ -103,5 +105,77 @@ export const home = async () => { await ask(ID + "/asked", { song: await host.pl
 	}
 	if n := v.times("no/changed"); n != 0 {
 		t.Errorf("without the permission told %d times", n)
+	}
+}
+
+// From a real plugin API call through the saved permission and main-thread playback.
+func TestPluginCanOnlyPlayAndPauseWithASavedGrant(t *testing.T) {
+	w := openPlugins(t)
+	const id = "play.bridge"
+	w.addSource(id, `
+export const home = () => ({sections:[]});
+export async function command({op}) { try { await host.player[op](); return "ok"; } catch (e) { return "denied"; } }
+`, `,"permissions":{"player":["control"]}`)
+	call := func(op, want string) {
+		t.Helper()
+		done := make(chan string, 1)
+		go func() {
+			v, err := w.plugins.Plugin(id).Invoke("command", map[string]any{"op": op})
+			if err != nil {
+				done <- err.Error()
+				return
+			}
+			s, _ := v.(string)
+			done <- s
+		}()
+		w.until(func() bool {
+			select {
+			case got := <-done:
+				if got != want {
+					t.Errorf("%s: %s, want %s", op, got, want)
+				}
+				return true
+			default:
+				return false
+			}
+		})
+	}
+	turn := func(want bool) {
+		t.Helper()
+		w.pluginMenu()
+		w.choose("插件设置…")
+		if w.on("允许播放和暂停") == want {
+			t.Fatal("unexpected initial permission switch")
+		}
+		w.press(ui.RoleButton, "允许播放和暂停")
+		if w.on("允许播放和暂停") != want {
+			t.Fatal("permission switch did not change")
+		}
+		w.click("保存")
+		w.until(func() bool { return w.plugins.PlaybackAllowed(id) == want && !w.HasText("允许播放和暂停") })
+	}
+	call("play", "denied")
+	turn(true)
+	call("current", "denied") // Control grants no read permission.
+	call("play", "ok")
+	if w.playback.Current().Peek() != nil {
+		t.Fatal("started a song with no selection")
+	}
+	tracks := w.app.Library.Tracks().Peek()[:2]
+	w.playback.PlayInOrder(playback.Songs{Tracks: tracks})
+	call("pause", "ok")
+	call("pause", "ok")
+	if w.playback.Playing().Peek() {
+		t.Fatal("pause toggled on")
+	}
+	call("play", "ok")
+	call("play", "ok")
+	if !w.playback.Playing().Peek() || w.playback.Current().Peek() != tracks[0] {
+		t.Fatal("not playing the same song")
+	}
+	turn(false)
+	call("pause", "denied")
+	if !w.playback.Playing().Peek() {
+		t.Fatal("revoked plugin paused playback")
 	}
 }

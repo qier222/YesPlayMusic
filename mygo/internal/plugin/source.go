@@ -297,6 +297,13 @@ func (s *Source) OnStopped(f func(*Source)) {
 	s.mu.Unlock()
 }
 
+// Running reports whether this particular plugin instance still accepts work.
+func (s *Source) Running() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return !s.closed && s.stopped == nil
+}
+
 // Stopped is why the plugin was disabled, or nil.
 func (s *Source) Stopped() *Error {
 	s.mu.Lock()

@@ -162,7 +162,7 @@ export async function stream({ id }) {
 | `permissions.network` | | `fetch` 能访问的主机，见下表。不写就不能联网。 |
 | `permissions.process` | | `host.spawn` 能启动的程序，见 [host.spawn](#hostspawncommand-args)。`true` 等于 `["*"]`。 |
 | `permissions.ipc` | | `host.ipc` 能连的本机通道名字，见 [host.ipc](#hostipcconnectname)。 |
-| `permissions.player` | | 只读播放器权限。只支持 `"state"`（当前歌曲、播放/暂停和进度）和 `"lyrics"`（当前歌词及 `lyricsChanged` 事件）。写了不认识的值会让清单校验失败。 |
+| `permissions.player` | | 可分别声明 `"state"`（当前播放状态）、`"lyrics"`（当前歌词及 `lyricsChanged`）和 `"control"`（请求播放或暂停当前歌曲）。`"control"` 还需用户单独授权，安装不等于授权。未知值会让清单校验失败。 |
 | `settings` | | 插件卡片上点「设置」打开的弹窗里显示的设置项。值始终是字符串（`boolean` 是 `"true"` / `""`）。`type` 可以是 `text`（默认）、`password`、`boolean`、`select`。`help` 是说明，`link` 是一个「去获取」链接。 |
 | `searchKinds` | | 搜索支持的分类列表，可选值 `tracks`、`albums`、`artists`、`playlists`。不写时按插件导出的函数推断（始终包含 `tracks`，导出 `album` / `artist` / `playlist` 则包含对应分类）；不支持的分类在搜索页会直接隐藏对应标签页。 |
 
@@ -223,6 +223,7 @@ export async function stream({ id }) {
 | `host.ipc.connect(name)` | 见下文。 |
 | `host.player.current()` | 只读的当前播放状态快照，见下文。需要 `permissions.player` 包含 `"state"`。 |
 | `host.player.lyrics()` | 只读的当前歌词快照，见下文。需要 `permissions.player` 包含 `"lyrics"`。 |
+| `host.player.play()` / `host.player.pause()` | 继续播放 / 暂停当前歌曲。需要声明 `"control"` 并获得该插件的用户授权。 |
 | `host.ui.toast(text)` | 显示一条带插件名字的短提示。即发即忘，不需要权限。 |
 | `host.ui.dialog(options)` | 显示带插件名字的确认弹窗，返回 `Promise<boolean>`。不需要权限。 |
 
@@ -300,9 +301,15 @@ if (ok) {
 读写按调用顺序一个个完成（Windows 的管道上，读着的时候写不进去），所以请在需要回复时才 `read()`。每个插件同时最多 4 个连接，插件停止时会一起关闭。
 
 
+### host.player.play() 和 host.player.pause()（Go 版）
+
+清单需声明 `"permissions": {"player": ["control"]}`。用户还要在「设置 → 插件 → 该插件的设置 → 允许播放和暂停」中打开开关并保存，关闭并保存即撤销。此选项默认关闭，与读取状态、读取歌词的权限互相独立。
+
+`await host.player.play()` 继续播放当前歌曲，`await host.player.pause()` 暂停；它们不是切换开关。没有当前歌曲或状态已经符合要求时不做任何事。成功时均不返回播放信息；没有授权、授权被撤销或插件已停止时，请求不会控制播放器。接口不接受歌曲或位置参数，不能切歌、跳转、读取或修改队列。在 JS 中应捕获被拒绝的 Promise。
+
 ### host.player.current() 和 host.player.lyrics()
 
-这两个只读快照 API 从 3.1.0 起可用。它们面向桥接型插件：插件把状态转发给本机的另一个歌词应用。API **不**提供桌面窗口、悬浮层 UI、任意插件 UI，也不提供播放控制（没有 `playPause`、`next`、`seek` 这类 host API）。
+这两个只读快照 API 从 3.1.0 起可用。它们面向桥接型插件：插件把状态转发给本机的另一个歌词应用。API **不**提供桌面窗口、悬浮层 UI、任意插件 UI，也不提供播放控制（没有 `playPause`、`next`、`seek` 这类 host API）。。读取快照不需要也不会获得播放控制权限。
 
 `host.player.current()` 需要 `permissions.player` 包含 `"state"`，返回 Promise，值形如：
 

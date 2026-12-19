@@ -55,7 +55,8 @@ type Prefs struct {
 // PluginPrefs are the user's choices about plugins, by plugin id.
 type PluginPrefs struct {
 	DisabledPlugins   []string `json:"disabledPlugins"`
-	AllowPrograms     []string `json:"allowPrograms"` // may run local programs
+	AllowPlayback     []string `json:"allowPlayback,omitempty"` // may play/pause the current track
+	AllowPrograms     []string `json:"allowPrograms"`           // may run local programs
 	AutoUpdatePlugins []string `json:"autoUpdatePlugins"`
 	// PluginOrigins are the links plugins were installed from, to update from.
 	PluginOrigins map[string]string `json:"pluginOrigins"`

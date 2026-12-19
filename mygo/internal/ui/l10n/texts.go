@@ -239,6 +239,8 @@ func PluginPermAnyWebsiteFull() string        { return t("pluginPermAnyWebsiteFu
 func PluginPermNetwork() string               { return t("pluginPermNetwork") }
 func PluginPermPlayerState() string           { return t("pluginPermPlayerState") }
 func PluginPermPlayerStateDetail() string     { return t("pluginPermPlayerStateDetail") }
+func PluginPermPlaybackControl() string       { return t("pluginPermPlaybackControl") }
+func PluginPermPlaybackControlDetail() string { return t("pluginPermPlaybackControlDetail") }
 func PluginPermPlayerLyrics() string          { return t("pluginPermPlayerLyrics") }
 func PluginPermPlayerLyricsDetail() string    { return t("pluginPermPlayerLyricsDetail") }
 func PluginPermSignInDetail() string          { return t("pluginPermSignInDetail") }

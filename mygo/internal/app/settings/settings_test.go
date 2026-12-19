@@ -52,3 +52,21 @@ func TestChoicesSurviveRestartWithFlutterDefaults(t *testing.T) {
 		t.Errorf("read back %+v", r.Prefs())
 	}
 }
+
+func TestPlaybackGrantsAreSavedPerPlugin(t *testing.T) {
+	f := platform.NewPrefsFile(t.TempDir())
+	s := New(f)
+	if len(s.Plugins().AllowPlayback) != 0 {
+		t.Fatal("unexpected default grant")
+	}
+	s.EditPlugins(func(p *platform.PluginPrefs) { p.AllowPlayback = []string{"bridge"} })
+	p := s.Plugins()
+	p.AllowPlayback[0] = "other"
+	if s.Plugins().AllowPlayback[0] != "bridge" || New(f).Plugins().AllowPlayback[0] != "bridge" {
+		t.Fatal("alias or lost grant")
+	}
+	s.EditPlugins(func(p *platform.PluginPrefs) { p.AllowPlayback = nil })
+	if len(New(f).Plugins().AllowPlayback) != 0 {
+		t.Fatal("revoke did not persist")
+	}
+}

@@ -160,9 +160,11 @@ func (r *Runtime) host(op, raw string) (any, error) {
 	case "aesEcbEncrypt":
 		return aesECBEncrypt(a.str("key"), a.str("text"))
 	case "player.current":
-		return nil, r.playerAsk(a, "state")
+		return nil, r.playerAsk(a, "player.current", "state")
 	case "player.lyrics":
-		return nil, r.playerAsk(a, "lyrics")
+		return nil, r.playerAsk(a, "player.lyrics", "lyrics")
+	case "player.play", "player.pause":
+		return nil, r.playerAsk(a, op, "control")
 	case "ui.toast":
 		return nil, r.uiToast(a)
 	case "ui.dialog":
@@ -573,21 +575,13 @@ func aesECBEncrypt(key, text string) (string, error) {
 
 // ── Player (host.player): the app assembles the snapshot ──
 
-func (r *Runtime) playerAsk(a args, permission string) error {
+func (r *Runtime) playerAsk(a args, op, permission string) error {
 	if !slices.Contains(r.man.Player, permission) {
-		name := "lyrics"
-		if permission == "state" {
-			name = "current"
-		}
-		return hostErrorf(`player.%s: missing player permission "%s"`, name, permission)
+		return hostErrorf(`%s: missing player permission "%s"`, op, permission)
 	}
 	ask := r.opts.Ask
 	if ask == nil {
 		return hostError("host.player is not available here")
-	}
-	op := "player.lyrics"
-	if permission == "state" {
-		op = "player.current"
 	}
 	r.later(a, func() (any, error) { return ask(op, map[string]any{}) })
 	return nil

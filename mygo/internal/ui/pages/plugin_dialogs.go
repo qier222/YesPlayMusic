@@ -206,6 +206,10 @@ func permRows(perms plugins.Perms, ops []string, gap float32) {
 		space()
 		permRow("music", l10n.PluginPermPlayerLyrics(), l10n.PluginPermPlayerLyricsDetail(), "", s.Color{})
 	}
+	if slices.Contains(perms.Player, "control") {
+		space()
+		permRow("play", l10n.PluginPermPlaybackControl(), l10n.PluginPermPlaybackControlDetail(), "", s.Color{})
+	}
 	if slices.Contains(ops, "signIn") {
 		space()
 		permRow("sign-in", l10n.PluginSignInAccount(), l10n.PluginPermSignInDetail(), "", s.Color{})
@@ -336,8 +340,11 @@ func (p *Pages) settingsDialog() {
 			saving := ui.NewSignal(false)
 			// The switches wait for the save too.
 			programs := ui.NewSignal(m.ProgramsAllowed(c.ID))
+			control := slices.Contains(c.Perms.Player, "control")
+			original := m.ManifestOf(c.ID)
+			allowed := ui.NewSignal(m.PlaybackAllowed(c.ID))
 			auto := ui.NewSignal(slices.Contains(m.AutoUpdates(), c.ID))
-			hasForm := len(c.Settings) > 0 || len(c.Perms.Process) > 0 || c.CanCheckUpdate
+			hasForm := control || len(c.Settings) > 0 || len(c.Perms.Process) > 0 || c.CanCheckUpdate
 			syncing := ui.NewSignal(false)
 			save := func() {
 				if saving.Peek() {
@@ -345,11 +352,16 @@ func (p *Pages) settingsDialog() {
 				}
 				saving.Set(true)
 				vals := form(c.Settings, values.Peek())
-				may, self := programs.Peek(), auto.Peek()
+				may, self, mayPlay := programs.Peek(), auto.Peek(), allowed.Peek()
 				var err error
 				m.Background(func() {
 					if err = m.SaveSettings(c.ID, vals); err != nil {
 						return
+					}
+					if control && mayPlay != m.PlaybackAllowed(c.ID) {
+						if err = m.SetAllowPlayback(original, mayPlay); err != nil {
+							return
+						}
 					}
 					if may != m.ProgramsAllowed(c.ID) {
 						m.SetAllowPrograms(c.ID, may)
@@ -419,6 +431,15 @@ func (p *Pages) settingsDialog() {
 					if slices.Contains(c.Perms.Player, "lyrics") {
 						ui.Box().Style(s.Height(16))
 						permRow("music", l10n.PluginPermPlayerLyrics(), l10n.PluginPermPlayerLyricsDetail(), "", s.Color{})
+					}
+					if control {
+						ui.Box().Style(s.Height(16))
+						ui.Row().Style(s.Align(s.Center), s.Gap(16), s.Width(s.Fill)).Children(func() {
+							ui.Box().Style(s.Grow(1), s.MinWidth(0)).Children(func() {
+								permRow("play", l10n.PluginPermPlaybackControl(), l10n.PluginPermPlaybackControlDetail(), "", s.Color{})
+							})
+							widget.Toggle(l10n.PluginPermPlaybackControl(), allowed.Get, allowed.Set)
+						})
 					}
 					if len(c.Perms.Process) > 0 {
 						ui.Box().Style(s.Height(16))

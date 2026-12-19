@@ -25,7 +25,7 @@ type Manifest struct {
 	Network                               []string
 	Process                               []string // programs host.spawn may start; "*" is any
 	IPC                                   []string // local channels host.ipc may connect to
-	Player                                []string // read-only player APIs: "state" and/or "lyrics"
+	Player                                []string // player APIs: "state", "lyrics" and/or "control"
 	Description, Author, Icon, Repository string
 	Raw                                   map[string]any
 }
@@ -208,7 +208,7 @@ func ParseManifest(text []byte) (*Manifest, error) {
 		m.Player = []string{}
 		for _, x := range l {
 			s, _ := x.(string)
-			if s != "state" && s != "lyrics" {
+			if s != "state" && s != "lyrics" && s != "control" {
 				return nil, &ManifestError{BadPlayer, str(x)}
 			}
 			if !slices.Contains(m.Player, s) {
