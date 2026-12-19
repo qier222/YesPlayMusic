@@ -79,6 +79,8 @@ export function followArtist({id,on:next}) { if(id !== "a") throw new Error("wro
 	w.step(time.Second)
 	w.library(navigation.Artists)
 	w.until(func() bool { return w.HasExactText("My follow") })
+	// The card takes a right click once it has come in.
+	w.settle()
 	w.rightClick("My follow")
 	w.choose(l10n.ActionUnfollow())
 	w.until(func() bool { return w.HasExactText(l10n.LibraryNoArtists()) })
