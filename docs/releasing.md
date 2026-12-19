@@ -156,6 +156,6 @@ scripts/package.sh linux-arm64
 
 They go to `/tmp/ypm-dist` unless a second argument names a folder. Without keys the packages are signed ad hoc (macOS) and have no automatic updates; the comments at the top of `package.sh` list the variables release.yml sets. With `ISCC` (Inno Setup's compiler) set, on Windows, the Windows targets also make `-setup.exe` from `mygo/packaging/windows/installer.iss`, which keeps 3.1's AppId, install folder and AppUserModelID, and removes what the Flutter version left there.
 
-macOS packages need macOS 13 or later (Go's linker), where 3.1 needed 12; their appcast says so (`minimumSystemVersion`), so 3.1 on macOS 12 is not offered the update. They carry media_kit's libmpv frameworks, as 3.1 did, the Dynamic Island, the audio tap and, with the key, Sparkle. Each architecture is its own package and feed.
+macOS packages need macOS 13 or later (Go's linker), where 3.1 needed 12; their appcast says so (`minimumSystemVersion`), so 3.1 on macOS 12 is not offered the update. They carry [libmpv built from pinned sources](../mygo/packaging/macos/mpv/README.md), the Dynamic Island, the audio tap and, with the key, Sparkle. Publish the matching libmpv source archive alongside the binary packages. Each architecture is its own package and feed.
 
 The Linux tarball has the program, the desktop entry, the icon and a README; it needs libmpv (`libmpv2`), GTK 4.14 or later and, for web sign-in, WebKitGTK 6.0, so Ubuntu 22.04 is no longer supported.

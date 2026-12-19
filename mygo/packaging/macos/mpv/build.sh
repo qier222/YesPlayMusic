@@ -28,7 +28,8 @@ while read -r name digest url; do
     tar -xf "$file" -C "$name" --strip-components 1
 done < "$here/sources.lock"
 # These are libplacebo's own pinned submodules; no Meson dependency downloads.
-for name in fast_float jinja markupsafe; do
+# Vulkan is disabled, but libplacebo's API stubs still include its headers.
+for name in fast_float jinja markupsafe Vulkan-Headers; do
     cp -R "$name/." "libplacebo/3rdparty/$name/"
 done
 tar -cf "$sources" -C "$work" source-bundle
@@ -85,8 +86,10 @@ build_meson libplacebo -Ddemos=false
     cd ffmpeg
     ./configure --prefix="$prefix" --enable-static --disable-shared --enable-pic \
         --disable-doc --disable-debug --disable-programs --disable-autodetect \
-        --disable-everything --enable-network --enable-protocols --enable-parsers \
-        --enable-demuxers --enable-bsfs --enable-pthreads --enable-securetransport \
+        --disable-everything --enable-network --enable-pthreads --enable-securetransport \
+        '--enable-protocol=async,cache,crypto,data,ffrtmphttp,file,ftp,hls,http,httpproxy,https,pipe,rtmp,rtmps,rtmpt,rtmpts,rtp,subfile,tcp,tls,udp' \
+        '--enable-parser=aac*,ac3,cook,dca,flac,gsm,mpegaudio,tak,vorbis,opus' \
+        '--enable-demuxer=aac,ac3,aiff,ape,asf,au,avi,flac,flv,matroska,mov,m4v,mp3,mpc*,ogg,pcm*,rm,shorten,tak,tta,wav,wv,xwma,dsf,dts,truehd,hls,mpegts' \
         --enable-audiotoolbox --enable-zlib --disable-x86asm \
         '--enable-decoder=aac*,ac3,alac,als,ape,atrac*,eac3,flac,gsm*,mp1*,mp2*,mp3*,mpc*,opus,ra*,ralf,shorten,tak,tta,vorbis,wavpack,wma*,pcm*,dsd*,dca' \
         '--enable-filter=abuffer,abuffersink,aresample,aformat,asplit,pan,amerge,asetnsamples,astats,highpass,lowpass,equalizer,volume,atempo,anull,overlay' \
@@ -96,6 +99,7 @@ build_meson libplacebo -Ddemos=false
     # configure can silently disable features (e.g. a missing TLS provider).
     grep -qx '#define CONFIG_HTTPS_PROTOCOL 1' config_components.h
     grep -qx '#define CONFIG_EQUALIZER_FILTER 1' config_components.h
+    grep -qx '#define CONFIG_PCM_S16LE_DECODER 1' config_components.h
     make -j"$(sysctl -n hw.logicalcpu)" && make install
 )
 build_meson mpv -Db_lundef=true -Dlibmpv=true -Dcplayer=false \

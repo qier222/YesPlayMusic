@@ -25,6 +25,8 @@ When distributing the macOS app, publish the matching
 `YesPlayMusic-<version>-macos-libmpv-source.tar` beside it (the release
 workflow does this). It contains these instructions, the exact build script,
 source lock and **all** input source archives, including the dependencies.
+Portions of this software are copyright © 1996–2025 The FreeType Project
+(https://freetype.org). All rights reserved.
 No private keys are needed to build or replace the engine.
 
 To rebuild offline from that tar, unpack it, set `MPV_SOURCES` to the absolute

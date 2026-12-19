@@ -154,6 +154,6 @@ scripts/package.sh linux-arm64
 
 默认输出到 `/tmp/ypm-dist`，第二个参数可以指定目录。没有密钥时 macOS 包是临时签名（ad hoc），也没有自动更新；`package.sh` 开头的注释列出了 release.yml 设置的变量。在 Windows 上设了 `ISCC`（Inno Setup 编译器）时，Windows 目标还会用 `mygo/packaging/windows/installer.iss` 生成 `-setup.exe`，它沿用 3.1 的 AppId、安装目录和 AppUserModelID，并删掉 Flutter 版留在安装目录里的文件。
 
-macOS 包需要 macOS 13 或更新（Go 链接器的要求），3.1 是 12；appcast 写明了这一点（`minimumSystemVersion`），macOS 12 上的 3.1 不会收到这次更新。包里带着和 3.1 相同的 media_kit libmpv 框架、灵动岛、音频 tap，有密钥时还有 Sparkle。两种架构分别出包、分别有更新源。
+macOS 包需要 macOS 13 或更新（Go 链接器的要求），3.1 是 12；appcast 写明了这一点（`minimumSystemVersion`），macOS 12 上的 3.1 不会收到这次更新。包里带着[由固定版本源码构建的 libmpv](../mygo/packaging/macos/mpv/README.md)、灵动岛、音频 tap，有密钥时还有 Sparkle。发布时同时提供对应的 libmpv 源码包。两种架构分别出包、分别有更新源。
 
 Linux 压缩包里有程序、桌面文件、图标和 README；需要 libmpv（`libmpv2`）、GTK 4.14 或更新，网页登录还需要 WebKitGTK 6.0，因此不再支持 Ubuntu 22.04。
