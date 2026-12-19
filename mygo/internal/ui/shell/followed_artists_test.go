@@ -1,8 +1,11 @@
 package shell_test
 
 import (
+	"slices"
 	"testing"
 	"time"
+
+	"github.com/egoist/mygo/ui"
 
 	"github.com/qier222/YesPlayMusic/mygo/internal/app/navigation"
 	"github.com/qier222/YesPlayMusic/mygo/internal/ui/l10n"
@@ -54,19 +57,38 @@ func TestLibraryArtistsRespectPluginCapabilities(t *testing.T) {
 	}
 }
 
-func TestLocalArtistsFollowLocalLikesOnly(t *testing.T) {
+// Local music has no hearts: its Artists tab lists the artists of every song
+// of the library, each opening their page, with nothing to follow.
+func TestLocalArtistsAreThoseOfAllLocalSongs(t *testing.T) {
 	w := open(t)
+	tracks := w.app.Library.Tracks().Peek()
+	for _, tk := range tracks {
+		if w.likes.Has(tk.Key()) {
+			t.Fatalf("%s starts liked", tk.Key())
+		}
+	}
 	w.library(navigation.Artists)
-	w.until(func() bool { return w.HasExactText(l10n.LibraryNoArtists()) })
-	tk := w.app.Library.Tracks().Peek()[1]
-	w.likes.Toggle("other:" + tk.ID)
+	w.wants(l10n.TabArtists(), true)
+	for _, tk := range tracks[:6] {
+		for _, a := range tk.Artists {
+			w.until(func() bool { return w.HasExactText(a.Name) })
+		}
+	}
+	a := tracks[1].Artists[0] // a guest, who has an ID as scanned artists do
+	w.settle()
+	menu := w.rightClick(a.Name)
+	for _, follow := range []string{l10n.ActionFollow(), l10n.ActionFollowing(), l10n.ActionUnfollow()} {
+		if slices.Contains(menu, follow) {
+			t.Errorf("a local artist's menu has %q: %q", follow, menu)
+		}
+	}
+	w.Key(0, ui.KeyEscape)
+	w.step(400 * time.Millisecond)
+	w.click(a.Name)
 	w.step(time.Second)
-	w.wants(tk.Artists[0].Name, false)
-	w.likes.Toggle(tk.Key())
-	w.until(func() bool { return w.HasExactText(tk.Artists[0].Name) })
-	w.wants("Artist", false)
-	w.likes.Toggle(tk.Key())
-	w.until(func() bool { return w.HasExactText(l10n.LibraryNoArtists()) })
+	if r := w.app.Navigation.Route().Peek(); r.Page != navigation.Artist || r.ID != a.ID {
+		t.Errorf("went to %+v, want the page of %+v", r, a)
+	}
 }
 
 func TestUnfollowFromLibraryWithoutArtistPage(t *testing.T) {
