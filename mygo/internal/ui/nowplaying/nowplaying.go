@@ -14,6 +14,7 @@ import (
 	"github.com/qier222/YesPlayMusic/mygo/internal/app/navigation"
 	"github.com/qier222/YesPlayMusic/mygo/internal/app/online"
 	"github.com/qier222/YesPlayMusic/mygo/internal/app/playback"
+	"github.com/qier222/YesPlayMusic/mygo/internal/app/settings"
 	"github.com/qier222/YesPlayMusic/mygo/internal/model"
 	"github.com/qier222/YesPlayMusic/mygo/internal/ui/l10n"
 	"github.com/qier222/YesPlayMusic/mygo/internal/ui/theme"
@@ -48,12 +49,15 @@ type Page struct {
 	Tone       *artwork.Tone
 	Lyrics     *lyrics.Lyrics
 	Likes      *likes.Likes
+	Settings   *settings.Live
 	Notify     func(text string) // tells what a menu did
 	// Content is what online sources tell of the song: comments and songs
 	// like it. It may be nil.
 	Content *online.Content
 	// SongMenu gives target the menu of a song.
 	SongMenu func(target ui.Element, song func() *model.Track) (held func() bool)
+	// SongMenuItems fills the More menu with the actions of its song.
+	SongMenuItems func(*ui.MenuParts, *model.Track)
 
 	drafting *ui.Signal[*draft] // the comment being written, if one is
 	// feeds are the comments read, and feedKeys in which order they were

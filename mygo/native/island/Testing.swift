@@ -77,3 +77,9 @@ public func islandTestReleased() -> Int32 {
   lastPanel = DynamicIsland.shared.panel
   return gone ? 1 : 0
 }
+
+// The input is a synthetic AppKit-ordered screen inventory, not the CI host's displays.
+@_cdecl("ypm_island_test_screen")
+public func islandTestScreen(_ count: Int32, _ notch: Int32) -> Int32 {
+  DynamicIsland.selectScreen(Array(0..<count), primary: DynamicIsland.shared.primaryDisplay) { $0 == notch } ?? -1
+}

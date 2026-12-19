@@ -228,7 +228,7 @@ func releasedOn(a *model.Album) string {
 func (p *Pages) latestCard(a *model.Album) {
 	deep := func() s.Color { return colorsOf(p.Palettes.Of(a.Cover)).deep }
 	lift := ui.NewAnimated(float32(0), ui.Animation{})
-	card := ui.ButtonBase().Label(a.Name).OnClick(func() {
+	card := ui.ButtonBase().Label(widget.RatingLabel(a.Name, a.ContentRating)).OnClick(func() {
 		p.open(navigation.Route{Page: navigation.Album, ID: a.ID, Source: a.Source})
 	}).OnHover(func(on bool) {
 		to := float32(0)
@@ -249,7 +249,7 @@ func (p *Pages) latestCard(a *model.Album) {
 		ui.Row().Style(s.Align(s.Start)).Children(func() {
 			widget.Cover(p.Artwork, a.Cover, 140, 14)
 			ui.Column().Style(s.MarginLeft(22), s.PaddingTop(4)).Children(func() {
-				ui.Text(albumKind(a)).Style(theme.Text(12, 700, theme.Semi), s.TextColor(theme.White.Alpha(0.65)))
+				widget.RatedTitle(albumKind(a), a.ContentRating, theme.Text(12, 700, theme.Semi), s.TextColor(theme.White.Alpha(0.65)))
 				dim := s.Of(theme.Text(13, 600, theme.Body), s.TextColor(theme.White.Alpha(0.85)))
 				ui.Text(releasedOn(a)).Style(dim, s.MarginTop(8))
 				if a.Count > 0 {
@@ -284,7 +284,7 @@ func (p *Pages) hotRow(hot playback.Songs, t *model.Track, i int) {
 	}
 	liked := func() bool { return p.Likes.Has(t.Key()) }
 	over := ui.NewSignal(false)
-	row := ui.Row().Group().Label(t.Title).OnHover(over.Set).OnPointer(func(e ui.PointerEvent) {
+	row := ui.Row().Group().Label(widget.RatingLabel(t.Title, t.ContentRating)).OnHover(over.Set).OnPointer(func(e ui.PointerEvent) {
 		if e.Kind == ui.PointerPress && e.Button == 0 && e.Clicks == 2 {
 			play()
 		}
@@ -300,10 +300,10 @@ func (p *Pages) hotRow(hot playback.Songs, t *model.Track, i int) {
 		)
 		ui.Box().Style(s.MarginLeft(14), s.NoShrink(true)).Children(func() { widget.Cover(p.Artwork, t.Cover, 40, 6) })
 		ui.Column().Style(s.MarginLeft(14), s.Grow(1), s.Basis(0), s.MinWidth(0), s.Gap(3)).Children(func() {
-			ui.Text(t.Title).Style(theme.Text(15, 700, theme.Body), s.TextColor(theme.Ink), s.When(current, s.TextColor(theme.Accent)))
+			widget.RatedTitle(t.Title, t.ContentRating, theme.Text(15, 700, theme.Body), s.TextColor(theme.Ink), s.When(current, s.TextColor(theme.Accent)))
 			widget.Links(p.links.Album(t), theme.Muted, theme.Ink, theme.Text(12, 500, theme.Body))
 		})
-		ui.Show(func() bool { return over.Get() || held() || liked() }, func() {
+		ui.Show(func() bool { return t.FromPlugin() && (over.Get() || held() || liked()) }, func() {
 			widget.HeartButton(liked, func() { p.Likes.Toggle(t.Key()) }, 16, 16, theme.Muted, theme.Ink)
 		})
 		ui.Show(func() bool { return over.Get() || held() }, func() {
@@ -419,7 +419,7 @@ func discPager(scroll *ui.ScrollState, side, gap, dim float32, view func() float
 
 // discCard is an album in the row of an artist's albums.
 func (p *Pages) discCard(a *model.Album, side func() float32) {
-	card := ui.ButtonBase().Label(a.Name).OnClick(func() {
+	card := ui.ButtonBase().Label(widget.RatingLabel(a.Name, a.ContentRating)).OnClick(func() {
 		p.open(navigation.Route{Page: navigation.Album, ID: a.ID, Source: a.Source})
 	}).Group()
 	held := p.contextMenu(card, func() menu { return p.albumMenu(a) })
@@ -438,7 +438,9 @@ func (p *Pages) discCard(a *model.Album, side func() float32) {
 				whitePlay(44, 20, func() { p.playArtistAlbum(a) })
 			})
 		})
-		ui.Text(a.Name).Style(theme.Text(14, 700, theme.Semi), s.TextColor(theme.Ink), s.MarginTop(10))
+		ui.Box().Style(s.MarginTop(10)).Children(func() {
+			widget.RatedTitle(a.Name, a.ContentRating, theme.Text(14, 700, theme.Semi), s.TextColor(theme.Ink))
+		})
 		year := ""
 		if a.Year > 0 {
 			year = strconv.Itoa(a.Year)

@@ -3,12 +3,18 @@ package shell_test
 import (
 	"fmt"
 	"math"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/egoist/mygo/ui"
 
+	"github.com/qier222/YesPlayMusic/mygo/internal/app/lyrics"
 	"github.com/qier222/YesPlayMusic/mygo/internal/app/navigation"
+	"github.com/qier222/YesPlayMusic/mygo/internal/app/playback"
+	"github.com/qier222/YesPlayMusic/mygo/internal/app/settings"
+	"github.com/qier222/YesPlayMusic/mygo/internal/model"
+	"github.com/qier222/YesPlayMusic/mygo/internal/ui/shell"
 )
 
 // nowPlaying is a window with Now Playing open over Song 1.
@@ -214,6 +220,39 @@ func TestLyricsFollowTheSong(t *testing.T) {
 	}
 }
 
+func TestLyricFontReflowsNowPlaying(t *testing.T) {
+	long := strings.TrimSpace(strings.Repeat("ever ", 8))
+	w := playing(t, func(a *shell.App) {
+		a.Lyrics = lyrics.New(func(t *model.Track) *model.Lyrics {
+			l := words(t)
+			if l != nil {
+				l.Lines[9].Text = long
+				l.Lines[9].Translation = "Translated sample"
+			}
+			return l
+		}, a.System.Post)
+	})
+	w.ClickAt(w.middle("打开正在播放"))
+	w.step(time.Second)
+	w.position(20 * time.Second)
+	w.waitFor(long)
+	w.Advance(2 * time.Second)
+	at, translated := w.top(long), w.top("Translated sample")
+	w.settings.SetLyricFont(settings.LyricFontStandard)
+	w.Advance(2 * time.Second)
+	if now := w.top(long); math.Abs(float64(now-at)) > 1 {
+		t.Errorf("font change moved the active line from %v to %v", at, now)
+	}
+	if now := w.top("Translated sample"); now >= translated {
+		t.Errorf("translation did not move up when the lyric reflowed: %v >= %v", now, translated)
+	}
+	w.position(26 * time.Second)
+	w.Advance(2 * time.Second)
+	if now := w.top("Line 12"); math.Abs(float64(now-at)) > 1 {
+		t.Errorf("highlight no longer follows the song: %v, want %v", now, at)
+	}
+}
+
 // A song has dozens of lines, of which only those around the one being sung
 // are made.
 func TestOnlyLinesInViewAreMade(t *testing.T) {
@@ -408,9 +447,30 @@ func TestSleepTimer(t *testing.T) {
 	}
 }
 
+// pluginSong plays a plugin track through the same player UI as a local file.
+func pluginSong(t *testing.T) *window {
+	t.Helper()
+	w := openPlugins(t)
+	w.addSource("src.one", `export function like({id,on}) { if (id !== "online" || typeof on !== "boolean") throw new Error("invalid like"); }
+export function search() { return {tracks:[]}; }`)
+	w.library(navigation.Songs)
+	w.playback.PlayInOrder(playback.Songs{Tracks: []*model.Track{{Source: "src.one", ID: "online", Title: "Online song", Duration: time.Minute}}})
+	w.step(time.Second)
+	return w
+}
+
+func TestLocalHeartsHiddenInPlayerAndNowPlaying(t *testing.T) {
+	w := playing(t)
+	w.wants("喜欢", false)
+	w.ClickAt(w.middle("打开正在播放"))
+	w.step(time.Second)
+	w.wants("喜欢", false)
+	w.wants("取消喜欢", false)
+}
+
 // The heart likes the song, in either bar, and both show it.
 func TestHeartLikesTheSong(t *testing.T) {
-	w := playing(t)
+	w := pluginSong(t)
 	if err := w.Click("喜欢"); err != nil {
 		t.Fatal(err)
 	}
@@ -448,7 +508,7 @@ func TestTheChosenTabIsFilledUnderThePointer(t *testing.T) {
 
 // The heart that was just clicked is red while the pointer is still on it.
 func TestTheLikedHeartIsRedUnderThePointer(t *testing.T) {
-	w := playing(t)
+	w := pluginSong(t)
 	w.ClickAt(w.middle("喜欢"))
 	w.step(time.Second)
 	at := w.middle("取消喜欢")

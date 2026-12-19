@@ -189,6 +189,43 @@ func TestListensReachThePlugins(t *testing.T) {
 	}
 }
 
+// A duration-based plugin can record each completed play without also
+// submitting a second listen when the scrobble threshold is crossed.
+func TestFinalListenReachesPlugin(t *testing.T) {
+	h := newHistory(t)
+	w := openPlugins(t)
+	js := fmt.Sprintf(`
+export const playEnded = ({ track, startedAt, played }) =>
+  fetch(%q, {method: "POST", body: JSON.stringify([track.id, startedAt, played])});
+`, h.URL+"/ended")
+	w.addSource("report.final", js, toItself)
+	track := w.app.Library.Tracks().Peek()[0]
+	w.playback.PlayInOrder(playback.Songs{Tracks: []*model.Track{track}})
+	for w.playback.Repeat().Peek() != playback.RepeatOne {
+		w.playback.CycleRepeat()
+	}
+	w.listen(0, 200)
+	w.playback.Handle(player.Event{Kind: player.EventEnded, ID: w.engine.load})
+	w.until(func() bool { return len(h.of("ended")) == 1 })
+	w.listen(0, 3)
+	w.playback.Clear()
+	w.until(func() bool { return len(h.of("ended")) == 2 })
+	w.settle()
+	got := h.of("ended")
+	if len(got) != 2 {
+		t.Fatalf("got %d playEnded calls, want 2", len(got))
+	}
+	for i, want := range []float64{200000, 3000} {
+		var args []any
+		if err := json.Unmarshal([]byte(got[i]), &args); err != nil || len(args) != 3 || args[0] != track.ID || args[2] != want {
+			t.Fatalf("playEnded %d = %s", i, got[i])
+		}
+		if started, err := time.Parse(time.RFC3339, args[1].(string)); err != nil || time.Since(started).Abs() > time.Minute {
+			t.Errorf("unexpected startedAt: %v", args[1])
+		}
+	}
+}
+
 // A service that is down is told once: its plugin tries again, not the app.
 func TestAListenThatFailsIsNotToldAgain(t *testing.T) {
 	h := newHistory(t)

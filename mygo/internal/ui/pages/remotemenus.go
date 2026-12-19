@@ -87,7 +87,7 @@ func (p *Pages) toggleSaveAlbum(a *model.Album) {
 }
 
 func (p *Pages) canFollow(a *model.Artist) bool {
-	return remoteSource(a.Source) && p.Content != nil && p.Content.SourceCan(a.Source, "followArtist")
+	return a.ID != "" && remoteSource(a.Source) && p.Content != nil && p.Content.SourceCan(a.Source, "followedArtists") && p.Content.SourceCan(a.Source, "followArtist")
 }
 
 func (p *Pages) toggleFollow(a *model.Artist, done func(on bool, err error)) {
@@ -167,13 +167,16 @@ func (p *Pages) playArtist(a *model.Artist, shuffled bool) {
 // follow them.
 func (p *Pages) remoteArtistMenu(a *model.Artist, follow bool) menu {
 	m := menu{title: a.Name, cover: a.Cover, round: true}
-	if a.ID == "" || !p.Content.SourceCan(a.Source, "artist") {
+	if a.ID == "" {
 		return m
 	}
-	m.groups = [][]menuEntry{{
-		{id: "play", icon: "play", label: l10n.ActionPlay(), do: func() { p.playArtist(a, false) }},
-		{icon: "shuffle", label: l10n.ActionShuffle(), do: func() { p.playArtist(a, true) }},
-	}}
+	hasPage := p.Content.SourceCan(a.Source, "artist")
+	if hasPage {
+		m.groups = [][]menuEntry{{
+			{id: "play", icon: "play", label: l10n.ActionPlay(), do: func() { p.playArtist(a, false) }},
+			{icon: "shuffle", label: l10n.ActionShuffle(), do: func() { p.playArtist(a, true) }},
+		}}
+	}
 	var more []menuEntry
 	if follow && p.canFollow(a) {
 		icon, label := "plus", l10n.ActionFollow()
@@ -182,9 +185,11 @@ func (p *Pages) remoteArtistMenu(a *model.Artist, follow bool) menu {
 		}
 		more = append(more, menuEntry{icon: icon, label: label, do: func() { p.toggleFollow(a, p.followFailed) }})
 	}
-	more = append(more, menuEntry{icon: "user", label: l10n.ViewArtist(), do: func() {
-		p.open(navigation.Route{Page: navigation.Artist, ID: a.ID, Source: a.Source})
-	}})
+	if hasPage {
+		more = append(more, menuEntry{icon: "user", label: l10n.ViewArtist(), do: func() {
+			p.open(navigation.Route{Page: navigation.Artist, ID: a.ID, Source: a.Source})
+		}})
+	}
 	m.groups = append(m.groups, more)
 	return m
 }

@@ -293,6 +293,7 @@ type SearchHit struct {
 	Kind, Source, ID  string
 	Title, Sub, Cover string
 	Track             *Track // of a song, which plays
+	ContentRating     ContentRating
 }
 
 // Key tells hits apart.

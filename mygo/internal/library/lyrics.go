@@ -17,11 +17,21 @@ import (
 // Lyrics reads the lyrics of a song: those in the .lrc file beside it, with a
 // translation in a .trans.lrc file, else those in its tags. It returns nil
 // for a song without them, or when they have no times.
-func Lyrics(song string) *model.Lyrics {
+func Lyrics(song string) *model.Lyrics { return readLyrics(song, false) }
+
+// LyricsWithText also accepts untimed local lyrics, so opting into a provider
+// does not send metadata for a song whose lyrics are already present.
+func LyricsWithText(song string) *model.Lyrics { return readLyrics(song, true) }
+func readLyrics(song string, plain bool) *model.Lyrics {
 	base := strings.TrimSuffix(song, filepath.Ext(song))
 	if lrc, ok := readBeside(base, ".lrc"); ok {
 		translation, _ := readBeside(base, ".trans.lrc")
-		return model.ParseLyrics(lrc, translation)
+		if l := model.ParseLyrics(lrc, translation); !plain || len(l.Lines) > 0 {
+			return l
+		}
+		if words := plainLyrics(lrc); words != nil {
+			return words
+		}
 	}
 	tags, err := taglib.ReadTags(song)
 	if err != nil {
@@ -30,6 +40,11 @@ func Lyrics(song string) *model.Lyrics {
 	for _, embedded := range tags[taglib.Lyrics] {
 		if words := model.ParseLyrics(embedded, ""); len(words.Lines) > 0 {
 			return words
+		}
+		if plain {
+			if words := plainLyrics(embedded); words != nil {
+				return words
+			}
 		}
 	}
 	return nil
@@ -82,4 +97,12 @@ func decodeUTF16(data []byte, order binary.ByteOrder) string {
 		units[i] = order.Uint16(data[2*i:])
 	}
 	return string(utf16.Decode(units))
+}
+
+// Metadata-only LRC and malformed time tags are not plain lyrics.
+func plainLyrics(s string) *model.Lyrics {
+	if strings.HasPrefix(strings.TrimSpace(s), "[") {
+		return nil
+	}
+	return model.ParseProviderLyrics("text", s, "")
 }

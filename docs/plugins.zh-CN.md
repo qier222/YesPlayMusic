@@ -423,13 +423,14 @@ export async function playback() {
 
 | 函数 | 参数 | 返回 | 说明 |
 | --- | --- | --- | --- |
-| `library` | `{ kind, offset }` | `SearchResult` | 整个曲库（自建服务器这类「曲库就是用户的」源）。`kind` 是 `tracks`、`albums`、`artists`、`playlists`，分页同 `search`。有它时音乐库页用它，否则用 `liked`、`savedAlbums`、`playlists`。 |
+| `library` | `{ kind, offset }` | `SearchResult` | 整个曲库（自建服务器这类「曲库就是用户的」源）。`kind` 是 `tracks`、`albums`、`playlists`，分页同 `search`。提供此接口时，音乐库的歌曲和专辑使用它。从 3.2.0 起应用不再请求 `artists`：艺人标签只展示 `followedArtists`。 |
 | `liked` | `{ offset }` | `TrackPage` | 喜欢的歌。 |
 | `isLiked` | `{ ids }` | `{ [id]: boolean }` 或与 `ids` 一一对应的 `boolean[]` | |
 | `like` | `{ id, on }` | | 喜欢 / 取消喜欢。 |
 | `savedAlbums` | `{ offset }` | `Album[]` 或 `{ albums, more }` | 收藏的专辑。 |
 | `saveAlbum` | `{ id, on }` | | |
-| `followArtist` | `{ id, on }` | | |
+| `followedArtists` | `{ offset, limit }` | `Artist[]` / `{ artists, more }` | 音乐库的艺人标签只展示此可选接口返回的关注艺人，不使用曲库艺人或从歌曲推断的艺人。没有关注时返回空列表。数组形式遇到空页结束；对象形式需显式设置 `more`。从 3.2.0 起可用。 |
+| `followArtist` | `{ id, on }` | | 可选写入操作。关注按钮需要同时提供 `followedArtists` 和 `followArtist`。 |
 | `recent` | | `Track[]` | 最近播放。 |
 | `played` | `{ id }` | | 自己的一首歌听够了（规则同 [听歌上报](#听歌上报)），可以用来记服务自己的播放记录。只有歌曲所属的源会收到。出错会被忽略。 |
 
@@ -482,12 +483,15 @@ export async function playback() {
 | --- | --- | --- | --- |
 | `nowPlaying` | `{ track }` | | 一首歌开始播放。 |
 | `scrobble` | `{ track, startedAt, played }` | | 一首歌听够了，应该记进听歌记录。`startedAt` 是开始播放的时刻（UTC 的 ISO 8601），`played` 是实际听了多久（毫秒）。 |
+| `playEnded` | `{ track, startedAt, played }` | | 本遍播放结束、切歌或停止。开始时间和单位与 `scrobble` 相同，`played` 是这一遍实际累计收听的毫秒数。从 3.2.0 起可用。 |
 | `playback` | `{ track, playing, position }` | | 播放状态变了：换歌、播放 / 暂停、拖进度、停止。`track` 为 `null` 表示什么都没在放，`position` 是此刻的进度（毫秒）。连续的变化只发最后一次。适合用来显示 Discord 这类「正在听」状态。这个已有事件不需要播放器权限。 |
 | `lyricsChanged` | `{ track, loading, lyrics }` | | 当前歌曲的歌词加载结束（成功、为空或失败），或已加载的歌词因换歌 / 换源而变化。参数形状和 `host.player.lyrics()` 相同。每次歌词加载 / 变化最多发一次，不会按播放帧或逐行高亮发送。需要插件导出它，并且 `permissions.player` 包含 `"lyrics"`。从 3.1.0 起可用。 |
 
-和其他函数不同，这些事件**不管歌来自哪个源都会调用**：本地音乐、其他插件的歌都算，只要插件启用着、导出了 `nowPlaying`、`scrobble` 或 `playback` 就会收到；`lyricsChanged` 还需要 `"lyrics"` 播放器权限。所以只做听歌上报、不提供任何音乐的插件也可以，它不会出现在「音乐来源」里。`track.source` 是歌曲所属的源（`local` 是本地音乐）。
+和其他函数不同，这些事件**不管歌来自哪个源都会调用**：本地音乐、其他插件的歌都算，只要插件启用着、导出了 `nowPlaying`、`scrobble`、`playEnded` 或 `playback` 就会收到；`lyricsChanged` 还需要 `"lyrics"` 播放器权限。所以只做听歌上报、不提供任何音乐的插件也可以，它不会出现在「音乐来源」里。`track.source` 是歌曲所属的源（`local` 是本地音乐）。
 
-什么时候算「听够了」沿用 Last.fm 的规则：短于 30 秒的歌不上报；实际听了一半或 4 分钟（先到哪个算哪个）就上报，拖进度条跳过的部分不算。一首歌每放一遍最多上报一次。
+什么时候算「听够了」沿用 Last.fm 的规则：短于 30 秒的歌不上报；实际听了一半或 4 分钟（先到哪个算哪个）就上报，拖进度条跳过的部分不算。一首歌每放一遍最多触发一次 `scrobble`。
+
+按实际时长记账的服务可以改用可选的 `playEnded`：每遍已经开始的播放结束时触发一次，即使没有达到听歌阈值。暂停和拖动进度不会结束这一遍播放，单曲循环则每一遍单独计算。不要把两个回调分别记成两次收听。和其他插件调用一样，应用退出时不保证送达。
 
 调用失败会被忽略，用户看不到。网络不好时要不要缓存起来稍后补报，由插件自己用 `host.storage` 实现。
 
@@ -556,12 +560,14 @@ type Album = {
   released?: string;          // "2024-03-01" 或 "2024"
   kind?: "album" | "single" | "ep" | "compilation";
   trackCount?: number; saved?: boolean;
+  contentRating?: "clean" | "explicit"; // 仅在音乐源明确提供评级时返回。省略表示未知，只有 explicit 显示 E 标记。歌曲与专辑各用自己的评级。
   added?: string;             // 加进音乐库的时间
   copyright?: string;         // 版权行，原样显示在专辑页底部，例如 "℗ 2024 XX Records"
 };
 
 type Track = {
   id: string; name: string; artists?: Artist[]; album?: Album;
+  contentRating?: "clean" | "explicit"; // 仅在音乐源明确提供评级时返回。省略表示未知，只有 explicit 显示 E 标记。歌曲与专辑各用自己的评级。
   duration?: number;          // 毫秒
   url?: string;               // 歌曲在服务上的网页，用于分享
   unavailable?: boolean;      // 放不了（版权、VIP…）：显示成灰色、不能双击播放
@@ -736,7 +742,7 @@ host.cache.invalidate(["home", "browse"]); // 一次失效多条路径
 | `browse`、`browse/<page>` | 浏览页 |
 | `profile` | 插件自己的个人主页（没有子路径） |
 | `hotSearches` | 热搜（没有子路径） |
-| `library`、`library/tracks`、`library/albums`、`library/artists`、`library/playlists` | 音乐库；同时丢弃内存里的音乐库快照，下次打开会重新加载 |
+| `library`、`library/tracks`、`library/albums`、`library/artists`、`library/playlists` | 音乐库（`library/artists` 指 `followedArtists` 列表）；同时丢弃内存里的音乐库快照，下次打开会重新加载 |
 | `album/<id>`、`artist/<id>`、`playlist/<id>` | 详情页；裸根可以当前缀用（`artist` 覆盖所有歌手） |
 | `lyrics/<id>`、`similar/<id>` | 歌词和相似歌曲；裸根可以当前缀用 |
 | `stream`、`stream/<trackId>` | 缓存的音频文件：`stream/<trackId>` 针对一首歌，`stream` 覆盖插件的所有音频缓存。同时丢弃匹配的预加载流并取消进行中的匹配下载 |
@@ -770,3 +776,20 @@ host.cache.invalidate(["home", "browse"]); // 一次失效多条路径
 - 诊断日志有上限（每个插件最多 300 条或 256 KiB，连续重复会合并计数），只保存在内存里，应用退出后清空，也不会发送到统计。调用追踪永远不会记录参数和返回值，所以登录数据、Cookie、令牌、歌曲数据和评论内容不会出现在里面。不过 `console.*` 的内容由插件自己控制，仍然可能包含敏感信息，请不要把它们写进日志。
 - 改了插件代码后，在 设置 → 插件 里点「重新加载」。
 - 插件加载失败（`plugin.json` 写错、入口模块语法错误、`minAppVersion` 不满足等）的原因会显示在设置页的插件卡片和「诊断日志」里。
+
+### 独立歌词插件（Go 版）
+
+在「设置 → 歌词 → 歌词来源」中，默认使用「歌曲原有歌词」。仅安装插件不会触发查询。用户可选择一个已经启用且导出 `lookupLyrics` 的插件，不必切换音乐来源。选择会应用到当前歌曲。音乐来源已有的 `lyrics({id})` 不变。从 3.2.0 起可用。
+
+```js
+export async function lookupLyrics({ title, artists, album, duration }) {
+  if (title !== "Example" || !artists.includes("Sample artist")) return null;
+  return { format: "lrc", text: "[00:01.00]<00:01.00>One <00:01.50>two" };
+}
+```
+
+插件只收到歌名、艺人姓名数组、专辑名（未知为空）和时长（毫秒，未知为 0），不含文件路径、内部 ID、账户、封面或播放地址。插件访问网络仍须声明对应权限。只查询正在播放的歌曲，不扫描曲库，不把结果写入音频标签或歌词文件。无法可靠匹配时请返回 `null`。
+
+本地歌曲优先使用旁边的 .lrc 和内嵌歌词，缺失时才询问所选插件。在线歌曲优先使用所选插件，找不到、超时、插件停用或返回无效数据时，回退到歌曲音源原有歌词。不会自动尝试其他插件。
+
+可返回现有的 `{lrc, translation?}` 或 `{lines}`（行和词的起止时间都是绝对毫秒），也可返回 `{format, text}`。支持纯文本 `text`、逐行或逐字 `lrc/elrc`、`ttml`（常见时间制、段落、带时间的 span）、`yrc` 和明文 `qrc`（不含 XML 包装）。纯文本没有时间轴，不会跟随播放或点击跳转。逐字时间保留在插件接口中，播放器目前仍按行高亮。未实现 TTML 样式、帧/时钟刻度或二进制格式；不改变本地文件扩展名识别。完整字段与限制见[英文文档](plugins.md#independent-lyrics-providers-go-player)。
