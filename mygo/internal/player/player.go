@@ -208,7 +208,7 @@ func (p *Player) Seek(to time.Duration) {
 		if r := p.file.resume; r != nil {
 			r.at = to
 		}
-		p.file.shortAt, p.file.httpRejected = 0, false
+		p.file.shortAt, p.file.streamPos, p.file.httpRejected = 0, 0, false
 		if p.file.watchHTTP {
 			m.requestLogs(m.handle, "no")
 			m.requestLogs(m.handle, "warn")
@@ -270,6 +270,7 @@ func (p *Player) run() {
 		{"config", "no"},
 		{"terminal", "no"},
 		{"idle", "yes"},
+		{"prefetch-playlist", "no"},
 		{"vid", "no"},
 		{"sid", "no"},
 		{"sub-auto", "no"},
@@ -288,8 +289,12 @@ func (p *Player) run() {
 		{"media-controls", "no"},
 		{"audio-client-name", "YesPlayMusic"},
 	})
-	if err == nil && p.silent {
-		if err = mute(m); err != nil {
+	if err == nil {
+		err = m.check(m.hookAdd(m.handle, 0, "on_load", 0))
+		if err == nil && p.silent {
+			err = mute(m)
+		}
+		if err != nil {
 			m.terminate(m.handle)
 		}
 	}

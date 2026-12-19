@@ -72,30 +72,77 @@ type playing struct {
 	seeking      bool // suppress read errors from a cancelled pre-seek request
 	httpRejected bool
 	shortAt      uint64 // an explicitly short response from FFmpeg
+	streamPos    uint64 // most recent byte position for this request
 }
 
 // listen hands on the events of libmpv until it shuts down.
 func (p *Player) listen(m *mpv) {
+	// mpv can deliver END and START before already-buffered FFmpeg logs.
+	// Its on_load hook prevents the successor from reading until the drain
+	// completes, so late diagnostics still belong to the file that ended.
+	var pending *mpvEventEndFile
+	var startID int64
+	var hookID uint64
 	for {
-		ev := m.waitEvent(m.handle, -1)
+		wait := float64(-1)
+		if pending != nil {
+			wait = 0
+		}
+		ev := m.waitEvent(m.handle, wait)
 		switch ev.ID {
+		case eventNone:
+			if pending != nil {
+				p.ended(m, pending)
+				pending = nil
+			}
+			if startID != 0 {
+				p.started(m, startID)
+				startID = 0
+			}
+			if hookID != 0 {
+				logError(m.check(m.hookContinue(m.handle, hookID)))
+				hookID = 0
+			}
 		case eventShutdown:
 			return
+		case eventHook:
+			id := (*mpvEventHook)(ev.Data).ID
+			if pending != nil {
+				hookID = id
+			} else {
+				logError(m.check(m.hookContinue(m.handle, id)))
+			}
 		case eventLogMessage:
 			msg := (*mpvEventLogMessage)(ev.Data)
 			if goString(msg.Prefix) == "ffmpeg" {
 				p.noteHTTP(goString(msg.Text))
 			}
 		case eventStartFile:
-			p.started(m, (*mpvEventStartFile)(ev.Data).EntryID)
+			id := (*mpvEventStartFile)(ev.Data).EntryID
+			if pending != nil {
+				startID = id
+			} else {
+				p.started(m, id)
+			}
 		case eventFileLoaded:
 			p.opened(m)
 		case eventPlaybackRestart:
 			p.settled(m)
 		case eventEndFile:
-			p.ended(m, (*mpvEventEndFile)(ev.Data))
+			end := *(*mpvEventEndFile)(ev.Data)
+			p.fileMu.Lock()
+			watched := p.file.mpv == end.EntryID && p.file.watchHTTP
+			p.fileMu.Unlock()
+			if watched && end.Reason == endFileEOF {
+				pending = &end
+			} else if pending == nil || end.EntryID != startID {
+				p.ended(m, &end)
+			} else {
+				// The deferred start was cancelled before its load hook.
+				startID = 0
+			}
 		case eventPropertyChange:
-			if prop := (*mpvEventProperty)(ev.Data); prop.Format == formatDouble {
+			if prop := (*mpvEventProperty)(ev.Data); prop.Format == formatDouble && startID == 0 {
 				p.changed(m, goString(prop.Name), seconds(*(*float64)(prop.Data)))
 			}
 		}
@@ -115,7 +162,7 @@ func (p *Player) started(m *mpv, mpvID int64) {
 	// from a file replaced or skipped are not evidence about the next one.
 	m.requestLogs(m.handle, "no")
 	p.file.watchHTTP = mpvID > 0 && p.file.mpv == mpvID && watchHTTP(p.file.path)
-	p.file.shortAt, p.file.httpRejected = 0, false
+	p.file.shortAt, p.file.streamPos, p.file.httpRejected = 0, 0, false
 	if p.file.watchHTTP {
 		m.requestLogs(m.handle, "warn")
 	}
@@ -189,8 +236,15 @@ func (p *Player) settled(m *mpv) {
 func (p *Player) ended(m *mpv, end *mpvEventEndFile) {
 	p.fileMu.Lock()
 	f := p.file
+	interrupted := end.Reason == endFileEOF && f.interrupted()
 	if f.mpv == end.EntryID {
 		p.file.ended, p.file.loaded = true, false
+		if interrupted && f.next.mpv != 0 {
+			// Stop before releasing the load hook, even if START was queued.
+			p.file.next = entry{}
+			_, err := m.command("", "stop")
+			logError(err)
+		}
 	}
 	p.fileMu.Unlock()
 	if f.mpv != end.EntryID {
@@ -200,7 +254,7 @@ func (p *Player) ended(m *mpv, end *mpvEventEndFile) {
 	case endFileEOF:
 		if f.resume != nil {
 			p.onEvent(Event{Kind: EventFailed, ID: f.id, Err: errResumePosition})
-		} else if f.interrupted() {
+		} else if interrupted {
 			p.onEvent(Event{Kind: EventFailed, ID: f.id, Time: f.position, Err: ErrStreamInterrupted})
 		} else if f.next.mpv == 0 {
 			p.onEvent(Event{Kind: EventEnded, ID: f.id})
@@ -216,12 +270,15 @@ func (p *Player) changed(m *mpv, name string, t time.Duration) {
 		p.fileMu.Unlock()
 		return
 	}
-	if p.file.shortAt > 0 && name == "time-pos" {
+	if p.file.watchHTTP && !p.file.seeking && name == "time-pos" {
 		// FFmpeg may already have recovered natively. A packet read past the
 		// cut means that diagnostic no longer describes an interruption.
 		var pos int64
-		if m.getProperty(m.handle, "stream-pos", formatInt64, unsafe.Pointer(&pos)) >= 0 && pos > 0 && uint64(pos) > p.file.shortAt {
-			p.file.shortAt = 0
+		if m.getProperty(m.handle, "stream-pos", formatInt64, unsafe.Pointer(&pos)) >= 0 && pos > 0 {
+			p.file.streamPos = uint64(pos)
+			if p.file.streamPos > p.file.shortAt {
+				p.file.shortAt = 0
+			}
 		}
 	}
 	id, settling, moved := p.file.id, p.file.settling, t-p.file.position
@@ -256,7 +313,7 @@ func (p *Player) noteHTTP(message string) {
 	if p.file.watchHTTP && !p.file.seeking && p.file.mpv == p.activeMPV {
 		if rejected {
 			p.file.httpRejected = true
-		} else {
+		} else if at >= p.file.streamPos {
 			p.file.shortAt = at
 		}
 	}
