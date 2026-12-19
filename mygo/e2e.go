@@ -130,7 +130,7 @@ func init() {
 // tellIsland tells what the island would show, with none on the screen.
 type tellIsland struct{}
 
-func (tellIsland) SetEnabled(on bool) { log.Printf("e2e: island on %v", on) }
+func (tellIsland) SetEnabled(on, primaryDisplay bool) { log.Printf("e2e: island on %v", on) }
 func (tellIsland) Update(i shell.IslandSong) {
 	log.Printf("e2e: island %q by %q, playing %v", i.Title, i.Artist, i.Playing)
 }

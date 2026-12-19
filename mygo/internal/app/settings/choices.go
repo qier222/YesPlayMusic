@@ -94,6 +94,15 @@ func (s *Settings) SetLibraryDefaultTab(tab string) {
 	}
 }
 
+// IslandPrimaryDisplay follows the system primary display instead of preferring a notch.
+func (s *Settings) IslandPrimaryDisplay() bool {
+	return s.read(func(p *platform.Prefs) any { return p.IslandPrimaryDisplay }).(bool)
+}
+
+func (s *Settings) SetIslandPrimaryDisplay(on bool) {
+	s.change(func(p *platform.Prefs) { p.IslandPrimaryDisplay = on })
+}
+
 // Toggle names a choice that is on or off.
 type Toggle int
 
