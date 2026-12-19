@@ -419,7 +419,8 @@ func TestPlaylistRowsReachTheBottom(t *testing.T) {
 	}
 }
 
-// The artists show down to the bottom of the window, as the songs do.
+// The cards of the artists show down to the bottom of the window, as the
+// songs do.
 func TestArtistRowsReachTheBottom(t *testing.T) {
 	w := open(t)
 	if err := w.Click("艺人"); err != nil {
@@ -429,9 +430,11 @@ func TestArtistRowsReachTheBottom(t *testing.T) {
 	img := w.Image()
 	scale := float32(img.Bounds().Dy()) / height
 	bright := 0
-	for y := int((height - 30) * scale); y < int((height-10)*scale); y++ {
-		for x := int(112 * scale); x < int(156*scale); x++ { // the pictures
-			if r, g, b, _ := img.At(x, y).RGBA(); max(r, g, b)>>8 > 60 {
+	// Taller than the room between two rows of cards, as wide as the first
+	// card: brighter than the ground there is a card.
+	for y := int((height - 40) * scale); y < int(height*scale); y++ {
+		for x := int(112 * scale); x < int(300*scale); x++ {
+			if r, g, b, _ := img.At(x, y).RGBA(); max(r, g, b)>>8 > 14 {
 				bright++
 			}
 		}
