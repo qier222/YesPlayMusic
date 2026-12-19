@@ -1,8 +1,6 @@
 --- a/meson.build
 +++ b/meson.build
-@@ -878,6 +878,9 @@
- endif
- 
+@@ -880,4 +880,7 @@
  if features['audiounit'] or features['coreaudio'] or features['avfoundation']
 +    if not features['cocoa']
 +        sources += files('osdep/utils-mac.c')

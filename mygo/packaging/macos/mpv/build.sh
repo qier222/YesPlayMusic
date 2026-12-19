@@ -113,7 +113,7 @@ build_meson mpv -Db_lundef=true -Dlibmpv=true -Dcplayer=false \
 lib="$app/Contents/Frameworks/libmpv.2.dylib"
 cp -L "$prefix/lib/libmpv.2.dylib" "$lib"
 install_name_tool -id '@rpath/libmpv.2.dylib' "$lib"
-lipo -verify_arch "$arch" "$lib"
+lipo "$lib" -verify_arch "$arch"
 # No build directory, Homebrew, or undeclared third-party libraries at runtime.
 otool -L "$lib" | tail -n +2 | awk '
   $1 != "@rpath/libmpv.2.dylib" && $1 !~ /^\/usr\/lib\// && $1 !~ /^\/System\/Library\// {
