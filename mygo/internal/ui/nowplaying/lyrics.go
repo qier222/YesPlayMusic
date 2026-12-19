@@ -76,7 +76,7 @@ func (n *Page) lyrics() {
 		heightIn := func(style s.Attr) func(string) float32 {
 			return func(text string) float32 { return c.ShapeText(text, style, lyricsWidth).Height }
 		}
-		return newLayout(n.Lyrics.Lines().Get(), heightIn(wordsStyle), heightIn(translationStyle))
+		return newLayout(n.Lyrics.Lines().Get(), heightIn(wordsStyle), heightIn(translationStyle), n.Settings.LyricDisplay())
 	})
 	v.place = ui.NewMemo(func() lyrics.Place { return lyrics.At(n.Lyrics.Lines().Get(), n.Playback.Position().Get()) })
 	v.height = ui.NewMemo(func() float32 { return max(c.Size().Get().Height-bodyTop-barRoom, 0) })

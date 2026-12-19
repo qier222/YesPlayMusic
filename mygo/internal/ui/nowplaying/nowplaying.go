@@ -14,6 +14,7 @@ import (
 	"github.com/qier222/YesPlayMusic/mygo/internal/app/navigation"
 	"github.com/qier222/YesPlayMusic/mygo/internal/app/online"
 	"github.com/qier222/YesPlayMusic/mygo/internal/app/playback"
+	"github.com/qier222/YesPlayMusic/mygo/internal/app/settings"
 	"github.com/qier222/YesPlayMusic/mygo/internal/model"
 	"github.com/qier222/YesPlayMusic/mygo/internal/ui/l10n"
 	"github.com/qier222/YesPlayMusic/mygo/internal/ui/theme"
@@ -47,6 +48,7 @@ type Page struct {
 	Artwork    *artwork.Artwork
 	Tone       *artwork.Tone
 	Lyrics     *lyrics.Lyrics
+	Settings   *settings.Live
 	Likes      *likes.Likes
 	Notify     func(text string) // tells what a menu did
 	// Content is what online sources tell of the song: comments and songs

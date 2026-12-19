@@ -1,13 +1,19 @@
 package settings
 
-import "github.com/egoist/mygo/ui"
+import (
+	"github.com/egoist/mygo/ui"
+
+	"github.com/qier222/YesPlayMusic/mygo/internal/model"
+	"github.com/qier222/YesPlayMusic/mygo/internal/platform"
+)
 
 // Live is the choices the interface shows and changes, on the main thread:
 // reading them through it follows their changes.
 type Live struct {
 	*Settings
-	lang    *ui.Signal[string]
-	changes *ui.Signal[int]
+	lang         *ui.Signal[string]
+	changes      *ui.Signal[int]
+	lyricDisplay *ui.Signal[model.LyricDisplay]
 	// OnLang is called with the language chosen before the interface is
 	// shown in it.
 	OnLang []func(code string)
@@ -17,7 +23,10 @@ type Live struct {
 
 // NewLive follows s; on the main thread.
 func NewLive(s *Settings) *Live {
-	return &Live{Settings: s, lang: ui.NewSignal(s.Lang()), changes: ui.NewSignal(0)}
+	return &Live{
+		Settings: s, lang: ui.NewSignal(s.Lang()), changes: ui.NewSignal(0),
+		lyricDisplay: ui.NewSignal(s.Prefs().LyricDisplay.Valid()),
+	}
 }
 
 // Language is the language code chosen, "system" to follow the system's.
@@ -59,4 +68,22 @@ func (l *Live) Set(t Toggle, on bool) {
 		fn(t, on)
 	}
 	l.bump()
+}
+
+// LyricDisplay is which text to show. Standalone views without settings use both.
+func (l *Live) LyricDisplay() model.LyricDisplay {
+	if l == nil {
+		return model.LyricBoth
+	}
+	return l.lyricDisplay.Get()
+}
+
+// SetLyricDisplay changes the text without changing the song or its lyrics.
+func (l *Live) SetLyricDisplay(d model.LyricDisplay) {
+	d = d.Valid()
+	if d == l.lyricDisplay.Peek() {
+		return
+	}
+	l.Settings.change(func(p *platform.Prefs) { p.LyricDisplay = d })
+	l.lyricDisplay.Set(d)
 }

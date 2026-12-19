@@ -276,3 +276,8 @@ func ShortcutReplace() string                   { return t("shortcutReplace") }
 func ShortcutConflictUsedBy(action string) string {
 	return f("shortcutConflictUsedBy", "action", action)
 }
+
+func LyricDisplayContent() string  { return t("lyricDisplayContent") }
+func LyricOriginalOnly() string    { return t("lyricOriginalOnly") }
+func LyricBoth() string            { return t("lyricBoth") }
+func LyricTranslationOnly() string { return t("lyricTranslationOnly") }

@@ -91,7 +91,7 @@ func playerBar(app App, menu songMenu) {
 				})
 				ui.Show(func() bool { return !empty() }, func() {
 					nowSegment(app, menu)
-					progressSegment(pb, app.Lyrics, func() bool { return app.Settings != nil && app.Settings.On(settings.MiniLyric) })
+					progressSegment(pb, app.Lyrics, app.Settings)
 					shuffleSegment(pb)
 					controlsSegment(pb)
 					repeatSegment(pb)
@@ -171,7 +171,7 @@ func nowButton(app App, text func(of func(*model.Track) string) func() string) {
 
 // progressSegment shows how far the song is, and the line of the lyrics being
 // sung, always or only while the pointer is over it.
-func progressSegment(pb *playback.Playback, words *lyrics.Lyrics, always func() bool) {
+func progressSegment(pb *playback.Playback, words *lyrics.Lyrics, set *settings.Live) {
 	b := widget.NewProgress(pb, widget.ProgressLook{
 		Box:       s.Of(segment, s.Width(300)),
 		Radius:    segmentRadius,
@@ -184,11 +184,15 @@ func progressSegment(pb *playback.Playback, words *lyrics.Lyrics, always func() 
 	active := ui.NewMemo(func() int { return lyrics.At(words.Lines().Get(), pb.Position().Get()).Active() })
 	line := func() string {
 		if i, lines := active.Get(), words.Lines().Get(); i >= 0 && i < len(lines) {
-			return lines[i].Text
+			l := lines[i].Display(set.LyricDisplay())
+			if l.Translation != "" {
+				return l.Text + " · " + l.Translation
+			}
+			return l.Text
 		}
 		return ""
 	}
-	sung := ui.NewMemo(func() bool { return (always() || b.Touched()) && line() != "" })
+	sung := ui.NewMemo(func() bool { return ((set != nil && set.On(settings.MiniLyric)) || b.Touched()) && line() != "" })
 
 	ease := theme.Curve(260*time.Millisecond, theme.EaseOutCubic)
 	text := s.Of(theme.Text(12, 600, theme.Body), theme.Digits)

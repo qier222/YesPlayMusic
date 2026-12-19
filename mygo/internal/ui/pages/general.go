@@ -171,9 +171,29 @@ func (p *Pages) appearance() {
 	})
 }
 
-// lyricsChoices is whether the mini player always shows the line sung.
+// lyricsChoices controls the displayed text and the mini player's lyric line.
 func (p *Pages) lyricsChoices() {
 	set := p.Settings
+	name := func(d model.LyricDisplay) string {
+		switch d {
+		case model.LyricOriginal:
+			return l10n.LyricOriginalOnly()
+		case model.LyricTranslation:
+			return l10n.LyricTranslationOnly()
+		default:
+			return l10n.LyricBoth()
+		}
+	}
+	settingsRow(64, l10n.LyricDisplayContent(), "", nil, func() {
+		pick(l10n.LyricDisplayContent(), func() string { return name(set.LyricDisplay()) }, func() []widget.Option {
+			var opts []widget.Option
+			for _, d := range []model.LyricDisplay{model.LyricOriginal, model.LyricBoth, model.LyricTranslation} {
+				opts = append(opts, widget.Option{Label: name(d), Chosen: d == set.LyricDisplay(), Choose: func() { set.SetLyricDisplay(d) }})
+			}
+			return opts
+		})
+	})
+	settingsRule()
 	ui.Row().Style(s.Height(56), s.Width(s.Fill), s.Align(s.Center)).Children(func() {
 		ui.Text(l10n.SettingsMiniLyric()).Style(s.Grow(1), s.MinWidth(0), theme.Text(13, 600, theme.Body), s.TextColor(theme.Muted))
 		widget.Toggle(l10n.SettingsMiniLyric(), func() bool { return set.On(settings.MiniLyric) }, func(v bool) { set.Set(settings.MiniLyric, v) })

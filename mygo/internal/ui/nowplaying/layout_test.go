@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/qier222/YesPlayMusic/mygo/internal/app/lyrics"
+	"github.com/qier222/YesPlayMusic/mygo/internal/model"
 )
 
 // made lays out lyrics whose lines are as high as they are long: one large
@@ -17,7 +18,7 @@ func made(texts ...string) *layout {
 		lines = append(lines, lyrics.Line{Text: words, Translation: translation})
 	}
 	words := func(t string) float32 { return float32(len(t)/10+1) * 44 }
-	return newLayout(lines, words, func(string) float32 { return 23 })
+	return newLayout(lines, words, func(string) float32 { return 23 }, model.LyricBoth)
 }
 
 func TestLinesNeverOverlap(t *testing.T) {
