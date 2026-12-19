@@ -53,6 +53,9 @@ type Streams interface {
 	// Resolve finds it, off the main thread: a file in the cache, or the
 	// stream's address and the headers its requests need.
 	Resolve(t *model.Track) (path string, headers map[string]string, err error)
+	// Reopen returns a complete cached file or gets a fresh stream descriptor
+	// without changing playback prefetch or starting another cache download.
+	Reopen(t *model.Track) (path string, headers map[string]string, err error)
 	// Ready is what Resolve would give at once, if it knows already.
 	Ready(t *model.Track) (path string, headers map[string]string, ok bool)
 }
@@ -80,6 +83,11 @@ type Playback struct {
 	// very one.
 	chosen   bool
 	failures int // in a row
+
+	// Recovery belongs to one logical listen, not a queue entry or a URL.
+	retried   bool
+	reopening bool
+	resumeAt  time.Duration
 
 	armed   armed
 	sleep   sleepTimer
@@ -144,6 +152,7 @@ func New(e Engine, o Options) *Playback {
 
 // Close saves what is not saved yet, as the app quits.
 func (p *Playback) Close() {
+	p.reopening = false
 	p.stopSleepTimer()
 	p.listening.stop()
 	p.saver.flush()
@@ -226,11 +235,16 @@ func (p *Playback) Previous() {
 func (p *Playback) Seek(to time.Duration) {
 	p.scrubbing = false
 	p.position.Set(p.clamp(to))
+	if p.reopening {
+		p.resumeAt = p.position.Peek()
+	}
 	p.savePlace()
 	p.tellState(true)
 	if p.loaded {
 		// Even a short explicit seek is not time spent listening.
 		p.listening.last = p.position.Peek()
+	}
+	if p.loaded && !p.reopening {
 		p.engine.Seek(p.position.Peek())
 		p.arm()
 	}
@@ -270,7 +284,11 @@ func (p *Playback) Handle(e player.Event) {
 	case player.EventEnded:
 		p.ended()
 	case player.EventFailed:
-		p.fail(e.Err)
+		if errors.Is(e.Err, player.ErrStreamInterrupted) && online(p.current.Peek()) && e.Time > 0 && !p.retried && p.streams != nil {
+			p.recoverStream(e.Time)
+		} else {
+			p.fail(e.Err)
+		}
 	}
 }
 
@@ -306,6 +324,14 @@ func (p *Playback) fail(err error) {
 	log.Printf("playback: %s: %v", t.ID, err)
 	f := Failure{Track: t, Count: p.failed.Peek().Count + 1, Gone: !online(t) && errors.Is(err, fs.ErrNotExist), Err: err}
 	p.failed.Set(f)
+	if p.retried {
+		// A retry is not a new queue selection. On exhaustion, stay on the
+		// song and keep the last position available for a manual retry.
+		p.halt()
+		p.setPlaying(false)
+		p.savePlace()
+		return
+	}
 	p.failures++
 	next, more := p.queue.next(p.repeat.Peek() != RepeatOff)
 	giveUp := !p.playing.Peek() || p.chosen || p.failures >= len(p.queue.entries)
@@ -332,6 +358,7 @@ func (p *Playback) start(index int, back bool) {
 
 // load has the engine play the current song.
 func (p *Playback) load(from time.Duration) {
+	p.retried, p.reopening = false, false
 	t := p.queue.current().Track
 	f, ready := p.newFile(t)
 	p.file, p.loaded, p.scrubbing = f.ID, true, false
@@ -405,7 +432,7 @@ func (p *Playback) show(index int, back bool) {
 // halt takes the song from the engine.
 func (p *Playback) halt() {
 	p.listening.finish()
-	p.loaded, p.armed = false, armed{}
+	p.loaded, p.reopening, p.armed = false, false, armed{}
 	p.engine.Stop()
 }
 

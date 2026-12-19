@@ -31,6 +31,10 @@ func (s *streams) Resolve(t *model.Track) (string, map[string]string, error) {
 	return "stream://" + t.ID, map[string]string{"X-Song": t.ID}, nil
 }
 
+func (s *streams) Reopen(t *model.Track) (string, map[string]string, error) {
+	return s.Resolve(t)
+}
+
 func (s *streams) Ready(t *model.Track) (string, map[string]string, bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -170,5 +174,119 @@ func TestAFoundStreamIsArmedForNoGap(t *testing.T) {
 	o.Handle(player.Event{Kind: player.EventPosition, ID: o.engine.loaded, Time: 51 * time.Second})
 	if !slices.Contains(o.engine.calls, "queue stream://b") {
 		t.Errorf("calls %q", o.engine.calls)
+	}
+}
+
+func TestInterruptedStreamResumesOnceWithoutMovingQueue(t *testing.T) {
+	o := startOnline(t)
+	o.src.ready["a"] = true
+	o.src.ready["b"] = true
+	o.Play(onlineSongs("a", "b"), 0)
+	original := o.file
+	o.Handle(player.Event{Kind: player.EventPosition, ID: original, Time: 42 * time.Second})
+	armed := o.engine.queued
+	o.Handle(player.Event{Kind: player.EventFailed, ID: original, Time: 42 * time.Second, Err: player.ErrStreamInterrupted})
+	if !o.reopening || !o.retried || o.file == original {
+		t.Fatal("didn't start a distinct recovery")
+	}
+	o.Handle(player.Event{Kind: player.EventAdvanced, ID: armed})
+	o.wantOrder("Ab")
+	o.Seek(18 * time.Second)
+	o.Toggle()
+	close(o.src.gate)
+	o.run()
+	if !slices.Contains(o.engine.calls, "from 18s, paused true") {
+		t.Fatal(o.engine.calls)
+	}
+	if o.Failed().Peek().Count != 0 || o.Playing().Peek() || len(o.src.asked) != 1 {
+		t.Fatal("lost user intent or duplicate resolve")
+	}
+	o.Toggle()
+	o.Handle(player.Event{Kind: player.EventPosition, ID: o.file, Time: 19 * time.Second})
+	o.Handle(player.Event{Kind: player.EventFailed, ID: o.file, Time: 19 * time.Second, Err: player.ErrStreamInterrupted})
+	o.wantOrder("Ab")
+	if o.Playing().Peek() || o.Failed().Peek().Count != 1 || o.Position().Peek() != 19*time.Second || len(o.src.asked) != 1 {
+		t.Fatal("second failure must stop once at the last position")
+	}
+}
+
+func TestInterruptedStreamHonorsNewSongOrClose(t *testing.T) {
+	for _, end := range []string{"next", "clear", "close"} {
+		t.Run(end, func(t *testing.T) {
+			o := startOnline(t)
+			o.src.ready["a"], o.src.ready["b"] = true, true
+			o.Play(onlineSongs("a", "b"), 0)
+			o.Handle(player.Event{Kind: player.EventFailed, ID: o.file, Time: 3 * time.Second, Err: player.ErrStreamInterrupted})
+			switch end {
+			case "next":
+				o.Next()
+			case "clear":
+				o.Clear()
+			case "close":
+				o.Close()
+			}
+			calls := slices.Clone(o.engine.calls)
+			close(o.src.gate)
+			o.run()
+			if !slices.Equal(o.engine.calls, calls) {
+				t.Fatalf("late response on %s: %v -> %v", end, calls, o.engine.calls)
+			}
+		})
+	}
+}
+
+func TestRecoveryResolveFailureStaysOnInterruptedSong(t *testing.T) {
+	for _, seek := range []time.Duration{0, 18 * time.Second} {
+		t.Run(seek.String(), func(t *testing.T) {
+			testRecoveryResolveFailure(t, seek)
+		})
+	}
+}
+
+func testRecoveryResolveFailure(t *testing.T, seek time.Duration) {
+	t.Helper()
+	o := startOnline(t)
+	o.src.ready["a"] = true
+	o.src.failing = "a"
+	o.Play(onlineSongs("a", "b"), 0)
+	o.Handle(player.Event{Kind: player.EventPosition, ID: o.file, Time: 8 * time.Second})
+	o.Scrub(40 * time.Second)
+	o.Handle(player.Event{Kind: player.EventFailed, ID: o.file, Time: 8 * time.Second, Err: player.ErrStreamInterrupted})
+	want := 8 * time.Second
+	if seek > 0 {
+		o.Seek(seek)
+		want = seek
+	}
+	o.Scrub(45 * time.Second)
+	close(o.src.gate)
+	o.run()
+	o.wantOrder("Ab")
+	if o.Failed().Peek().Count != 1 || o.Playing().Peek() || o.Position().Peek() != want || o.scrubbing {
+		t.Fatal("did not hold the failed song at its recovery position")
+	}
+}
+
+func TestNormalEndAndNonTransientFailuresDoNotRecover(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		event player.Event
+	}{
+		{"normal end", player.Event{Kind: player.EventEnded}},
+		{"auth", player.Event{Kind: player.EventFailed, Err: errors.New("401 Unauthorized")}},
+		{"gone", player.Event{Kind: player.EventFailed, Err: errors.New("404 Not Found")}},
+		{"unknown", player.Event{Kind: player.EventFailed, Err: errors.New("loading failed")}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			o := startOnline(t)
+			o.src.ready["a"], o.src.ready["b"] = true, true
+			o.Play(onlineSongs("a", "b"), 0)
+			o.Handle(player.Event{Kind: player.EventPosition, ID: o.file, Time: 5 * time.Second})
+			tc.event.ID = o.file
+			o.Handle(tc.event)
+			o.wantOrder("aB")
+			if o.reopening || o.retried || len(o.src.asked) != 0 {
+				t.Fatal("retried", tc.name)
+			}
+		})
 	}
 }

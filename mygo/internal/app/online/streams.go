@@ -83,6 +83,20 @@ func (s *Streams) Ready(t *model.Track) (string, map[string]string, bool) {
 	return "", nil, false
 }
 
+// Reopen deliberately bypasses the preloaded link: the playback that
+// used it broke. A late response after the listener switches tracks must
+// not stop, replace or start a background download.
+func (s *Streams) Reopen(t *model.Track) (string, map[string]string, error) {
+	if st, ok := s.Audio.Get(s.Key(t)); ok {
+		return local(st), nil, nil
+	}
+	st, err := s.Stream(t.Source, t.ID, quality)
+	if err != nil {
+		return "", nil, err
+	}
+	return local(st), st.Headers, nil
+}
+
 // Resolve finds where a song plays from, asking its source when need be,
 // and keeps it in the cache as it plays. Off the main thread only.
 func (s *Streams) Resolve(t *model.Track) (string, map[string]string, error) {
