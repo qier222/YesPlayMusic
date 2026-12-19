@@ -89,18 +89,6 @@ func (l *Library) Albums() []*model.Album { return l.groups.Get().albums }
 // Artists are those who sing the songs, who sing the most first.
 func (l *Library) Artists() []*model.Artist { return l.groups.Get().artists }
 
-// LikedArtists lists only the artists credited on hearted local files.
-func (l *Library) LikedArtists(liked func(string) bool) []*model.Artist {
-	g := groups{artist: map[string]*model.Artist{}}
-	for _, t := range l.tracks.Get() {
-		if liked(t.Key()) {
-			g.addArtists(t)
-		}
-	}
-	g.sortArtists()
-	return g.artists
-}
-
 // Album is the album of an ID, nil when there is none.
 func (l *Library) Album(id string) *model.Album { return l.groups.Get().album[id] }
 

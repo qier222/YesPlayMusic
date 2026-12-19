@@ -78,7 +78,7 @@ func (p *Pages) myArtists() []*model.Artist {
 	if p.mineOf() == waiting {
 		return nil
 	}
-	return p.Library.LikedArtists(p.Likes.Has)
+	return p.Library.Artists()
 }
 
 func (p *Pages) hasArtistTab() bool {
