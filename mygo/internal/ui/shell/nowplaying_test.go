@@ -413,7 +413,10 @@ func TestSleepTimer(t *testing.T) {
 // pluginSong plays a plugin track through the same player UI as a local file.
 func pluginSong(t *testing.T) *window {
 	t.Helper()
-	w := open(t)
+	w := openPlugins(t)
+	w.addSource("src.one", `export function like({id,on}) { if (id !== "online" || typeof on !== "boolean") throw new Error("invalid like"); }
+export function search() { return {tracks:[]}; }`)
+	w.library(navigation.Songs)
 	w.playback.PlayInOrder(playback.Songs{Tracks: []*model.Track{{Source: "src.one", ID: "online", Title: "Online song", Duration: time.Minute}}})
 	w.step(time.Second)
 	return w
