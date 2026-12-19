@@ -239,7 +239,8 @@ func setUp(app App) {
 	ui.Watch(app.Library.Scans().Get, func(int, int) { app.Lyrics.Reload() })
 	if app.Plugins != nil {
 		app.Playback.Report(playback.Reports{
-			Started: app.Plugins.NowPlaying, Heard: app.Plugins.Scrobble, State: app.Plugins.PlaybackChanged,
+			Started: app.Plugins.NowPlaying, Heard: app.Plugins.Scrobble, Ended: app.Plugins.PlayEnded,
+			State:  app.Plugins.PlaybackChanged,
 			Wanted: func() bool { return app.Plugins.Hears("playback") },
 		})
 		ui.Watch(func() string {

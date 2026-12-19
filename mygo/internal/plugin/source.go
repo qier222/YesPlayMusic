@@ -63,6 +63,7 @@ const (
 	OpLikeComment        Op = "likeComment"
 	OpNowPlaying         Op = "nowPlaying"
 	OpScrobble           Op = "scrobble"
+	OpPlayEnded          Op = "playEnded"
 	OpPlayback           Op = "playback"
 	OpLyricsChanged      Op = "lyricsChanged"
 )
@@ -74,7 +75,7 @@ var KnownOps = []Op{OpSignIn, OpSignOut, OpAccount, OpTestConnection, OpProfile,
 	OpSavePlaylist, OpCreatePlaylist, OpRenamePlaylist, OpDeletePlaylist, OpAddToPlaylist,
 	OpRemoveFromPlaylist, OpMovePlaylistTrack, OpLyrics, OpStream, OpSimilar, OpStation, OpDislike,
 	OpTrackMenu, OpMenuAction, OpComments, OpPostComment, OpLikeComment, OpNowPlaying, OpScrobble,
-	OpPlayback, OpLyricsChanged}
+	OpPlayEnded, OpPlayback, OpLyricsChanged}
 
 // CallTrace is one call for the diagnostics page: never its arguments or
 // what it returned.
@@ -835,7 +836,16 @@ func (s *Source) NowPlaying(t *model.Track) error {
 
 // Scrobble tells the source a song was listened to.
 func (s *Source) Scrobble(t *model.Track, started time.Time, played time.Duration) error {
-	_, err := s.call(OpScrobble, map[string]any{"track": trackJSON(t),
+	return s.listen(OpScrobble, t, started, played)
+}
+
+// PlayEnded tells the source how much of the completed play was heard.
+func (s *Source) PlayEnded(t *model.Track, started time.Time, played time.Duration) error {
+	return s.listen(OpPlayEnded, t, started, played)
+}
+
+func (s *Source) listen(op Op, t *model.Track, started time.Time, played time.Duration) error {
+	_, err := s.call(op, map[string]any{"track": trackJSON(t),
 		"startedAt": started.UTC().Format("2006-01-02T15:04:05.000Z"), "played": played.Milliseconds()})
 	return err
 }
