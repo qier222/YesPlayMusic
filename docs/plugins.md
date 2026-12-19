@@ -780,7 +780,7 @@ Plugins stuck in an infinite loop are stopped. The reason is shown in Settings.
 
 ### Independent lyrics providers (Go player)
 
-A plugin may export `lookupLyrics` without being a music source. **Settings → Lyrics → Lyrics source** defaults to **Original lyrics**: installing a provider alone does not send it anything. The dropdown lists running plugins that actually export this operation. Choosing one applies to the current song and future playback. Music sources still implement `lyrics({id})`; no migration is necessary.
+A plugin may export `lookupLyrics` without being a music source. **Settings → Lyrics → Lyrics source** defaults to **Original lyrics**: installing a provider alone does not send it anything. The dropdown lists running plugins that actually export this operation. Choosing one applies to the current song and future playback. Music sources still implement `lyrics({id})`; no migration is necessary. Available since 3.2.0.
 
 ```js
 // index.js of a lyrics-only plugin. A real provider should return null when

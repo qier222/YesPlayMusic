@@ -778,7 +778,7 @@ host.cache.invalidate(["home", "browse"]); // 一次失效多条路径
 
 ### 独立歌词插件（Go 版）
 
-在「设置 → 歌词 → 歌词来源」中，默认使用「歌曲原有歌词」。仅安装插件不会触发查询。用户可选择一个已经启用且导出 `lookupLyrics` 的插件，不必切换音乐来源。选择会应用到当前歌曲。音乐来源已有的 `lyrics({id})` 不变。
+在「设置 → 歌词 → 歌词来源」中，默认使用「歌曲原有歌词」。仅安装插件不会触发查询。用户可选择一个已经启用且导出 `lookupLyrics` 的插件，不必切换音乐来源。选择会应用到当前歌曲。音乐来源已有的 `lyrics({id})` 不变。从 3.2.0 起可用。
 
 ```js
 export async function lookupLyrics({ title, artists, album, duration }) {
