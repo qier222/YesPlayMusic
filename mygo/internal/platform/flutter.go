@@ -333,7 +333,7 @@ func (f FlutterImport) prefs(c *filling) bool {
 	}
 	out := map[string]any{}
 	for _, k := range []string{
-		"volume", "musicFolders", "source", "cacheLimitBytes", "accountIds", "lang", "swatch",
+		"volume", "muted", "musicFolders", "source", "cacheLimitBytes", "accountIds", "lang", "swatch",
 		"libraryDefaultTab", "start", "homeLayout", "miniLyric", "keepRunning", "trackChangeNotification", "dynamicIsland",
 		"dockArt", "shortcuts", "mcp", "disabledPlugins", "allowPrograms", "autoUpdatePlugins", "pluginOrigins",
 	} {

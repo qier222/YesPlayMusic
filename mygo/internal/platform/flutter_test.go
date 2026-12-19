@@ -48,6 +48,46 @@ func fakeFlutter(t *testing.T) string {
 	return from
 }
 
+func TestFlutterImportPreservesMuteAndVolume(t *testing.T) {
+	for _, tt := range []struct {
+		name   string
+		prefs  string
+		volume float64
+		muted  bool
+	}{
+		{"muted", `{"volume":0.42,"muted":true}`, 0.42, true},
+		{"unmuted", `{"volume":0.42,"muted":false}`, 0.42, false},
+		{"missing mute", `{"volume":0.42}`, 0.42, false},
+		{"zero volume", `{"volume":0,"muted":false}`, 0, false},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			from, to := t.TempDir(), t.TempDir()
+			put(t, filepath.Join(from, "prefs.json"), tt.prefs)
+			imp := FlutterImport{From: from, To: to}
+			if r, err := imp.Run(); err != nil || !r.Done {
+				t.Fatalf("first import: %+v, %v", r, err)
+			}
+			prefs := NewPrefsFile(to)
+			p, err := prefs.Load()
+			if err != nil || p.Volume != tt.volume || p.Muted != tt.muted {
+				t.Fatalf("first load: volume=%v muted=%t, err=%v; want volume=%v muted=%t", p.Volume, p.Muted, err, tt.volume, tt.muted)
+			}
+
+			p.Volume, p.Muted = 0.65, !tt.muted
+			if err := prefs.Save(p); err != nil {
+				t.Fatal(err)
+			}
+			if r, err := imp.Run(); err != nil || r.Done {
+				t.Fatalf("import on restart: %+v, %v", r, err)
+			}
+			restarted, err := NewPrefsFile(to).Load()
+			if err != nil || restarted.Volume != p.Volume || restarted.Muted != p.Muted {
+				t.Fatalf("load on restart: volume=%v muted=%t, err=%v; want volume=%v muted=%t", restarted.Volume, restarted.Muted, err, p.Volume, p.Muted)
+			}
+		})
+	}
+}
+
 func snapshot(t *testing.T, dir string) map[string]string {
 	out := map[string]string{}
 	filepath.WalkDir(dir, func(path string, d os.DirEntry, err error) error {
