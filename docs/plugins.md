@@ -778,3 +778,25 @@ Plugins stuck in an infinite loop are stopped. The reason is shown in Settings.
 - Diagnostics are bounded (at most 300 entries or 256 KiB per plugin, with consecutive duplicates collapsed), kept only in memory, cleared when the app exits, and never sent to analytics. Operation arguments and return values are never recorded, so sign-in data, cookies, tokens, track payloads and comments do not appear in call traces. Console output is plugin-controlled and may still contain sensitive values; keep them out of plugin logs.
 - After changing plugin code, click Reload in Settings → Plugins.
 - Load failures (invalid `plugin.json`, syntax errors in the entry module, an unmet `minAppVersion`, etc.) are shown on the plugin card in Settings and in Diagnostics.
+
+### Independent lyrics providers (Go player)
+
+A plugin may export `lookupLyrics` without being a music source. **Settings → Lyrics → Lyrics source** defaults to **Original lyrics**: installing a provider alone does not send it anything. The dropdown lists running plugins that actually export this operation. Choosing one applies to the current song and future playback. Music sources still implement `lyrics({id})`; no migration is necessary. Available since 3.2.0.
+
+```js
+// index.js of a lyrics-only plugin. A real provider should return null when
+// its title/artist/duration match is ambiguous. No player permission is needed.
+export async function lookupLyrics({ title, artists, album, duration }) {
+  if (title !== "Example" || !artists.includes("Sample artist")) return null;
+  return { format: "lrc", text: "[00:01.00]<00:01.00>One <00:01.50>two" };
+}
+```
+
+`title` and `album` are strings (unknown album: empty); `artists` is a string array; `duration` is milliseconds (zero if unknown). No track, source, account or artist ID, file path, URL, cover or credentials are included. Remote lookups require the plugin's usual declared network permissions. Only the selected provider is asked, only for the current song; provider lookups never run during indexing or prefetch. Results are in memory, not written to tags, files or a shared cache.
+
+- **Local songs:** use an existing sidecar or embedded lyrics first; ask the selected plugin only for missing lyrics.
+- **Other songs:** try the selected provider, then the song's own source. Missing/disabled providers, exceptions, timeouts, unrecognised or empty results fall back. No other plugin is tried. Switching songs or changing providers discards superseded results.
+- **Return:** `null` for no match; `{format, text}` for one of the formats below; or the existing `{lrc, translation?}` / `{lines: [{start, end?, text?, translation?, words?: [{start, end?, text}]}]}` structure. Structured times are absolute milliseconds, not durations. On LRC results an optional `translation` is a second LRC string. Unknown or malformed payloads are treated as misses.
+- **Formats:** `text` (untimed; no automatic highlighting or click-to-seek), `lrc` / `elrc` (including inline word stamps), `ttml` (media-time paragraphs and timed spans with clock times or h/m/s/ms offsets relative to their parent), `yrc` (word timings before text), and `qrc` (plain, unwrapped lyric text with word timings after text). TTML styling, frame/tick clocks, QRC XML wrappers and binary formats are not supported. This operation does not add new local file extensions.
+- Word start/end times are retained in the normalized model and exposed by existing read-only player APIs. The main synced lyrics view highlights **lines**, not individual words. For untimed content the observer payload adds `untimed: true`; zero starts are not synchronization cues.
+- Responses are limited to 256 KiB of serialized JSON, 2,048 lines and 1,024 words per structured line. XML depth is bounded; unsupported directives are rejected.

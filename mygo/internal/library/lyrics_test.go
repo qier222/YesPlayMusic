@@ -80,6 +80,13 @@ func TestLyricsOfASong(t *testing.T) {
 	check("in the tags", "1 embedded/嵌入\n")
 	writeWAV(t, song, map[string][]string{"LYRICS": {"Plain words\nwithout times"}})
 	check("without times", "")
+	if l := LyricsWithText(song); l == nil || !l.Untimed || len(l.Lines) != 2 || l.Lines[0].Text != "Plain words" {
+		t.Errorf("untimed embedded lyrics: %+v", l)
+	}
+	write(t, filepath.Join(dir, "01. Song.LRC"), []byte("untimed sidecar"))
+	if l := LyricsWithText(song); l == nil || !l.Untimed || l.Lines[0].Text != "untimed sidecar" {
+		t.Errorf("untimed sidecar: %+v", l)
+	}
 
 	write(t, filepath.Join(dir, "01. Song.LRC"), []byte("[00:02.00]upper case"))
 	write(t, filepath.Join(dir, "01. Songs.lrc"), []byte("[00:02.00]of another song"))

@@ -52,6 +52,7 @@ const (
 	OpAddToPlaylist      Op = "addToPlaylist"
 	OpRemoveFromPlaylist Op = "removeFromPlaylist"
 	OpMovePlaylistTrack  Op = "movePlaylistTrack"
+	OpLookupLyrics       Op = "lookupLyrics"
 	OpLyrics             Op = "lyrics"
 	OpStream             Op = "stream"
 	OpSimilar            Op = "similar"
@@ -74,7 +75,7 @@ var KnownOps = []Op{OpSignIn, OpSignOut, OpAccount, OpTestConnection, OpProfile,
 	OpSearch, OpHotSearches, OpSuggest, OpLibrary, OpRecent, OpPlayed, OpLiked, OpIsLiked, OpLike,
 	OpAlbum, OpArtist, OpSaveAlbum, OpFollowedArtists, OpFollowArtist, OpSavedAlbums, OpPlaylists, OpPlaylist,
 	OpSavePlaylist, OpCreatePlaylist, OpRenamePlaylist, OpDeletePlaylist, OpAddToPlaylist,
-	OpRemoveFromPlaylist, OpMovePlaylistTrack, OpLyrics, OpStream, OpSimilar, OpStation, OpDislike,
+	OpRemoveFromPlaylist, OpMovePlaylistTrack, OpLyrics, OpLookupLyrics, OpStream, OpSimilar, OpStation, OpDislike,
 	OpTrackMenu, OpMenuAction, OpComments, OpPostComment, OpLikeComment, OpNowPlaying, OpScrobble,
 	OpPlayEnded, OpPlayback, OpLyricsChanged}
 

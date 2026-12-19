@@ -6,8 +6,9 @@ import "github.com/egoist/mygo/ui"
 // reading them through it follows their changes.
 type Live struct {
 	*Settings
-	lang    *ui.Signal[string]
-	changes *ui.Signal[int]
+	lang      *ui.Signal[string]
+	lyricFont *ui.Signal[LyricFont]
+	changes   *ui.Signal[int]
 	// OnLang is called with the language chosen before the interface is
 	// shown in it.
 	OnLang []func(code string)
@@ -17,7 +18,15 @@ type Live struct {
 
 // NewLive follows s; on the main thread.
 func NewLive(s *Settings) *Live {
-	return &Live{Settings: s, lang: ui.NewSignal(s.Lang()), changes: ui.NewSignal(0)}
+	return &Live{Settings: s, lang: ui.NewSignal(s.Lang()), lyricFont: ui.NewSignal(s.LyricFont()), changes: ui.NewSignal(0)}
+}
+
+// LyricFont follows the main lyrics' font while settings change.
+func (l *Live) LyricFont() LyricFont { return l.lyricFont.Get() }
+
+func (l *Live) SetLyricFont(font LyricFont) {
+	l.Settings.SetLyricFont(font)
+	l.lyricFont.Set(l.Settings.LyricFont())
 }
 
 // Language is the language code chosen, "system" to follow the system's.
@@ -48,6 +57,9 @@ func (l *Live) LibraryDefaultTab() string { l.changes.Get(); return l.Settings.L
 
 // SetLibraryDefaultTab chooses the tab the library opens on.
 func (l *Live) SetLibraryDefaultTab(tab string) { l.Settings.SetLibraryDefaultTab(tab); l.bump() }
+
+func (l *Live) LyricsProvider() string      { l.changes.Get(); return l.Settings.LyricsProvider() }
+func (l *Live) SetLyricsProvider(id string) { l.Settings.SetLyricsProvider(id); l.bump() }
 
 // On tells whether a choice is on.
 func (l *Live) On(t Toggle) bool { l.changes.Get(); return l.Settings.On(t) }
