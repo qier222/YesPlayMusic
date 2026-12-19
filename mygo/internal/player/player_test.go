@@ -95,6 +95,9 @@ func startMuted(t *testing.T) (*Player, chan Event) { t.Helper(); return startMu
 func startMutedAt(t *testing.T, now func() time.Time) (*Player, chan Event) {
 	t.Helper()
 	if _, err := openLibrary(); err != nil {
+		if os.Getenv("YPM_TEST_BUNDLED_MPV") == "1" {
+			t.Fatal(err)
+		}
 		t.Skip("no libmpv here")
 	}
 	t.Setenv(muteEnv, "1")
@@ -111,7 +114,7 @@ func waitFor(t *testing.T, events chan Event, what string, ok func(Event) bool) 
 		select {
 		case e := <-events:
 			if e.Kind == EventFailed && !ok(e) {
-				if errors.Is(e.Err, errAudible) {
+				if errors.Is(e.Err, errAudible) || os.Getenv("YPM_TEST_BUNDLED_MPV") == "1" {
 					t.Fatal(e.Err)
 				}
 				t.Skipf("cannot play here: %v", e.Err)

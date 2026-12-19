@@ -91,20 +91,48 @@ jobs:
       matrix:
         include:
           - { target: macos-arm64, runner: macos-latest }
-          - { target: macos-x64, runner: macos-latest }
+          - { target: macos-x64, runner: macos-15-intel }
           - { target: windows-x64, runner: ubuntu-24.04 }
           - { target: windows-arm64, runner: ubuntu-24.04 }
           - { target: linux-x64, runner: ubuntu-24.04 }
           - { target: linux-arm64, runner: ubuntu-24.04 }
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
       - uses: actions/setup-go@v7
         with:
           go-version-file: mygo/go.mod
           cache-dependency-path: mygo/go.sum
       - if: startsWith(matrix.target, 'windows-')
         run: sudo apt-get update && sudo apt-get install -y libarchive-tools
+      - if: startsWith(matrix.target, 'macos-')
+        run: packaging/macos/mpv/ci-tools.sh
       - run: scripts/package.sh ${{ matrix.target }} "$RUNNER_TEMP/dist"
+      - name: Verify the packaged libmpv at the app's actual load path
+        if: startsWith(matrix.target, 'macos-')
+        run: |
+          mkdir -p "$RUNNER_TEMP/mpv-smoke/Contents/MacOS"
+          ln -s "$RUNNER_TEMP/dist/${{ matrix.target }}/YesPlayMusic.app/Contents/Frameworks" "$RUNNER_TEMP/mpv-smoke/Contents/Frameworks"
+          go test -c -o "$RUNNER_TEMP/mpv-smoke/Contents/MacOS/player.test" ./internal/player
+          YPM_TEST_BUNDLED_MPV=1 "$RUNNER_TEMP/mpv-smoke/Contents/MacOS/player.test" -test.v -test.timeout=2m -test.run '^(TestBundledMPVStereo|TestEqualizerIsHeard|TestStreamsSendTheirHeaders)$'
+      # Only engine changes need downloadable device-test builds.
+      - name: Check for audio engine changes
+        if: startsWith(matrix.target, 'macos-') && github.event_name == 'pull_request'
+        id: audio
+        run: |
+          if ! git diff --quiet HEAD^1 HEAD -- packaging/macos/mpv/; then
+            echo 'changed=true' >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.audio.outputs.changed == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: audio-test-${{ matrix.target }}
+          path: |
+            ${{ runner.temp }}/dist/YesPlayMusic-*-macos*.zip
+            ${{ runner.temp }}/dist/*-macos-libmpv-source.tar
+          if-no-files-found: error
+          retention-days: 7
       - if: matrix.target == 'windows-x64'
         uses: actions/upload-artifact@v7
         with:
