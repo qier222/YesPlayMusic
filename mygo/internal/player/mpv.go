@@ -21,12 +21,15 @@ const (
 	formatNode    = 6
 	formatNodeMap = 8
 
+	eventNone            = 0
 	eventShutdown        = 1
+	eventLogMessage      = 2
 	eventStartFile       = 6
 	eventEndFile         = 7
 	eventFileLoaded      = 8
 	eventPlaybackRestart = 21
 	eventPropertyChange  = 22
+	eventHook            = 25
 
 	endFileEOF   = 0
 	endFileError = 4
@@ -43,6 +46,15 @@ type mpvEventProperty struct {
 	Name   *byte
 	Format int32
 	Data   unsafe.Pointer
+}
+
+type mpvEventLogMessage struct {
+	Prefix, Level, Text *byte
+}
+
+type mpvEventHook struct {
+	Name *byte
+	ID   uint64
 }
 
 type mpvEventStartFile struct{ EntryID int64 }
@@ -82,6 +94,9 @@ type mpv struct {
 	observe      func(h unsafe.Pointer, reply uint64, name string, format int32) int32
 	commandRet   func(h unsafe.Pointer, args, result unsafe.Pointer) int32
 	freeNode     func(node unsafe.Pointer)
+	requestLogs  func(h unsafe.Pointer, level string) int32
+	hookAdd      func(h unsafe.Pointer, reply uint64, name string, priority int32) int32
+	hookContinue func(h unsafe.Pointer, id uint64) int32
 	waitEvent    func(h unsafe.Pointer, timeout float64) *mpvEvent
 	errorString  func(code int32) string
 	initialize   func(h unsafe.Pointer) int32
@@ -98,18 +113,21 @@ func openMPV(options [][2]string) (*mpv, error) {
 	}
 	m := &mpv{}
 	for name, fn := range map[string]any{
-		"mpv_client_api_version":  &m.apiVersion,
-		"mpv_create":              &m.createHandle,
-		"mpv_initialize":          &m.initialize,
-		"mpv_terminate_destroy":   &m.terminate,
-		"mpv_set_option_string":   &m.setOption,
-		"mpv_set_property_string": &m.setProperty,
-		"mpv_get_property":        &m.getProperty,
-		"mpv_observe_property":    &m.observe,
-		"mpv_command_ret":         &m.commandRet,
-		"mpv_free_node_contents":  &m.freeNode,
-		"mpv_wait_event":          &m.waitEvent,
-		"mpv_error_string":        &m.errorString,
+		"mpv_client_api_version":   &m.apiVersion,
+		"mpv_create":               &m.createHandle,
+		"mpv_initialize":           &m.initialize,
+		"mpv_terminate_destroy":    &m.terminate,
+		"mpv_set_option_string":    &m.setOption,
+		"mpv_set_property_string":  &m.setProperty,
+		"mpv_get_property":         &m.getProperty,
+		"mpv_observe_property":     &m.observe,
+		"mpv_command_ret":          &m.commandRet,
+		"mpv_free_node_contents":   &m.freeNode,
+		"mpv_request_log_messages": &m.requestLogs,
+		"mpv_hook_add":             &m.hookAdd,
+		"mpv_hook_continue":        &m.hookContinue,
+		"mpv_wait_event":           &m.waitEvent,
+		"mpv_error_string":         &m.errorString,
 	} {
 		sym, err := librarySymbol(lib, name)
 		if err != nil {
@@ -157,6 +175,19 @@ func (m *mpv) getFlag(name string) (bool, error) {
 	v := new(int32)
 	err := m.check(m.getProperty(m.handle, name, formatFlag, unsafe.Pointer(v)))
 	return *v != 0, err
+}
+
+// propertyText returns a string property, or empty if it is absent.
+func (m *mpv) propertyText(name string) string {
+	var n mpvNode
+	if m.getProperty(m.handle, name, formatNode, unsafe.Pointer(&n)) < 0 {
+		return ""
+	}
+	defer m.freeNode(unsafe.Pointer(&n))
+	if n.Format == formatString {
+		return goString(*(**byte)(unsafe.Pointer(&n.Value)))
+	}
+	return ""
 }
 
 // getMap reads a property made of names and texts, nil without it.

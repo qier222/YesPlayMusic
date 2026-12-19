@@ -378,6 +378,10 @@ func (streams) Resolve(t *model.Track) (string, map[string]string, error) {
 	return "https://stream.test/" + t.ID, nil, nil
 }
 
+func (s streams) Reopen(t *model.Track) (string, map[string]string, error) {
+	return s.Resolve(t)
+}
+
 func (s streams) Ready(t *model.Track) (string, map[string]string, bool) {
 	path, headers, _ := s.Resolve(t)
 	return path, headers, true

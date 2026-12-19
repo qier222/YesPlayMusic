@@ -52,7 +52,7 @@ func (p *Playback) disarm() {
 // the end of the song.
 func (p *Playback) follower() (Entry, bool) {
 	left := p.duration.Peek() - p.position.Peek()
-	if !p.loaded || !p.playing.Peek() || p.duration.Peek() == 0 || left > armBefore ||
+	if !p.loaded || p.reopening || !p.playing.Peek() || p.duration.Peek() == 0 || left > armBefore ||
 		p.repeat.Peek() == RepeatOne || p.sleep.state.Peek().AfterSong {
 		return Entry{}, false
 	}
@@ -76,6 +76,7 @@ func (p *Playback) advanced(file uint64) {
 		return
 	}
 	p.file, p.armed, p.chosen = file, armed{}, false
+	p.retried, p.reopening = false, false
 	p.listening.finish()
 	p.show(i, false)
 	p.tellState(true)
