@@ -622,6 +622,7 @@
   "shortcutScopeApp": "В приложении",
   "shortcutScopeGlobal": "Глобальные",
   "shortcutUnset": "Не задано",
+  "shortcutShowMainWindow": "Показать главное окно",
   "shortcutOpenSearch": "Открыть поиск",
   "shortcutModifiers": "Модификаторы",
   "shortcutMainKey": "Клавиша",

@@ -632,6 +632,7 @@
   "shortcutScopeApp": "ในแอป",
   "shortcutScopeGlobal": "ส่วนกลาง",
   "shortcutUnset": "ยังไม่ตั้งค่า",
+  "shortcutShowMainWindow": "แสดงหน้าต่างหลัก",
   "shortcutOpenSearch": "เปิดการค้นหา",
   "shortcutModifiers": "ปุ่มร่วม",
   "shortcutMainKey": "ปุ่มหลัก",

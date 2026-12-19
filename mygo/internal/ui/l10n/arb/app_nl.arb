@@ -632,6 +632,7 @@
   "shortcutScopeApp": "In app",
   "shortcutScopeGlobal": "Globaal",
   "shortcutUnset": "Niet ingesteld",
+  "shortcutShowMainWindow": "Hoofdvenster tonen",
   "shortcutOpenSearch": "Zoeken openen",
   "shortcutModifiers": "Modificatietoetsen",
   "shortcutMainKey": "Toets",

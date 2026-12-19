@@ -622,6 +622,7 @@
   "shortcutScopeApp": "앱 내",
   "shortcutScopeGlobal": "전역",
   "shortcutUnset": "미설정",
+  "shortcutShowMainWindow": "메인 창 표시",
   "shortcutOpenSearch": "검색 열기",
   "shortcutModifiers": "보조 키",
   "shortcutMainKey": "기본 키",

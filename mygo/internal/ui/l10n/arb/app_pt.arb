@@ -632,6 +632,7 @@
   "shortcutScopeApp": "No app",
   "shortcutScopeGlobal": "Global",
   "shortcutUnset": "Não definido",
+  "shortcutShowMainWindow": "Mostrar a janela principal",
   "shortcutOpenSearch": "Abrir busca",
   "shortcutModifiers": "Modificadores",
   "shortcutMainKey": "Tecla",
