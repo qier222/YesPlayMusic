@@ -39,6 +39,8 @@ export MACOSX_DEPLOYMENT_TARGET=13.0
 export PKG_CONFIG_PATH=
 export PKG_CONFIG_LIBDIR="$prefix/lib/pkgconfig:$prefix/share/pkgconfig"
 flags="-arch $arch -isysroot $sdk -mmacosx-version-min=$MACOSX_DEPLOYMENT_TARGET"
+# Private target dependencies are static. Apple provides iconv as a dynamic SDK
+# stub; make it visible to Meson's link probe and to the final dylib link.
 cat > target.ini <<CROSS
 [binaries]
 c = '$(xcrun -f clang)'
@@ -60,9 +62,9 @@ pkg_config_libdir = ['$prefix/lib/pkgconfig', '$prefix/share/pkgconfig']
 c_args = [ '-arch', '$arch', '-isysroot', '$sdk', '-mmacosx-version-min=13.0' ]
 cpp_args = [ '-arch', '$arch', '-isysroot', '$sdk', '-mmacosx-version-min=13.0' ]
 objc_args = [ '-arch', '$arch', '-isysroot', '$sdk', '-mmacosx-version-min=13.0' ]
-c_link_args = [ '-arch', '$arch', '-isysroot', '$sdk', '-mmacosx-version-min=13.0', '-lc++' ]
-cpp_link_args = [ '-arch', '$arch', '-isysroot', '$sdk', '-mmacosx-version-min=13.0' ]
-objc_link_args = [ '-arch', '$arch', '-isysroot', '$sdk', '-mmacosx-version-min=13.0' ]
+c_link_args = [ '-arch', '$arch', '-isysroot', '$sdk', '-mmacosx-version-min=13.0', '-lc++', '-liconv' ]
+cpp_link_args = [ '-arch', '$arch', '-isysroot', '$sdk', '-mmacosx-version-min=13.0', '-liconv' ]
+objc_link_args = [ '-arch', '$arch', '-isysroot', '$sdk', '-mmacosx-version-min=13.0', '-lc++', '-liconv' ]
 CROSS
 build_meson() {
     src=$1; shift
