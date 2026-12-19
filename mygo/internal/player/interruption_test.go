@@ -66,7 +66,12 @@ func TestOnlyAnExplicitShortHTTPBodyIsAnInterruption(t *testing.T) {
 // healthy byte-seekable response for the second open of the same track.
 func TestNativeTruncatedHTTPAudioSignalsInterruption(t *testing.T) {
 	p, events := startMuted(t)
-	p.do(func(m *mpv) { logError(m.set("ao", "null")) })
+	p.do(func(m *mpv) {
+		logError(m.set("ao", "null"))
+		// Exercise the FFmpeg HTTP diagnostic on newer mpv builds too.
+		// Older builds have no curl backend or corresponding option.
+		_ = m.set("curl-enabled", "no")
+	})
 	data, err := os.ReadFile(silence(t, 15*time.Second))
 	if err != nil {
 		t.Fatal(err)
