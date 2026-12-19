@@ -3,7 +3,6 @@ package widget
 import (
 	"fmt"
 	"math"
-	"runtime"
 	"time"
 
 	s "github.com/egoist/mygo/style"
@@ -81,14 +80,14 @@ func volumeScroll(e ui.ScrollEvent) float64 {
 		return 0
 	}
 	if e.Precise || e.Momentum || e.Phase != ui.ScrollNoPhase {
-		return -dy / scrollRange
+		// A touchpad, or a fraction of a notch. One event never moves
+		// more than a notch does, however the system scales its deltas.
+		return math.Copysign(math.Min(math.Abs(dy)/scrollRange, wheelStep), -dy)
 	}
-	// MyGo's Linux backend preserves whole wheel units as 50 DIPs each.
-	// Windows deltas include the user's lines-per-notch setting, and macOS
-	// non-precise deltas are AppKit lines, not raw hardware notch counts.
-	if runtime.GOOS == "linux" {
-		return -dy / 50 * wheelStep
-	}
+	// One step per wheel event, whatever its size: Windows deltas include
+	// the user's lines-per-notch setting, macOS non-precise deltas are
+	// AppKit lines, and on Linux the compositor may scale whole notches by
+	// the desktop's scroll speed (KDE's, for one).
 	return math.Copysign(wheelStep, -dy)
 }
 
