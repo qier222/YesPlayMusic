@@ -36,12 +36,15 @@ type Prefs struct {
 	Start string `json:"start,omitempty"`
 	// HomeLayout is the sections of home and Discover pages as last shown, by
 	// page, each "style:count": their outlines show as they load next time.
-	HomeLayout     map[string][]string `json:"homeLayout,omitempty"`
-	LyricsProvider string              `json:"lyricsProvider,omitempty"`
-	MiniLyric      bool                `json:"miniLyric,omitempty"`
+	HomeLayout         map[string][]string `json:"homeLayout,omitempty"`
+	LyricsProvider     string              `json:"lyricsProvider,omitempty"`
+	MiniLyric          bool                `json:"miniLyric,omitempty"`
+	ShowLibraryFolders bool                `json:"showLibraryFolders,omitempty"`
+	LyricFont          string              `json:"lyricFont,omitempty"`
 	// These are on unless turned off, so nil is on.
 	KeepRunning             *bool `json:"keepRunning,omitempty"`
 	TrackChangeNotification *bool `json:"trackChangeNotification,omitempty"`
+	IslandPrimaryDisplay    bool  `json:"islandPrimaryDisplay,omitempty"`
 	DynamicIsland           *bool `json:"dynamicIsland,omitempty"`
 	DockArt                 *bool `json:"dockArt,omitempty"`
 	// Shortcuts are the user's own key combinations, as Flutter keeps them.

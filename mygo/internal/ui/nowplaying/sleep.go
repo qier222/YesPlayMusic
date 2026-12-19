@@ -20,12 +20,16 @@ const (
 	sleepDigits  = 3
 )
 
-// more opens a menu from a button of the bar, with the sleep timer in it.
+// more opens the current song’s menu with the sleep timer at the end.
 func (n *Page) more(button ui.Element) {
 	asking := ui.NewSignal(false)
 	menu := button.MenuBase(ui.NewSignal(false))
 	menu.Popup(func(panel ui.Element) {
 		widget.MenuPanel(panel, s.Of(), func() {
+			if t := n.Playback.Current().Peek(); t != nil {
+				n.SongMenuItems(menu, t)
+				widget.MenuLine(menu.Separator())
+			}
 			rows, lines, sleep := len(sleepChoices)+2, 1, n.Playback.Sleep().Peek()
 			on := sleep.AfterSong || !sleep.At.IsZero()
 			if on {

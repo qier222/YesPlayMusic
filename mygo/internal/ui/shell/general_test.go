@@ -1,6 +1,7 @@
 package shell_test
 
 import (
+	"runtime"
 	"time"
 
 	"testing"
@@ -26,6 +27,45 @@ func TestGeneralSettingsChangeTheChoices(t *testing.T) {
 	w.settings.Flush()
 	if r := settings.New(w.prefs); r.Swatch() != 4 || !r.On(settings.MiniLyric) || r.On(settings.KeepRunning) {
 		t.Errorf("not kept: %+v", r.Prefs())
+	}
+}
+
+func TestLyricFontSettings(t *testing.T) {
+	w := open(t)
+	w.click("设置")
+	w.wants("晨光 · Morning light", true)
+	w.step(time.Second)
+	box, ok := w.shown("晨光 · Morning light")
+	if !ok {
+		t.Fatal("no lyric font preview")
+	}
+	before := w.Image()
+	w.click("歌词字体")
+	w.click("标准半粗")
+	w.step(time.Second)
+	w.wants("晨光 · Morning light", true)
+	after := w.Image()
+	scale := float32(after.Bounds().Dy()) / height
+	changed := 0
+	for y := int(box.Y * scale); y < int((box.Y+box.H)*scale); y++ {
+		for x := int(box.X * scale); x < int((box.X+box.W)*scale); x++ {
+			if after.At(x, y) != before.At(x, y) {
+				changed++
+			}
+		}
+	}
+	if changed < 30 {
+		t.Errorf("switching fonts changed only %d preview pixels", changed)
+	}
+	w.settings.Flush()
+	if got := settings.New(w.prefs).LyricFont(); got != settings.LyricFontStandard {
+		t.Errorf("reloaded lyric font = %q", got)
+	}
+	w.click("歌词字体")
+	w.click("宽体特粗（默认）")
+	w.settings.Flush()
+	if got := settings.New(w.prefs).LyricFont(); got != settings.LyricFontWide {
+		t.Errorf("reloaded default lyric font = %q", got)
 	}
 }
 
@@ -98,5 +138,30 @@ func TestTheSettingsTitleSitsByScript(t *testing.T) {
 	en, _ := w.Find("Settings")
 	if en.Y-zh.Y != 8 {
 		t.Errorf("titles at %v (en) and %v (zh)", en.Y, zh.Y)
+	}
+}
+
+func TestIslandDisplayPicker(t *testing.T) {
+	w := open(t)
+	w.click("设置")
+	const label = "灵动岛显示位置"
+	if runtime.GOOS != "darwin" {
+		if w.HasExactText(label) {
+			t.Fatal("macOS-only setting shown")
+		}
+		return
+	}
+	if !w.HasExactText("优先内建刘海屏") {
+		t.Fatal("no default display label")
+	}
+	w.click(label)
+	w.click("主显示器")
+	if !w.settings.IslandPrimaryDisplay() {
+		t.Fatal("primary display not selected")
+	}
+	w.click(label)
+	w.click("优先内建刘海屏")
+	if w.settings.IslandPrimaryDisplay() {
+		t.Fatal("notched display no longer selectable")
 	}
 }

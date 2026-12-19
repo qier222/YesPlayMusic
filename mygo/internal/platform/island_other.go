@@ -12,7 +12,8 @@ func OpenIsland(IslandOptions) (*Island, error) {
 	return nil, errors.New("platform: the island is for macOS")
 }
 
-func (*Island) SetEnabled(bool)   {}
-func (*Island) Update(IslandSong) {}
-func (*Island) SetArt([]byte)     {}
-func (*Island) Close()            {}
+func (*Island) SetPrimaryDisplay(bool) {}
+func (*Island) SetEnabled(bool)        {}
+func (*Island) Update(IslandSong)      {}
+func (*Island) SetArt([]byte)          {}
+func (*Island) Close()                 {}

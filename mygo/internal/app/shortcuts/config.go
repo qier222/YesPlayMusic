@@ -19,18 +19,22 @@ const (
 type Action string
 
 const (
-	PlayPause   Action = "playPause"
-	Next        Action = "next"
-	Prev        Action = "prev"
-	VolumeUp    Action = "volumeUp"
-	VolumeDown  Action = "volumeDown"
-	Mute        Action = "mute"
-	LikeCurrent Action = "likeCurrent"
-	Search      Action = "search"
+	PlayPause      Action = "playPause"
+	Next           Action = "next"
+	Prev           Action = "prev"
+	VolumeUp       Action = "volumeUp"
+	VolumeDown     Action = "volumeDown"
+	Mute           Action = "mute"
+	LikeCurrent    Action = "likeCurrent"
+	Search         Action = "search"
+	ShowMainWindow Action = "showMainWindow"
 )
 
 // Actions are those that can be bound, in the order the settings list them.
-var Actions = []Action{PlayPause, Next, Prev, VolumeUp, VolumeDown, Mute, LikeCurrent, Search}
+var Actions = []Action{PlayPause, Next, Prev, VolumeUp, VolumeDown, Mute, LikeCurrent, Search, ShowMainWindow}
+
+// Supports tells whether the action can be bound in this scope.
+func (a Action) Supports(s Scope) bool { return a != ShowMainWindow || s == GlobalScope }
 
 // Repeatable tells whether holding the key repeats the action.
 func (a Action) Repeatable() bool { return a == VolumeUp || a == VolumeDown }
@@ -174,7 +178,7 @@ func Defaults(mac bool) Config {
 		},
 		Global: map[Action]*Binding{
 			PlayPause: global("P"), Next: global("ArrowRight"), Prev: global("ArrowLeft"),
-			VolumeUp: global("ArrowUp"), VolumeDown: global("ArrowDown"), Mute: nil, LikeCurrent: nil, Search: nil,
+			VolumeUp: global("ArrowUp"), VolumeDown: global("ArrowDown"), Mute: nil, LikeCurrent: nil, Search: nil, ShowMainWindow: nil,
 		},
 	}
 }
@@ -195,10 +199,10 @@ func FromJSON(raw json.RawMessage, mac bool) Config {
 	if data.GlobalEnabled != nil {
 		c.GlobalEnabled = *data.GlobalEnabled
 	}
-	scope := func(in map[string]json.RawMessage, out map[Action]*Binding, needModifier bool) {
+	scope := func(in map[string]json.RawMessage, out map[Action]*Binding, s Scope) {
 		for _, a := range Actions {
 			v, ok := in[string(a)]
-			if !ok {
+			if !ok || !a.Supports(s) {
 				continue
 			}
 			if string(v) == "null" {
@@ -218,22 +222,25 @@ func FromJSON(raw json.RawMessage, mac bool) Config {
 				_, known := KeyByID(obj.Key)
 				b, good = Binding{obj.Key, obj.Ctrl, obj.Alt, obj.Shift, obj.Meta}, known
 			}
-			if good && (!needModifier || b.HasModifier()) {
+			if good && (s != GlobalScope || b.HasModifier()) {
 				out[a] = bind(b)
 			}
 		}
 	}
-	scope(data.App, c.App, false)
-	scope(data.Global, c.Global, true)
+	scope(data.App, c.App, AppScope)
+	scope(data.Global, c.Global, GlobalScope)
 	return c
 }
 
 // JSON is what prefs.json keeps, as Flutter writes it.
 func (c Config) JSON() map[string]any {
-	specs := func(m map[Action]*Binding) map[string]any {
+	specs := func(s Scope) map[string]any {
 		out := map[string]any{}
 		for _, a := range Actions {
-			if b := m[a]; b != nil {
+			if !a.Supports(s) {
+				continue
+			}
+			if b := c.Binding(s, a); b != nil {
 				out[string(a)] = b.Spec()
 			} else {
 				out[string(a)] = nil
@@ -241,7 +248,7 @@ func (c Config) JSON() map[string]any {
 		}
 		return out
 	}
-	return map[string]any{"version": 1, "globalEnabled": c.GlobalEnabled, "app": specs(c.App), "global": specs(c.Global)}
+	return map[string]any{"version": 1, "globalEnabled": c.GlobalEnabled, "app": specs(AppScope), "global": specs(GlobalScope)}
 }
 
 func (c Config) scope(s Scope) map[Action]*Binding {
@@ -284,6 +291,9 @@ func (c Config) WithGlobalEnabled(on bool) Config {
 // With binds an action in a scope, nil for nothing; replace unbinds another
 // action bound to the same keys.
 func (c Config) With(s Scope, a Action, b *Binding, replace bool) Config {
+	if !a.Supports(s) {
+		return c
+	}
 	next := Config{GlobalEnabled: c.GlobalEnabled, App: clone(c.App), Global: clone(c.Global)}
 	target := next.scope(s)
 	if replace && b != nil {

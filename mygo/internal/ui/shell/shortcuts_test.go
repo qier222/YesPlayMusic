@@ -7,6 +7,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"github.com/qier222/YesPlayMusic/mygo/internal/app/shortcuts"
+	"github.com/qier222/YesPlayMusic/mygo/internal/ui/shell"
 )
 
 func openShortcuts(t *testing.T) *window {
@@ -134,5 +135,50 @@ func TestAnUnsetSlotFillsItsColumn(t *testing.T) {
 	}
 	if got := width("打开搜索 · 应用内"); got >= 196 {
 		t.Errorf("the bound slot is %v wide", got)
+	}
+}
+
+type shortcutRegistrar map[string]func()
+
+func (r shortcutRegistrar) Register(key string, f func()) error { r[key] = f; return nil }
+func (r shortcutRegistrar) UnregisterAll()                      { clear(r) }
+
+func TestShowMainWindowFromTheGlobalShortcutEditor(t *testing.T) {
+	w := openShortcuts(t)
+	action := shortcuts.ShowMainWindow
+	if w.shortcuts.Peek().Global[action] != nil {
+		t.Fatal("bound without opting in")
+	}
+	for _, a := range w.AccessAll() {
+		if a.Name == "显示主窗口 · 应用内" {
+			t.Fatal("offered a redundant in-app binding")
+		}
+	}
+	reg := shortcutRegistrar{}
+	count := 0
+	w.app.ShowMainWindow = func() { count++ }
+	w.shortcuts.Attach(reg, func(a shortcuts.Action) { shell.RunShortcut(w.app, a) })
+	defer w.shortcuts.Detach()
+	w.click("显示主窗口 · 全局")
+	w.until(func() bool { return w.HasText("修饰键") })
+	w.click("Shift")
+	w.Key(ui.Shift, ui.KeyF8)
+	w.click("确定")
+	w.until(func() bool { return !w.HasText("修饰键") })
+	trigger := reg["Shift+F8"]
+	if trigger == nil {
+		t.Fatalf("shortcut not registered: %v", reg)
+	}
+	nav := w.app.Navigation
+	route, search := nav.Route().Peek(), nav.SearchFocused().Peek()
+	trigger()
+	trigger()
+	if count != 2 || nav.Route().Peek() != route || nav.SearchFocused().Peek() != search {
+		t.Fatalf("show calls %d, route %v, search requests %d", count, nav.Route().Peek(), nav.SearchFocused().Peek())
+	}
+	w.click("启用全局快捷键")
+	w.step(0)
+	if reg["Shift+F8"] != nil {
+		t.Fatal("still registered after disabling global shortcuts")
 	}
 }

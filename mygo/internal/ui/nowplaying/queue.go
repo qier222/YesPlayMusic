@@ -78,7 +78,7 @@ func (n *Page) queued(e playback.Entry) {
 			).Children(func() { widget.Icon("play", 20, theme.White) })
 		})
 		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(5)).Children(func() {
-			ui.Text(t.Title).Style(theme.Text(15, 700, theme.Body), s.TextColor(theme.White))
+			widget.RatedTitle(t.Title, t.ContentRating, theme.Text(15, 700, theme.Body), s.TextColor(theme.White))
 			widget.Links(n.links().Artists(t), white(0.6), theme.White, theme.Text(12, 600, theme.Body))
 		})
 		ui.Text(l10n.Clock(t.Duration)).Style(theme.Text(13, 600, theme.Body), theme.Digits, s.TextColor(white(0.55)))
