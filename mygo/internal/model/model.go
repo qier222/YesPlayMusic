@@ -9,6 +9,23 @@ import (
 // SourceLocal is the ID of the built-in source: music files on this computer.
 const SourceLocal = "local"
 
+// ContentRating is a source-reported rating. The zero value means unknown.
+type ContentRating string
+
+const (
+	ContentClean    ContentRating = "clean"
+	ContentExplicit ContentRating = "explicit"
+)
+
+func ParseContentRating(value string) ContentRating {
+	switch ContentRating(value) {
+	case ContentClean, ContentExplicit:
+		return ContentRating(value)
+	default:
+		return ""
+	}
+}
+
 // ArtistRef names an artist of a track or an album.
 type ArtistRef struct {
 	ID   string
@@ -17,8 +34,9 @@ type ArtistRef struct {
 
 // AlbumRef names the album of a track. It is zero for a track without one.
 type AlbumRef struct {
-	ID   string
-	Name string
+	ID            string
+	Name          string
+	ContentRating ContentRating `json:",omitempty"`
 }
 
 // Track is a song of some source. Tracks are shared between goroutines and
@@ -37,9 +55,10 @@ type Track struct {
 	Year, Disc, Number int
 	AlbumArtist        string // who the album is by, empty when unknown
 	// Images are sizes of an online cover, whose canonical URL is Cover.
-	Images      ImageSet
-	Unavailable bool   // the source can't play it
-	URL         string `json:",omitempty"` // its page on the service, empty when unknown
+	Images        ImageSet
+	ContentRating ContentRating `json:",omitempty"`
+	Unavailable   bool          // the source can't play it
+	URL           string        `json:",omitempty"` // its page on the service, empty when unknown
 }
 
 // Album is the songs of a source that share an album.
@@ -54,13 +73,14 @@ type Album struct {
 	Tracks   []*Track  // by disc and number
 
 	// What online sources tell.
-	Images    ImageSet
-	Artists   []ArtistRef // all of them, when the source lists more than one
-	Released  string      // as the source writes it, e.g. 2006-10-27
-	Saved     bool        // in the user's library
-	Kind      string      // album, single, EP…
-	Count     int         // of songs, zero when unknown
-	Copyright string
+	Images        ImageSet
+	Artists       []ArtistRef // all of them, when the source lists more than one
+	Released      string      // as the source writes it, e.g. 2006-10-27
+	Saved         bool        // in the user's library
+	Kind          string      // album, single, EP…
+	Count         int         // of songs, zero when unknown
+	Copyright     string
+	ContentRating ContentRating `json:",omitempty"`
 }
 
 // Artist is one who sings songs of a source.
@@ -80,6 +100,9 @@ type Artist struct {
 // Key identifies the track across sources.
 func (t *Track) Key() string { return t.Source + ":" + t.ID }
 
+// FromPlugin distinguishes plugin tracks from local files (including legacy empty source IDs).
+func (t *Track) FromPlugin() bool { return t != nil && t.Source != "" && t.Source != SourceLocal }
+
 // ArtistNames joins the names of the artists for display.
 func (t *Track) ArtistNames() string {
 	names := make([]string, len(t.Artists))
@@ -96,6 +119,7 @@ const (
 	FromLibrary  OriginKind = "library"
 	FromAlbum    OriginKind = "album"
 	FromPlaylist OriginKind = "playlist"
+	FromFolder   OriginKind = "folder"
 	FromSearch   OriginKind = "search"
 	FromStation  OriginKind = "station"
 )

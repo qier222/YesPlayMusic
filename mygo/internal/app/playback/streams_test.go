@@ -236,16 +236,32 @@ func TestInterruptedStreamHonorsNewSongOrClose(t *testing.T) {
 }
 
 func TestRecoveryResolveFailureStaysOnInterruptedSong(t *testing.T) {
+	for _, seek := range []time.Duration{0, 18 * time.Second} {
+		t.Run(seek.String(), func(t *testing.T) {
+			testRecoveryResolveFailure(t, seek)
+		})
+	}
+}
+
+func testRecoveryResolveFailure(t *testing.T, seek time.Duration) {
+	t.Helper()
 	o := startOnline(t)
 	o.src.ready["a"] = true
 	o.src.failing = "a"
 	o.Play(onlineSongs("a", "b"), 0)
 	o.Handle(player.Event{Kind: player.EventPosition, ID: o.file, Time: 8 * time.Second})
+	o.Scrub(40 * time.Second)
 	o.Handle(player.Event{Kind: player.EventFailed, ID: o.file, Time: 8 * time.Second, Err: player.ErrStreamInterrupted})
+	want := 8 * time.Second
+	if seek > 0 {
+		o.Seek(seek)
+		want = seek
+	}
+	o.Scrub(45 * time.Second)
 	close(o.src.gate)
 	o.run()
 	o.wantOrder("Ab")
-	if o.Failed().Peek().Count != 1 || o.Playing().Peek() || o.Position().Peek() != 8*time.Second {
+	if o.Failed().Peek().Count != 1 || o.Playing().Peek() || o.Position().Peek() != want || o.scrubbing {
 		t.Fatal("did not hold the failed song at its recovery position")
 	}
 }

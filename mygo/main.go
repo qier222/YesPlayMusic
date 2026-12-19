@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"runtime/debug"
+	"strings"
 	"time"
 
 	"github.com/egoist/mygo"
@@ -173,7 +174,27 @@ func run() error {
 	})
 	songs := library.New(files.New(dirs.Data, dirs.Cache), post)
 	songs.Save = prefs.SetMusicFolders
-	words := lyrics.New(songLyrics, post)
+	original := func(t *models.Track) *models.Lyrics {
+		if (t.Source == "" || t.Source == models.SourceLocal) && prefs.LyricsProvider() != "" {
+			return files.LyricsWithText(t.ID)
+		}
+		return songLyrics(t)
+	}
+	words := lyrics.New(withLyricsProvider(original, func(t *models.Track) *models.Lyrics {
+		id := prefs.LyricsProvider()
+		if id == "" || strings.TrimSpace(t.Title) == "" {
+			return nil
+		}
+		s := source(id)
+		if s == nil || !s.Can(plugin.OpLookupLyrics) {
+			return nil
+		}
+		got, err := s.LookupLyrics(t)
+		if err != nil || prefs.LyricsProvider() != id || source(id) != s {
+			return nil
+		}
+		return got
+	}), post)
 	var lists *playlists.Playlists
 	host := &online.PluginHost{
 		Content: content,
@@ -303,6 +324,7 @@ func run() error {
 		Content:   content,
 		Caches:    caches(post, space, colors, content.Data, prefs, dirs.Cache),
 	}
+	shellApp.ShowMainWindow = func() { showWindow(window) }
 	shellApp.Island = newIsland(platform.IslandOptions{
 		Command: func(cmd platform.IslandCommand, to time.Duration) {
 			post(func() { islandDoes(shellApp, func() { showWindow(window) }, cmd, to) })
@@ -313,7 +335,7 @@ func run() error {
 		run: func(a shell.TrayAction) {
 			switch a {
 			case shell.TrayShowWindow:
-				showWindow(window)
+				shellApp.ShowMainWindow()
 			case shell.TrayQuit:
 				mygo.App.Quit()
 			default:
@@ -435,6 +457,22 @@ func lyricsFor(online func(*models.Track) *models.Lyrics) func(*models.Track) *m
 			return files.Lyrics(t.ID)
 		}
 		return online(t)
+	}
+}
+
+// withLyricsProvider runs only for the current song, never for prefetch or MCP.
+func withLyricsProvider(original, lookup func(*models.Track) *models.Lyrics) func(*models.Track) *models.Lyrics {
+	return func(t *models.Track) *models.Lyrics {
+		if t.Source == "" || t.Source == models.SourceLocal {
+			if l := original(t); l != nil && len(l.Lines) > 0 {
+				return l
+			}
+			return lookup(t)
+		}
+		if l := lookup(t); l != nil {
+			return l
+		}
+		return original(t)
 	}
 }
 

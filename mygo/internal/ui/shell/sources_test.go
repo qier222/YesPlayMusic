@@ -26,6 +26,7 @@ export async function liked({ offset }) {
   return { tracks: offset ? [] : [1, 2, 3].map((i) => ({ id: "t" + i, name: name + "歌曲" + i, duration: 1000, artists,
     album: { id: "al1", name: name + "专辑1" } })), more: false };
 }
+export async function followedArtists() { await wait(); return {artists, more: false}; }
 export async function savedAlbums({ offset }) {
   await wait();
   return { albums: offset ? [] : [1, 2].map((i) => ({ id: "al" + i, name: name + "专辑" + i, artists, released: "200" + i + "-01-01" })), more: false };

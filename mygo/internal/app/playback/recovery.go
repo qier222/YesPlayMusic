@@ -16,6 +16,8 @@ func (p *Playback) recoverStream(at time.Duration) {
 	p.resumeAt = p.position.Peek() // includes a seek made after the failure was posted
 	if p.scrubbing {
 		p.resumeAt = p.clamp(at) // a drag isn't a committed seek
+		p.position.Set(p.resumeAt)
+		p.scrubbing = false
 	}
 	// Even if the engine already went on to a gapless follower, its old ID
 	// precedes f.ID. Stop it; late events can't select it in the app.
@@ -29,6 +31,8 @@ func (p *Playback) recoverStream(at time.Duration) {
 			}
 			p.reopening = false
 			if err != nil {
+				p.position.Set(p.resumeAt)
+				p.scrubbing = false
 				p.fail(err)
 				return
 			}

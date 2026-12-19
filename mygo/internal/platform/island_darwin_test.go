@@ -278,3 +278,22 @@ func TestIslandWithoutItsLibrary(t *testing.T) {
 		t.Errorf("OpenIsland gave %v, %v", i, err)
 	}
 }
+
+func TestIslandDisplayPolicy(t *testing.T) {
+	i := openTestIsland(t, IslandOptions{})
+	var selected func(int32, int32) int32
+	purego.RegisterLibFunc(&selected, i.lib, "ypm_island_test_screen")
+	mainThread(func() {
+		for _, c := range []struct {
+			primary            bool
+			count, notch, want int32
+		}{
+			{false, 2, 1, 1}, {true, 2, 1, 0}, {true, 2, 0, 0}, {false, 1, -1, 0}, {false, 0, -1, -1}, {false, 2, 1, 1},
+		} {
+			i.SetPrimaryDisplay(c.primary)
+			if got := selected(c.count, c.notch); got != c.want {
+				t.Errorf("select %+v: got %d", c, got)
+			}
+		}
+	})
+}

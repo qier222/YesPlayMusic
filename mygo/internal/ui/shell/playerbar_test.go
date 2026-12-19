@@ -115,6 +115,55 @@ func TestDragVolumeWhileItPlays(t *testing.T) {
 	}
 }
 
+func TestScrollVolume(t *testing.T) {
+	for _, now := range []bool{false, true} {
+		name := "player bar"
+		if now {
+			name = "Now Playing"
+		}
+		t.Run(name, func(t *testing.T) {
+			w := playing(t)
+			if now {
+				w.ClickAt(w.middle("打开正在播放"))
+				w.step(time.Second)
+			}
+			scroll := func(name string, e ui.ScrollEvent, want float64, muted bool) {
+				t.Helper()
+				w.SendScroll(w.middle("音量"), e)
+				if got := w.playback.Volume().Peek(); math.Abs(got-want) > 1e-9 {
+					t.Errorf("%s: volume %v, want %v", name, got, want)
+				}
+				if got := w.playback.Muted().Peek(); got != muted {
+					t.Errorf("%s: muted %v, want %v", name, got, muted)
+				}
+			}
+			// Whatever the OS or the desktop's scroll speed makes a notch,
+			// one wheel event is one fixed step.
+			for _, notch := range []float32{1, 40, 50, 99, 250} {
+				w.playback.SetVolume(0.5)
+				if !w.playback.Muted().Peek() {
+					w.playback.ToggleMute()
+				}
+				scroll(fmt.Sprintf("horizontal %v", notch), ui.ScrollEvent{DX: notch}, 0.5, true)
+				scroll("gesture boundary", ui.ScrollEvent{Phase: ui.ScrollBegan}, 0.5, true)
+				scroll(fmt.Sprintf("wheel up %v", notch), ui.ScrollEvent{DY: -notch}, 0.55, false)
+				scroll(fmt.Sprintf("wheel down %v", notch), ui.ScrollEvent{DY: notch}, 0.5, false)
+				scroll(fmt.Sprintf("two notches in one event %v", notch), ui.ScrollEvent{DY: 2 * notch}, 0.45, false)
+			}
+
+			w.playback.SetVolume(0.5)
+			scroll("small touchpad move", ui.ScrollEvent{DY: -3, Precise: true}, 0.505, false)
+			scroll("touchpad gesture", ui.ScrollEvent{DY: 6, Phase: ui.ScrollMoved}, 0.495, false)
+			scroll("large precise move", ui.ScrollEvent{DY: 250, Precise: true}, 0.445, false)
+
+			w.playback.SetVolume(0.98)
+			scroll("clamp high", ui.ScrollEvent{DY: -50}, 1, false)
+			w.playback.SetVolume(0.02)
+			scroll("clamp low", ui.ScrollEvent{DY: 50}, 0, true)
+		})
+	}
+}
+
 func TestVolumeIconMutes(t *testing.T) {
 	w := playing(t)
 	w.ClickAt(w.middle("音量"))

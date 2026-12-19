@@ -265,6 +265,17 @@ func (m *Manager) Sources() []SourceChoice {
 	return out
 }
 
+// LyricsProviders lists only enabled plugins that export the standalone lookup.
+func (m *Manager) LyricsProviders() []SourceChoice {
+	var choices []SourceChoice
+	for _, s := range m.State().Plugins {
+		if s.Can(plugin.OpLookupLyrics) {
+			choices = append(choices, SourceChoice{ID: s.ID(), Name: plugin.Translate(s.Dir(), m.lang(), s.Info().Name)})
+		}
+	}
+	return choices
+}
+
 // Chosen is the music source chosen: "local" or a plugin's id.
 func (m *Manager) Chosen() string { return m.o.Prefs.Source() }
 

@@ -119,12 +119,15 @@ func (p *Pages) albumSide(a *model.Album) {
 		if a.Year > 0 {
 			kind += " · " + strconv.Itoa(a.Year)
 		}
-		ui.Text(kind).Style(theme.Text(13, 700, theme.Semi), s.TextColor(detailMuted), s.MarginTop(16), s.NoShrink(true))
+		ui.Row().Style(s.Align(s.Center), s.Gap(8), s.MarginTop(16), s.NoShrink(true)).Children(func() {
+			ui.Text(kind).Style(theme.Text(13, 700, theme.Semi), s.TextColor(detailMuted))
+			widget.ExplicitBadge(a.ContentRating)
+		})
 		size := float32(72)
 		if len([]rune(a.Name)) > 9 {
 			size = 44
 		}
-		ui.Text(a.Name).Style(
+		ui.Text(a.Name).Label(widget.RatingLabel(a.Name, a.ContentRating)).Style(
 			theme.Text(size, 900, theme.Wide), s.SingleLine(false), s.MaxLines(2), theme.Heading(a.Name, size, 1.05, -3),
 			s.Width(s.Fill), s.MarginTop(8), s.NoShrink(true), s.TextColor(theme.Ink),
 		)
@@ -321,7 +324,7 @@ func (p *Pages) albumTrack(a *model.Album, t *model.Track, i int) {
 	liked := func() bool { return p.Likes.Has(t.Key()) }
 	ui.Box().Style(s.PaddingBottom(2)).Children(func() {
 		over := ui.NewSignal(false)
-		row := ui.Row().Group().Label(t.Title).OnHover(over.Set).OnPointer(func(e ui.PointerEvent) {
+		row := ui.Row().Group().Label(widget.RatingLabel(t.Title, t.ContentRating)).OnHover(over.Set).OnPointer(func(e ui.PointerEvent) {
 			if e.Kind == ui.PointerPress && e.Button == 0 && e.Clicks == 2 {
 				play()
 			}
@@ -337,8 +340,11 @@ func (p *Pages) albumTrack(a *model.Album, t *model.Track, i int) {
 				theme.Text(15, 700, theme.Body), s.TextColor(theme.Ink), s.When(current, s.TextColor(theme.Accent)),
 				s.MarginLeft(10), s.Grow(1), s.Basis(0), s.MinWidth(0),
 			)
+			if t.ContentRating == model.ContentExplicit {
+				ui.Box().Style(s.MarginX(8), s.NoShrink(true)).Children(func() { widget.ExplicitBadge(t.ContentRating) })
+			}
 			// It takes room only while it shows.
-			ui.Show(func() bool { return over.Get() || held() || liked() }, func() {
+			ui.Show(func() bool { return t.FromPlugin() && (over.Get() || held() || liked()) }, func() {
 				ui.Box().Style(s.MarginRight(8), s.NoShrink(true)).Children(func() {
 					widget.HeartButton(liked, func() { p.Likes.Toggle(t.Key()) }, 16, 28, detailFaint, theme.Ink)
 				})

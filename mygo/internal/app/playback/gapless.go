@@ -77,7 +77,7 @@ func (p *Playback) advanced(file uint64) {
 	}
 	p.file, p.armed, p.chosen = file, armed{}, false
 	p.retried, p.reopening = false, false
-	p.listening.again()
+	p.listening.finish()
 	p.show(i, false)
 	p.tellState(true)
 	p.topUp()

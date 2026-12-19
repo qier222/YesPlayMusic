@@ -22,6 +22,7 @@ var newIsland = func(o platform.IslandOptions) shell.Island {
 }
 
 type nativeIsland interface {
+	SetPrimaryDisplay(bool)
 	SetEnabled(bool)
 	Update(platform.IslandSong)
 	SetArt([]byte)
@@ -36,7 +37,7 @@ type systemIsland struct {
 	native nativeIsland
 }
 
-func (s *systemIsland) SetEnabled(on bool) {
+func (s *systemIsland) SetEnabled(on, primaryDisplay bool) {
 	if on && !s.tried {
 		s.tried = true
 		native, err := s.open()
@@ -47,6 +48,7 @@ func (s *systemIsland) SetEnabled(on bool) {
 		s.native = native
 	}
 	if s.native != nil {
+		s.native.SetPrimaryDisplay(primaryDisplay)
 		s.native.SetEnabled(on)
 	}
 }

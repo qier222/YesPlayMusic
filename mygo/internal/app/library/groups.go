@@ -35,18 +35,7 @@ func groupsOf(tracks []*model.Track) groups {
 				a.Added = t.Added
 			}
 		}
-		for _, ref := range t.Artists {
-			a := g.artist[ref.ID]
-			if a == nil {
-				a = &model.Artist{ID: ref.ID, Name: ref.Name}
-				g.artist[a.ID] = a
-				g.artists = append(g.artists, a)
-			}
-			a.Songs++
-			if a.Cover == "" {
-				a.Cover = t.Cover
-			}
-		}
+		g.addArtists(t)
 	}
 	for _, a := range g.albums {
 		slices.SortStableFunc(a.Tracks, func(x, y *model.Track) int {
@@ -68,9 +57,28 @@ func groupsOf(tracks []*model.Track) groups {
 	slices.SortStableFunc(g.albums, func(x, y *model.Album) int {
 		return cmp.Or(strings.Compare(keys[x], keys[y]), cmp.Compare(x.Year, y.Year))
 	})
+	g.sortArtists()
+	return g
+}
+
+func (g *groups) addArtists(t *model.Track) {
+	for _, ref := range t.Artists {
+		a := g.artist[ref.ID]
+		if a == nil {
+			a = &model.Artist{ID: ref.ID, Name: ref.Name}
+			g.artist[a.ID] = a
+			g.artists = append(g.artists, a)
+		}
+		a.Songs++
+		if a.Cover == "" {
+			a.Cover = t.Cover
+		}
+	}
+}
+
+func (g *groups) sortArtists() {
 	model.SortByText(g.artists, func(a *model.Artist) string { return a.Name }, false)
 	slices.SortStableFunc(g.artists, func(x, y *model.Artist) int { return cmp.Compare(y.Songs, x.Songs) })
-	return g
 }
 
 func artistID(name string) string {

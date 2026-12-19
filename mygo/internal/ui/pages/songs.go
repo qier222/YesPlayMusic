@@ -94,7 +94,7 @@ func (l songList) songRow(r songRow, current func() bool) {
 		l.play(r.index)
 	}
 	detail := theme.Text(13, 500, theme.Body)
-	row := ui.Row().Group().Label(t.Title).OnPointer(func(e ui.PointerEvent) {
+	row := ui.Row().Group().Label(widget.RatingLabel(t.Title, t.ContentRating)).OnPointer(func(e ui.PointerEvent) {
 		if e.Kind == ui.PointerPress && e.Button == 0 && e.Clicks == 2 {
 			play()
 		}
@@ -111,7 +111,7 @@ func (l songList) songRow(r songRow, current func() bool) {
 		l.indexCell(r, current, held, play)
 		widget.Cover(l.artwork, t.Cover, 40, 8)
 		ui.Column().Style(s.Width(456), s.MarginLeft(12), s.Gap(4)).Children(func() {
-			ui.Text(t.Title).Style(
+			widget.RatedTitle(t.Title, t.ContentRating,
 				theme.Text(15, 700, theme.Semi), s.TextColor(theme.Ink), s.When(t.Unavailable, s.TextColor(theme.Faint)),
 				s.When(current, s.TextColor(theme.Accent)),
 			)
@@ -121,9 +121,11 @@ func (l songList) songRow(r songRow, current func() bool) {
 		faint := s.Of(theme.Text(13, 500, theme.Body), s.TextColor(theme.Faint))
 		ui.Text(l10n.Date(t.Added, time.Now())).Style(faint, s.Grow(1), s.Basis(0), s.MinWidth(0))
 		liked := func() bool { return l.liked(t) }
-		ui.Box().Style(theme.FadeOpacity, s.NoShrink(true), s.Opacity(0), s.GroupHover(s.Opacity(1)), s.When(func() bool { return held() || liked() }, s.Opacity(1))).Children(func() {
-			widget.HeartButton(liked, func() { l.like(t) }, 16, 28, theme.Muted, theme.Ink)
-		})
+		if t.FromPlugin() {
+			ui.Box().Style(theme.FadeOpacity, s.NoShrink(true), s.Opacity(0), s.GroupHover(s.Opacity(1)), s.When(func() bool { return held() || liked() }, s.Opacity(1))).Children(func() {
+				widget.HeartButton(liked, func() { l.like(t) }, 16, 28, theme.Muted, theme.Ink)
+			})
+		}
 		ui.Text(songLength(t)).Style(
 			faint, theme.Digits, s.Width(36), s.NoShrink(true), s.TextAlign(s.End), s.Margin(0, 8),
 		)

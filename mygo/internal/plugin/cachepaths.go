@@ -43,6 +43,9 @@ func CacheAPIMatches(source, path string, all bool, key string) bool {
 		return false
 	}
 	logical, ok := cacheKeyPath(key)
+	if ok && path == "library/artists" && logical == "library/followedArtists" {
+		return true // the library's artists are those the plugin follows
+	}
 	return ok && (logical == path || strings.HasPrefix(logical, path+"/"))
 }
 

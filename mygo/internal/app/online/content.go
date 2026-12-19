@@ -450,7 +450,14 @@ func (c *Content) SaveAlbum(source, id string, on bool, done func(error)) {
 // FollowArtist follows an artist of a source, or stops, and tells done how
 // it went on the main thread.
 func (c *Content) FollowArtist(source, id string, on bool, done func(error)) {
-	c.change(source, "artist/"+url.PathEscape(id), func(s *plugin.Source) error { return s.FollowArtist(id, on) }, done)
+	key := c.key(source, "library")
+	c.change(source, "artist/"+url.PathEscape(id), func(s *plugin.Source) error { return s.FollowArtist(id, on) }, func(err error) {
+		if l := c.libraries[key]; err == nil && key == c.key(source, "library") && l != nil {
+			c.Data.Invalidate(c.key(source, "library/followedArtists"))
+			c.readLibrary(l)
+		}
+		done(err)
+	})
 }
 
 // change does op in a source off the main thread; once it worked, the page

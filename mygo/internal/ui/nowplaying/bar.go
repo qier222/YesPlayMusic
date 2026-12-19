@@ -46,7 +46,7 @@ func (n *Page) bar() {
 		widget.Segment(button, 24, pb.CycleRepeat, func() widget.SegmentState {
 			return widget.RepeatState(pb, theme.Accent, theme.White)
 		})
-		n.heart()
+		ui.Show(func() bool { return pb.Current().Get().FromPlugin() }, n.heart)
 		widget.Volume(pb, widget.VolumeLook{
 			Width: button.Width, Height: barHeight, Radius: barRadius, Box: s.Background(black(0.22)),
 			Fill: theme.White, Icon: theme.White, IconFilled: theme.Ground,
