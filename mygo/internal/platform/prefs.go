@@ -41,6 +41,7 @@ type Prefs struct {
 	MiniLyric          bool                `json:"miniLyric,omitempty"`
 	ShowLibraryFolders bool                `json:"showLibraryFolders,omitempty"`
 	LyricFont          string              `json:"lyricFont,omitempty"`
+	LyricDisplay       model.LyricDisplay  `json:"lyricDisplay,omitempty"`
 	// These are on unless turned off, so nil is on.
 	KeepRunning             *bool `json:"keepRunning,omitempty"`
 	TrackChangeNotification *bool `json:"trackChangeNotification,omitempty"`
