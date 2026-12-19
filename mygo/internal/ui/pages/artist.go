@@ -303,7 +303,7 @@ func (p *Pages) hotRow(hot playback.Songs, t *model.Track, i int) {
 			ui.Text(t.Title).Style(theme.Text(15, 700, theme.Body), s.TextColor(theme.Ink), s.When(current, s.TextColor(theme.Accent)))
 			widget.Links(p.links.Album(t), theme.Muted, theme.Ink, theme.Text(12, 500, theme.Body))
 		})
-		ui.Show(func() bool { return over.Get() || held() || liked() }, func() {
+		ui.Show(func() bool { return t.FromPlugin() && (over.Get() || held() || liked()) }, func() {
 			widget.HeartButton(liked, func() { p.Likes.Toggle(t.Key()) }, 16, 16, theme.Muted, theme.Ink)
 		})
 		ui.Show(func() bool { return over.Get() || held() }, func() {

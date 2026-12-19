@@ -33,10 +33,13 @@ func showTaskbar(app App) {
 			return st
 		}
 		st.Active = true
+		if !t.FromPlugin() {
+			st.Like = ""
+		}
 		if app.Playback.Playing().Get() {
 			st.Playing, st.PlayPause = true, l10n.ActionPause()
 		}
-		if app.Likes != nil && app.Likes.Has(t.Key()) {
+		if t.FromPlugin() && app.Likes != nil && app.Likes.Has(t.Key()) {
 			st.Liked, st.Like = true, l10n.ActionUnlike()
 		}
 		return st

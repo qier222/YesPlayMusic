@@ -70,7 +70,7 @@ func (c *Content) Library(source string) *Library {
 	whole := can(plugin.OpLibrary)
 	songs, albums := whole || can(plugin.OpLiked), whole || can(plugin.OpSavedAlbums)
 	l := &Library{
-		Tracks: newPart[*model.Track](songs), Albums: newPart[*model.Album](albums), Artists: newPart[*model.Artist](songs || albums),
+		Tracks: newPart[*model.Track](songs), Albums: newPart[*model.Album](albums), Artists: newPart[*model.Artist](can(plugin.OpFollowedArtists)),
 		source: source, whole: whole,
 	}
 	if c.libraries == nil {
@@ -127,9 +127,8 @@ func (c *Content) readLibrary(l *Library) {
 			}
 		})
 	}
-	var wait sync.WaitGroup
 	if l.whole || can(plugin.OpLiked) {
-		readPart(c, l, "tracks", l.Tracks, l.Tracks.items.Set, &wait, current, post, func(s *plugin.Source, at int) ([]*model.Track, bool, error) {
+		readPart(c, l, "tracks", l.Tracks, l.Tracks.items.Set, current, post, func(s *plugin.Source, at int) ([]*model.Track, bool, error) {
 			if l.whole {
 				r, err := s.Library(model.SearchTracks, at)
 				if err != nil {
@@ -145,7 +144,7 @@ func (c *Content) readLibrary(l *Library) {
 		}, nil)
 	}
 	if l.whole || can(plugin.OpSavedAlbums) {
-		readPart(c, l, "albums", l.Albums, func(list []*model.Album) { l.Albums.items.Set(released(list, c.releases(l.source))) }, &wait, current, post, func(s *plugin.Source, at int) ([]*model.Album, bool, error) {
+		readPart(c, l, "albums", l.Albums, func(list []*model.Album) { l.Albums.items.Set(released(list, c.releases(l.source))) }, current, post, func(s *plugin.Source, at int) ([]*model.Album, bool, error) {
 			if !l.whole {
 				return s.SavedAlbums(at)
 			}
@@ -160,26 +159,18 @@ func (c *Content) readLibrary(l *Library) {
 			}
 		})
 	}
-	if l.whole {
-		readPart(c, l, "artists", l.Artists, func(list []*model.Artist) { l.given = list }, &wait, current, post, func(s *plugin.Source, at int) ([]*model.Artist, bool, error) {
-			r, err := s.Library(model.SearchArtists, at)
-			if err != nil {
-				return nil, false, err
-			}
-			return r.Artists, r.More, nil
-		}, nil)
-		return
+	if can(plugin.OpFollowedArtists) {
+		// A distinct cache key: older versions cached the full catalog's artists.
+		readPart(c, l, "followedArtists", l.Artists, func(list []*model.Artist) { l.given = list }, current, post,
+			func(s *plugin.Source, at int) ([]*model.Artist, bool, error) { return s.FollowedArtists(at) }, nil)
 	}
-	go func() { // the artists are those of the songs and the albums
-		wait.Wait()
-		post(func() { l.Artists.loading.Set(false) })
-	}()
+
 }
 
 // readPart reads a part of l off the main thread, and gives what it has to
 // show through post. then, unless nil, is given the whole answer, off the main
 // thread too.
-func readPart[T any](c *Content, l *Library, name string, part *Part[T], show func([]T), wait *sync.WaitGroup,
+func readPart[T any](c *Content, l *Library, name string, part *Part[T], show func([]T),
 	current func() bool, post func(func()), fetch func(s *plugin.Source, at int) ([]T, bool, error), then func([]T),
 ) {
 	key := c.key(l.source, "library/"+name)
@@ -190,7 +181,7 @@ func readPart[T any](c *Content, l *Library, name string, part *Part[T], show fu
 		part.err.Set(nil)
 	}
 	s := c.Plugin(l.source)
-	wait.Go(func() {
+	go func() {
 		c.Data.mu.Lock()
 		gen := c.Data.gen
 		c.Data.mu.Unlock()
@@ -257,7 +248,7 @@ func readPart[T any](c *Content, l *Library, name string, part *Part[T], show fu
 		if then != nil && current() {
 			then(all)
 		}
-	})
+	}()
 }
 
 // releases are the releases of the albums of a source whose lists do not tell
@@ -330,24 +321,27 @@ func (c *Content) findReleases(l *Library, albums []*model.Album, current func()
 	post(func() { l.Albums.items.Set(released(l.Albums.items.Peek(), known)) })
 }
 
-// count works the artists out: those the source lists, or else those of the
-// songs, or of the albums when there are no songs. Those with the most come
-// first.
+// count enriches followed artists with artwork and counts from the source library.
+// Songs and albums never contribute new rows, even if the follow list is empty.
 func (l *Library) count() {
 	type found struct {
-		artist *model.Artist
-		n      int
-		cover  string
+		n     int
+		cover string
 	}
 	by := map[string]*found{}
-	var order []*found
+	if len(l.given) == 0 {
+		if len(l.Artists.items.Peek()) > 0 {
+			l.Artists.items.Set(nil)
+		}
+		return
+	}
 	key := func(id, name string) string { return cmp.Or(id, strings.ToLower(name)) }
 	add := func(ref model.ArtistRef, cover string) {
 		k := key(ref.ID, ref.Name)
 		f := by[k]
 		if f == nil {
-			f = &found{artist: &model.Artist{Source: l.source, ID: ref.ID, Name: ref.Name}}
-			by[k], order = f, append(order, f)
+			f = &found{}
+			by[k] = f
 		}
 		f.n++
 		f.cover = cmp.Or(f.cover, cover)
@@ -397,14 +391,8 @@ func (l *Library) count() {
 		at[k] = &a
 		out = append(out, &a)
 	}
-	if len(l.given) > 0 {
-		for _, a := range l.given {
-			put(*a, by[key(a.ID, a.Name)])
-		}
-	} else {
-		for _, f := range order {
-			put(*f.artist, f)
-		}
+	for _, a := range l.given {
+		put(*a, by[key(a.ID, a.Name)])
 	}
 	slices.SortStableFunc(out, func(x, y *model.Artist) int { return cmp.Compare(y.Songs, x.Songs) })
 	if !slices.EqualFunc(out, l.Artists.items.Peek(), func(x, y *model.Artist) bool {

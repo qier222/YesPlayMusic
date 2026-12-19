@@ -50,7 +50,7 @@ func (l *Library) artists(source string) {
 func (l *Library) artistRow(a *model.Artist, playing func() bool) {
 	subtitle := ui.Untrack(func() string { return l.artistCount(a) })
 	row := ui.ButtonBase().Label(a.Name).OnClick(func() {
-		if a.ID != "" {
+		if a.ID != "" && (!remoteSource(a.Source) || l.Content.SourceCan(a.Source, "artist")) {
 			l.open(navigation.Route{Page: navigation.Artist, ID: a.ID, Source: a.Source})
 		}
 	})
@@ -86,7 +86,7 @@ func (p *Pages) mineArtistMenu(a *model.Artist, subtitle string) menu {
 	if !remoteSource(a.Source) {
 		return p.artistMenu(a, subtitle)
 	}
-	m := p.remoteArtistMenu(a, false)
+	m := p.remoteArtistMenu(a, true)
 	m.subtitle = subtitle
 	return m
 }

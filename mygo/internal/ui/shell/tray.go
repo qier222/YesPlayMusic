@@ -70,8 +70,11 @@ func TrayMenu(app App) []TrayItem {
 		items = append(items,
 			TrayItem{ID: TrayPlayPause, Label: play},
 			TrayItem{ID: TrayPrevious, Label: l10n.ActionPrev()},
-			TrayItem{ID: TrayNext, Label: l10n.ActionNext()},
-			TrayItem{ID: TrayLike, Label: like},
+			TrayItem{ID: TrayNext, Label: l10n.ActionNext()})
+		if t.FromPlugin() {
+			items = append(items, TrayItem{ID: TrayLike, Label: like})
+		}
+		items = append(items,
 			TrayItem{},
 			TrayItem{ID: TrayShuffle, Label: l10n.ActionShuffle(), Checked: pb.Shuffle().Get()},
 			TrayItem{ID: TrayRepeat, Label: repeat, Checked: pb.Repeat().Get() != playback.RepeatOff},
@@ -113,7 +116,7 @@ func RunTray(app App, a TrayAction) {
 	case TrayNext:
 		pb.Next()
 	case TrayLike:
-		if t := pb.Current().Peek(); t != nil && app.Likes != nil {
+		if t := pb.Current().Peek(); t.FromPlugin() && app.Likes != nil {
 			app.Likes.Toggle(t.Key())
 		}
 	case TrayShuffle:

@@ -80,7 +80,7 @@ func (b *taskbar) refresh() {
 			icon = out.Bytes()
 			b.icons[g] = icon
 		}
-		return mygo.ThumbButton{Icon: icon, ToolTip: tip, Hidden: !now.state.Active,
+		return mygo.ThumbButton{Icon: icon, ToolTip: tip, Hidden: !now.state.Active || does == shell.TrayLike && tip == "",
 			Click: func(*mygo.ThumbButton, *mygo.Window) { b.run(does) }}
 	}
 	play, heart := assets.GlyphPlay, assets.GlyphHeart

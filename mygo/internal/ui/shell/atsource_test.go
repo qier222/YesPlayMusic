@@ -284,7 +284,7 @@ func TestWhyASourceDidNotChange(t *testing.T) {
 	v.answer("artist", dict{"artist": dict{"id": "ar1", "name": "歌手甲"}, "tracks": []dict{track}})
 	w := openSources(t)
 	w.addSource("src.one", v.plugin("playlists", "playlist", "artist", "like", "addToPlaylist", "removeFromPlaylist",
-		"renamePlaylist", "deletePlaylist", "followArtist", "search"), toItself)
+		"renamePlaylist", "deletePlaylist", "followedArtists", "followArtist", "search"), toItself)
 	w.plugins.SetSource("src.one")
 	w.step(300 * time.Millisecond)
 	nav := w.app.Navigation

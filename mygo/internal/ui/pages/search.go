@@ -875,7 +875,7 @@ func (p *Pages) resultSong(r *searchRun, list []*model.Track, t *model.Track, i 
 			faint := s.Of(theme.Text(13, 500, theme.Body), s.TextColor(theme.Faint), theme.Digits, s.NoShrink(true))
 			ui.Text(year).Style(faint, s.Width(80))
 			liked := func() bool { return p.Likes.Has(t.Key()) }
-			ui.Show(func() bool { return liked() || (over.Get() || held()) && !t.Unavailable }, func() {
+			ui.Show(func() bool { return t.FromPlugin() && (liked() || (over.Get() || held()) && !t.Unavailable) }, func() {
 				ui.Box().Style(s.MarginRight(8), s.NoShrink(true)).Children(func() {
 					widget.HeartButton(liked, func() { p.Likes.Toggle(t.Key()) }, 16, 28, theme.Muted, theme.Ink)
 				})

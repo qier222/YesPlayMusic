@@ -121,9 +121,11 @@ func (l songList) songRow(r songRow, current func() bool) {
 		faint := s.Of(theme.Text(13, 500, theme.Body), s.TextColor(theme.Faint))
 		ui.Text(l10n.Date(t.Added, time.Now())).Style(faint, s.Grow(1), s.Basis(0), s.MinWidth(0))
 		liked := func() bool { return l.liked(t) }
-		ui.Box().Style(theme.FadeOpacity, s.NoShrink(true), s.Opacity(0), s.GroupHover(s.Opacity(1)), s.When(func() bool { return held() || liked() }, s.Opacity(1))).Children(func() {
-			widget.HeartButton(liked, func() { l.like(t) }, 16, 28, theme.Muted, theme.Ink)
-		})
+		if t.FromPlugin() {
+			ui.Box().Style(theme.FadeOpacity, s.NoShrink(true), s.Opacity(0), s.GroupHover(s.Opacity(1)), s.When(func() bool { return held() || liked() }, s.Opacity(1))).Children(func() {
+				widget.HeartButton(liked, func() { l.like(t) }, 16, 28, theme.Muted, theme.Ink)
+			})
+		}
 		ui.Text(songLength(t)).Style(
 			faint, theme.Digits, s.Width(36), s.NoShrink(true), s.TextAlign(s.End), s.Margin(0, 8),
 		)

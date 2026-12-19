@@ -457,11 +457,13 @@ func (pp *playlistPage) track(e playlistEntry, index func() int, reorder bool) {
 				added = l10n.Date(e.row.Added, time.Now())
 			}
 			ui.Text(added).Style(s.MarginLeft(12), s.Grow(1), s.MinWidth(0), theme.Text(13, 500, theme.Body), s.TextColor(theme.Faint))
-			ui.Box().Style(
-				s.MarginRight(8), s.Opacity(0), s.GroupHover(s.Opacity(1)), s.When(func() bool { return held() || liked() }, s.Opacity(1)),
-			).Children(func() {
-				widget.HeartButton(liked, func() { pp.Likes.Toggle(t.Key()) }, 16, 28, theme.Faint, theme.Ink)
-			})
+			if t.FromPlugin() {
+				ui.Box().Style(
+					s.MarginRight(8), s.Opacity(0), s.GroupHover(s.Opacity(1)), s.When(func() bool { return held() || liked() }, s.Opacity(1)),
+				).Children(func() {
+					widget.HeartButton(liked, func() { pp.Likes.Toggle(t.Key()) }, 16, 28, theme.Faint, theme.Ink)
+				})
+			}
 			ui.Text(songLength(t)).Style(theme.Text(13, 600, theme.Body), theme.Digits, s.TextColor(theme.Faint))
 			if reorder {
 				dragGrip(held)

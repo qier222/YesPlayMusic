@@ -422,6 +422,9 @@ func TestPlaylistRowsReachTheBottom(t *testing.T) {
 // The artists show down to the bottom of the window, as the songs do.
 func TestArtistRowsReachTheBottom(t *testing.T) {
 	w := open(t)
+	for _, t := range w.app.Library.Tracks().Peek() {
+		w.likes.Toggle(t.Key())
+	}
 	if err := w.Click("艺人"); err != nil {
 		t.Fatal(err)
 	}

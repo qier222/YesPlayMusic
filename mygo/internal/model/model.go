@@ -80,6 +80,9 @@ type Artist struct {
 // Key identifies the track across sources.
 func (t *Track) Key() string { return t.Source + ":" + t.ID }
 
+// FromPlugin distinguishes plugin tracks from local files (including legacy empty source IDs).
+func (t *Track) FromPlugin() bool { return t != nil && t.Source != "" && t.Source != SourceLocal }
+
 // ArtistNames joins the names of the artists for display.
 func (t *Track) ArtistNames() string {
 	names := make([]string, len(t.Artists))

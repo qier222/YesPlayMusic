@@ -423,13 +423,14 @@ Use ES module `export` to expose functions by operation name. The app only calls
 
 | Function | Parameters | Returns | Description |
 | --- | --- | --- | --- |
-| `library` | `{ kind, offset }` | `SearchResult` | Full library for sources where the catalog is the user's library, such as a self-hosted server. `kind`: `tracks`, `albums`, `artists` or `playlists`; pagination matches `search`. The Library page uses this if provided; otherwise it uses `liked`, `savedAlbums` and `playlists`. |
+| `library` | `{ kind, offset }` | `SearchResult` | Full library for sources where the catalog is the user's library, such as a self-hosted server. `kind`: `tracks`, `albums`, `artists` or `playlists`; pagination matches `search`. Library uses this for songs and albums when provided. Its Artists tab always requires `followedArtists`. |
 | `liked` | `{ offset }` | `TrackPage` | Liked songs. |
 | `isLiked` | `{ ids }` | `{ [id]: boolean }` or a `boolean[]` in the same order as `ids` | |
 | `like` | `{ id, on }` | | Like or unlike a track. |
 | `savedAlbums` | `{ offset }` | `Album[]` or `{ albums, more }` | Saved albums. |
 | `saveAlbum` | `{ id, on }` | | |
-| `followArtist` | `{ id, on }` | | |
+| `followedArtists` | `{ offset, limit }` | `Artist[]` / `{ artists, more }` | The Library artist tab uses this optional list, never catalog artists or artists inferred from songs. Return an empty list when none are followed. Array pages end on an empty page; for the object form, set `more` explicitly. |
+| `followArtist` | `{ id, on }` | | Optional write action. Follow controls require both `followedArtists` and `followArtist`. |
 | `recent` | | `Track[]` | Recently played tracks. |
 | `played` | `{ id }` | | A track from this source has been listened to long enough (see [Scrobbling](#scrobbling)). Use it to record plays on the source's service. Only the source that owns the track receives it. Errors are ignored. |
 
