@@ -189,6 +189,9 @@
     "description": "Settings label: default tab opened when entering the Library page"
   },
   "langSystem": "跟随系统",
+  "lyricsSource": "歌词来源",
+  "lyricsOriginal": "歌曲原有歌词",
+  "lyricsSourceHint": "所选插件会收到歌名、艺人、专辑和时长。",
   "settingsMiniLyric": "迷你播放器始终显示歌词",
   "@settingsMiniLyric": {
     "description": "Settings toggle: on, the mini player always shows the current lyric; off, only while hovering its progress bar"

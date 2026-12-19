@@ -22,6 +22,7 @@ type LyricWord struct {
 // Lyrics are a song's lyrics: its lines, and the text in the LRC format they
 // were read from, empty where the source gives lines.
 type Lyrics struct {
+	Untimed          bool `json:",omitempty"`
 	LRC, Translation string
 	Lines            []LyricLine
 }

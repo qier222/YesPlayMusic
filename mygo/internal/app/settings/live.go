@@ -49,6 +49,9 @@ func (l *Live) LibraryDefaultTab() string { l.changes.Get(); return l.Settings.L
 // SetLibraryDefaultTab chooses the tab the library opens on.
 func (l *Live) SetLibraryDefaultTab(tab string) { l.Settings.SetLibraryDefaultTab(tab); l.bump() }
 
+func (l *Live) LyricsProvider() string      { l.changes.Get(); return l.Settings.LyricsProvider() }
+func (l *Live) SetLyricsProvider(id string) { l.Settings.SetLyricsProvider(id); l.bump() }
+
 // On tells whether a choice is on.
 func (l *Live) On(t Toggle) bool { l.changes.Get(); return l.Settings.On(t) }
 
