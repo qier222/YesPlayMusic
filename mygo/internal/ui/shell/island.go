@@ -10,7 +10,7 @@ import (
 
 // Island is the player around the notch of a Mac's screen.
 type Island interface {
-	SetEnabled(on bool)
+	SetEnabled(on, primaryDisplay bool)
 	Update(IslandSong)
 	// SetArt shows a cover, PNG or JPEG, or none.
 	SetArt(art []byte)
@@ -24,9 +24,9 @@ type IslandSong struct {
 }
 
 type islandState struct {
-	on, playing        bool
-	key                string
-	duration, position time.Duration
+	on, playing, primaryDisplay bool
+	key                         string
+	duration, position          time.Duration
 }
 
 // showIsland keeps the island showing what plays while the user has it on. It
@@ -43,6 +43,7 @@ func showIsland(app App) {
 	ui.Watch(func() islandState {
 		st := islandState{on: app.Settings == nil || app.Settings.On(settings.DynamicIsland), playing: pb.Playing().Get(),
 			duration: pb.Duration().Get(), position: pb.Position().Get()}
+		st.primaryDisplay = app.Settings != nil && app.Settings.IslandPrimaryDisplay()
 		if t := pb.Current().Get(); t != nil {
 			st.key = t.Key()
 		}
@@ -60,10 +61,10 @@ func showIsland(app App) {
 		if !first && now == sent && jump < 1500*time.Millisecond && jump > -1500*time.Millisecond {
 			return
 		}
-		turned, another := st.on != sent.on, first || st.key != sent.key
+		turned, another := st.on != sent.on || (st.on && st.primaryDisplay != sent.primaryDisplay), first || st.key != sent.key
 		used, sent, sentAt = true, st, time.Now()
 		if turned {
-			island.SetEnabled(st.on)
+			island.SetEnabled(st.on, st.primaryDisplay)
 		}
 		song := IslandSong{Duration: st.duration, Position: st.position, Playing: st.playing}
 		t := pb.Current().Peek()

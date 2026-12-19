@@ -79,6 +79,9 @@ func SettingsKeepRunning() string             { return t("settingsKeepRunning") 
 func SettingsTrackChangeNotification() string { return t("settingsTrackChangeNotification") }
 func TrayShowWindow() string                  { return t("trayShowWindow") }
 func TrayQuit() string                        { return t("trayQuit") }
+func IslandDisplay() string                   { return t("islandDisplay") }
+func IslandPrimary() string                   { return t("islandPrimary") }
+func IslandPreferNotch() string               { return t("islandPreferNotch") }
 func SettingsDynamicIsland() string           { return t("settingsDynamicIsland") }
 func SettingsDynamicIslandHint() string       { return t("settingsDynamicIslandHint") }
 func SettingsDockArt() string                 { return t("settingsDockArt") }

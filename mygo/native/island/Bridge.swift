@@ -30,6 +30,9 @@ public func islandClose() {
   LiveSpectrumTap.shared.fn = nil
 }
 
+@_cdecl("ypm_island_set_primary")
+public func islandSetPrimary(_ on: Int32) { DynamicIsland.shared.primaryDisplay = on != 0 }
+
 @_cdecl("ypm_island_set_enabled")
 public func islandSetEnabled(_ on: Int32) { DynamicIsland.shared.setEnabled(on != 0) }
 
