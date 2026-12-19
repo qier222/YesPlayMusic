@@ -23,6 +23,8 @@
   "actionFollowing": "フォロー中",
   "actionUnfollow": "フォロー解除",
   "actionMore": "その他",
+  "actionFullScreen": "全画面",
+  "actionExitFullScreen": "全画面を終了",
   "actionBack": "戻る",
   "actionClose": "閉じる",
   "windowMinimize": "最小化",

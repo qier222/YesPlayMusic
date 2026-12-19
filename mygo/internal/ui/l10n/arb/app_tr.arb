@@ -23,6 +23,8 @@
   "actionFollowing": "Takip Ediliyor",
   "actionUnfollow": "Takibi Bırak",
   "actionMore": "Daha Fazla",
+  "actionFullScreen": "Tam ekran",
+  "actionExitFullScreen": "Tam ekrandan çık",
   "actionBack": "Geri",
   "actionClose": "Kapat",
   "windowMinimize": "Simge Durumuna Küçült",

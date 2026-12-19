@@ -29,6 +29,14 @@
     "description": "Menu item to unfollow an artist"
   },
   "actionMore": "更多",
+  "actionFullScreen": "全屏",
+  "actionExitFullScreen": "退出全屏",
+  "@actionFullScreen": {
+    "description": "Button that puts the window into full screen, like NetEase Cloud Music's full-screen player"
+  },
+  "@actionExitFullScreen": {
+    "description": "Button that leaves full screen"
+  },
   "actionBack": "返回",
   "actionClose": "关闭",
   "windowMinimize": "最小化",

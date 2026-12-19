@@ -9,6 +9,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"github.com/qier222/YesPlayMusic/mygo/internal/app/navigation"
+	"github.com/qier222/YesPlayMusic/mygo/internal/ui/shell"
 )
 
 // nowPlaying is a window with Now Playing open over Song 1.
@@ -424,6 +425,119 @@ func TestHeartLikesTheSong(t *testing.T) {
 	}
 	w.step(500 * time.Millisecond)
 	w.wants("取消喜欢", false)
+}
+
+// playingFullScreen is a window playing Song 1, whose full screen state the
+// test controls.
+func playingFullScreen(t *testing.T, on bool) (*window, *ui.Signal[bool]) {
+	t.Helper()
+	screen := ui.NewSignal(on)
+	w := playing(t, func(a *shell.App) {
+		a.FullScreen = screen
+		a.ToggleFullScreen = func() { screen.Set(!screen.Peek()) }
+	})
+	return w, screen
+}
+
+// The button of the bar enters and leaves full screen, and says which it will
+// do.
+func TestFullScreenButton(t *testing.T) {
+	w, screen := playingFullScreen(t, false)
+	w.ClickAt(w.middle("打开正在播放"))
+	w.step(time.Second)
+	if err := w.Click("全屏"); err != nil {
+		t.Fatal(err)
+	}
+	w.step(300 * time.Millisecond)
+	if !screen.Peek() {
+		t.Fatal("it did not enter full screen")
+	}
+	w.wants("退出全屏", true)
+	if err := w.Click("退出全屏"); err != nil {
+		t.Fatal(err)
+	}
+	w.step(300 * time.Millisecond)
+	if screen.Peek() {
+		t.Error("it did not leave full screen")
+	}
+	w.wants("全屏", true)
+}
+
+// F11 toggles full screen from anywhere in the window.
+func TestF11TogglesFullScreen(t *testing.T) {
+	w, screen := playingFullScreen(t, false)
+	w.Key(0, ui.KeyF11)
+	w.Frame()
+	if !screen.Peek() {
+		t.Fatal("F11 did not enter full screen")
+	}
+	w.Key(0, ui.KeyF11)
+	w.Frame()
+	if screen.Peek() {
+		t.Error("F11 did not leave full screen")
+	}
+}
+
+// The player bar's button opens Now Playing and full screen together, as
+// NetEase Cloud Music's does.
+func TestPlayerBarEntersFullScreenPlaying(t *testing.T) {
+	w, screen := playingFullScreen(t, false)
+	if err := w.Click("全屏"); err != nil {
+		t.Fatal(err)
+	}
+	w.step(time.Second)
+	if !screen.Peek() {
+		t.Fatal("it did not enter full screen")
+	}
+	if !w.covered() {
+		t.Errorf("Now Playing is not open: %q", w.Texts())
+	}
+}
+
+// In a window already in full screen, the player bar's button leaves it
+// without opening Now Playing.
+func TestPlayerBarLeavesFullScreen(t *testing.T) {
+	w, screen := playingFullScreen(t, true)
+	if err := w.Click("退出全屏"); err != nil {
+		t.Fatal(err)
+	}
+	w.step(300 * time.Millisecond)
+	if screen.Peek() {
+		t.Error("it stayed in full screen")
+	}
+	if w.covered() {
+		t.Error("it opened Now Playing")
+	}
+}
+
+// Escape leaves full screen first, and closes Now Playing the second time.
+func TestEscapeLeavesFullScreenBeforeClosing(t *testing.T) {
+	w, screen := playingFullScreen(t, true)
+	w.ClickAt(w.middle("打开正在播放"))
+	w.step(time.Second)
+	w.Key(0, ui.KeyEscape)
+	w.step(300 * time.Millisecond)
+	if screen.Peek() {
+		t.Error("Escape left it in full screen")
+	}
+	w.wants("收起", true)
+	w.Key(0, ui.KeyEscape)
+	w.step(time.Second)
+	w.wants("收起", false)
+}
+
+// Collapse leaves full screen too, so that closing the page does not leave a
+// window with no way out.
+func TestCollapseLeavesFullScreen(t *testing.T) {
+	w, screen := playingFullScreen(t, true)
+	w.ClickAt(w.middle("打开正在播放"))
+	w.step(time.Second)
+	w.ClickAt(w.middle("收起"))
+	w.step(time.Second)
+	if screen.Peek() {
+		t.Error("it stayed in full screen")
+	}
+	w.wants("收起", false)
 }
 
 // pixel is the color at a point of the window.

@@ -23,6 +23,8 @@
   "actionFollowing": "팔로잉",
   "actionUnfollow": "팔로우 취소",
   "actionMore": "더 보기",
+  "actionFullScreen": "전체 화면",
+  "actionExitFullScreen": "전체 화면 종료",
   "actionBack": "뒤로",
   "actionClose": "닫기",
   "windowMinimize": "최소화",

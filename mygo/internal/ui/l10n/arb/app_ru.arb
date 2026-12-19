@@ -23,6 +23,8 @@
   "actionFollowing": "Вы подписаны",
   "actionUnfollow": "Отписаться",
   "actionMore": "Ещё",
+  "actionFullScreen": "Во весь экран",
+  "actionExitFullScreen": "Выйти из полноэкранного режима",
   "actionBack": "Назад",
   "actionClose": "Закрыть",
   "windowMinimize": "Свернуть",

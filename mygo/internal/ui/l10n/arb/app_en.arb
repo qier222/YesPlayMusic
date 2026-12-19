@@ -23,6 +23,8 @@
   "actionFollowing": "Following",
   "actionUnfollow": "Unfollow",
   "actionMore": "More",
+  "actionFullScreen": "Full screen",
+  "actionExitFullScreen": "Exit full screen",
   "actionBack": "Back",
   "actionClose": "Close",
   "windowMinimize": "Minimize",

@@ -96,6 +96,7 @@ func playerBar(app App, menu songMenu) {
 					controlsSegment(pb)
 					repeatSegment(pb)
 					volumeSegment(pb)
+					fullScreenSegment(app)
 					queueSegment(app.Navigation)
 				})
 			})
@@ -243,6 +244,24 @@ func shuffleSegment(pb *playback.Playback) {
 func repeatSegment(pb *playback.Playback) {
 	widget.Segment(button, 24, pb.CycleRepeat, func() widget.SegmentState {
 		return widget.RepeatState(pb, theme.Accent, theme.Muted)
+	})
+}
+
+// fullScreenSegment enters the full-screen player, as NetEase Cloud Music's
+// button of the player bar does; once there, it leaves full screen.
+func fullScreenSegment(app App) {
+	widget.Segment(button, 24, func() {
+		if app.fullScreen() {
+			app.toggleFullScreen()
+			return
+		}
+		app.Navigation.OpenNowPlaying(navigation.Lyrics)
+		app.toggleFullScreen()
+	}, func() widget.SegmentState {
+		if app.fullScreen() {
+			return widget.SegmentState{Icon: "fullscreen-exit", Label: l10n.ActionExitFullScreen(), Color: theme.Ink}
+		}
+		return widget.SegmentState{Icon: "fullscreen", Label: l10n.ActionFullScreen(), Color: theme.Ink}
 	})
 }
 

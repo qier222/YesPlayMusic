@@ -29,7 +29,7 @@ func (n *Page) bar() {
 	ui.Row().PassThrough(true).Style(
 		s.Position(s.Absolute), s.Left(margin), s.Right(margin), s.Bottom(barBottom), s.Gap(8), s.Align(s.End),
 	).Children(func() {
-		widget.Segment(button, 24, n.Navigation.CloseNowPlaying, fixed("chevron-down", l10n.ActionCollapse(), theme.White))
+		widget.Segment(button, 24, n.collapse, fixed("chevron-down", l10n.ActionCollapse(), theme.White))
 		n.progress()
 		widget.Segment(button, 24, pb.ToggleShuffle, func() widget.SegmentState {
 			return widget.ShuffleState(pb, theme.Accent, theme.White)
@@ -57,7 +57,18 @@ func (n *Page) bar() {
 				return white(0.85)
 			},
 		})
+		n.fullScreenButton()
 		n.more(widget.Segment(button, 24, nil, fixed("more", l10n.ActionMore(), theme.White)))
+	})
+}
+
+// fullScreenButton enters and leaves full screen.
+func (n *Page) fullScreenButton() {
+	widget.Segment(button, 24, n.toggleFullScreen, func() widget.SegmentState {
+		if n.fullScreen() {
+			return widget.SegmentState{Icon: "fullscreen-exit", Label: l10n.ActionExitFullScreen(), Color: theme.White}
+		}
+		return widget.SegmentState{Icon: "fullscreen", Label: l10n.ActionFullScreen(), Color: theme.White}
 	})
 }
 

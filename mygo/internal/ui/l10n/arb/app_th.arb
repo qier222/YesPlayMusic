@@ -23,6 +23,8 @@
   "actionFollowing": "กำลังติดตาม",
   "actionUnfollow": "เลิกติดตาม",
   "actionMore": "เพิ่มเติม",
+  "actionFullScreen": "เต็มหน้าจอ",
+  "actionExitFullScreen": "ออกจากเต็มหน้าจอ",
   "actionBack": "ย้อนกลับ",
   "actionClose": "ปิด",
   "windowMinimize": "ย่อหน้าต่าง",

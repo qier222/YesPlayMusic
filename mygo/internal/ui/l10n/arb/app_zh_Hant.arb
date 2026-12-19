@@ -23,6 +23,8 @@
   "actionFollowing": "已追蹤",
   "actionUnfollow": "取消追蹤",
   "actionMore": "更多",
+  "actionFullScreen": "全螢幕",
+  "actionExitFullScreen": "退出全螢幕",
   "actionBack": "返回",
   "actionClose": "關閉",
   "windowMinimize": "最小化",
