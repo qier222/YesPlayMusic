@@ -482,7 +482,7 @@ export async function playback() {
 | --- | --- | --- | --- |
 | `nowPlaying` | `{ track }` | | 一首歌开始播放。 |
 | `scrobble` | `{ track, startedAt, played }` | | 一首歌听够了，应该记进听歌记录。`startedAt` 是开始播放的时刻（UTC 的 ISO 8601），`played` 是实际听了多久（毫秒）。 |
-| `playEnded` | `{ track, startedAt, played }` | | 本遍播放结束、切歌或停止。开始时间和单位与 `scrobble` 相同，`played` 是这一遍实际累计收听的毫秒数。 |
+| `playEnded` | `{ track, startedAt, played }` | | 本遍播放结束、切歌或停止。开始时间和单位与 `scrobble` 相同，`played` 是这一遍实际累计收听的毫秒数。从 3.2.0 起可用。 |
 | `playback` | `{ track, playing, position }` | | 播放状态变了：换歌、播放 / 暂停、拖进度、停止。`track` 为 `null` 表示什么都没在放，`position` 是此刻的进度（毫秒）。连续的变化只发最后一次。适合用来显示 Discord 这类「正在听」状态。这个已有事件不需要播放器权限。 |
 | `lyricsChanged` | `{ track, loading, lyrics }` | | 当前歌曲的歌词加载结束（成功、为空或失败），或已加载的歌词因换歌 / 换源而变化。参数形状和 `host.player.lyrics()` 相同。每次歌词加载 / 变化最多发一次，不会按播放帧或逐行高亮发送。需要插件导出它，并且 `permissions.player` 包含 `"lyrics"`。从 3.1.0 起可用。 |
 
