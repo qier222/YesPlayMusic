@@ -522,6 +522,7 @@
   "toastActionFailed": "«{title}» не удалось",
   "toastDisliked": "Мы будем реже рекомендовать такие треки",
   "toastDislikeFailed": "Не удалось уведомить {name}",
+  "toastLikesReadOnly": "В этом источнике нельзя менять список любимых треков.",
   "toastLikeFailed": "Не удалось добавить в любимые",
   "toastUnlikeFailed": "Не удалось убрать из любимых",
   "toastSaveAlbumFailed": "Не удалось сохранить альбом",

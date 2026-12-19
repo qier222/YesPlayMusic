@@ -522,6 +522,7 @@
   "toastActionFailed": "«{title}» falló",
   "toastDisliked": "Recomendaremos menos canciones como esta",
   "toastDislikeFailed": "No se pudo avisar a {name}",
+  "toastLikesReadOnly": "Esta fuente no permite modificar las canciones favoritas.",
   "toastLikeFailed": "No se pudo dar me gusta",
   "toastUnlikeFailed": "No se pudo quitar me gusta",
   "toastSaveAlbumFailed": "No se pudo guardar este álbum",

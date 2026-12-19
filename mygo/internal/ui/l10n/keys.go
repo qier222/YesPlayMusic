@@ -35,6 +35,7 @@ func NpQueueEmpty() string                    { return t("npQueueEmpty") }
 func NpFromPrefix() string                    { return t("npFromPrefix") }
 func NpViewAlbum() string                     { return t("npViewAlbum") }
 func NpViewArtist() string                    { return t("npViewArtist") }
+func ToastLikesReadOnly() string              { return t("toastLikesReadOnly") }
 func MenuDislike() string                     { return t("menuDislike") }
 func MenuRemoveFromPlaylist() string          { return t("menuRemoveFromPlaylist") }
 func ShortcutGroupPlayback() string           { return t("shortcutGroupPlayback") }

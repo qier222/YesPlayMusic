@@ -522,6 +522,7 @@
   "toastActionFailed": "「{title}」が失敗しました",
   "toastDisliked": "今後このような曲のおすすめを減らします",
   "toastDislikeFailed": "{name} に送信できませんでした",
+  "toastLikesReadOnly": "この音楽ソースでは曲のお気に入りを変更できません",
   "toastLikeFailed": "いいねできませんでした",
   "toastUnlikeFailed": "いいねを解除できませんでした",
   "toastSaveAlbumFailed": "アルバムを保存できませんでした",

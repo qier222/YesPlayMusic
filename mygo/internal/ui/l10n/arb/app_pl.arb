@@ -527,6 +527,7 @@
   "toastActionFailed": "Działanie \"{title}\" nie powiodło się",
   "toastDisliked": "Będziemy polecać mniej takich utworów",
   "toastDislikeFailed": "Nie udało się powiadomić {name}",
+  "toastLikesReadOnly": "To źródło nie pozwala zmieniać ulubionych utworów.",
   "toastLikeFailed": "Nie udało się polubić tego utworu",
   "toastUnlikeFailed": "Nie udało się usunąć z polubionych",
   "toastSaveAlbumFailed": "Nie udało się zapisać tego albumu",

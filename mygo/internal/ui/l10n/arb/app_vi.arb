@@ -527,6 +527,7 @@
   "toastActionFailed": "\"{title}\" thất bại",
   "toastDisliked": "Sẽ giảm gợi ý những bài hát tương tự",
   "toastDislikeFailed": "Không thể thông báo cho {name}",
+  "toastLikesReadOnly": "Nguồn nhạc này không hỗ trợ thay đổi trạng thái yêu thích bài hát.",
   "toastLikeFailed": "Không thể thích bài hát này",
   "toastUnlikeFailed": "Không thể bỏ thích",
   "toastSaveAlbumFailed": "Không thể lưu album này",

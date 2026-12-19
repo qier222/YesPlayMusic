@@ -527,6 +527,7 @@
   "toastActionFailed": "\"{title}\" ไม่สำเร็จ",
   "toastDisliked": "เราจะแนะนำเพลงแนวนี้น้อยลง",
   "toastDislikeFailed": "ไม่สามารถแจ้งไปยัง {name} ได้",
+  "toastLikesReadOnly": "แหล่งเพลงนี้ไม่รองรับการเปลี่ยนสถานะเพลงที่ชอบ",
   "toastLikeFailed": "กดถูกใจเพลงนี้ไม่สำเร็จ",
   "toastUnlikeFailed": "เลิกถูกใจไม่สำเร็จ",
   "toastSaveAlbumFailed": "บันทึกอัลบั้มนี้ไม่สำเร็จ",

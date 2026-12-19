@@ -527,6 +527,7 @@
   "toastActionFailed": "\"{title}\" gagal",
   "toastDisliked": "Kami akan mengurangi rekomendasi lagu seperti ini",
   "toastDislikeFailed": "Gagal memberi tahu {name}",
+  "toastLikesReadOnly": "Sumber ini tidak mendukung perubahan pada lagu yang disukai.",
   "toastLikeFailed": "Gagal menyukai lagu ini",
   "toastUnlikeFailed": "Gagal membatalkan suka",
   "toastSaveAlbumFailed": "Gagal menyimpan album ini",

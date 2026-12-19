@@ -522,6 +522,7 @@
   "toastActionFailed": "「{title}」未能成功",
   "toastDisliked": "之後會減少推薦這類歌曲",
   "toastDislikeFailed": "無法通知 {name}",
+  "toastLikesReadOnly": "此音樂來源不支援變更歌曲的喜愛狀態",
   "toastLikeFailed": "無法喜歡這首歌",
   "toastUnlikeFailed": "無法取消喜歡",
   "toastSaveAlbumFailed": "無法收藏此專輯",

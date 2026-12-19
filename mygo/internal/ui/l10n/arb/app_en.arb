@@ -522,6 +522,7 @@
   "toastActionFailed": "\"{title}\" failed",
   "toastDisliked": "We'll recommend fewer tracks like this",
   "toastDislikeFailed": "Could not notify {name}",
+  "toastLikesReadOnly": "This source doesn’t support changing liked songs.",
   "toastLikeFailed": "Could not like this track",
   "toastUnlikeFailed": "Could not unlike this track",
   "toastSaveAlbumFailed": "Could not save this album",

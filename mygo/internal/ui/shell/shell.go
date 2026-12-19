@@ -178,9 +178,17 @@ func likeAtSource(app App, toast func(string)) {
 	if app.Content == nil || app.Likes == nil || app.Likes.Send != nil {
 		return
 	}
+	app.Likes.AllowChange = func(key string) bool {
+		source, _, _ := strings.Cut(key, ":")
+		if source == "" || source == model.SourceLocal || app.Content.SourceCan(source, "like") {
+			return true
+		}
+		toast(l10n.ToastLikesReadOnly())
+		return false
+	}
 	app.Likes.Send = func(key string, on bool, done func(error)) {
 		source, id, _ := strings.Cut(key, ":")
-		if source == "" || source == model.SourceLocal || !app.Content.SourceCan(source, "like") {
+		if source == "" || source == model.SourceLocal {
 			done(nil)
 			return
 		}

@@ -527,6 +527,7 @@
   "toastActionFailed": "\"{title}\" non riuscito",
   "toastDisliked": "Consiglieremo meno brani come questo",
   "toastDislikeFailed": "Impossibile notificare {name}",
+  "toastLikesReadOnly": "Questa sorgente non consente di modificare i brani preferiti.",
   "toastLikeFailed": "Impossibile mettere Mi piace",
   "toastUnlikeFailed": "Impossibile rimuovere Mi piace",
   "toastSaveAlbumFailed": "Impossibile salvare questo album",

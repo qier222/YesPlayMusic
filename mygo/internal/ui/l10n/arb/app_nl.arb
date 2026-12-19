@@ -527,6 +527,7 @@
   "toastActionFailed": "\"{title}\" mislukt",
   "toastDisliked": "We bevelen minder van dit soort nummers aan",
   "toastDislikeFailed": "Kon {name} niet op de hoogte stellen",
+  "toastLikesReadOnly": "Bij deze bron kun je je favoriete nummers niet wijzigen.",
   "toastLikeFailed": "Kon nummer niet leuk vinden",
   "toastUnlikeFailed": "Kon like niet verwijderen",
   "toastSaveAlbumFailed": "Kon dit album niet opslaan",

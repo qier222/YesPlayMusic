@@ -522,6 +522,7 @@
   "toastActionFailed": "\"{title}\" 실패",
   "toastDisliked": "앞으로 이런 곡을 덜 추천합니다",
   "toastDislikeFailed": "{name}에 알릴 수 없습니다",
+  "toastLikesReadOnly": "이 음원에서는 좋아요 표시를 변경할 수 없습니다",
   "toastLikeFailed": "좋아요할 수 없습니다",
   "toastUnlikeFailed": "좋아요 취소할 수 없습니다",
   "toastSaveAlbumFailed": "앨범을 저장할 수 없습니다",

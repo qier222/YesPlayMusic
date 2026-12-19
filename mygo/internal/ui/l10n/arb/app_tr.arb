@@ -527,6 +527,7 @@
   "toastActionFailed": "\"{title}\" başarısız oldu",
   "toastDisliked": "Buna benzer daha az parça önereceğiz",
   "toastDislikeFailed": "{name} bilgilendirilemedi",
+  "toastLikesReadOnly": "Bu kaynak beğenilen şarkıları değiştirmeyi desteklemiyor.",
   "toastLikeFailed": "Bu parça beğenilemedi",
   "toastUnlikeFailed": "Beğeni kaldırılamadı",
   "toastSaveAlbumFailed": "Bu albüm kaydedilemedi",

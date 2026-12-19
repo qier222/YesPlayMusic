@@ -13,6 +13,8 @@ import (
 // source keeps its own, and is asked for them.
 type Likes struct {
 	keys *ui.Signal[map[string]bool]
+	// AllowChange checks a user request before the heart or the source is touched.
+	AllowChange func(key string) bool
 	// Send, when set, tells a song's source of a like, and calls done on the
 	// main thread with how it went. A like that fails is taken back.
 	Send func(key string, on bool, done func(error))
@@ -79,7 +81,7 @@ func (l *Likes) Has(key string) bool { return l.keys.Get()[key] }
 // Toggle likes a song, or no longer. While its source is still told of the
 // last time, another would fight with that being taken back, and does nothing.
 func (l *Likes) Toggle(key string) {
-	if key == "" || l.sending[key] {
+	if key == "" || l.sending[key] || (l.AllowChange != nil && !l.AllowChange(key)) {
 		return
 	}
 	on := !l.keys.Peek()[key]
