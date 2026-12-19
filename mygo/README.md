@@ -13,8 +13,8 @@ their API are unchanged; see [docs/plugins.md](../docs/plugins.md).
   every platform cross-compiles from any machine with `CGO_ENABLED=0`.
 - libmpv at run time:
   - **macOS**: `brew install mpv` (the app looks in `/opt/homebrew/lib` and
-    `/usr/local/lib`). A packaged app carries media_kit's `Mpv.framework` in
-    `Contents/Frameworks`, as 3.1 did, and uses only that one.
+    `/usr/local/lib`). A packaged app loads its own libmpv 0.42.0 from
+    `Contents/Frameworks`. See the [macOS audio build](packaging/macos/mpv/README.md) for tools, sources and verification.
   - **Linux**: `libmpv.so.2` (Debian/Ubuntu `libmpv2`, Fedora `mpv-libs`),
     GTK 4.14 or later and, for web sign-in, WebKitGTK 6.0
     (`libwebkitgtk-6.0-4`).

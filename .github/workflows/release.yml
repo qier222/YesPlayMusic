@@ -87,6 +87,9 @@ jobs:
           go-version-file: mygo/go.mod
           cache-dependency-path: mygo/go.sum
 
+      - name: Install audio build tools
+        run: mygo/packaging/macos/mpv/ci-tools.sh
+
       - name: Enable Sparkle
         if: vars.SPARKLE_PUBLIC_KEY != '' && env.SPARKLE_PRIVATE_KEY != ''
         run: echo "SPARKLE_PUBLIC_KEY=${{ vars.SPARKLE_PUBLIC_KEY }}" >> "$GITHUB_ENV"
@@ -144,6 +147,14 @@ jobs:
             dist/*.zip
             dist/*.dmg
             dist/*.xml
+
+      # The same inputs and recipe produced both architectures.
+      - if: matrix.arch == 'arm64'
+        uses: actions/upload-artifact@v7
+        with:
+          name: macos-libmpv-source
+          path: dist/*-macos-libmpv-source.tar
+          if-no-files-found: error
 
   # The exe, libmpv and WinSparkle, and the portable zip. Go cross-compiles,
   # so Linux builds them; the installer is made on Windows below.

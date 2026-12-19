@@ -22,6 +22,9 @@ func record(t *testing.T, path, filters string, at func(*mpv)) []int16 {
 		{"pause", "yes"}, {"af", filters},
 	})
 	if err != nil {
+		if os.Getenv("YPM_TEST_BUNDLED_MPV") == "1" {
+			t.Fatal(err)
+		}
 		t.Skip("no libmpv here")
 	}
 	defer m.terminate(m.handle)

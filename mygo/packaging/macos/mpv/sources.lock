@@ -1,0 +1,11 @@
+mpv bcfebbfa2b65a6d88dc97ea18117831072373e38b5785a2afb874ed4df5070dd https://codeload.github.com/mpv-player/mpv/tar.gz/refs/tags/v0.42.0
+ffmpeg 8155bdaf6640bfcec206d543a152832d1737a225eb64edf7d9e4f912f0f04bac https://ffmpeg.org/releases/ffmpeg-8.1.4.tar.xz
+libass fa286fc9ee1ba3b932703a3df7b8474d01dc8abe29ec69b6fa68781dc4bf7acc https://codeload.github.com/libass/libass/tar.gz/refs/tags/0.17.5
+freetype 44bd69d1f0750603410cfd4f26f1c5523c5a3a087a2dfa8639b757dc7c6677be https://codeload.github.com/freetype/freetype/tar.gz/refs/tags/VER-2-14-1
+harfbuzz f63fc519f150465bd0bdafcdf3d0e9c23474f4c474171cd515ea1b3a72c081fb https://codeload.github.com/harfbuzz/harfbuzz/tar.gz/refs/tags/12.2.0
+fribidi 5a1d187a33daa58fcee2ad77f0eb9d136dd6fa4096239199ba31e850d397e8a8 https://codeload.github.com/fribidi/fribidi/tar.gz/refs/tags/v1.0.16
+libplacebo f9e62d3774a9c4cfd198ec3abaa88294aaade2e31c04d5ab02bcf4abc98b1df5 https://codeload.github.com/haasn/libplacebo/tar.gz/refs/tags/v7.387.0
+fast_float 2b132274539286e41f37857cac22aa8441d21bd86d55de825a3342b149f66801 https://codeload.github.com/fastfloat/fast_float/tar.gz/97b54ca9e75f5303507699d27c6b4f4efe4641a1
+markupsafe da7c010c9c81a66ac73036558c1fcb6212b50482f43211cd1254035b94f82414 https://codeload.github.com/pallets/markupsafe/tar.gz/297fc8e356e6836a62087949245d09a28e9f1b13
+jinja b88a20dcc2e34072fcf4159325bc6c34cd4b29a81a8b83d15d2f28ba561da296 https://codeload.github.com/pallets/jinja/tar.gz/15206881c006c79667fe5154fe80c01c65410679
+Vulkan-Headers 75967a8288ff16044a86d1af462b96d2e75c435937efb75f2bb4102ab0382f29 https://codeload.github.com/KhronosGroup/Vulkan-Headers/tar.gz/74d8a6cb930c68ef617b202c3ff3c59d919e086b
