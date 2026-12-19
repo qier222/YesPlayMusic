@@ -11,20 +11,15 @@ import (
 	"github.com/ebitengine/purego"
 )
 
-// openLibrary opens the libmpv shipped with the app, else the system's. The
-// macOS app carries media_kit's Mpv.framework, as the Flutter app did. That
-// build leaves the subtitle functions of libass unresolved, as it never calls
-// them, so it is opened lazily, as Flutter's DynamicLibrary.open did: bound
-// now, it fails, or binds them to whatever libass the process found first.
-// A library the app carries is the only one tried, so that it never quietly
-// plays through another.
+// openLibrary opens the libmpv shipped with the app, else the system's.
+// A broken bundled library must not silently fall back to a different player.
 func openLibrary() (uintptr, error) {
 	var shipped, system []string
 	if exe, err := os.Executable(); err == nil {
 		dir := filepath.Dir(exe)
 		if runtime.GOOS == "darwin" {
-			shipped = append(shipped, filepath.Join(dir, "..", "Frameworks", "Mpv.framework", "Mpv"),
-				filepath.Join(dir, "..", "Frameworks", "libmpv.2.dylib"))
+			shipped = append(shipped, filepath.Join(dir, "..", "Frameworks", "libmpv.2.dylib"),
+				filepath.Join(dir, "..", "Frameworks", "Mpv.framework", "Mpv"))
 		} else {
 			shipped = append(shipped, filepath.Join(dir, "lib", "libmpv.so.2"))
 		}
@@ -42,11 +37,12 @@ func openLibrary() (uintptr, error) {
 		}
 	}
 	mode := purego.RTLD_NOW
-	if runtime.GOOS == "darwin" {
-		mode = purego.RTLD_LAZY
-	}
 	var errs []error
 	for _, name := range names {
+		if filepath.Base(name) == "Mpv" {
+			// Legacy media_kit framework leaves unused libass symbols unresolved.
+			mode = purego.RTLD_LAZY
+		}
 		lib, err := purego.Dlopen(name, mode|purego.RTLD_LOCAL)
 		if err == nil {
 			return lib, nil

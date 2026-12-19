@@ -7,8 +7,8 @@
 #
 # macos-arm64, macos-x64 (macos: this Mac's)
 #               YesPlayMusic-<v>-macos[-x64].zip and .dmg, from out-dir/macos-<arch>/YesPlayMusic.app,
-#               with media_kit's libmpv frameworks (the 3.1 app's, macOS 11+),
-#               the Dynamic Island and the audio tap. Runs on a Mac with the
+#               with libmpv 0.42.0 built from pinned sources for macOS 13+,
+#               the Dynamic Island and the audio tap. Runs on a Mac with Meson, Ninja, pkg-config and the
 #               Xcode command line tools; both architectures build on either.
 # windows-x64, windows-arm64
 #               YesPlayMusic-<v>-windows-<arch>/ and -portable.zip, with the exe,
@@ -27,8 +27,9 @@
 #   MACOS_SIGNING_IDENTITY   a Developer ID to sign with, hardened; else ad hoc
 #   APPLE_API_KEY_PATH, APPLE_API_KEY_ID, APPLE_API_ISSUER_ID
 #                            notarize and staple the app and the dmg (with the identity)
-#   MPV_XCFRAMEWORKS, MPV_7Z, SPARKLE_TAR, WINSPARKLE_ZIP
+#   MPV_7Z, SPARKLE_TAR, WINSPARKLE_ZIP
 #                            archives already downloaded, checked against the same pins
+#   MPV_SOURCES              checked input archives/ directory for an offline macOS libmpv build
 #   BUILD_NUMBER             CFBundleVersion and the exe's +build; major*10000+minor*100+patch
 #   EXTRA_LDFLAGS            more for the linker, as -X main.updateFeed=<a test appcast>
 #
@@ -84,19 +85,8 @@ macos-arm64 | macos-x64)
 	[ -n "${SPARKLE_PUBLIC_KEY:-}" ] && ldflags="-X main.updates=sparkle"
 	build darwin "$goarch" "$app/Contents/MacOS/YesPlayMusic" "$ldflags"
 
-	# libmpv: the frameworks the 3.1 app had, from media_kit_libs_macos_audio.
-	mpv=$(fetch MPV_XCFRAMEWORKS https://github.com/media-kit/libmpv-darwin-build/releases/download/v0.6.0/libmpv-xcframeworks_v0.6.0_macos-universal-audio-default.tar.gz \
-		916220b7b4fe9209de41264382966ac90a2de2ac11956a4b6041cf66a8110732)
-	mkdir -p "$work/mpv"
-	tar -xzf "$mpv" -C "$work/mpv" --strip-components 1
-	for x in "$work/mpv/"*.xcframework; do
-		name=$(basename "$x" .xcframework)
-		fw="$app/Contents/Frameworks/$name.framework"
-		ditto --arch "$march" "$x/macos-arm64_x86_64/$name.framework" "$fw"
-		rm -rf "$fw/Versions/A/Headers" "$fw/Headers" "$fw/Versions/A/Modules" "$fw/Modules"
-	done
-	# The Go binary has no rpath: Mpv finds the others beside it by its own.
-	install_name_tool -add_rpath @loader_path/../../.. "$app/Contents/Frameworks/Mpv.framework/Versions/A/Mpv" 2>/dev/null
+	"$here/packaging/macos/mpv/build.sh" "$march" "$work/mpv" "$app" \
+		"$out/YesPlayMusic-$version-macos-libmpv-source.tar"
 
 	ARCHS=$march "$here/scripts/island.sh" "$app/Contents/Frameworks/libypmisland.dylib" >/dev/null
 	ARCHS=$march "$here/scripts/tap.sh" "$app/Contents/Frameworks/libypmtap.dylib" >/dev/null
