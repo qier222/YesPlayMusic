@@ -1,7 +1,7 @@
 # macOS audio engine
 
 The app loads its own **libmpv 0.42.0** at `Contents/Frameworks/libmpv.2.dylib`.
-It is built from unmodified upstream sources with CoreAudio, Apple TLS and an
+It is built from pinned upstream sources with CoreAudio, Apple TLS and an
 audio-oriented FFmpeg configuration. It does not bundle a standalone mpv
 executable, media_kit or a contributor's test binary. Windows and Linux
 packaging are independent.
@@ -21,10 +21,13 @@ HTTP and equalizer paths. These tests do not exercise hardware channel mapping.
 built with GPL features off; FFmpeg uses neither GPL nor nonfree features.
 The app links to neither at Go link time. Library notices accompany the app
 in `Contents/Resources/libmpv`; this build uses the FreeType License.
+In mpv 0.42.0, CoreAudio needs two existing helpers that its Meson recipe
+only compiles with the Cocoa GUI. The accompanying build-list patch enables
+that source file for audio-only builds; it does not change playback code.
 When distributing the macOS app, publish the matching
 `YesPlayMusic-<version>-macos-libmpv-source.tar` beside it (the release
 workflow does this). It contains these instructions, the exact build script,
-source lock and **all** input source archives, including the dependencies.
+source lock, build-list patch and **all** input source archives, including the dependencies.
 Portions of this software are copyright © 1996–2025 The FreeType Project
 (https://freetype.org). All rights reserved.
 No private keys are needed to build or replace the engine.

@@ -12,7 +12,7 @@ work=$(pwd)
 prefix=$work/prefix
 notices="$app/Contents/Resources/libmpv"
 mkdir -p "$prefix" "$notices" "$work/source-bundle/archives"
-cp "$here/build.sh" "$here/sources.lock" "$here/README.md" "$work/source-bundle/"
+cp "$here/build.sh" "$here/sources.lock" "$here/README.md" "$here/coreaudio-without-cocoa.patch" "$work/source-bundle/"
 # MPV_SOURCES can point to the archives/ directory from a matching source
 # bundle. Nothing in the cache, including an offline build, bypasses the pins.
 while read -r name digest url; do
@@ -27,6 +27,9 @@ while read -r name digest url; do
     mkdir "$name"
     tar -xf "$file" -C "$name" --strip-components 1
 done < "$here/sources.lock"
+# In mpv 0.42.0 these CoreAudio helpers are incorrectly gated on Cocoa,
+# which would bring in the GUI clipboard and Swift. Only adjust the file list.
+(cd mpv && patch -p1 < "$here/coreaudio-without-cocoa.patch")
 # These are libplacebo's own pinned submodules; no Meson dependency downloads.
 # Vulkan is disabled, but libplacebo's API stubs still include its headers.
 for name in fast_float jinja markupsafe Vulkan-Headers; do
@@ -105,7 +108,7 @@ build_meson libplacebo -Ddemos=false
     make -j"$(sysctl -n hw.logicalcpu)" && make install
 )
 build_meson mpv -Db_lundef=true -Dlibmpv=true -Dcplayer=false \
-    -Dgpl=false -Dbuild-date=false -Dlua=disabled -Dgl=disabled -Dcocoa=enabled -Dcoreaudio=enabled -Diconv=enabled
+    -Dgpl=false -Dbuild-date=false -Dlua=disabled -Dgl=disabled -Dcocoa=disabled -Dcoreaudio=enabled -Diconv=enabled
 
 lib="$app/Contents/Frameworks/libmpv.2.dylib"
 cp -L "$prefix/lib/libmpv.2.dylib" "$lib"
@@ -117,7 +120,7 @@ otool -L "$lib" | tail -n +2 | awk '
     print "Unexpected libmpv dependency: " $1 > "/dev/stderr"; bad=1
   } END { exit bad }'
 
-cp "$here/README.md" "$here/sources.lock" "$notices/"
+cp "$here/README.md" "$here/sources.lock" "$here/coreaudio-without-cocoa.patch" "$notices/"
 for f in mpv/Copyright mpv/LICENSE.LGPL ffmpeg/LICENSE.md ffmpeg/COPYING.LGPLv2.1 \
     libass/COPYING libplacebo/LICENSE freetype/LICENSE.TXT freetype/docs/FTL.TXT \
     fribidi/COPYING harfbuzz/COPYING fast_float/LICENSE-MIT jinja/LICENSE.txt \
