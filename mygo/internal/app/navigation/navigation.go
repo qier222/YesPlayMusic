@@ -19,6 +19,7 @@ const (
 	Home
 	Discover
 	Profile
+	Folder
 )
 
 // The tabs of the library, which Coverflow shows too.
@@ -27,6 +28,7 @@ const (
 	Albums    = "albums"
 	Playlists = "playlists"
 	Artists   = "artists"
+	Folders   = "folders"
 )
 
 // Route is a place in the app: a page, and what it shows.

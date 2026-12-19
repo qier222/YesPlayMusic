@@ -112,6 +112,7 @@ func TestCoverflowFollowsTheSongThatPlays(t *testing.T) {
 
 func TestArtistCoverflowShufflesTheArtist(t *testing.T) {
 	w := coverflow(t)
+	w.likes.Toggle(w.app.Library.Tracks().Peek()[0].Key())
 	if err := w.Click("艺人"); err != nil {
 		t.Fatal(err)
 	}

@@ -41,6 +41,13 @@ func (f *fakePrefs) EditPlugins(e func(*platform.PluginPrefs)) {
 	e(&f.p)
 }
 
+func (f *fakePrefs) SetPlaybackGrant(id string, on bool) error {
+	f.EditPlugins(func(p *platform.PluginPrefs) {
+		p.AllowPlayback = toggle(p.AllowPlayback, id, on)
+	})
+	return nil
+}
+
 func (f *fakePrefs) Source() string {
 	f.mu.Lock()
 	defer f.mu.Unlock()

@@ -10,6 +10,7 @@ import (
 
 	"github.com/qier222/YesPlayMusic/mygo/internal/app/navigation"
 	"github.com/qier222/YesPlayMusic/mygo/internal/app/playback"
+	"github.com/qier222/YesPlayMusic/mygo/internal/app/settings"
 	"github.com/qier222/YesPlayMusic/mygo/internal/model"
 	"github.com/qier222/YesPlayMusic/mygo/internal/ui/l10n"
 	"github.com/qier222/YesPlayMusic/mygo/internal/ui/theme"
@@ -21,28 +22,50 @@ const libraryHeader = 122
 // Library is the page of the user's music, in four tabs.
 type Library struct {
 	*Pages
-	songOrder   *ui.Signal[songOrder]
-	shelfSort   *ui.Signal[int] // 0 by title, 1 by release
-	playlistTab *ui.Signal[int] // all, created, collected
-	shelf       *shelfState
-	avatars     *avatars
+	folders      *ui.Memo[[]musicFolder]
+	folderByPath *ui.Memo[map[string]musicFolder]
+	songOrder    *ui.Signal[songOrder]
+	shelfSort    *ui.Signal[int] // 0 by title, 1 by release
+	playlistTab  *ui.Signal[int] // all, created, collected
+	shelf        *shelfState
+	avatars      *avatars
 }
 
 func newLibrary(p *Pages) *Library {
-	return &Library{
-		Pages:       p,
+	l := &Library{
+		Pages: p,
+		folders: ui.NewMemoFunc(func() []musicFolder {
+			return musicFolders(p.Library.Folders().Get(), p.Library.Tracks().Get())
+		}, nil),
 		songOrder:   ui.NewSignal(songOrder{}),
 		shelfSort:   ui.NewSignal(1),
 		playlistTab: ui.NewSignal(0),
 		shelf:       newShelfState(),
 		avatars:     &avatars{found: map[string]*ui.Signal[string]{}},
 	}
+	l.folderByPath = ui.NewMemoFunc(func() map[string]musicFolder {
+		folders := l.folders.Get()
+		byPath := make(map[string]musicFolder, len(folders))
+		for _, f := range folders {
+			byPath[f.path] = f
+		}
+		return byPath
+	}, nil)
+	return l
 }
 
 // tab is the tab that shows.
 func (l *Library) tab() string {
 	switch t := l.Navigation.Route().Get().Tab; t {
-	case navigation.Songs, navigation.Playlists, navigation.Artists:
+	case navigation.Artists:
+		if l.hasArtistTab() {
+			return t
+		}
+	case navigation.Folders:
+		if l.showFolders() {
+			return t
+		}
+	case navigation.Songs, navigation.Playlists:
 		return t
 	}
 	return navigation.Albums
@@ -77,6 +100,8 @@ func (l *Library) body() {
 					l.songs(at.source)
 				case navigation.Playlists:
 					l.playlistGrid(at.source)
+				case navigation.Folders:
+					l.folderGrid()
 				case navigation.Artists:
 					l.artists(at.source)
 				default:
@@ -111,6 +136,8 @@ func noMusic(tab string) string {
 		return l10n.LibraryNoSongs()
 	case navigation.Playlists:
 		return l10n.LibraryNoPlaylists()
+	case navigation.Folders:
+		return l10n.LibraryNoFolders()
 	case navigation.Artists:
 		return l10n.LibraryNoArtists()
 	}
@@ -138,8 +165,10 @@ func (l *Library) header() {
 			})
 		})
 		ui.Box().Style(s.Position(s.Absolute), s.Right(40), s.Top(66)).Children(func() {
-			widget.IconButton("coverflow", l10n.Coverflow, 40, func() {
-				l.open(navigation.Route{Page: navigation.Coverflow, Tab: ui.Untrack(l.tab)})
+			ui.Show(func() bool { return l.tab() != navigation.Folders }, func() {
+				widget.IconButton("coverflow", l10n.Coverflow, 40, func() {
+					l.open(navigation.Route{Page: navigation.Coverflow, Tab: ui.Untrack(l.tab)})
+				})
 			})
 		})
 	})
@@ -200,8 +229,13 @@ func (l *Library) tabs() {
 		tab(navigation.Songs, l10n.TabSongs())
 		tab(navigation.Albums, l10n.TabAlbums())
 		tab(navigation.Playlists, l10n.TabPlaylists())
-		tab(navigation.Artists, l10n.TabArtists())
+		ui.Show(l.hasArtistTab, func() { tab(navigation.Artists, l10n.TabArtists()) })
+		ui.Show(l.showFolders, func() { tab(navigation.Folders, l10n.TabFolders()) })
 	})
+}
+
+func (l *Library) showFolders() bool {
+	return l.Settings != nil && l.Settings.On(settings.ShowLibraryFolders) && l.mineOf() == model.SourceLocal
 }
 
 // empty shows how the scan goes, or, with nothing found, how to add music.

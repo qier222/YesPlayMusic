@@ -59,6 +59,7 @@ func (n *Page) largeWords(song *model.Track) {
 	fadeIn(60*time.Millisecond, s.Of(s.Align(s.Start), s.MarginBottom(14))).Children(func() {
 		widget.Links(n.links().Title(song), theme.White, theme.White,
 			theme.Text(64, 900, theme.Wide), s.SingleLine(false), s.MaxLines(2), theme.Heading(song.Title, 64, 1.05, 0))
+		widget.ExplicitBadge(song.ContentRating)
 	})
 	fadeIn(120*time.Millisecond, s.Align(s.Start)).Children(func() {
 		widget.Links(n.links().Artists(song), white(0.75), theme.White, theme.Text(24, 700, theme.Semi))

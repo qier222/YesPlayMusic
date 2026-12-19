@@ -294,7 +294,7 @@ func (p *Pages) topSong(songs playback.Songs, place, i int, top model.TopTrack) 
 			p.Playback.Play(songs, place)
 		}
 	}
-	row := ui.Row().Group().Label(t.Title).OnPointer(func(e ui.PointerEvent) {
+	row := ui.Row().Group().Label(widget.RatingLabel(t.Title, t.ContentRating)).OnPointer(func(e ui.PointerEvent) {
 		if e.Kind == ui.PointerPress && e.Button == 0 && e.Clicks == 2 {
 			play()
 		}
@@ -313,7 +313,7 @@ func (p *Pages) topSong(songs playback.Songs, place, i int, top model.TopTrack) 
 		}
 		ui.Box().Style(s.MarginX(14), s.NoShrink(true)).Children(func() { widget.Cover(p.Artwork, t.Cover, 38, 6) })
 		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(2)).Children(func() {
-			ui.Text(t.Title).Style(theme.Text(14, 700, theme.Body), s.TextColor(title), s.When(current, s.TextColor(theme.Accent)))
+			widget.RatedTitle(t.Title, t.ContentRating, theme.Text(14, 700, theme.Body), s.TextColor(title), s.When(current, s.TextColor(theme.Accent)))
 			ui.Text(t.ArtistNames()).Style(theme.Text(12, 500, theme.Body), s.TextColor(theme.Muted))
 		})
 		if top.Plays > 0 {

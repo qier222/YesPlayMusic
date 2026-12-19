@@ -54,6 +54,28 @@ func (s *Settings) LibraryDefaultTab() string {
 	return tab
 }
 
+// LyricFont names a style of the main lyrics. Empty and unknown saved
+// values use the original wide style.
+type LyricFont string
+
+const (
+	LyricFontWide     LyricFont = ""
+	LyricFontStandard LyricFont = "standard"
+)
+
+func (s *Settings) LyricFont() LyricFont {
+	if s.read(func(p *platform.Prefs) any { return p.LyricFont }).(string) == string(LyricFontStandard) {
+		return LyricFontStandard
+	}
+	return LyricFontWide
+}
+
+func (s *Settings) SetLyricFont(font LyricFont) {
+	if font == LyricFontWide || font == LyricFontStandard {
+		s.change(func(p *platform.Prefs) { p.LyricFont = string(font) })
+	}
+}
+
 // Start is the page the app began at last, "" when that is not known.
 func (s *Settings) Start() string {
 	return s.read(func(p *platform.Prefs) any { return p.Start }).(string)
@@ -94,6 +116,15 @@ func (s *Settings) SetLibraryDefaultTab(tab string) {
 	}
 }
 
+// IslandPrimaryDisplay follows the system primary display instead of preferring a notch.
+func (s *Settings) IslandPrimaryDisplay() bool {
+	return s.read(func(p *platform.Prefs) any { return p.IslandPrimaryDisplay }).(bool)
+}
+
+func (s *Settings) SetIslandPrimaryDisplay(on bool) {
+	s.change(func(p *platform.Prefs) { p.IslandPrimaryDisplay = on })
+}
+
 // Toggle names a choice that is on or off.
 type Toggle int
 
@@ -103,6 +134,7 @@ const (
 	TrackChangeNotification
 	DynamicIsland
 	DockArt
+	ShowLibraryFolders
 )
 
 func (t Toggle) field(p *platform.Prefs) **bool {
@@ -119,12 +151,14 @@ func (t Toggle) field(p *platform.Prefs) **bool {
 	return nil
 }
 
-// On tells whether a choice is on. All but MiniLyric are on until turned
-// off, as in Flutter.
+// On tells whether a choice is on.
 func (s *Settings) On(t Toggle) bool {
 	return s.read(func(p *platform.Prefs) any {
-		if t == MiniLyric {
+		switch t {
+		case MiniLyric:
 			return p.MiniLyric
+		case ShowLibraryFolders:
+			return p.ShowLibraryFolders
 		}
 		v := *t.field(p)
 		return v == nil || *v
@@ -134,11 +168,14 @@ func (s *Settings) On(t Toggle) bool {
 // Set turns a choice on or off.
 func (s *Settings) Set(t Toggle, on bool) {
 	s.change(func(p *platform.Prefs) {
-		if t == MiniLyric {
+		switch t {
+		case MiniLyric:
 			p.MiniLyric = on
-			return
+		case ShowLibraryFolders:
+			p.ShowLibraryFolders = on
+		default:
+			*t.field(p) = &on
 		}
-		*t.field(p) = &on
 	})
 }
 
@@ -166,6 +203,14 @@ func (s *Settings) SetRaw(name string, v any) {
 			p.Shortcuts = b
 		}
 	})
+}
+
+// LyricsProvider is empty for original lyrics; never select a provider implicitly.
+func (s *Settings) LyricsProvider() string {
+	return s.read(func(p *platform.Prefs) any { return p.LyricsProvider }).(string)
+}
+func (s *Settings) SetLyricsProvider(id string) {
+	s.change(func(p *platform.Prefs) { p.LyricsProvider = id })
 }
 
 // CacheDir is where the user moved the caches, "" for the default place.

@@ -29,6 +29,7 @@ import (
 type Prefs interface {
 	Plugins() platform.PluginPrefs
 	EditPlugins(func(*platform.PluginPrefs))
+	SetPlaybackGrant(string, bool) error
 	Source() string
 	SetSource(id string)
 	// AccountID is who was last known signed in to a plugin, "" for no one.

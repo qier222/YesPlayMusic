@@ -556,6 +556,7 @@ type browseItem struct {
 	plays             int // shown on the cover, 0 for none
 	open              func()
 	menu              func() menu
+	rating            model.ContentRating
 }
 
 func (p *Pages) items(source string, x *model.Section) []browseItem {
@@ -563,26 +564,26 @@ func (p *Pages) items(source string, x *model.Section) []browseItem {
 	for _, pl := range x.Playlists {
 		out = append(out, browseItem{pl.Name, onlineMeta(pl, false), pl.Cover, false, pl.Plays, func() {
 			p.open(navigation.Route{Page: navigation.Playlist, ID: pl.ID, Source: source})
-		}, func() menu { return p.remotePlaylistMenu(*pl, onlineMeta(pl, true)) }})
+		}, func() menu { return p.remotePlaylistMenu(*pl, onlineMeta(pl, true)) }, ""})
 	}
 	for _, a := range x.Albums {
 		out = append(out, browseItem{a.Name, a.Artist, a.Cover, false, 0, func() {
 			p.open(navigation.Route{Page: navigation.Album, ID: a.ID, Source: source})
-		}, func() menu { return p.albumMenu(a) }})
+		}, func() menu { return p.albumMenu(a) }, a.ContentRating})
 	}
 	for _, t := range x.Tracks {
-		out = append(out, browseItem{t.Title, t.ArtistNames(), t.Cover, false, 0, func() { p.Playback.PlayTrack(t) }, func() menu { return p.trackMenu(t) }})
+		out = append(out, browseItem{t.Title, t.ArtistNames(), t.Cover, false, 0, func() { p.Playback.PlayTrack(t) }, func() menu { return p.trackMenu(t) }, t.ContentRating})
 	}
 	for _, a := range x.Artists {
 		out = append(out, browseItem{a.Name, "", a.Cover, true, 0, func() {
 			p.open(navigation.Route{Page: navigation.Artist, ID: a.ID, Source: source})
-		}, func() menu { return p.remoteArtistMenu(a, false) }})
+		}, func() menu { return p.remoteArtistMenu(a, false) }, ""})
 	}
 	return out
 }
 
 func (p *Pages) shelfCard(it browseItem, side func() float32) {
-	card := ui.ButtonBase().Label(it.title).OnClick(it.open)
+	card := ui.ButtonBase().Label(widget.RatingLabel(it.title, it.rating)).OnClick(it.open)
 	held := p.contextMenu(card, it.menu)
 	card.Group().Style(s.Width(side), s.NoShrink(true)).Children(func() {
 		ui.Column().Style(s.Width(s.Fill)).Children(func() {
@@ -607,10 +608,12 @@ func (p *Pages) shelfCard(it browseItem, side func() float32) {
 			if it.round {
 				align = s.Of(s.Width(s.Fill), s.TextAlign(s.Center))
 			}
-			ui.Text(it.title).Style(
-				align, s.MarginTop(12), theme.Text(15, 700, theme.Body), s.SingleLine(false), s.MaxLines(2),
-				s.TextColor(theme.Ink), s.GroupHover(s.TextColor(theme.Accent)), s.When(held, s.TextColor(theme.Accent)), theme.FadeColors,
-			)
+			ui.Box().Style(s.MarginTop(12)).Children(func() {
+				widget.RatedTitle(it.title, it.rating,
+					align, theme.Text(15, 700, theme.Body), s.SingleLine(false), s.MaxLines(2),
+					s.TextColor(theme.Ink), s.GroupHover(s.TextColor(theme.Accent)), s.When(held, s.TextColor(theme.Accent)), theme.FadeColors,
+				)
+			})
 			if it.sub != "" {
 				ui.Text(it.sub).Style(s.MarginTop(4), theme.Text(13, 500, theme.Body), s.TextColor(theme.Faint))
 			}
@@ -759,7 +762,7 @@ func (p *Pages) songCell(songs playback.Songs, i int) {
 		}
 	}
 	over := ui.NewSignal(false)
-	row := ui.Row().Group().Label(t.Title).OnHover(over.Set).OnPointer(func(e ui.PointerEvent) {
+	row := ui.Row().Group().Label(widget.RatingLabel(t.Title, t.ContentRating)).OnHover(over.Set).OnPointer(func(e ui.PointerEvent) {
 		if e.Kind == ui.PointerPress && e.Button == 0 && e.Clicks == 2 {
 			play()
 		}
@@ -771,7 +774,7 @@ func (p *Pages) songCell(songs playback.Songs, i int) {
 	).Children(func() {
 		p.songCover(t, 6, 0.4, 20, current, held, play, func() { widget.WhiteBars(p.Playback.Playing(), p.Playback.Levels) })
 		ui.Column().Style(s.MarginLeft(12), s.Grow(1), s.MinWidth(0), s.Gap(2)).Children(func() {
-			ui.Text(t.Title).Style(theme.Text(14, 700, theme.Body), s.TextColor(theme.Ink), s.When(current, s.TextColor(theme.Accent)))
+			widget.RatedTitle(t.Title, t.ContentRating, theme.Text(14, 700, theme.Body), s.TextColor(theme.Ink), s.When(current, s.TextColor(theme.Accent)))
 			widget.Links(p.links.Artists(t), theme.Muted, theme.Ink, theme.Text(12, 500, theme.Body))
 		})
 		p.rowHeart(t, func() bool { return over.Get() || held() }, 16, theme.Muted)
@@ -782,6 +785,9 @@ func (p *Pages) songCell(songs playback.Songs, i int) {
 // rowHeart likes the song of a row. It takes room only while the song is liked
 // or the pointer is over the row.
 func (p *Pages) rowHeart(t *model.Track, over func() bool, box float32, off s.Color) {
+	if !t.FromPlugin() {
+		return
+	}
 	liked := func() bool { return p.Likes.Has(t.Key()) }
 	ui.Show(func() bool { return over() || liked() }, func() {
 		ui.Box().Style(s.MarginLeft(8), s.NoShrink(true)).Children(func() {
@@ -825,7 +831,7 @@ func (p *Pages) charts(x *model.Section) {
 							ui.Row().Style(s.Height(h), s.Align(s.Start)).Children(func() {
 								ui.Text(strconv.Itoa(j+1)).Style(s.Width(32), theme.Text(17, 900, theme.Wide), s.TextColor(color))
 								ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(2)).Children(func() {
-									ui.Text(t.Title).Style(theme.Text(14, 700, theme.Body), s.TextColor(theme.Ink))
+									widget.RatedTitle(t.Title, t.ContentRating, theme.Text(14, 700, theme.Body), s.TextColor(theme.Ink))
 									widget.Links(p.links.Artists(t), theme.Muted, theme.Ink, theme.Text(12, 500, theme.Body))
 								})
 							})

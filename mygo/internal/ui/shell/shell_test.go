@@ -94,31 +94,32 @@ type window struct {
 	engine   *engine
 	playback *playback.Playback
 
-	plugins   *plugins.Manager
-	pick      string // what a folder or file dialog answers
-	copied    string
-	content   *online.Content
-	accounts  map[string]string // who is signed in, by source
-	likes     *likes.Likes
-	caches    map[model.CacheKind]int64
-	cleared   []model.CacheKind
-	playlists *playlists.Playlists
-	settings  *settings.Live
-	prefs     platform.PrefsFile
-	shortcuts *shortcuts.Service
-	updater   *about.Updater
-	mcp       *fakeMCP
-	media     *fakeMedia
-	dock      []string
-	tray      *fakeTray
-	menuBar   *fakeMenuBar
-	notices   []shell.TrackNotice
-	stats     []string
-	noArt     bool
-	app       shell.App
-	opened    []string
-	queries   []string
-	hits      []model.SearchHit
+	plugins     *plugins.Manager
+	pick        string // what a folder or file dialog answers
+	copied      string
+	content     *online.Content
+	accounts    map[string]string // who is signed in, by source
+	likes       *likes.Likes
+	caches      map[model.CacheKind]int64
+	cleared     []model.CacheKind
+	playlists   *playlists.Playlists
+	settings    *settings.Live
+	prefs       platform.PrefsFile
+	pluginPrefs platform.PrefsFile
+	shortcuts   *shortcuts.Service
+	updater     *about.Updater
+	mcp         *fakeMCP
+	media       *fakeMedia
+	dock        []string
+	tray        *fakeTray
+	menuBar     *fakeMenuBar
+	notices     []shell.TrackNotice
+	stats       []string
+	noArt       bool
+	app         shell.App
+	opened      []string
+	queries     []string
+	hits        []model.SearchHit
 
 	mu     sync.Mutex
 	posted []func()
@@ -166,7 +167,8 @@ func launch(t *testing.T, src playlists.Source, changes ...func(*shell.App)) *wi
 	// The tests start on the songs: the library opens on the albums.
 	nav := navigation.New()
 	nav.Replace(navigation.Route{Page: navigation.Library, Tab: navigation.Songs})
-	prefs := settings.New(platform.NewPrefsFile(t.TempDir()))
+	w.pluginPrefs = platform.NewPrefsFile(t.TempDir())
+	prefs := settings.New(w.pluginPrefs)
 	t.Cleanup(prefs.Flush) // or it is written as its folder goes
 	prefs.SetSource(chosen)
 	// Made before the plugins, so it goes after they close: a source that
@@ -336,6 +338,21 @@ func (w *window) shown(label string) (ui.Rect, bool) {
 		}
 	}
 	return ui.Rect{}, false
+}
+
+// clickScrolled clicks what is labeled so, scrolling the page down to it
+// first as a user would: Settings grows past the window.
+func (w *window) clickScrolled(label string) {
+	w.t.Helper()
+	for range 20 {
+		if w.Click(label) == nil {
+			w.step(300 * time.Millisecond)
+			return
+		}
+		w.Scroll(ui.Point{X: width / 2, Y: height / 2}, 0, 120)
+		w.step(300 * time.Millisecond)
+	}
+	w.t.Fatalf("no %q to click; the window shows %q", label, w.Texts())
 }
 
 // middle is the middle of what is labeled so.

@@ -5,15 +5,15 @@ import (
 	"slices"
 	"sync"
 
-	"github.com/qier222/YesPlayMusic/mygo/internal/platform"
 	"github.com/qier222/YesPlayMusic/mygo/internal/plugin"
 )
 
 // A revoke followed by a re-grant must not revive a request already in the
 // main-thread queue. Grants are durable; generations are process-local.
 type playbackControl struct {
-	mu         sync.Mutex
-	generation map[string]uint64
+	mu          sync.Mutex
+	generation  map[string]uint64
+	retryRevoke map[string]bool
 }
 
 var errControlDenied = errors.New("player control: permission not granted for this plugin")
@@ -32,16 +32,24 @@ func (m *Manager) SetAllowPlayback(man *plugin.Manifest, on bool) error {
 	}
 	m.control.mu.Lock()
 	defer m.control.mu.Unlock()
-	if m.PlaybackAllowed(man.ID()) == on {
+	id := man.ID()
+	if m.PlaybackAllowed(id) == on && !m.control.retryRevoke[id] {
 		return nil
 	}
 	if m.control.generation == nil {
 		m.control.generation = make(map[string]uint64)
 	}
-	m.control.generation[man.ID()]++
-	m.o.Prefs.EditPlugins(func(p *platform.PluginPrefs) {
-		p.AllowPlayback = toggle(p.AllowPlayback, man.ID(), on)
-	})
+	m.control.generation[id]++
+	if err := m.o.Prefs.SetPlaybackGrant(id, on); err != nil {
+		if !on {
+			if m.control.retryRevoke == nil {
+				m.control.retryRevoke = make(map[string]bool)
+			}
+			m.control.retryRevoke[id] = true
+		}
+		return err
+	}
+	delete(m.control.retryRevoke, id)
 	return nil
 }
 
@@ -72,5 +80,10 @@ func (m *Manager) controlPlaying(s *plugin.Source, on bool) error {
 		m.o.SetPlaying(on)
 		done <- nil
 	})
-	return <-done
+	select {
+	case err := <-done:
+		return err
+	case <-s.Done():
+		return errControlDenied
+	}
 }

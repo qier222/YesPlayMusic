@@ -57,7 +57,7 @@ func (n *Page) similar() {
 
 // songRow is a song in a list over the cover's color.
 func (n *Page) songRow(t *model.Track, play func()) {
-	row := ui.Row().Group().Label(t.Title)
+	row := ui.Row().Group().Label(widget.RatingLabel(t.Title, t.ContentRating))
 	held := n.SongMenu(row, func() *model.Track { return t })
 	row.OnPointer(func(e ui.PointerEvent) {
 		if e.Kind == ui.PointerPress && e.Button == 0 && e.Clicks == 2 {
@@ -75,7 +75,7 @@ func (n *Page) songRow(t *model.Track, play func()) {
 			).Children(func() { widget.Icon("play", 20, theme.White) })
 		})
 		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(5)).Children(func() {
-			ui.Text(t.Title).Style(theme.Text(15, 700, theme.Body), s.TextColor(theme.White))
+			widget.RatedTitle(t.Title, t.ContentRating, theme.Text(15, 700, theme.Body), s.TextColor(theme.White))
 			widget.Links(n.links().Artists(t), white(0.6), theme.White, theme.Text(12, 600, theme.Body))
 		})
 		ui.Text(l10n.Clock(t.Duration)).Style(theme.Text(13, 600, theme.Body), theme.Digits, s.TextColor(white(0.55)))

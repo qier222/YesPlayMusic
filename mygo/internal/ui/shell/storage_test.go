@@ -17,7 +17,7 @@ func TestSettingsClearTheChosenCaches(t *testing.T) {
 			t.Errorf("no %q: %q", want, w.Texts())
 		}
 	}
-	w.click("清除缓存")
+	w.clickScrolled("清除缓存")
 	w.until(func() bool { return w.HasExactText("封面取色缓存") })
 	w.click("清除")
 	w.until(func() bool { return w.HasText("已清除 620 MB 缓存") })

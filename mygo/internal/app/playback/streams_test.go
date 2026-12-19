@@ -172,3 +172,23 @@ func TestAFoundStreamIsArmedForNoGap(t *testing.T) {
 		t.Errorf("calls %q", o.engine.calls)
 	}
 }
+
+func TestSetPlayingPausesDuringStreamResolution(t *testing.T) {
+	o := startOnline(t)
+	o.Play(onlineSongs("a", "b"), 0)
+	o.SetCurrentPlaying(false)
+	o.SetCurrentPlaying(false)
+	if o.Playing().Peek() {
+		t.Fatal("paused playback still shows as playing")
+	}
+	close(o.src.gate)
+	o.run()
+	if o.Playing().Peek() || !slices.Contains(o.engine.calls, "from 0s, paused true") {
+		t.Fatalf("the resolved stream played while paused: %q", o.engine.calls)
+	}
+	o.SetCurrentPlaying(true)
+	o.SetCurrentPlaying(true)
+	if !slices.Contains(o.engine.calls, "paused false") || !o.Playing().Peek() {
+		t.Fatal("resolved stream did not resume")
+	}
+}

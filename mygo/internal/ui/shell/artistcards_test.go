@@ -13,14 +13,14 @@ import (
 	"github.com/qier222/YesPlayMusic/mygo/internal/ui/shell"
 )
 
-// The artists of the library are cards in rows, each with the artist's
-// picture over their name, as many in a row as the window has room for; a
-// click on one opens their page.
+// The artists of the library, those the source follows, are cards in rows,
+// each with the artist's picture over their name, as many in a row as the
+// window has room for; a click on one opens their page.
 func TestArtistsOfTheLibraryAreCards(t *testing.T) {
 	v := newService(t)
 	long := strings.Repeat("很长很长的名字", 8)
-	v.answer("library", dict{
-		"tracks": []dict{},
+	v.answer("followedArtists", dict{
+		"more": false,
 		"artists": []dict{
 			{"id": "a1", "name": "歌手一", "imageUrl": v.URL + "/a1.jpg"},
 			{"id": "a2", "name": "歌手二", "imageUrl": v.URL + "/a2.jpg"},
@@ -37,7 +37,7 @@ func TestArtistsOfTheLibraryAreCards(t *testing.T) {
 		return image.NewRGBA(image.Rect(0, 0, 64, 64)), nil
 	}
 	w := openPlugins(t, func(app *shell.App) { app.Artwork = artwork.New(picture, app.System.Post) })
-	w.addSource("src.one", v.plugin("library"), `,"permissions":{"network":["127.0.0.1"]}`)
+	w.addSource("src.one", v.plugin("followedArtists", "artist"), `,"permissions":{"network":["127.0.0.1"]}`)
 	w.plugins.SetSource("src.one")
 	w.step(time.Second)
 	w.library(navigation.Artists)

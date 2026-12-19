@@ -129,6 +129,32 @@ func (s *Settings) EditPlugins(edit func(*platform.PluginPrefs)) {
 	s.Flush()
 }
 
+// SetPlaybackGrant saves consent before publishing a grant. Revocation is
+// effective in this process immediately, even when writing the file fails.
+func (s *Settings) SetPlaybackGrant(id string, on bool) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	next := s.prefs
+	grants := slices.DeleteFunc(slices.Clone(next.AllowPlayback), func(grant string) bool { return grant == id })
+	if on {
+		grants = append(grants, id)
+		slices.Sort(grants)
+	}
+	next.AllowPlayback = grants
+	if !on {
+		s.prefs.AllowPlayback = grants
+	}
+	if err := s.file.Save(next); err != nil {
+		return err
+	}
+	s.prefs = next
+	if s.pending != nil {
+		s.pending.Stop()
+		s.pending = nil
+	}
+	return nil
+}
+
 func (s *Settings) change(edit func(*platform.Prefs)) {
 	s.mu.Lock()
 	defer s.mu.Unlock()

@@ -82,3 +82,56 @@ func TestSecondaryClickOpensTheSources(t *testing.T) {
 	w.step(300 * time.Millisecond)
 	w.wants("管理插件", true)
 }
+
+func TestNowPlayingMoreHasTheSongsMenuBeforeSleep(t *testing.T) {
+	w := withSource(t, likeness+`
+export function trackMenu() { return { items: [{ id: "custom", title: "Source action" }], hide: ["queue"] }; }
+export function playlists() { return [{ id: "mine", name: "My playlist", mine: true }]; }
+export function createPlaylist() {}
+export function addToPlaylist({ id, trackIds }) {
+  if (id !== "mine" || trackIds.join() !== "first") throw new Error("wrong track or playlist");
+}
+`)
+	song := func(id string) *model.Track { return &model.Track{ID: id, Title: id, Source: "test.source"} }
+	w.playback.PlayTrack(song("first"))
+	w.playback.Enqueue(song("second"))
+	w.app.Navigation.OpenNowPlaying(navigation.Queue)
+	w.step(time.Second)
+
+	// Compare the actual menu order, including separators and plugin overrides.
+	rows := func() []string {
+		var out []string
+		for _, a := range w.AccessAll() {
+			switch a.Role {
+			case ui.RoleMenuItem:
+				out = append(out, a.Name)
+			case ui.RoleSeparator:
+				out = append(out, "|")
+			}
+		}
+		return out
+	}
+	w.RightClickAt(ui.Point{X: width * 0.8, Y: height / 2})
+	w.waitFor("Source action")
+	want := append(rows(), "|", "睡眠定时")
+	w.Key(0, ui.KeyEscape)
+	w.step(300 * time.Millisecond)
+	w.click("更多")
+	w.waitFor("Source action")
+	if got := rows(); !slices.Equal(got, want) {
+		t.Fatalf("More menu = %q, want %q", got, want)
+	}
+	// An automatic track change must not retarget an already open menu.
+	w.playback.Next()
+	w.step(time.Second)
+	if got := w.playingTitle(); got != "second" {
+		t.Fatalf("now playing %q", got)
+	}
+	w.choose("添加到歌单")
+	w.waitFor("My playlist")
+	w.choose("My playlist")
+	w.waitFor("已添加到「My playlist」")
+	if !w.covered() {
+		t.Error("adding the song closed Now Playing")
+	}
+}

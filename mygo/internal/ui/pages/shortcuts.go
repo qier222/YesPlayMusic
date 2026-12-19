@@ -24,6 +24,8 @@ var (
 // ShortcutLabel is what an action is called.
 func ShortcutLabel(a shortcuts.Action) string {
 	switch a {
+	case shortcuts.ShowMainWindow:
+		return l10n.ShortcutShowMainWindow()
 	case shortcuts.PlayPause:
 		return l10n.ShortcutPlayPause()
 	case shortcuts.Next:
@@ -97,7 +99,9 @@ func (p *Pages) shortcutsTab() {
 						ui.Text(ShortcutLabel(a)).Style(s.Grow(1), s.MinWidth(0), theme.Text(14, 600, theme.Body), s.TextColor(theme.Ink))
 						for _, scope := range []shortcuts.Scope{shortcuts.AppScope, shortcuts.GlobalScope} {
 							ui.Row().Style(s.Width(196), s.NoShrink(true), s.Align(s.Center)).Children(func() {
-								p.shortcutSlot(sc, scope, a, reset.Get)
+								if a.Supports(scope) {
+									p.shortcutSlot(sc, scope, a, reset.Get)
+								}
 							})
 						}
 					})

@@ -29,6 +29,7 @@ export function artist({ id }) {
   };
 }
 export function search() { return { tracks: [] }; }
+export function followedArtists() { return []; }
 export function followArtist({ id, on }) { following = on; return null; }
 `
 	for name, text := range map[string]string{"plugin.json": manifest, "index.js": body} {
