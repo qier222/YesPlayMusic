@@ -41,6 +41,13 @@ func (f *fakePrefs) EditPlugins(e func(*platform.PluginPrefs)) {
 	e(&f.p)
 }
 
+func (f *fakePrefs) SetPlaybackGrant(id string, on bool) error {
+	f.EditPlugins(func(p *platform.PluginPrefs) {
+		p.AllowPlayback = toggle(p.AllowPlayback, id, on)
+	})
+	return nil
+}
+
 func (f *fakePrefs) Source() string {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -526,7 +533,7 @@ func TestAFailedReplacementLeavesTheOldPlugin(t *testing.T) {
 	e.installFolder(t, src)
 	e.prefs.EditPlugins(func(p *platform.PluginPrefs) {
 		p.PluginOrigins = map[string]string{"x.demo": "https://github.com/alice/demo"}
-		p.AllowPrograms, p.AutoUpdatePlugins = []string{"x.demo"}, []string{"x.demo"}
+		p.AllowPrograms, p.AutoUpdatePlugins, p.AllowPlayback = []string{"x.demo"}, []string{"x.demo"}, []string{"x.demo"}
 	})
 	storage := filepath.Join(e.tmp, "support", "plugin-data", "x.demo", "storage.json")
 	_ = os.MkdirAll(filepath.Dir(storage), 0o700)
@@ -550,7 +557,7 @@ func TestAFailedReplacementLeavesTheOldPlugin(t *testing.T) {
 		t.Fatal("no error")
 	}
 	if e.version("x.demo") != "1.0.0" || read(t, storage) != `{"cookie":"mine"}` || dropped != 0 ||
-		!slices.Contains(e.prefs.Plugins().AllowPrograms, "x.demo") || !slices.Contains(e.m.AutoUpdates(), "x.demo") {
+		!slices.Contains(e.prefs.Plugins().AllowPrograms, "x.demo") || !slices.Contains(e.m.AutoUpdates(), "x.demo") || !e.m.PlaybackAllowed("x.demo") {
 		t.Fatalf("version %s, dropped %d, %+v", e.version("x.demo"), dropped, e.prefs.Plugins())
 	}
 
@@ -558,7 +565,7 @@ func TestAFailedReplacementLeavesTheOldPlugin(t *testing.T) {
 		t.Fatal(err)
 	}
 	if _, err := os.Stat(storage); err == nil || e.version("x.demo") != "9.0.0" || dropped != 1 ||
-		slices.Contains(e.prefs.Plugins().AllowPrograms, "x.demo") {
+		slices.Contains(e.prefs.Plugins().AllowPrograms, "x.demo") || e.m.PlaybackAllowed("x.demo") {
 		t.Fatalf("the new plugin has the old one's data or permissions: %v, %d, %+v", err, dropped, e.prefs.Plugins())
 	}
 	if left, _ := os.ReadDir(filepath.Join(e.tmp, "support", "plugin-data")); len(left) > 1 {

@@ -369,3 +369,30 @@ func TestSmartGainFollowsTheAlbum(t *testing.T) {
 		t.Errorf("saved %q", b.saved.Gain)
 	}
 }
+
+func TestSetCurrentPlayingIsIdempotentAndDoesNotPickASong(t *testing.T) {
+	b := start(t)
+	b.SetCurrentPlaying(true)
+	b.SetCurrentPlaying(false)
+	if b.current.Peek() != nil || len(b.engine.calls) != 0 {
+		t.Fatal(b.engine.calls)
+	}
+	b.Play(songs("abc"), 1)
+	b.Seek(13 * time.Second)
+	b.engine.calls = nil
+	for _, on := range []bool{true, false, false, true, true} {
+		b.SetCurrentPlaying(on)
+	}
+	if !slices.Equal(b.engine.calls, []string{"paused true", "paused false"}) || b.current.Peek().ID != "b" || b.position.Peek() != 13*time.Second {
+		t.Fatalf("calls %s, track %v", b.engine.calls, b.current.Peek())
+	}
+	// A restored/unloaded selection can be resumed; a load failure must not select c.
+	b.halt()
+	b.rest()
+	b.chosen = false
+	b.SetCurrentPlaying(true)
+	b.Handle(player.Event{Kind: player.EventFailed, ID: b.engine.loaded, Err: errors.New("gone")})
+	if b.playing.Peek() || b.current.Peek().ID != "b" {
+		t.Fatal("failed resume picked another track")
+	}
+}

@@ -129,3 +129,64 @@ func (w *window) pluginMenu() {
 	w.ClickAt(ui.Point{X: b.X + b.W/2, Y: b.Y + b.H/2})
 	w.step(300 * time.Millisecond)
 }
+
+func TestPluginSettingsReportsFailedPlaybackRevocation(t *testing.T) {
+	w := openPlugins(t)
+	dir := demoPlugin(t)
+	manifest := `{"id":"test.demo","name":"Demo Source","version":"1.2.0","permissions":{"player":["control"]}}`
+	if err := os.WriteFile(filepath.Join(dir, "plugin.json"), []byte(manifest), 0600); err != nil {
+		t.Fatal(err)
+	}
+	pkg, err := w.plugins.Installer.FromFolder(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := w.plugins.Install(pkg); err != nil {
+		t.Fatal(err)
+	}
+	if err := w.plugins.SetAllowPlayback(w.plugins.ManifestOf("test.demo"), true); err != nil {
+		t.Fatal(err)
+	}
+	w.until(func() bool { return w.HasText("Demo Source") })
+	w.pluginMenu()
+	w.choose("插件设置…")
+	w.until(func() bool { return w.HasText("允许播放和暂停") })
+	found := false
+	for _, a := range w.AccessAll() {
+		if a.Name == "允许播放和暂停" && a.Role == ui.RoleButton {
+			b := a.Bounds
+			w.ClickAt(ui.Point{X: b.X + b.W/2, Y: b.Y + b.H/2})
+			w.step(300 * time.Millisecond)
+			found = true
+			break
+		}
+	}
+	if !found {
+		t.Fatal("playback permission toggle is missing")
+	}
+
+	blocked := w.pluginPrefs.Path() + ".tmp"
+	if err := os.Mkdir(blocked, 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(blocked, "keep"), nil, 0600); err != nil {
+		t.Fatal(err)
+	}
+	w.click("保存")
+	w.until(func() bool {
+		return slices.ContainsFunc(w.Texts(), func(s string) bool { return strings.HasPrefix(s, "保存失败") })
+	})
+	if w.HasText("已保存") || !w.HasText("允许播放和暂停") || w.plugins.PlaybackAllowed("test.demo") {
+		t.Fatalf("failed revoke reported success or left control enabled: %q", w.Texts())
+	}
+
+	if err := os.RemoveAll(blocked); err != nil {
+		t.Fatal(err)
+	}
+	w.click("保存")
+	w.until(func() bool { return w.HasText("已保存") })
+	prefs, err := w.pluginPrefs.Load()
+	if err != nil || slices.Contains(prefs.AllowPlayback, "test.demo") {
+		t.Fatalf("saving again did not persist revocation: %v, %+v", err, prefs.AllowPlayback)
+	}
+}

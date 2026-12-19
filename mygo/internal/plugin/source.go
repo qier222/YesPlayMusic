@@ -122,6 +122,7 @@ type Source struct {
 	onStop   func(*Source)
 	closing  func(*Source)
 	closed   bool
+	done     chan struct{}
 }
 
 // StartSource reads the plugin in dir and starts it.
@@ -138,7 +139,7 @@ func StartSource(dir string, o SourceOptions) (*Source, error) {
 		return nil, &model.SourceError{Kind: model.SourceSetup, Source: m.Info.Name,
 			Cause: &Fault{AppTooOld, m.Info.Name, m.MinAppVersion}, Detail: "minAppVersion " + m.MinAppVersion}
 	}
-	s := &Source{man: m, dir: dir, dataDir: filepath.Join(o.DataRoot, m.ID()), settings: map[string]string{}, closing: o.Closing}
+	s := &Source{man: m, dir: dir, dataDir: filepath.Join(o.DataRoot, m.ID()), settings: map[string]string{}, closing: o.Closing, done: make(chan struct{})}
 	for _, x := range m.Info.Settings {
 		if x.Key != "" && x.Default != "" {
 			s.settings[x.Key] = x.Default
@@ -300,6 +301,16 @@ func (s *Source) OnStopped(f func(*Source)) {
 	s.mu.Unlock()
 }
 
+// Running reports whether this particular plugin instance still accepts work.
+func (s *Source) Running() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return !s.closed && s.stopped == nil
+}
+
+// Done is closed when this instance stops accepting work.
+func (s *Source) Done() <-chan struct{} { return s.done }
+
 // Stopped is why the plugin was disabled, or nil.
 func (s *Source) Stopped() *Error {
 	s.mu.Lock()
@@ -314,6 +325,7 @@ func (s *Source) stop(why *Error) {
 		return
 	}
 	s.stopped = why
+	close(s.done)
 	f := s.onStop
 	s.mu.Unlock()
 	if f != nil {
@@ -349,6 +361,9 @@ func (s *Source) Close() {
 		return
 	}
 	s.closed = true
+	if s.stopped == nil {
+		close(s.done)
+	}
 	s.mu.Unlock()
 	s.rt.CloseUI()
 	if s.closing != nil {

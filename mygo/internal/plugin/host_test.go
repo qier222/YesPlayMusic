@@ -72,6 +72,8 @@ func TestEngineMemoryLimitDisablesThePlugin(t *testing.T) {
 }
 
 const playerJS = `
+export async function play() { return await host.player.play(); }
+export async function pause() { return await host.player.pause(); }
 export async function current() { return await host.player.current(); }
 export async function lyrics() { return await host.player.lyrics(); }
 `
@@ -95,7 +97,7 @@ func playerRuntime(t *testing.T, player []any) (*Runtime, func() []string) {
 
 func TestPlayerPermissionsAreCheckedBeforeAsking(t *testing.T) {
 	r, asks := playerRuntime(t, []any{})
-	for _, op := range []string{"current", "lyrics"} {
+	for _, op := range []string{"current", "lyrics", "play", "pause"} {
 		if e := callErr(t, r, op, nil); !strings.Contains(e.Message, "missing player permission") {
 			t.Errorf("%s: %q", op, e.Message)
 		}
@@ -112,6 +114,8 @@ func TestPlayerStateAndLyricsAreSeparate(t *testing.T) {
 		t.Errorf("current = %v", v)
 	}
 	callErr(t, r, "lyrics", nil)
+	callErr(t, r, "play", nil)
+	callErr(t, r, "pause", nil)
 	if !reflect.DeepEqual(asks(), []string{"player.current"}) {
 		t.Errorf("asks = %v", asks())
 	}

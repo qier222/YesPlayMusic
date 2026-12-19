@@ -537,6 +537,10 @@
   "pluginPermAnyWebsiteDetail": "可连接任意网站",
   "pluginPermAnyWebsiteFull": "可以访问任意网站",
   "pluginPermNetwork": "访问网络",
+  "pluginPermPlaybackControl": "允许播放和暂停",
+  "@pluginPermPlaybackControl": { "description": "Per-plugin switch that allows play and pause only" },
+  "pluginPermPlaybackControlDetail": "只能控制当前歌曲，默认关闭。",
+  "@pluginPermPlaybackControlDetail": { "description": "Scope and default of the playback control permission" },
   "pluginPermPlayerState": "读取播放状态",
   "@pluginPermPlayerState": { "description": "Install dialog permission row: the plugin reads current playback state" },
   "pluginPermPlayerStateDetail": "可查看当前歌曲、播放/暂停状态和进度",
@@ -1248,7 +1252,7 @@
     }
   },
   "pluginErrManifestObject": "plugin.json 应该是一个对象",
-  "pluginErrManifestPlayer": "permissions.player 含有不支持的值 \"{value}\"；只支持 \"state\" 和 \"lyrics\"",
+  "pluginErrManifestPlayer": "permissions.player 含有不支持的值 \"{value}\"；只支持 \"state\"、\"lyrics\" 和 \"control\"",
   "@pluginErrManifestPlayer": {
     "description": "Manifest validation error for an unsupported permissions.player value",
     "placeholders": {
