@@ -105,7 +105,7 @@ build_meson libplacebo -Ddemos=false
     make -j"$(sysctl -n hw.logicalcpu)" && make install
 )
 build_meson mpv -Db_lundef=true -Dlibmpv=true -Dcplayer=false \
-    -Dgpl=false -Dbuild-date=false -Dlua=disabled -Dgl=disabled -Dcoreaudio=enabled -Diconv=enabled
+    -Dgpl=false -Dbuild-date=false -Dlua=disabled -Dgl=disabled -Dcocoa=enabled -Dcoreaudio=enabled -Diconv=enabled
 
 lib="$app/Contents/Frameworks/libmpv.2.dylib"
 cp -L "$prefix/lib/libmpv.2.dylib" "$lib"
