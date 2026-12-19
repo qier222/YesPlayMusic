@@ -62,6 +62,11 @@ func (p *Pages) SongMenu(target ui.Element, song func() *model.Track) (held func
 	})
 }
 
+// SongMenuItems adds the same song actions to an already open menu.
+func (p *Pages) SongMenuItems(m *ui.MenuParts, t *model.Track) {
+	p.menuItems(m, p.trackMenu(t))
+}
+
 // buttonMenu opens a menu below button as it is pressed.
 func (p *Pages) buttonMenu(button ui.Element, build func() menu) {
 	m := button.MenuBase(ui.NewSignal(false))
