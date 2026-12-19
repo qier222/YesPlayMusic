@@ -114,13 +114,15 @@ func noPicture(icon int) {
 }
 
 func (l *Library) playlistCard(pl model.Playlist, width func() float32) {
-	l.collectionCard(pl.Name, pl.Cover, func() string { return playlistMeta(pl) }, width,
+	l.collectionCard(pl.Name, pl.Cover, func() string { return playlistMeta(pl) }, false, width,
 		func() { l.open(navigation.Route{Page: navigation.Playlist, ID: pl.ID, Source: pl.Source}) },
 		func() { l.playPlaylist(pl.Source, pl.ID, false) },
 		func() menu { return l.remotePlaylistMenu(pl, playlistMeta(pl)) })
 }
 
-func (l *Library) collectionCard(name, cover string, subtitle func() string, width func() float32, open, play func(), menu func() menu) {
+// collectionCard is a playlist's card, or one like it. oneLine keeps a
+// long subtitle, such as a folder's path, on one line.
+func (l *Library) collectionCard(name, cover string, subtitle func() string, oneLine bool, width func() float32, open, play func(), menu func() menu) {
 	colors := func() paletteColors { return colorsOf(l.Palettes.Of(cover)) }
 	card := ui.ButtonBase().Label(name).OnClick(open).Group()
 	widget.ComeIn(card, 0)
@@ -148,7 +150,7 @@ func (l *Library) collectionCard(name, cover string, subtitle func() string, wid
 			fg := func() s.Color { return colors().onCard }
 			ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(6)).Children(func() {
 				ui.Text(name).Style(theme.Text(20, 800, theme.Semi), s.TextColor(fg))
-				ui.Text(subtitle).Style(s.SingleLine(true), theme.Text(12, 600, theme.Body), s.TextColor(func() s.Color { return fg().Alpha(0.7) }))
+				ui.Text(subtitle).Style(s.SingleLine(oneLine), theme.Text(12, 600, theme.Body), s.TextColor(func() s.Color { return fg().Alpha(0.7) }))
 			})
 			ui.DynamicOn(func() bool { return colors().dark }, func(dark bool) {
 				back, ink := theme.White, theme.Ground

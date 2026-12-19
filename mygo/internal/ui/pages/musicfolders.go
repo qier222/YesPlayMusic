@@ -91,7 +91,7 @@ func (l *Library) folderGrid() {
 					now := l.folderByPath.Get()[f.path]
 					return l10n.TrackCountShort(len(now.tracks)) + " · " + filepath.Dir(f.path)
 				}
-				l.collectionCard(f.name, f.cover, subtitle, card, open, play, func() menu {
+				l.collectionCard(f.name, f.cover, subtitle, true, card, open, play, func() menu {
 					return menu{title: f.name, subtitle: subtitle(), cover: f.cover, groups: [][]menuEntry{{
 						{icon: "play", label: l10n.ActionPlay(), do: play},
 						{icon: "shuffle", label: l10n.ActionShuffle(), do: shuffle},
