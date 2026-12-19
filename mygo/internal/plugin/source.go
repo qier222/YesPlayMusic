@@ -3,6 +3,7 @@ package plugin
 import (
 	"encoding/json"
 	"errors"
+	"log"
 	"maps"
 	"math"
 	"net/url"
@@ -41,6 +42,7 @@ const (
 	OpAlbum              Op = "album"
 	OpArtist             Op = "artist"
 	OpSaveAlbum          Op = "saveAlbum"
+	OpFollowedArtists    Op = "followedArtists"
 	OpFollowArtist       Op = "followArtist"
 	OpSavedAlbums        Op = "savedAlbums"
 	OpPlaylists          Op = "playlists"
@@ -52,6 +54,7 @@ const (
 	OpAddToPlaylist      Op = "addToPlaylist"
 	OpRemoveFromPlaylist Op = "removeFromPlaylist"
 	OpMovePlaylistTrack  Op = "movePlaylistTrack"
+	OpLookupLyrics       Op = "lookupLyrics"
 	OpLyrics             Op = "lyrics"
 	OpStream             Op = "stream"
 	OpSimilar            Op = "similar"
@@ -64,6 +67,7 @@ const (
 	OpLikeComment        Op = "likeComment"
 	OpNowPlaying         Op = "nowPlaying"
 	OpScrobble           Op = "scrobble"
+	OpPlayEnded          Op = "playEnded"
 	OpPlayback           Op = "playback"
 	OpLyricsChanged      Op = "lyricsChanged"
 )
@@ -71,11 +75,11 @@ const (
 // KnownOps are the ops the app uses; other exports are the plugin's own.
 var KnownOps = []Op{OpSignIn, OpSignOut, OpAccount, OpTestConnection, OpProfile, OpHome, OpBrowse,
 	OpSearch, OpHotSearches, OpSuggest, OpLibrary, OpRecent, OpPlayed, OpLiked, OpIsLiked, OpLike,
-	OpAlbum, OpArtist, OpSaveAlbum, OpFollowArtist, OpSavedAlbums, OpPlaylists, OpPlaylist,
+	OpAlbum, OpArtist, OpSaveAlbum, OpFollowedArtists, OpFollowArtist, OpSavedAlbums, OpPlaylists, OpPlaylist,
 	OpSavePlaylist, OpCreatePlaylist, OpRenamePlaylist, OpDeletePlaylist, OpAddToPlaylist,
-	OpRemoveFromPlaylist, OpMovePlaylistTrack, OpLyrics, OpStream, OpSimilar, OpStation, OpDislike,
+	OpRemoveFromPlaylist, OpMovePlaylistTrack, OpLyrics, OpLookupLyrics, OpStream, OpSimilar, OpStation, OpDislike,
 	OpTrackMenu, OpMenuAction, OpComments, OpPostComment, OpLikeComment, OpNowPlaying, OpScrobble,
-	OpPlayback, OpLyricsChanged}
+	OpPlayEnded, OpPlayback, OpLyricsChanged}
 
 // CallTrace is one call for the diagnostics page: never its arguments or
 // what it returned.
@@ -660,6 +664,34 @@ func (s *Source) SavedAlbums(offset int) (albums []*model.Album, more bool, err 
 	return nil, false, s.fault(model.SourceFailed, OpSavedAlbums, NoArray, "")
 }
 
+// FollowedArtists reads the user's follows, never the source's catalog artists.
+func (s *Source) FollowedArtists(offset int) ([]*model.Artist, bool, error) {
+	v, err := s.call(OpFollowedArtists, map[string]any{"offset": offset, "limit": 50})
+	if err != nil {
+		return nil, false, err
+	}
+	var items []any
+	var more bool
+	switch v := v.(type) {
+	case []any:
+		items, more = v, len(v) > 0
+	case map[string]any:
+		var ok bool
+		items, ok = v["artists"].([]any)
+		if !ok {
+			return nil, false, s.fault(model.SourceFailed, OpFollowedArtists, NoArray, "")
+		}
+		more = v["more"] == true
+	default:
+		return nil, false, s.fault(model.SourceFailed, OpFollowedArtists, NoArray, "")
+	}
+	artists := s.artists(items)
+	for _, a := range artists {
+		a.Following = true
+	}
+	return artists, more, nil
+}
+
 // FollowArtist follows an artist, or stops.
 func (s *Source) FollowArtist(id string, on bool) error {
 	_, err := s.call(OpFollowArtist, map[string]any{"id": id, "on": on})
@@ -836,7 +868,16 @@ func (s *Source) NowPlaying(t *model.Track) error {
 
 // Scrobble tells the source a song was listened to.
 func (s *Source) Scrobble(t *model.Track, started time.Time, played time.Duration) error {
-	_, err := s.call(OpScrobble, map[string]any{"track": trackJSON(t),
+	return s.listen(OpScrobble, t, started, played)
+}
+
+// PlayEnded tells the source how much of the completed play was heard.
+func (s *Source) PlayEnded(t *model.Track, started time.Time, played time.Duration) error {
+	return s.listen(OpPlayEnded, t, started, played)
+}
+
+func (s *Source) listen(op Op, t *model.Track, started time.Time, played time.Duration) error {
+	_, err := s.call(op, map[string]any{"track": trackJSON(t),
 		"startedAt": started.UTC().Format("2006-01-02T15:04:05.000Z"), "played": played.Milliseconds()})
 	return err
 }
@@ -882,9 +923,10 @@ func (s *Source) Stream(id, quality string) (*model.AudioStream, error) {
 	if v, present := j["expiresAt"]; present && v != nil && u.Scheme != "file" {
 		ms, ok := v.(float64)
 		if !ok || ms <= 0 || ms > (1<<53)-1 || math.Trunc(ms) != ms {
-			return nil, s.fault(model.SourceFailed, OpStream, BadStream, "invalid expiresAt")
+			log.Printf("plugin: %s: invalid stream expiresAt", s.ID())
+		} else {
+			st.ExpiresAt = time.UnixMilli(int64(ms))
 		}
-		st.ExpiresAt = time.UnixMilli(int64(ms))
 	}
 	return st, nil
 }

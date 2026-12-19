@@ -125,6 +125,8 @@ func (p *Pages) View(r navigation.Route) {
 		p.artist(r.ID)
 	case navigation.Coverflow:
 		p.coverflow(r.Tab)
+	case navigation.Folder:
+		p.library.folder(r.ID)
 	case navigation.Playlist:
 		p.playlist(r.Source, r.ID)
 	case navigation.Settings:

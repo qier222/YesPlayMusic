@@ -132,7 +132,9 @@ func nowSegment(app App, menu songMenu) {
 		s.Hover(s.Background(theme.Hover)), theme.FadeColors,
 	).Children(func() {
 		nowButton(app, text)
-		widget.BarTip(widget.HeartButton(liked, toggle, 20, 32, theme.Muted, theme.Ink), func() string { return widget.HeartLabel(liked()) })
+		ui.Show(func() bool { return app.Playback.Current().Get().FromPlugin() }, func() {
+			widget.BarTip(widget.HeartButton(liked, toggle, 20, 32, theme.Muted, theme.Ink), func() string { return widget.HeartLabel(liked()) })
+		})
 	})
 }
 

@@ -423,13 +423,14 @@ Use ES module `export` to expose functions by operation name. The app only calls
 
 | Function | Parameters | Returns | Description |
 | --- | --- | --- | --- |
-| `library` | `{ kind, offset }` | `SearchResult` | Full library for sources where the catalog is the user's library, such as a self-hosted server. `kind`: `tracks`, `albums`, `artists` or `playlists`; pagination matches `search`. The Library page uses this if provided; otherwise it uses `liked`, `savedAlbums` and `playlists`. |
+| `library` | `{ kind, offset }` | `SearchResult` | Full library for sources where the catalog is the user's library, such as a self-hosted server. `kind`: `tracks`, `albums` or `playlists`; pagination matches `search`. Library uses this for songs and albums when provided. Since 3.2.0 the app no longer asks for `artists`: the Artists tab lists only `followedArtists`. |
 | `liked` | `{ offset }` | `TrackPage` | Liked songs. |
 | `isLiked` | `{ ids }` | `{ [id]: boolean }` or a `boolean[]` in the same order as `ids` | |
 | `like` | `{ id, on }` | | Like or unlike a track. |
 | `savedAlbums` | `{ offset }` | `Album[]` or `{ albums, more }` | Saved albums. |
 | `saveAlbum` | `{ id, on }` | | |
-| `followArtist` | `{ id, on }` | | |
+| `followedArtists` | `{ offset, limit }` | `Artist[]` / `{ artists, more }` | The Library artist tab uses this optional list, never catalog artists or artists inferred from songs. Return an empty list when none are followed. Array pages end on an empty page; for the object form, set `more` explicitly. Available since 3.2.0. |
+| `followArtist` | `{ id, on }` | | Optional write action. Follow controls require both `followedArtists` and `followArtist`. |
 | `recent` | | `Track[]` | Recently played tracks. |
 | `played` | `{ id }` | | A track from this source has been listened to long enough (see [Scrobbling](#scrobbling)). Use it to record plays on the source's service. Only the source that owns the track receives it. Errors are ignored. |
 
@@ -484,12 +485,15 @@ For `movePlaylistTrack`, `to` is the final zero-based position of the moved item
 | --- | --- | --- | --- |
 | `nowPlaying` | `{ track }` | | A track started playing. |
 | `scrobble` | `{ track, startedAt, played }` | | A track has been heard long enough to record a listen. `startedAt` is the playback start time (ISO 8601 in UTC); `played` is the actual listening time in milliseconds. |
+| `playEnded` | `{ track, startedAt, played }` | | This play finished, was skipped or stopped. Same start time and units as `scrobble`, but `played` is the final listening time. Available since 3.2.0. |
 | `playback` | `{ track, playing, position }` | | Playback state changed: new track, play/pause, seek or stop. `track` is `null` if nothing is playing, and `position` is the current position in milliseconds. Only the last of a burst of changes is sent. Useful for displaying what is playing in an app like Discord. This existing event does not require a player permission. |
 | `lyricsChanged` | `{ track, loading, lyrics }` | | The current track's lyrics load settled (success, empty result or failure), or already loaded lyrics changed after a track/source change. The payload has the same shape as `host.player.lyrics()`. Sent at most once per lyrics load/change, never per playback frame or lyric line. Requires the plugin to export it and `permissions.player` to contain `"lyrics"`. Available since 3.1.0. |
 
-Unlike other functions, these events are called **regardless of the track's source**, including local tracks and tracks from other plugins. Any enabled plugin that exports `nowPlaying`, `scrobble` or `playback` receives it; `lyricsChanged` additionally requires the `"lyrics"` player permission. Scrobbling-only plugins don't need to provide music and won't appear in Music Source. `track.source` is the source that owns the track (`local` for local music).
+Unlike other functions, these events are called **regardless of the track's source**, including local tracks and tracks from other plugins. Any enabled plugin that exports `nowPlaying`, `scrobble`, `playEnded` or `playback` receives it; `lyricsChanged` additionally requires the `"lyrics"` player permission. Scrobbling-only plugins don't need to provide music and won't appear in Music Source. `track.source` is the source that owns the track (`local` for local music).
 
 The app follows Last.fm's listening rules: tracks under 30 seconds don't count. A listen is recorded once half the track or four minutes have actually played, whichever comes first. Time skipped by seeking doesn't count. At most one scrobble is made per play.
+
+Use the optional `playEnded` instead if your service records time listened. It is sent once per started play, even below the scrobble threshold. Pausing and seeking do not end a play; repeating a track starts a new one. Do not submit both callbacks as two listens. As with other plugin calls, delivery is not guaranteed on app exit.
 
 Errors are ignored and aren't shown to the user. If you want to queue listens during network failures and retry later, use `host.storage`.
 
@@ -558,12 +562,14 @@ type Album = {
   released?: string;          // "2024-03-01" or "2024"
   kind?: "album" | "single" | "ep" | "compilation";
   trackCount?: number; saved?: boolean;
+  contentRating?: "clean" | "explicit"; // Only return this when the source provides it. An omitted rating means unknown; only explicit shows an E badge. Rate tracks and albums independently.
   added?: string;             // When added to the library
   copyright?: string;         // Copyright line, shown as-is at the bottom of the album page, e.g. "℗ 2024 XX Records"
 };
 
 type Track = {
   id: string; name: string; artists?: Artist[]; album?: Album;
+  contentRating?: "clean" | "explicit"; // Only return this when the source provides it. An omitted rating means unknown; only explicit shows an E badge. Rate tracks and albums independently.
   duration?: number;          // Milliseconds
   url?: string;               // Track URL on the service, for sharing
   unavailable?: boolean;      // Unavailable (rights, subscription, etc.): grayed out and cannot be double-clicked to play
@@ -592,12 +598,11 @@ type AudioStream = {
   url: string;                // http(s)://, or a file:// in the plugin directory or its data directory
   type?: string;              // mp3, flac, m4a, etc.
   quality?: string; bitRate?: number; size?: number;
-  // Optional HTTP(S) link deadline: an absolute Unix timestamp in milliseconds
-  // (e.g. Date.now() + lifetimeMs), not seconds or a TTL. Omit if unknown.
-  // After expiry a preloaded URL is not opened. An already-open stream keeps
-  // playing. Opening or seeking an expired URL, or an HTTP 403/410 reported
-  // after the declared deadline on a failed request, lets the app call stream
-  // for this track again once and resume. A bare 403 does not trigger this.
+  // Optional HTTP(S) link deadline: a positive safe integer Unix timestamp
+  // in milliseconds (e.g. Date.now() + lifetimeMs). Invalid values are ignored.
+  // An already-open stream keeps playing. If the deadline has passed before
+  // opening or seeking, the app can call stream again once and resume.
+  // Expiring links open at handoff. HTTP status codes alone do not trigger renewal.
   // Return fresh headers too. Completed local cache files need no renewal.
   expiresAt?: number;
   headers?: Record<string, string>;  // Headers the player sends when requesting audio
@@ -746,7 +751,7 @@ host.cache.invalidate(["home", "browse"]); // several paths at once
 | `browse`, `browse/<page>` | Browse pages |
 | `profile` | The plugin's own profile (no subpaths) |
 | `hotSearches` | Hot searches (no subpaths) |
-| `library`, `library/tracks`, `library/albums`, `library/artists`, `library/playlists` | The user's library; also drops the in-memory library snapshot so it is reloaded |
+| `library`, `library/tracks`, `library/albums`, `library/artists`, `library/playlists` | The user's library (`library/artists` is the `followedArtists` list); also drops the in-memory library snapshot so it is reloaded |
 | `album/<id>`, `artist/<id>`, `playlist/<id>` | Detail pages; the bare roots work as prefixes (`artist` covers every artist) |
 | `lyrics/<id>`, `similar/<id>` | Lyrics and similar tracks; the bare roots work as prefixes |
 | `stream`, `stream/<trackId>` | Cached audio files: `stream/<trackId>` covers one track, `stream` all cached audio of the plugin. Also drops a matching preloaded stream and cancels matching downloads in progress |
@@ -780,3 +785,25 @@ Plugins stuck in an infinite loop are stopped. The reason is shown in Settings.
 - Diagnostics are bounded (at most 300 entries or 256 KiB per plugin, with consecutive duplicates collapsed), kept only in memory, cleared when the app exits, and never sent to analytics. Operation arguments and return values are never recorded, so sign-in data, cookies, tokens, track payloads and comments do not appear in call traces. Console output is plugin-controlled and may still contain sensitive values; keep them out of plugin logs.
 - After changing plugin code, click Reload in Settings → Plugins.
 - Load failures (invalid `plugin.json`, syntax errors in the entry module, an unmet `minAppVersion`, etc.) are shown on the plugin card in Settings and in Diagnostics.
+
+### Independent lyrics providers (Go player)
+
+A plugin may export `lookupLyrics` without being a music source. **Settings → Lyrics → Lyrics source** defaults to **Original lyrics**: installing a provider alone does not send it anything. The dropdown lists running plugins that actually export this operation. Choosing one applies to the current song and future playback. Music sources still implement `lyrics({id})`; no migration is necessary. Available since 3.2.0.
+
+```js
+// index.js of a lyrics-only plugin. A real provider should return null when
+// its title/artist/duration match is ambiguous. No player permission is needed.
+export async function lookupLyrics({ title, artists, album, duration }) {
+  if (title !== "Example" || !artists.includes("Sample artist")) return null;
+  return { format: "lrc", text: "[00:01.00]<00:01.00>One <00:01.50>two" };
+}
+```
+
+`title` and `album` are strings (unknown album: empty); `artists` is a string array; `duration` is milliseconds (zero if unknown). No track, source, account or artist ID, file path, URL, cover or credentials are included. Remote lookups require the plugin's usual declared network permissions. Only the selected provider is asked, only for the current song; provider lookups never run during indexing or prefetch. Results are in memory, not written to tags, files or a shared cache.
+
+- **Local songs:** use an existing sidecar or embedded lyrics first; ask the selected plugin only for missing lyrics.
+- **Other songs:** try the selected provider, then the song's own source. Missing/disabled providers, exceptions, timeouts, unrecognised or empty results fall back. No other plugin is tried. Switching songs or changing providers discards superseded results.
+- **Return:** `null` for no match; `{format, text}` for one of the formats below; or the existing `{lrc, translation?}` / `{lines: [{start, end?, text?, translation?, words?: [{start, end?, text}]}]}` structure. Structured times are absolute milliseconds, not durations. On LRC results an optional `translation` is a second LRC string. Unknown or malformed payloads are treated as misses.
+- **Formats:** `text` (untimed; no automatic highlighting or click-to-seek), `lrc` / `elrc` (including inline word stamps), `ttml` (media-time paragraphs and timed spans with clock times or h/m/s/ms offsets relative to their parent), `yrc` (word timings before text), and `qrc` (plain, unwrapped lyric text with word timings after text). TTML styling, frame/tick clocks, QRC XML wrappers and binary formats are not supported. This operation does not add new local file extensions.
+- Word start/end times are retained in the normalized model and exposed by existing read-only player APIs. The main synced lyrics view highlights **lines**, not individual words. For untimed content the observer payload adds `untimed: true`; zero starts are not synchronization cues.
+- Responses are limited to 256 KiB of serialized JSON, 2,048 lines and 1,024 words per structured line. XML depth is bounded; unsupported directives are rejected.

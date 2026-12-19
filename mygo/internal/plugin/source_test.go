@@ -59,8 +59,8 @@ func TestPluginAsASource(t *testing.T) {
 	if st, err := s.Stream("ticket", "high"); err != nil || st.ExpiresAt.UnixMilli() != 1893456000000 {
 		t.Fatalf("ticket deadline: %+v %v", st, err)
 	}
-	if _, err := s.Stream("invalid-ticket", "high"); err == nil {
-		t.Fatal("accepted nonnumeric ticket deadline")
+	if st, err := s.Stream("invalid-ticket", "high"); err != nil || !st.ExpiresAt.IsZero() {
+		t.Fatalf("legacy stream with nonnumeric expiry: %+v, %v", st, err)
 	}
 	_, err = s.Stream("bad", "high")
 	wantKind(t, err, model.SourceFailed)
@@ -225,5 +225,27 @@ func TestCompareVersions(t *testing.T) {
 		if got := CompareVersions(c.a, c.b); got != c.want {
 			t.Errorf("%s vs %s = %d", c.a, c.b, got)
 		}
+	}
+}
+
+func TestSourceContentRatings(t *testing.T) {
+	tmp := t.TempDir()
+	s := startSource(t, writeFixture(t, filepath.Join(tmp, "plugins"), "fixture", nil), filepath.Join(tmp, "data"), nil)
+	clean := s.track(obj{"contentRating": "clean", "album": obj{"contentRating": "explicit"}})
+	if clean.ContentRating != model.ContentClean || clean.Album.ContentRating != model.ContentExplicit || clean.Unavailable {
+		t.Fatalf("converted rating: %+v", clean)
+	}
+	j := trackJSON(clean)
+	if j["contentRating"] != "clean" || asObj(j["album"])["contentRating"] != "explicit" {
+		t.Fatalf("serialized rating: %v", j)
+	}
+	for _, value := range []any{nil, "unknown", false} {
+		tr := s.track(obj{"contentRating": value, "name": "Title [Explicit]"})
+		if tr.ContentRating != "" || trackJSON(tr)["contentRating"] != nil {
+			t.Errorf("unexpected rating for %v: %q", value, tr.ContentRating)
+		}
+	}
+	if a := s.album(obj{"contentRating": "explicit"}); a.ContentRating != model.ContentExplicit {
+		t.Errorf("album rating: %q", a.ContentRating)
 	}
 }

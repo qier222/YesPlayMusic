@@ -21,14 +21,15 @@ const (
 	formatNode    = 6
 	formatNodeMap = 8
 
+	eventNone            = 0
 	eventShutdown        = 1
 	eventLogMessage      = 2
-	eventNone            = 0
 	eventStartFile       = 6
 	eventEndFile         = 7
 	eventFileLoaded      = 8
 	eventPlaybackRestart = 21
 	eventPropertyChange  = 22
+	eventHook            = 25
 
 	endFileEOF   = 0
 	endFileError = 4
@@ -49,6 +50,11 @@ type mpvEventProperty struct {
 
 type mpvEventLogMessage struct {
 	Prefix, Level, Text *byte
+}
+
+type mpvEventHook struct {
+	Name *byte
+	ID   uint64
 }
 
 type mpvEventStartFile struct{ EntryID int64 }
@@ -89,6 +95,8 @@ type mpv struct {
 	commandRet   func(h unsafe.Pointer, args, result unsafe.Pointer) int32
 	freeNode     func(node unsafe.Pointer)
 	requestLogs  func(h unsafe.Pointer, level string) int32
+	hookAdd      func(h unsafe.Pointer, reply uint64, name string, priority int32) int32
+	hookContinue func(h unsafe.Pointer, id uint64) int32
 	waitEvent    func(h unsafe.Pointer, timeout float64) *mpvEvent
 	errorString  func(code int32) string
 	initialize   func(h unsafe.Pointer) int32
@@ -116,6 +124,8 @@ func openMPV(options [][2]string) (*mpv, error) {
 		"mpv_command_ret":          &m.commandRet,
 		"mpv_free_node_contents":   &m.freeNode,
 		"mpv_request_log_messages": &m.requestLogs,
+		"mpv_hook_add":             &m.hookAdd,
+		"mpv_hook_continue":        &m.hookContinue,
 		"mpv_wait_event":           &m.waitEvent,
 		"mpv_error_string":         &m.errorString,
 	} {

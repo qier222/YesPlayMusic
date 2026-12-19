@@ -44,7 +44,7 @@ func (f *Searches) Load() (queries []string, hits []model.SearchHit) {
 			continue
 		}
 		s := func(k string) string { v, _ := m[k].(string); return v }
-		h := model.SearchHit{Kind: s("kind"), Source: s("source"), ID: s("id"), Title: s("title"), Sub: s("sub"), Cover: s("cover")}
+		h := model.SearchHit{Kind: s("kind"), Source: s("source"), ID: s("id"), Title: s("title"), Sub: s("sub"), Cover: s("cover"), ContentRating: model.ParseContentRating(s("contentRating"))}
 		if t, ok := m["track"].(map[string]any); ok {
 			h.Track = flutterTrack(t)
 		}
@@ -59,7 +59,7 @@ func (f *Searches) Load() (queries []string, hits []model.SearchHit) {
 func (f *Searches) Save(queries []string, hits []model.SearchHit) {
 	list := make([]map[string]any, 0, len(hits))
 	for _, h := range hits {
-		j := filled(map[string]any{"kind": h.Kind, "source": h.Source, "id": h.ID, "title": h.Title, "sub": h.Sub, "cover": h.Cover})
+		j := filled(map[string]any{"kind": h.Kind, "source": h.Source, "id": h.ID, "title": h.Title, "sub": h.Sub, "cover": h.Cover, "contentRating": string(h.ContentRating)})
 		if h.Track != nil {
 			j["track"] = trackAsFlutter(h.Track)
 		}
@@ -89,11 +89,11 @@ func trackAsFlutter(t *model.Track) map[string]any {
 	for _, a := range t.Artists {
 		artists = append(artists, filled(map[string]any{"id": a.ID, "name": a.Name}))
 	}
-	album := filled(map[string]any{"id": t.Album.ID, "name": t.Album.Name, "imageUrl": t.Cover})
+	album := filled(map[string]any{"id": t.Album.ID, "name": t.Album.Name, "imageUrl": t.Cover, "contentRating": string(t.Album.ContentRating)})
 	if im := filled(map[string]any{"small": t.Images.Small, "medium": t.Images.Medium, "large": t.Images.Large}); len(im) > 0 {
 		album["images"] = im
 	}
-	j := filled(map[string]any{"id": t.ID, "source": t.Source, "name": t.Title})
+	j := filled(map[string]any{"id": t.ID, "source": t.Source, "name": t.Title, "contentRating": string(t.ContentRating)})
 	j["album"] = album
 	if len(artists) > 0 {
 		j["artists"] = artists

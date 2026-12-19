@@ -241,16 +241,32 @@ func TestInterruptedStreamHonorsNewSongOrClose(t *testing.T) {
 }
 
 func TestRecoveryResolveFailureStaysOnInterruptedSong(t *testing.T) {
+	for _, seek := range []time.Duration{0, 18 * time.Second} {
+		t.Run(seek.String(), func(t *testing.T) {
+			testRecoveryResolveFailure(t, seek)
+		})
+	}
+}
+
+func testRecoveryResolveFailure(t *testing.T, seek time.Duration) {
+	t.Helper()
 	o := startOnline(t)
 	o.src.ready["a"] = true
 	o.src.failing = "a"
 	o.Play(onlineSongs("a", "b"), 0)
 	o.Handle(player.Event{Kind: player.EventPosition, ID: o.file, Time: 8 * time.Second})
+	o.Scrub(40 * time.Second)
 	o.Handle(player.Event{Kind: player.EventFailed, ID: o.file, Time: 8 * time.Second, Err: player.ErrStreamInterrupted})
+	want := 8 * time.Second
+	if seek > 0 {
+		o.Seek(seek)
+		want = seek
+	}
+	o.Scrub(45 * time.Second)
 	close(o.src.gate)
 	o.run()
 	o.wantOrder("Ab")
-	if o.Failed().Peek().Count != 1 || o.Playing().Peek() || o.Position().Peek() != 8*time.Second {
+	if o.Failed().Peek().Count != 1 || o.Playing().Peek() || o.Position().Peek() != want || o.scrubbing {
 		t.Fatal("did not hold the failed song at its recovery position")
 	}
 }
@@ -317,18 +333,26 @@ func TestAnAlreadyExpiredPluginAnswerIsFetchedOnlyOnceMore(t *testing.T) {
 		t.Fatalf("expired renewable answer: %v, %+v", o.src.asked, o.Failed().Peek())
 	}
 }
-func TestAShortLivedURLIsNotArmedPastItsDeadline(t *testing.T) {
+func TestExpiringFollowerWaitsForHandoff(t *testing.T) {
 	o := startOnline(t)
 	o.src.ready["a"], o.src.ready["b"] = true, true
-	o.src.expiresAt = time.Now().Add(5 * time.Second)
 	o.Play(onlineSongs("a", "b"), 0)
-	o.Handle(player.Event{Kind: player.EventPosition, ID: o.file, Time: 40 * time.Second})
-	if o.armed.entry != 0 {
-		t.Fatal("armed a ticket that would expire before hand-off")
+	o.src.expiresAt = time.Now().Add(time.Hour)
+	id := o.file
+	o.Handle(player.Event{Kind: player.EventPosition, ID: id, Time: 40 * time.Second})
+	if o.armed.entry != 0 || o.engine.queued != 0 {
+		t.Fatal("gave an expiring follower to the engine before handoff")
 	}
-	o.src.expiresAt = time.Now().Add(time.Minute)
-	o.Handle(player.Event{Kind: player.EventPosition, ID: o.file, Time: 41 * time.Second})
-	if o.armed.entry == 0 {
-		t.Fatal("did not arm valid ticket")
+	// The clock may pass the deadline while buffering, with no additional
+	// position events before EOF. Ready only returns usable snapshots.
+	o.src.mu.Lock()
+	o.src.ready["b"] = false
+	o.src.mu.Unlock()
+	o.Handle(player.Event{Kind: player.EventEnded, ID: id})
+	close(o.src.gate)
+	o.run()
+	o.wantOrder("aB")
+	if !slices.Contains(o.engine.calls, "load stream://b") || !slices.Equal(o.src.asked, []string{"b"}) {
+		t.Fatalf("handoff calls %v, resolutions %v", o.engine.calls, o.src.asked)
 	}
 }

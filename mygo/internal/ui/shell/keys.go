@@ -32,6 +32,10 @@ func RunShortcut(app App, a shortcuts.Action) {
 		if t := pb.Current().Peek(); t != nil && app.Likes != nil {
 			app.Likes.Toggle(t.Key())
 		}
+	case shortcuts.ShowMainWindow:
+		if app.ShowMainWindow != nil {
+			app.ShowMainWindow()
+		}
 	case shortcuts.Search:
 		app.Navigation.FocusSearch()
 	}

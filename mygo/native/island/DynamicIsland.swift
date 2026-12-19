@@ -18,6 +18,10 @@ final class DynamicIsland {
   /// mouse.
   var offscreen = false
 
+  var primaryDisplay = false {
+    didSet { if primaryDisplay != oldValue { place() } }
+  }
+
   private(set) var panel: IslandPanel? // Go: read by the tests
   private var globalMonitor: Any?
   private var localMonitor: Any?
@@ -116,14 +120,17 @@ final class DynamicIsland {
 
   @objc private func screensChanged() { place() }
 
-  /// 有刘海的屏优先（内建屏），否则放在菜单栏所在的主屏。
+  // AppKit orders the system primary display first; NSScreen.main follows keyboard focus.
+  static func selectScreen<T>(_ screens: [T], primary: Bool, notched: (T) -> Bool) -> T? {
+    if !primary, let screen = screens.first(where: notched) { return screen }
+    return screens.first
+  }
+
   private func targetScreen() -> NSScreen? {
-    if #available(macOS 12.0, *),
-      let s = NSScreen.screens.first(where: { $0.safeAreaInsets.top > 0 })
-    {
-      return s
+    Self.selectScreen(NSScreen.screens, primary: primaryDisplay) { screen in
+      if #available(macOS 12.0, *) { return screen.safeAreaInsets.top > 0 }
+      return false
     }
-    return NSScreen.screens.first
   }
 
   private func place() {

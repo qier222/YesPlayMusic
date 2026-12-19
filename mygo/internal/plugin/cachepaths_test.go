@@ -32,18 +32,20 @@ func TestNormalizeCachePaths(t *testing.T) {
 
 func TestCacheAPIMatching(t *testing.T) {
 	cases := map[[2]string]bool{
-		{"playlist/123", "music@guest/zh-CN/playlist/123"}:   true,
-		{"playlist/123", "music@u42/en/playlist/123"}:        true,
-		{"playlist/123", "music@u42/en/playlist/1234"}:       false,
-		{"playlist", "music@u42/en/playlist/123"}:            true,
-		{"browse", "music@guest/zh-CN/browse"}:               true,
-		{"browse", "music@guest/zh-CN/browse/charts"}:        true,
-		{"browse/charts", "music@guest/zh-CN/browse/charts"}: true,
-		{"home", "music@guest/zh-CN/home"}:                   true,
-		{"home", "music@guest/zh-CN/homeless"}:               false,
-		{"library/tracks", "music@u42/library/tracks"}:       true,
-		{"library", "music@u42/library/playlists"}:           true,
-		{"home", "other@guest/zh-CN/home"}:                   false,
+		{"playlist/123", "music@guest/zh-CN/playlist/123"}:       true,
+		{"playlist/123", "music@u42/en/playlist/123"}:            true,
+		{"playlist/123", "music@u42/en/playlist/1234"}:           false,
+		{"playlist", "music@u42/en/playlist/123"}:                true,
+		{"browse", "music@guest/zh-CN/browse"}:                   true,
+		{"browse", "music@guest/zh-CN/browse/charts"}:            true,
+		{"browse/charts", "music@guest/zh-CN/browse/charts"}:     true,
+		{"home", "music@guest/zh-CN/home"}:                       true,
+		{"home", "music@guest/zh-CN/homeless"}:                   false,
+		{"library/tracks", "music@u42/library/tracks"}:           true,
+		{"library", "music@u42/library/playlists"}:               true,
+		{"library/artists", "music@u42/library/followedArtists"}: true,
+		{"library/albums", "music@u42/library/followedArtists"}:  false,
+		{"home", "other@guest/zh-CN/home"}:                       false,
 	}
 	for c, want := range cases {
 		if got := CacheAPIMatches("music", c[0], false, c[1]); got != want {

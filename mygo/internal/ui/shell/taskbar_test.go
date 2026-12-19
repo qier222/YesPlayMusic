@@ -41,18 +41,20 @@ func TestTheTaskbarControlsWhatPlays(t *testing.T) {
 	}
 	plays := shell.TaskbarState{Active: true, Playing: true, Previous: l10n.ActionPrev(), PlayPause: l10n.ActionPause(), Next: l10n.ActionNext(), Like: l10n.ActionLike()}
 	want(plays)
-	for range 2 { // of the source, then of the computer
-		shell.RunTray(w.app, shell.TrayLike)
-		liked := plays
-		liked.Liked, liked.Like = true, l10n.ActionUnlike()
-		want(liked)
-		shell.RunTray(w.app, shell.TrayNext)
-		want(plays)
-	}
+	shell.RunTray(w.app, shell.TrayLike)
+	liked := plays
+	liked.Liked, liked.Like = true, l10n.ActionUnlike()
+	want(liked)
+	shell.RunTray(w.app, shell.TrayNext)
+	local := plays
+	local.Like = ""
+	want(local)
+	shell.RunTray(w.app, shell.TrayLike)
+	want(local)
 	w.until(func() bool { return v.times("like") == 1 })
 	shell.RunTray(w.app, shell.TrayPrevious)
 	shell.RunTray(w.app, shell.TrayPlayPause)
-	paused := plays
+	paused := liked
 	paused.Playing, paused.PlayPause, paused.Liked, paused.Like = false, l10n.ActionPlay(), true, l10n.ActionUnlike()
 	want(paused)
 	before := bar.shows

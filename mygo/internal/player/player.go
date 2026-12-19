@@ -140,7 +140,7 @@ func (p *Player) Load(f File, start time.Duration, paused bool) {
 	fail := func(err error) { p.onEvent(Event{Kind: EventFailed, ID: f.ID, Err: err}) }
 	p.add(call{fail: fail, run: func(m *mpv) {
 		if !f.ExpiresAt.IsZero() && !p.now().Before(f.ExpiresAt) {
-			fail(model.ErrStreamExpired)
+			p.onEvent(Event{Kind: EventFailed, ID: f.ID, Time: start, Err: model.ErrStreamExpired})
 			return
 		}
 		if err := p.load(m, f, start, paused); err != nil {
@@ -149,8 +149,11 @@ func (p *Player) Load(f File, start time.Duration, paused bool) {
 	}})
 }
 
-// Queue plays a file right after the one playing, without a gap.
+// Queue plays a file without a deadline right after the one playing.
 func (p *Player) Queue(f File) {
+	if !f.ExpiresAt.IsZero() {
+		return
+	}
 	p.do(func(m *mpv) {
 		p.fileMu.Lock()
 		defer p.fileMu.Unlock()
@@ -162,7 +165,7 @@ func (p *Player) Queue(f File) {
 			log.Print(err) // the player stops after this file, as if none was queued
 			return
 		}
-		p.file.next = entry{id: f.ID, mpv: id, path: f.Path, expiresAt: f.ExpiresAt}
+		p.file.next = entry{id: f.ID, mpv: id, path: f.Path}
 	})
 }
 
@@ -222,7 +225,7 @@ func (p *Player) Seek(to time.Duration) {
 		if r := p.file.resume; r != nil {
 			r.at = to
 		}
-		p.file.shortAt, p.file.httpRejected, p.file.expiredResponse = 0, false, false
+		p.file.shortAt, p.file.streamPos, p.file.httpRejected = 0, 0, false
 		if p.file.watchHTTP {
 			m.requestLogs(m.handle, "no")
 			m.requestLogs(m.handle, "warn")
@@ -284,6 +287,7 @@ func (p *Player) run() {
 		{"config", "no"},
 		{"terminal", "no"},
 		{"idle", "yes"},
+		{"prefetch-playlist", "no"},
 		{"vid", "no"},
 		{"sid", "no"},
 		{"sub-auto", "no"},
@@ -302,8 +306,12 @@ func (p *Player) run() {
 		{"media-controls", "no"},
 		{"audio-client-name", "YesPlayMusic"},
 	})
-	if err == nil && p.silent {
-		if err = mute(m); err != nil {
+	if err == nil {
+		err = m.check(m.hookAdd(m.handle, 0, "on_load", 0))
+		if err == nil && p.silent {
+			err = mute(m)
+		}
+		if err != nil {
 			m.terminate(m.handle)
 		}
 	}
@@ -346,18 +354,11 @@ func (p *Player) load(m *mpv, f File, start time.Duration, paused bool) error {
 		return err
 	}
 	p.meter.hold()
-	// A loopback origin can reject a ticket before START_FILE is delivered.
-	// Subscribe before opening an explicitly expiring file. START_FILE still
-	// separates events from the previous entry on the event thread.
-	if !f.ExpiresAt.IsZero() {
-		m.requestLogs(m.handle, "no")
-		m.requestLogs(m.handle, "warn")
-	}
 	id, err := m.load(f.Path, "replace", append(f.options(), "start="+timeArg(start))...)
 	if err != nil {
 		return err
 	}
-	p.file = playing{entry: entry{id: f.ID, mpv: id, path: f.Path, expiresAt: f.ExpiresAt}, settling: true}
+	p.file = playing{entry: entry{id: f.ID, mpv: id, path: f.Path, expiresAt: f.ExpiresAt}, loadAt: start, settling: true}
 	if checking {
 		p.file.resume = &resumeSeek{at: start, paused: paused}
 	}

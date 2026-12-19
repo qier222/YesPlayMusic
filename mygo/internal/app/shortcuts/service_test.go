@@ -98,3 +98,24 @@ func TestAcceleratorsAreMygos(t *testing.T) {
 		}
 	}
 }
+
+func TestMainWindowShortcutPreservesExistingBindings(t *testing.T) {
+	for _, mac := range []bool{false, true} {
+		old := json.RawMessage(`{"app":{"search":"ctrl+shift+F"},"global":{"mute":"alt+M","next":null}}`)
+		var saved json.RawMessage
+		s := New(old, mac, func(data json.RawMessage) { saved = data })
+		before := s.Peek()
+		if before.Global[ShowMainWindow] != nil {
+			t.Fatal("legacy prefs picked a shortcut for the user")
+		}
+		b := Binding{Key: "F8", Shift: true}
+		s.Set(GlobalScope, ShowMainWindow, &b, false)
+		restored := New(saved, mac, nil).Peek()
+		if got := restored.Global[ShowMainWindow]; got == nil || *got != b {
+			t.Fatalf("lost chosen shortcut: %s", saved)
+		}
+		if !restored.With(GlobalScope, ShowMainWindow, nil, false).Equal(before) {
+			t.Fatalf("changed an unrelated shortcut: %s", saved)
+		}
+	}
+}

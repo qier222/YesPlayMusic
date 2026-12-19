@@ -44,7 +44,7 @@ func TestOnlyAnExplicitShortHTTPBodyIsAnInterruption(t *testing.T) {
 		t.Fatal("no interruption")
 	}
 	f.httpRejected = true
-	if f.interrupted() || httpStatus("https: HTTP error 403 Forbidden") != 403 || httpStatus("demuxer: HTTP error 404 abc") != 0 {
+	if f.interrupted() || !httpRejected("https: HTTP error 403 Forbidden") || httpRejected("demuxer: HTTP error 404 abc") {
 		t.Fatal("HTTP denial is not a recoverable interruption")
 	}
 	f.httpRejected = false
@@ -68,7 +68,12 @@ func TestOnlyAnExplicitShortHTTPBodyIsAnInterruption(t *testing.T) {
 // healthy byte-seekable response for the second open of the same track.
 func TestNativeTruncatedHTTPAudioSignalsInterruption(t *testing.T) {
 	p, events := startMuted(t)
-	p.do(func(m *mpv) { logError(m.set("ao", "null")) })
+	p.do(func(m *mpv) {
+		logError(m.set("ao", "null"))
+		// Exercise the FFmpeg HTTP diagnostic on newer mpv builds too.
+		// Older builds have no curl backend or corresponding option.
+		_ = m.set("curl-enabled", "no")
+	})
 	data, err := os.ReadFile(silence(t, 15*time.Second))
 	if err != nil {
 		t.Fatal(err)
@@ -156,21 +161,19 @@ func TestNativeReopenWithoutAUsableSeekDoesNotPlayFromZero(t *testing.T) {
 	}
 }
 
-// A real loopback origin rejects the first ticket. Only a 403/410 with a
-// source-declared deadline already reached may cause a renewal; a bare 403
-// or rejection for a still-valid ticket must remain an ordinary failure.
-func TestNativeStreamExpiryNeedsBothTicketAndRejection(t *testing.T) {
+// A request can start before expiry while its rejection is consumed after
+// expiry. These logs have no request timestamp and cannot trigger a renewal.
+func TestNativeHTTPRejectionsDoNotInferExpiry(t *testing.T) {
 	start := time.Unix(2000000000, 0)
 	for _, tc := range []struct {
 		name     string
 		deadline time.Time
 		status   int
-		renew    bool
 	}{
-		{"declared-past", start.Add(time.Minute), 403, true},
-		{"no-deadline", time.Time{}, 403, false}, {"future", start.Add(time.Hour), 403, false},
-		{"removed", start.Add(time.Minute), 404, false}, {"login", start.Add(time.Minute), 401, false},
-		{"gone-after-expiry", start.Add(time.Minute), 410, true},
+		{"403 delivered at expiry", start.Add(time.Minute), 403},
+		{"no-deadline", time.Time{}, 403}, {"future", start.Add(time.Hour), 403},
+		{"removed", start.Add(time.Minute), 404}, {"login", start.Add(time.Minute), 401},
+		{"410 delivered at expiry", start.Add(time.Minute), 410},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			var millis atomic.Int64
@@ -188,8 +191,8 @@ func TestNativeStreamExpiryNeedsBothTicketAndRejection(t *testing.T) {
 				select {
 				case e := <-events:
 					if e.Kind == EventFailed && e.ID == 8 {
-						if got := errors.Is(e.Err, model.ErrStreamExpired); got != tc.renew {
-							t.Fatalf("got %v, renew=%v; want %v", e.Err, got, tc.renew)
+						if errors.Is(e.Err, model.ErrStreamExpired) {
+							t.Fatalf("HTTP %d was attributed to expiry: %v", tc.status, e.Err)
 						}
 						return
 					}
@@ -201,5 +204,44 @@ func TestNativeStreamExpiryNeedsBothTicketAndRejection(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestNativeExpiredAtOpenDoesNotContactOrigin(t *testing.T) {
+	deadline := time.Unix(2000000000, 0)
+	var checked atomic.Int32
+	p, events := startMutedAt(t, func() time.Time {
+		if checked.Add(1) == 1 {
+			return deadline.Add(-time.Millisecond)
+		}
+		return deadline
+	})
+	var contacted atomic.Bool
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		contacted.Store(true)
+		w.WriteHeader(http.StatusForbidden)
+	}))
+	defer srv.Close()
+	p.Load(File{ID: 8, Path: srv.URL + "/stream.wav", ExpiresAt: deadline}, 3*time.Second, false)
+	e := waitFor(t, events, "expired at open", func(e Event) bool { return e.Kind == EventFailed })
+	if e.ID != 8 || e.Time != 3*time.Second || !errors.Is(e.Err, model.ErrStreamExpired) || contacted.Load() {
+		t.Fatalf("open event %+v, contacted origin %t", e, contacted.Load())
+	}
+}
+
+func TestSeekDeferredUntilOpenRechecksExpiry(t *testing.T) {
+	deadline := time.Unix(2000000000, 0)
+	to := 15 * time.Second
+	var got Event
+	p := &Player{
+		now:       func() time.Time { return deadline },
+		activeMPV: 3,
+		file:      playing{entry: entry{id: 8, mpv: 3, expiresAt: deadline}, seek: &to},
+		onEvent:   func(e Event) { got = e },
+	}
+	// No mpv calls are available. An expired seek must return before using any.
+	p.opened(&mpv{})
+	if got.Kind != EventFailed || got.ID != 8 || got.Time != to || !errors.Is(got.Err, model.ErrStreamExpired) {
+		t.Fatalf("deferred seek event %+v", got)
 	}
 }

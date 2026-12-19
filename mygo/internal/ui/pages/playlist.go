@@ -102,6 +102,7 @@ func (p *Pages) playlist(source, id string) {
 type playlistPage struct {
 	*Pages
 	source, id string
+	folder     bool
 	detail     ui.Reader[*model.PlaylistDetail]
 	query      *ui.Signal[string]
 	order      *ui.Signal[int]
@@ -120,7 +121,11 @@ func (pp *playlistPage) songs() playback.Songs {
 	for i, r := range d.Rows {
 		tracks[i] = r.Track
 	}
-	return playback.Songs{Tracks: tracks, Origin: model.Origin{Kind: model.FromPlaylist, Name: d.Name, Source: pp.source, ID: pp.id}}
+	kind := model.FromPlaylist
+	if pp.folder {
+		kind = model.FromFolder
+	}
+	return playback.Songs{Tracks: tracks, Origin: model.Origin{Kind: kind, Name: d.Name, Source: pp.source, ID: pp.id}}
 }
 
 func (pp *playlistPage) view() {
@@ -152,7 +157,11 @@ func (pp *playlistPage) panel() {
 			s.Shadow(s.BoxShadow{Y: 12, Blur: 32, Spread: -8, Color: s.RGBA(0, 0, 0, 0.33)}),
 		).Children(func() { widget.Cover(pp.Artwork, cover, 300, 16) })
 		ui.Column().Style(s.Grow(1), s.PaddingX(4), s.Align(s.Start)).Children(func() {
-			ui.Text(l10n.TabPlaylists()).Style(s.MarginTop(24), theme.Text(13, 700, theme.Semi), s.TextColor(theme.White.Alpha(0.6)))
+			label := l10n.TabPlaylists()
+			if pp.folder {
+				label = l10n.TabFolders()
+			}
+			ui.Text(label).Style(s.MarginTop(24), theme.Text(13, 700, theme.Semi), s.TextColor(theme.White.Alpha(0.6)))
 			ui.Text(func() string { return pp.info().Name }).Style(
 				s.MarginTop(8), s.Width(294), playlistTitle, s.Dynamic(func() s.Attr { return theme.Heading(pp.info().Name, 34, 1.1, -2) }), s.MaxLines(3), s.TextColor(theme.White),
 			)
@@ -176,7 +185,7 @@ func (pp *playlistPage) panel() {
 			ui.Row().Style(s.Gap(10), s.MarginBottom(4)).Children(func() {
 				widget.TallPlayPill(func() { pp.Playback.PlayInOrder(pp.songs()) })
 				widget.IconButton("shuffle", l10n.ActionShuffle(), 48, func() { pp.Playback.PlayShuffled(pp.songs()) })
-				if pl := ui.Untrack(pp.info); pp.canSavePlaylist(pl) {
+				if pl := ui.Untrack(pp.info); !pp.folder && pp.canSavePlaylist(pl) {
 					saved := func() bool { return pp.Playlists.Saved(pp.source, pp.id) }
 					widget.RoundHeart(saved, func() string {
 						if saved() {
@@ -185,8 +194,10 @@ func (pp *playlistPage) panel() {
 						return l10n.ActionSavePlaylist()
 					}, func() { pp.toggleSavePlaylist(pl) })
 				}
-				more := widget.IconButton("more", l10n.ActionMore(), 48, nil)
-				pp.buttonMenu(more, pp.menu)
+				if !pp.folder {
+					more := widget.IconButton("more", l10n.ActionMore(), 48, nil)
+					pp.buttonMenu(more, pp.menu)
+				}
 			})
 		})
 	})
@@ -331,7 +342,7 @@ func (pp *playlistPage) columns() {
 // canReorder reports whether the songs can be dragged to other places: only
 // in the source's order, all of them shown, of a playlist the user may change.
 func (pp *playlistPage) canReorder() bool {
-	return pp.ownPlaylist(pp.info()) && pp.Playlists.Can(pp.source, playlists.OpMove) &&
+	return !pp.folder && pp.ownPlaylist(pp.info()) && pp.Playlists.Can(pp.source, playlists.OpMove) &&
 		pp.order.Get() == playlistOwnOrder && strings.TrimSpace(pp.query.Get()) == ""
 }
 
@@ -435,7 +446,7 @@ func (pp *playlistPage) track(e playlistEntry, index func() int, reorder bool) {
 	}
 	liked := func() bool { return pp.Likes.Has(t.Key()) }
 	ui.Box().Style(s.PaddingBottom(playlistRowGap)).Children(func() {
-		row := ui.Row().Group().Label(t.Title)
+		row := ui.Row().Group().Label(widget.RatingLabel(t.Title, t.ContentRating))
 		held := pp.contextMenu(row, func() menu { return pp.playlistTrackMenu(ui.Untrack(pp.info), t) })
 		row.Style(
 			s.Height(playlistRow), s.PaddingX(20), s.Radius(12), s.Align(s.Center), theme.FadeColors,
@@ -444,7 +455,7 @@ func (pp *playlistPage) track(e playlistEntry, index func() int, reorder bool) {
 			ui.DynamicOn(index, func(i int) { rowIndex(pp.Playback, i+1, 32, s.Start, theme.Faint, current, held, play) })
 			widget.Cover(pp.Artwork, t.Cover, 40, 6)
 			ui.Column().Style(s.MarginLeft(12), s.Width(272), s.NoShrink(true), s.Gap(5), s.Align(s.Start)).Children(func() {
-				ui.Text(t.Title).Style(
+				widget.RatedTitle(t.Title, t.ContentRating,
 					theme.Text(15, 700, theme.Body), s.MaxWidth(272), s.TextColor(theme.Ink), s.When(t.Unavailable, s.TextColor(theme.Faint)), s.When(current, s.TextColor(theme.Accent)),
 				)
 				widget.Links(pp.links.Artists(t), theme.Muted, theme.Ink, theme.Text(12, 500, theme.Body), s.MaxWidth(272))
@@ -457,11 +468,13 @@ func (pp *playlistPage) track(e playlistEntry, index func() int, reorder bool) {
 				added = l10n.Date(e.row.Added, time.Now())
 			}
 			ui.Text(added).Style(s.MarginLeft(12), s.Grow(1), s.MinWidth(0), theme.Text(13, 500, theme.Body), s.TextColor(theme.Faint))
-			ui.Box().Style(
-				s.MarginRight(8), s.Opacity(0), s.GroupHover(s.Opacity(1)), s.When(func() bool { return held() || liked() }, s.Opacity(1)),
-			).Children(func() {
-				widget.HeartButton(liked, func() { pp.Likes.Toggle(t.Key()) }, 16, 28, theme.Faint, theme.Ink)
-			})
+			if t.FromPlugin() {
+				ui.Box().Style(
+					s.MarginRight(8), s.Opacity(0), s.GroupHover(s.Opacity(1)), s.When(func() bool { return held() || liked() }, s.Opacity(1)),
+				).Children(func() {
+					widget.HeartButton(liked, func() { pp.Likes.Toggle(t.Key()) }, 16, 28, theme.Faint, theme.Ink)
+				})
+			}
 			ui.Text(songLength(t)).Style(theme.Text(13, 600, theme.Body), theme.Digits, s.TextColor(theme.Faint))
 			if reorder {
 				dragGrip(held)

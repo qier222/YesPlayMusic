@@ -64,70 +64,110 @@ type playing struct {
 	entry
 	next entry // zero without one
 
-	loaded          bool           // whether it is open, and can be sought in
-	ended           bool           // whether it played to its end
-	seek            *time.Duration // where to go once it is open
-	settling        bool           // a load or seek is on its way: positions are stale
-	position        time.Duration
-	duration        time.Duration
-	watchHTTP       bool // FFmpeg diagnostics for this HTTP entry
-	progressive     bool // confirmed non-segmented audio demuxer
-	seeking         bool // suppress read errors from a cancelled pre-seek request
-	expiredResponse bool // HTTP 403/410 observed after this entry’s declared deadline
-	httpRejected    bool
-	shortAt         uint64 // an explicitly short response from FFmpeg
+	loaded       bool           // whether it is open, and can be sought in
+	ended        bool           // whether it played to its end
+	seek         *time.Duration // where to go once it is open
+	settling     bool           // a load or seek is on its way: positions are stale
+	loadAt       time.Duration
+	position     time.Duration
+	duration     time.Duration
+	watchHTTP    bool // FFmpeg diagnostics for this HTTP entry
+	progressive  bool // confirmed non-segmented audio demuxer
+	seeking      bool // suppress read errors from a cancelled pre-seek request
+	httpRejected bool
+	shortAt      uint64 // an explicitly short response from FFmpeg
+	streamPos    uint64 // most recent byte position for this request
 }
 
 // listen hands on the events of libmpv until it shuts down.
 func (p *Player) listen(m *mpv) {
-	// libmpv delivers regular events before log messages already buffered.
-	// For an expiring ticket, finish END_FILE after draining its remaining
-	// diagnostics, never across the next START_FILE and without a timer.
+	// mpv can deliver END and START before already-buffered FFmpeg logs.
+	// Its on_load hook prevents the successor from reading until the drain
+	// completes, so late diagnostics still belong to the file that ended.
 	var pending *mpvEventEndFile
-	var drained int
+	var startID int64
+	var hookID uint64
 	for {
 		wait := float64(-1)
 		if pending != nil {
 			wait = 0
 		}
 		ev := m.waitEvent(m.handle, wait)
-		if pending != nil {
-			drained++
-		}
-		if pending != nil && (drained > 64 || ev.ID == eventNone || ev.ID == eventEndFile || ev.ID == eventStartFile || ev.ID == eventShutdown) {
-			p.ended(m, pending)
-			pending = nil
-		}
 		switch ev.ID {
+		case eventNone:
+			if pending != nil {
+				p.ended(m, pending)
+				pending = nil
+			}
+			if startID != 0 {
+				p.started(m, startID)
+				startID = 0
+			}
+			if hookID != 0 {
+				p.continueLoad(m, hookID)
+				hookID = 0
+			}
 		case eventShutdown:
 			return
+		case eventHook:
+			id := (*mpvEventHook)(ev.Data).ID
+			if pending != nil {
+				hookID = id
+			} else {
+				p.continueLoad(m, id)
+			}
 		case eventLogMessage:
 			msg := (*mpvEventLogMessage)(ev.Data)
 			if goString(msg.Prefix) == "ffmpeg" {
 				p.noteHTTP(goString(msg.Text))
 			}
 		case eventStartFile:
-			p.started(m, (*mpvEventStartFile)(ev.Data).EntryID)
+			id := (*mpvEventStartFile)(ev.Data).EntryID
+			if pending != nil {
+				startID = id
+			} else {
+				p.started(m, id)
+			}
 		case eventFileLoaded:
 			p.opened(m)
 		case eventPlaybackRestart:
 			p.settled(m)
 		case eventEndFile:
-			end := *(*mpvEventEndFile)(ev.Data) // the libmpv pointer expires on the next wait
+			end := *(*mpvEventEndFile)(ev.Data)
 			p.fileMu.Lock()
-			expired := p.file.mpv == end.EntryID && !p.file.expiresAt.IsZero() && !p.now().Before(p.file.expiresAt)
+			watched := p.file.mpv == end.EntryID && p.file.watchHTTP
 			p.fileMu.Unlock()
-			if expired && (end.Reason == endFileError || end.Reason == endFileEOF) {
+			if watched && end.Reason == endFileEOF {
 				pending = &end
-				drained = 0
-			} else {
+			} else if pending == nil || end.EntryID != startID {
 				p.ended(m, &end)
+			} else {
+				// The deferred start was cancelled before its load hook.
+				startID = 0
 			}
 		case eventPropertyChange:
-			if prop := (*mpvEventProperty)(ev.Data); prop.Format == formatDouble {
+			if prop := (*mpvEventProperty)(ev.Data); prop.Format == formatDouble && startID == 0 {
 				p.changed(m, goString(prop.Name), seconds(*(*float64)(prop.Data)))
 			}
 		}
+	}
+}
+
+// continueLoad checks at mpv's actual open boundary, after any initial wait.
+func (p *Player) continueLoad(m *mpv, hookID uint64) {
+	p.fileMu.Lock()
+	id, at := p.file.id, p.file.loadAt
+	expired := p.file.mpv != 0 && p.file.mpv == p.activeMPV &&
+		!p.file.expiresAt.IsZero() && !p.now().Before(p.file.expiresAt)
+	if expired {
+		p.file.ended = true
+		_, err := m.command("", "stop")
+		logError(err)
+	}
+	p.fileMu.Unlock()
+	logError(m.check(m.hookContinue(m.handle, hookID)))
+	if expired {
+		p.onEvent(Event{Kind: EventFailed, ID: id, Time: at, Err: model.ErrStreamExpired})
 	}
 }
 
@@ -140,13 +180,11 @@ func (p *Player) started(m *mpv, mpvID int64) {
 	if advanced {
 		p.file = playing{entry: next, settling: true}
 	}
-	// Explicitly loaded tickets subscribed before loadfile. For all other
-	// entries (including a gapless handoff), discard any earlier diagnostics.
-	if advanced || p.file.expiresAt.IsZero() {
-		m.requestLogs(m.handle, "no")
-	}
-	p.file.watchHTTP = mpvID > 0 && p.file.mpv == mpvID && (watchHTTP(p.file.path) || !p.file.expiresAt.IsZero())
-	p.file.shortAt, p.file.httpRejected, p.file.expiredResponse = 0, false, false
+	// Reset libmpv's log buffer on every entry boundary: queued diagnostics
+	// from a file replaced or skipped are not evidence about the next one.
+	m.requestLogs(m.handle, "no")
+	p.file.watchHTTP = mpvID > 0 && p.file.mpv == mpvID && watchHTTP(p.file.path)
+	p.file.shortAt, p.file.streamPos, p.file.httpRejected = 0, 0, false
 	if p.file.watchHTTP {
 		m.requestLogs(m.handle, "warn")
 	}
@@ -167,9 +205,6 @@ func (p *Player) opened(m *mpv) {
 	if p.file.watchHTTP {
 		p.file.progressive = progressiveAudio(m.propertyText("file-format"))
 		if !p.file.progressive {
-			// A segmented stream can log HTTP errors for distinct child URLs.
-			// Its top-level deadline still applies to an explicit reopen or seek.
-			p.file.expiredResponse = false
 			p.file.watchHTTP = false
 			m.requestLogs(m.handle, "no")
 		}
@@ -177,6 +212,11 @@ func (p *Player) opened(m *mpv) {
 	id := p.file.id
 	if to := p.file.seek; to != nil {
 		p.file.seek = nil
+		if !p.file.expiresAt.IsZero() && !p.now().Before(p.file.expiresAt) {
+			p.fileMu.Unlock()
+			p.onEvent(Event{Kind: EventFailed, ID: id, Time: *to, Err: model.ErrStreamExpired})
+			return
+		}
 		logError(seek(m, *to))
 	}
 	p.fileMu.Unlock()
@@ -223,8 +263,15 @@ func (p *Player) settled(m *mpv) {
 func (p *Player) ended(m *mpv, end *mpvEventEndFile) {
 	p.fileMu.Lock()
 	f := p.file
+	interrupted := end.Reason == endFileEOF && f.interrupted()
 	if f.mpv == end.EntryID {
 		p.file.ended, p.file.loaded = true, false
+		if interrupted && f.next.mpv != 0 {
+			// Stop before releasing the load hook, even if START was queued.
+			p.file.next = entry{}
+			_, err := m.command("", "stop")
+			logError(err)
+		}
 	}
 	p.fileMu.Unlock()
 	if f.mpv != end.EntryID {
@@ -232,20 +279,14 @@ func (p *Player) ended(m *mpv, end *mpvEventEndFile) {
 	}
 	switch end.Reason {
 	case endFileEOF:
-		if f.expiredResponse && f.duration > 0 && f.duration-f.position > time.Second {
-			p.onEvent(Event{Kind: EventFailed, ID: f.id, Time: f.position, Err: model.ErrStreamExpired})
-		} else if f.resume != nil {
+		if f.resume != nil {
 			p.onEvent(Event{Kind: EventFailed, ID: f.id, Err: errResumePosition})
-		} else if f.interrupted() {
+		} else if interrupted {
 			p.onEvent(Event{Kind: EventFailed, ID: f.id, Time: f.position, Err: ErrStreamInterrupted})
 		} else if f.next.mpv == 0 {
 			p.onEvent(Event{Kind: EventEnded, ID: f.id})
 		}
 	case endFileError:
-		if f.expiredResponse {
-			p.onEvent(Event{Kind: EventFailed, ID: f.id, Time: f.position, Err: model.ErrStreamExpired})
-			return
-		}
 		p.onEvent(Event{Kind: EventFailed, ID: f.id, Err: f.why(m.check(end.Error))})
 	}
 }
@@ -256,12 +297,15 @@ func (p *Player) changed(m *mpv, name string, t time.Duration) {
 		p.fileMu.Unlock()
 		return
 	}
-	if p.file.shortAt > 0 && name == "time-pos" {
+	if p.file.watchHTTP && !p.file.seeking && name == "time-pos" {
 		// FFmpeg may already have recovered natively. A packet read past the
 		// cut means that diagnostic no longer describes an interruption.
 		var pos int64
-		if m.getProperty(m.handle, "stream-pos", formatInt64, unsafe.Pointer(&pos)) >= 0 && pos > 0 && uint64(pos) > p.file.shortAt {
-			p.file.shortAt = 0
+		if m.getProperty(m.handle, "stream-pos", formatInt64, unsafe.Pointer(&pos)) >= 0 && pos > 0 {
+			p.file.streamPos = uint64(pos)
+			if p.file.streamPos > p.file.shortAt {
+				p.file.shortAt = 0
+			}
 		}
 	}
 	id, settling, moved := p.file.id, p.file.settling, t-p.file.position
@@ -287,18 +331,16 @@ func seconds(s float64) time.Duration { return time.Duration(s * float64(time.Se
 
 func (p *Player) noteHTTP(message string) {
 	at := shortHTTPAt(message)
-	status := httpStatus(message)
-	rejected := status != 0
+	rejected := httpRejected(message)
 	if at == 0 && !rejected {
 		return
 	}
 	p.fileMu.Lock()
 	defer p.fileMu.Unlock()
-	if p.file.watchHTTP && p.file.mpv == p.activeMPV {
+	if p.file.watchHTTP && !p.file.seeking && p.file.mpv == p.activeMPV {
 		if rejected {
-			p.file.expiredResponse = p.file.expiredOn(status, p.now())
 			p.file.httpRejected = true
-		} else if !p.file.seeking {
+		} else if at >= p.file.streamPos {
 			p.file.shortAt = at
 		}
 	}

@@ -81,9 +81,16 @@ func (p *Pages) myArtists() []*model.Artist {
 	return p.Library.Artists()
 }
 
+func (p *Pages) hasArtistTab() bool {
+	source := p.mineOf()
+	return source == model.SourceLocal || (source != waiting && p.Content.SourceCan(source, "followedArtists"))
+}
+
 // myCount is how many a tab of the library has.
 func (p *Pages) myCount(tab string) int {
 	switch tab {
+	case navigation.Folders:
+		return len(p.library.folders.Get())
 	case navigation.Songs:
 		return len(p.myTracks())
 	case navigation.Playlists:
@@ -114,10 +121,7 @@ func (p *Pages) myState(tab string) (loading bool, err error) {
 	case navigation.Songs:
 		return l.Tracks.Loading(), l.Tracks.Err()
 	case navigation.Artists:
-		if err := l.Artists.Err(); err != nil {
-			return false, err
-		}
-		return l.Artists.Loading(), l.Tracks.Err()
+		return l.Artists.Loading(), l.Artists.Err()
 	}
 	return l.Albums.Loading(), l.Albums.Err()
 }
