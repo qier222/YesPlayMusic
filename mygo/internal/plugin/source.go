@@ -40,6 +40,7 @@ const (
 	OpAlbum              Op = "album"
 	OpArtist             Op = "artist"
 	OpSaveAlbum          Op = "saveAlbum"
+	OpFollowedArtists    Op = "followedArtists"
 	OpFollowArtist       Op = "followArtist"
 	OpSavedAlbums        Op = "savedAlbums"
 	OpPlaylists          Op = "playlists"
@@ -72,7 +73,7 @@ const (
 // KnownOps are the ops the app uses; other exports are the plugin's own.
 var KnownOps = []Op{OpSignIn, OpSignOut, OpAccount, OpTestConnection, OpProfile, OpHome, OpBrowse,
 	OpSearch, OpHotSearches, OpSuggest, OpLibrary, OpRecent, OpPlayed, OpLiked, OpIsLiked, OpLike,
-	OpAlbum, OpArtist, OpSaveAlbum, OpFollowArtist, OpSavedAlbums, OpPlaylists, OpPlaylist,
+	OpAlbum, OpArtist, OpSaveAlbum, OpFollowedArtists, OpFollowArtist, OpSavedAlbums, OpPlaylists, OpPlaylist,
 	OpSavePlaylist, OpCreatePlaylist, OpRenamePlaylist, OpDeletePlaylist, OpAddToPlaylist,
 	OpRemoveFromPlaylist, OpMovePlaylistTrack, OpLyrics, OpLookupLyrics, OpStream, OpSimilar, OpStation, OpDislike,
 	OpTrackMenu, OpMenuAction, OpComments, OpPostComment, OpLikeComment, OpNowPlaying, OpScrobble,
@@ -659,6 +660,34 @@ func (s *Source) SavedAlbums(offset int) (albums []*model.Album, more bool, err 
 		return s.albums(v["albums"]), v["more"] == true, nil
 	}
 	return nil, false, s.fault(model.SourceFailed, OpSavedAlbums, NoArray, "")
+}
+
+// FollowedArtists reads the user's follows, never the source's catalog artists.
+func (s *Source) FollowedArtists(offset int) ([]*model.Artist, bool, error) {
+	v, err := s.call(OpFollowedArtists, map[string]any{"offset": offset, "limit": 50})
+	if err != nil {
+		return nil, false, err
+	}
+	var items []any
+	var more bool
+	switch v := v.(type) {
+	case []any:
+		items, more = v, len(v) > 0
+	case map[string]any:
+		var ok bool
+		items, ok = v["artists"].([]any)
+		if !ok {
+			return nil, false, s.fault(model.SourceFailed, OpFollowedArtists, NoArray, "")
+		}
+		more = v["more"] == true
+	default:
+		return nil, false, s.fault(model.SourceFailed, OpFollowedArtists, NoArray, "")
+	}
+	artists := s.artists(items)
+	for _, a := range artists {
+		a.Following = true
+	}
+	return artists, more, nil
 }
 
 // FollowArtist follows an artist, or stops.

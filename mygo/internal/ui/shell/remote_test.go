@@ -46,6 +46,7 @@ export function playlist({ id }) {
 }
 export function savePlaylist({ on }) { if (fail) throw new Error("存不了"); saved = on ? [{ ...found, saved: true }] : []; fail = !on; }
 export function saveAlbum() {}
+export function followedArtists() { return []; }
 export function followArtist() { throw new Error("不让关注"); }
 export function renamePlaylist() {}
 export function deletePlaylist() {}

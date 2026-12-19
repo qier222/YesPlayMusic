@@ -423,13 +423,14 @@ export async function playback() {
 
 | 函数 | 参数 | 返回 | 说明 |
 | --- | --- | --- | --- |
-| `library` | `{ kind, offset }` | `SearchResult` | 整个曲库（自建服务器这类「曲库就是用户的」源）。`kind` 是 `tracks`、`albums`、`artists`、`playlists`，分页同 `search`。有它时音乐库页用它，否则用 `liked`、`savedAlbums`、`playlists`。 |
+| `library` | `{ kind, offset }` | `SearchResult` | 整个曲库（自建服务器这类「曲库就是用户的」源）。`kind` 是 `tracks`、`albums`、`playlists`，分页同 `search`。提供此接口时，音乐库的歌曲和专辑使用它。从 3.2.0 起应用不再请求 `artists`：艺人标签只展示 `followedArtists`。 |
 | `liked` | `{ offset }` | `TrackPage` | 喜欢的歌。 |
 | `isLiked` | `{ ids }` | `{ [id]: boolean }` 或与 `ids` 一一对应的 `boolean[]` | |
 | `like` | `{ id, on }` | | 喜欢 / 取消喜欢。 |
 | `savedAlbums` | `{ offset }` | `Album[]` 或 `{ albums, more }` | 收藏的专辑。 |
 | `saveAlbum` | `{ id, on }` | | |
-| `followArtist` | `{ id, on }` | | |
+| `followedArtists` | `{ offset, limit }` | `Artist[]` / `{ artists, more }` | 音乐库的艺人标签只展示此可选接口返回的关注艺人，不使用曲库艺人或从歌曲推断的艺人。没有关注时返回空列表。数组形式遇到空页结束；对象形式需显式设置 `more`。从 3.2.0 起可用。 |
+| `followArtist` | `{ id, on }` | | 可选写入操作。关注按钮需要同时提供 `followedArtists` 和 `followArtist`。 |
 | `recent` | | `Track[]` | 最近播放。 |
 | `played` | `{ id }` | | 自己的一首歌听够了（规则同 [听歌上报](#听歌上报)），可以用来记服务自己的播放记录。只有歌曲所属的源会收到。出错会被忽略。 |
 
@@ -741,7 +742,7 @@ host.cache.invalidate(["home", "browse"]); // 一次失效多条路径
 | `browse`、`browse/<page>` | 浏览页 |
 | `profile` | 插件自己的个人主页（没有子路径） |
 | `hotSearches` | 热搜（没有子路径） |
-| `library`、`library/tracks`、`library/albums`、`library/artists`、`library/playlists` | 音乐库；同时丢弃内存里的音乐库快照，下次打开会重新加载 |
+| `library`、`library/tracks`、`library/albums`、`library/artists`、`library/playlists` | 音乐库（`library/artists` 指 `followedArtists` 列表）；同时丢弃内存里的音乐库快照，下次打开会重新加载 |
 | `album/<id>`、`artist/<id>`、`playlist/<id>` | 详情页；裸根可以当前缀用（`artist` 覆盖所有歌手） |
 | `lyrics/<id>`、`similar/<id>` | 歌词和相似歌曲；裸根可以当前缀用 |
 | `stream`、`stream/<trackId>` | 缓存的音频文件：`stream/<trackId>` 针对一首歌，`stream` 覆盖插件的所有音频缓存。同时丢弃匹配的预加载流并取消进行中的匹配下载 |

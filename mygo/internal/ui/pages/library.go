@@ -57,11 +57,15 @@ func newLibrary(p *Pages) *Library {
 // tab is the tab that shows.
 func (l *Library) tab() string {
 	switch t := l.Navigation.Route().Get().Tab; t {
+	case navigation.Artists:
+		if l.hasArtistTab() {
+			return t
+		}
 	case navigation.Folders:
 		if l.showFolders() {
 			return t
 		}
-	case navigation.Songs, navigation.Playlists, navigation.Artists:
+	case navigation.Songs, navigation.Playlists:
 		return t
 	}
 	return navigation.Albums
@@ -225,7 +229,7 @@ func (l *Library) tabs() {
 		tab(navigation.Songs, l10n.TabSongs())
 		tab(navigation.Albums, l10n.TabAlbums())
 		tab(navigation.Playlists, l10n.TabPlaylists())
-		tab(navigation.Artists, l10n.TabArtists())
+		ui.Show(l.hasArtistTab, func() { tab(navigation.Artists, l10n.TabArtists()) })
 		ui.Show(l.showFolders, func() { tab(navigation.Folders, l10n.TabFolders()) })
 	})
 }

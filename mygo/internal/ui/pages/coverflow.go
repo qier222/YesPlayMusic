@@ -134,10 +134,15 @@ type coverflow struct {
 
 // coverflow is the library's covers in 3D, filling the window.
 func (p *Pages) coverflow(tab string) {
-	if tab == "" {
+	if tab == "" || tab == navigation.Artists && !ui.Untrack(p.hasArtistTab) {
 		tab = navigation.Albums
 	}
 	cf := &coverflow{p: p, ctx: ui.Current(), tab: ui.NewSignal(tab), front: ui.NewSignal(false), held: ui.NewSignal(-1), moved: ui.NewSignal(0)}
+	ui.Watch(p.hasArtistTab, func(has, _ bool) {
+		if !has && cf.tab.Peek() == navigation.Artists {
+			cf.tab.Set(navigation.Albums)
+		}
+	})
 	cf.items = ui.NewMemoFunc(func() []flowItem { return cf.itemsOf(cf.tab.Get()) }, nil)
 	cf.target = ui.Untrack(func() int { return cf.startAt(cf.items.Get()) })
 	cf.pos = ui.NewAnimated(float32(cf.target), shelfSpring)
@@ -296,7 +301,7 @@ func (cf *coverflow) itemsOf(tab string) []flowItem {
 					playing: func() bool { o := origin(); return o.Kind == model.FromLibrary && o.Name == a.Name },
 					menu:    func() menu { return p.mineArtistMenu(a, sub) },
 				}
-				if a.ID != "" {
+				if a.ID != "" && p.Content.SourceCan(a.Source, "artist") {
 					it.open = navigation.Route{Page: navigation.Artist, ID: a.ID, Source: a.Source}
 					it.play = func() { p.playArtist(a, true) }
 				}
@@ -760,7 +765,7 @@ func (cf *coverflow) pills() {
 		pill(navigation.Songs, l10n.TabSongs())
 		pill(navigation.Albums, l10n.TabAlbums())
 		pill(navigation.Playlists, l10n.TabPlaylists())
-		pill(navigation.Artists, l10n.TabArtists())
+		ui.Show(cf.p.hasArtistTab, func() { pill(navigation.Artists, l10n.TabArtists()) })
 	})
 }
 

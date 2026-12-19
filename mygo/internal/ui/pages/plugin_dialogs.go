@@ -120,7 +120,7 @@ func capabilityGroups() []capability {
 		{l10n.CapLyrics(), []string{"lyrics"}},
 		{l10n.CapPlaylist(), []string{"playlists", "playlist"}},
 		{l10n.CapEditPlaylist(), []string{"createPlaylist", "renamePlaylist", "deletePlaylist", "addToPlaylist", "removeFromPlaylist", "movePlaylistTrack"}},
-		{l10n.CapFavorites(), []string{"liked", "like", "savedAlbums", "saveAlbum", "followArtist", "savePlaylist"}},
+		{l10n.CapFavorites(), []string{"liked", "like", "savedAlbums", "saveAlbum", "followedArtists", "followArtist", "savePlaylist"}},
 		{l10n.CapAlbum(), []string{"album"}},
 		{l10n.CapArtist(), []string{"artist"}},
 		{l10n.CapRadio(), []string{"station"}},

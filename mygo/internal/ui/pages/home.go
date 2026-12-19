@@ -785,6 +785,9 @@ func (p *Pages) songCell(songs playback.Songs, i int) {
 // rowHeart likes the song of a row. It takes room only while the song is liked
 // or the pointer is over the row.
 func (p *Pages) rowHeart(t *model.Track, over func() bool, box float32, off s.Color) {
+	if !t.FromPlugin() {
+		return
+	}
 	liked := func() bool { return p.Likes.Has(t.Key()) }
 	ui.Show(func() bool { return over() || liked() }, func() {
 		ui.Box().Style(s.MarginLeft(8), s.NoShrink(true)).Children(func() {

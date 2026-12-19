@@ -344,7 +344,7 @@ func (p *Pages) albumTrack(a *model.Album, t *model.Track, i int) {
 				ui.Box().Style(s.MarginX(8), s.NoShrink(true)).Children(func() { widget.ExplicitBadge(t.ContentRating) })
 			}
 			// It takes room only while it shows.
-			ui.Show(func() bool { return over.Get() || held() || liked() }, func() {
+			ui.Show(func() bool { return t.FromPlugin() && (over.Get() || held() || liked()) }, func() {
 				ui.Box().Style(s.MarginRight(8), s.NoShrink(true)).Children(func() {
 					widget.HeartButton(liked, func() { p.Likes.Toggle(t.Key()) }, 16, 28, detailFaint, theme.Ink)
 				})

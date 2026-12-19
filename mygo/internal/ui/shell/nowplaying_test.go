@@ -11,6 +11,7 @@ import (
 
 	"github.com/qier222/YesPlayMusic/mygo/internal/app/lyrics"
 	"github.com/qier222/YesPlayMusic/mygo/internal/app/navigation"
+	"github.com/qier222/YesPlayMusic/mygo/internal/app/playback"
 	"github.com/qier222/YesPlayMusic/mygo/internal/app/settings"
 	"github.com/qier222/YesPlayMusic/mygo/internal/model"
 	"github.com/qier222/YesPlayMusic/mygo/internal/ui/shell"
@@ -446,9 +447,30 @@ func TestSleepTimer(t *testing.T) {
 	}
 }
 
+// pluginSong plays a plugin track through the same player UI as a local file.
+func pluginSong(t *testing.T) *window {
+	t.Helper()
+	w := openPlugins(t)
+	w.addSource("src.one", `export function like({id,on}) { if (id !== "online" || typeof on !== "boolean") throw new Error("invalid like"); }
+export function search() { return {tracks:[]}; }`)
+	w.library(navigation.Songs)
+	w.playback.PlayInOrder(playback.Songs{Tracks: []*model.Track{{Source: "src.one", ID: "online", Title: "Online song", Duration: time.Minute}}})
+	w.step(time.Second)
+	return w
+}
+
+func TestLocalHeartsHiddenInPlayerAndNowPlaying(t *testing.T) {
+	w := playing(t)
+	w.wants("喜欢", false)
+	w.ClickAt(w.middle("打开正在播放"))
+	w.step(time.Second)
+	w.wants("喜欢", false)
+	w.wants("取消喜欢", false)
+}
+
 // The heart likes the song, in either bar, and both show it.
 func TestHeartLikesTheSong(t *testing.T) {
-	w := playing(t)
+	w := pluginSong(t)
 	if err := w.Click("喜欢"); err != nil {
 		t.Fatal(err)
 	}
@@ -486,7 +508,7 @@ func TestTheChosenTabIsFilledUnderThePointer(t *testing.T) {
 
 // The heart that was just clicked is red while the pointer is still on it.
 func TestTheLikedHeartIsRedUnderThePointer(t *testing.T) {
-	w := playing(t)
+	w := pluginSong(t)
 	w.ClickAt(w.middle("喜欢"))
 	w.step(time.Second)
 	at := w.middle("取消喜欢")
