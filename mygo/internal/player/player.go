@@ -225,7 +225,7 @@ func (p *Player) Seek(to time.Duration) {
 		if r := p.file.resume; r != nil {
 			r.at = to
 		}
-		p.file.shortAt, p.file.streamPos, p.file.httpRejected = 0, 0, false
+		p.file.shortAt, p.file.streamPos, p.file.httpRejected, p.file.curlPartial = 0, 0, false, false
 		if p.file.watchHTTP {
 			m.requestLogs(m.handle, "no")
 			m.requestLogs(m.handle, "warn")

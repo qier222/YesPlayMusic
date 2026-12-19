@@ -5,6 +5,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 	"unsafe"
 
@@ -71,17 +72,20 @@ type playing struct {
 	loadAt       time.Duration
 	position     time.Duration
 	duration     time.Duration
-	watchHTTP    bool // FFmpeg diagnostics for this HTTP entry
+	watchHTTP    bool // backend diagnostics for this HTTP entry
 	progressive  bool // confirmed non-segmented audio demuxer
 	seeking      bool // suppress read errors from a cancelled pre-seek request
 	httpRejected bool
 	shortAt      uint64 // an explicitly short response from FFmpeg
 	streamPos    uint64 // most recent byte position for this request
+	streamSize   uint64 // declared resource size, when the backend knows it
+	curlPartial  bool   // curl exhausted a transfer that did not deliver its declared bytes
+	sequential   bool   // backend reports the stream cannot seek to a new request
 }
 
 // listen hands on the events of libmpv until it shuts down.
 func (p *Player) listen(m *mpv) {
-	// mpv can deliver END and START before already-buffered FFmpeg logs.
+	// mpv can deliver END and START before already-buffered HTTP backend logs.
 	// Its on_load hook prevents the successor from reading until the drain
 	// completes, so late diagnostics still belong to the file that ended.
 	var pending *mpvEventEndFile
@@ -118,9 +122,7 @@ func (p *Player) listen(m *mpv) {
 			}
 		case eventLogMessage:
 			msg := (*mpvEventLogMessage)(ev.Data)
-			if goString(msg.Prefix) == "ffmpeg" {
-				p.noteHTTP(goString(msg.Text))
-			}
+			p.noteHTTP(goString(msg.Prefix), goString(msg.Text))
 		case eventStartFile:
 			id := (*mpvEventStartFile)(ev.Data).EntryID
 			if pending != nil {
@@ -184,7 +186,7 @@ func (p *Player) started(m *mpv, mpvID int64) {
 	// from a file replaced or skipped are not evidence about the next one.
 	m.requestLogs(m.handle, "no")
 	p.file.watchHTTP = mpvID > 0 && p.file.mpv == mpvID && watchHTTP(p.file.path)
-	p.file.shortAt, p.file.streamPos, p.file.httpRejected = 0, 0, false
+	p.file.shortAt, p.file.streamPos, p.file.httpRejected, p.file.curlPartial = 0, 0, false, false
 	if p.file.watchHTTP {
 		m.requestLogs(m.handle, "warn")
 	}
@@ -207,6 +209,13 @@ func (p *Player) opened(m *mpv) {
 		if !p.file.progressive {
 			p.file.watchHTTP = false
 			m.requestLogs(m.handle, "no")
+		} else {
+			seekable, err := m.getFlag("seekable")
+			p.file.sequential = err == nil && !seekable
+			var size int64
+			if m.getProperty(m.handle, "file-size", formatInt64, unsafe.Pointer(&size)) >= 0 && size > 0 {
+				p.file.streamSize = uint64(size)
+			}
 		}
 	}
 	id := p.file.id
@@ -329,10 +338,19 @@ func (p *Player) changed(m *mpv, name string, t time.Duration) {
 
 func seconds(s float64) time.Duration { return time.Duration(s * float64(time.Second)) }
 
-func (p *Player) noteHTTP(message string) {
-	at := shortHTTPAt(message)
-	rejected := httpRejected(message)
-	if at == 0 && !rejected {
+func (p *Player) noteHTTP(backend, message string) {
+	var at uint64
+	var rejected, partial bool
+	switch backend {
+	case "ffmpeg":
+		at, rejected = shortHTTPAt(message), httpRejected(message)
+	case "curl":
+		// mpv only logs this after its own retries have ended. A "retrying"
+		// message and generic transport errors are not terminal short reads.
+		partial = strings.TrimSpace(message) == "transfer failed: Transferred a partial file"
+		rejected = httpRejected("http: " + strings.TrimSpace(message))
+	}
+	if at == 0 && !rejected && !partial {
 		return
 	}
 	p.fileMu.Lock()
@@ -340,6 +358,8 @@ func (p *Player) noteHTTP(message string) {
 	if p.file.watchHTTP && !p.file.seeking && p.file.mpv == p.activeMPV {
 		if rejected {
 			p.file.httpRejected = true
+		} else if partial {
+			p.file.curlPartial = true
 		} else if at >= p.file.streamPos {
 			p.file.shortAt = at
 		}

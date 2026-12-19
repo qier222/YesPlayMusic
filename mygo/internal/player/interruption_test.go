@@ -67,12 +67,19 @@ func TestOnlyAnExplicitShortHTTPBodyIsAnInterruption(t *testing.T) {
 // playback controller's synthetic events. Send a short HTTP body, then a
 // healthy byte-seekable response for the second open of the same track.
 func TestNativeTruncatedHTTPAudioSignalsInterruption(t *testing.T) {
+	t.Run("default", func(t *testing.T) { testTruncatedHTTPAudio(t, false) })
+	t.Run("ffmpeg", func(t *testing.T) { testTruncatedHTTPAudio(t, true) })
+}
+
+func testTruncatedHTTPAudio(t *testing.T, ffmpeg bool) {
+	t.Helper()
 	p, events := startMuted(t)
 	p.do(func(m *mpv) {
 		logError(m.set("ao", "null"))
-		// Exercise the FFmpeg HTTP diagnostic on newer mpv builds too.
-		// Older builds have no curl backend or corresponding option.
-		_ = m.set("curl-enabled", "no")
+		if ffmpeg {
+			// Older builds have no curl backend or corresponding option.
+			_ = m.set("curl-enabled", "no")
+		}
 	})
 	data, err := os.ReadFile(silence(t, 15*time.Second))
 	if err != nil {
@@ -243,5 +250,40 @@ func TestSeekDeferredUntilOpenRechecksExpiry(t *testing.T) {
 	p.opened(&mpv{})
 	if got.Kind != EventFailed || got.ID != 8 || got.Time != to || !errors.Is(got.Err, model.ErrStreamExpired) {
 		t.Fatalf("deferred seek event %+v", got)
+	}
+}
+
+func TestCurlRecoveryRequiresTerminalShortTransfer(t *testing.T) {
+	const partial = "transfer failed: Transferred a partial file"
+	for _, tc := range []struct {
+		name, log        string
+		pos, size        uint64
+		sequential, want bool
+	}{
+		{"past retries", partial, 100, 500, false, true},
+		{"sequential stream", partial, 100, 0, true, true},
+		{"later bytes completed", partial, 500, 500, false, false},
+		{"retry still in progress", "Transferred a partial file, retrying (#1) from 100", 100, 500, false, false},
+		{"ordinary failure", "transfer failed: Could not connect to server", 100, 500, false, false},
+		{"unknown seekable size", partial, 100, 0, false, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			p := Player{
+				activeMPV: 1,
+				file: playing{
+					entry: entry{mpv: 1}, watchHTTP: true, progressive: true, loaded: true,
+					position: 2 * time.Second, duration: 2 * time.Second,
+					streamPos: tc.pos, streamSize: tc.size, sequential: tc.sequential,
+				},
+			}
+			p.noteHTTP("curl", tc.log)
+			if got := p.file.interrupted(); got != tc.want {
+				t.Fatalf("interrupted = %v, want %v", got, tc.want)
+			}
+			p.noteHTTP("curl", "HTTP error 403")
+			if p.file.interrupted() {
+				t.Fatal("a rejected HTTP request was reported as a short transfer")
+			}
+		})
 	}
 }
