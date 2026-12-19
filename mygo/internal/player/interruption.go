@@ -73,14 +73,21 @@ func (r *resumeSeek) reached(got time.Duration) bool {
 	return got >= 0 && got >= r.at-250*time.Millisecond && got <= r.at+250*time.Millisecond
 }
 
-// A rejected HTTP request (including expired credentials and removed media)
-// is not a dropped connection. Never let an older short read override it.
-func httpRejected(message string) bool {
+// The status of an HTTP rejection (including expired credentials and removed media)
+// is distinguished from a dropped connection. Zero means no recognized rejection.
+func httpStatus(message string) int {
 	proto, status, ok := strings.Cut(strings.TrimSpace(message), ": HTTP error ")
 	if !ok || (proto != "http" && proto != "https") {
-		return false
+		return 0
 	}
 	code, _, _ := strings.Cut(status, " ")
 	n, err := strconv.Atoi(code)
-	return err == nil && len(code) == 3 && n >= 400 && n <= 599
+	if err == nil && len(code) == 3 && n >= 400 && n <= 599 {
+		return n
+	}
+	return 0
+}
+
+func (e entry) expiredOn(status int, now time.Time) bool {
+	return (status == 403 || status == 410) && !e.expiresAt.IsZero() && !now.Before(e.expiresAt)
 }

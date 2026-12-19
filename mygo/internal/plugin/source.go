@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"maps"
+	"math"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -877,6 +878,13 @@ func (s *Source) Stream(id, quality string) (*model.AudioStream, error) {
 	ok := err == nil && (u.Scheme == "http" || u.Scheme == "https" || u.Scheme == "file" && s.ownsFile(u))
 	if !ok {
 		return nil, s.fault(model.SourceFailed, OpStream, BadStream, st.URL)
+	}
+	if v, present := j["expiresAt"]; present && v != nil && u.Scheme != "file" {
+		ms, ok := v.(float64)
+		if !ok || ms <= 0 || ms > (1<<53)-1 || math.Trunc(ms) != ms {
+			return nil, s.fault(model.SourceFailed, OpStream, BadStream, "invalid expiresAt")
+		}
+		st.ExpiresAt = time.UnixMilli(int64(ms))
 	}
 	return st, nil
 }

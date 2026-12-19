@@ -23,6 +23,7 @@ const (
 
 	eventShutdown        = 1
 	eventLogMessage      = 2
+	eventNone            = 0
 	eventStartFile       = 6
 	eventEndFile         = 7
 	eventFileLoaded      = 8

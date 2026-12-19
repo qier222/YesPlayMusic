@@ -590,6 +590,13 @@ type AudioStream = {
   url: string;                // http(s)://，或插件目录 / 数据目录里的 file://
   type?: string;              // mp3、flac、m4a…
   quality?: string; bitRate?: number; size?: number;
+  // 可选，仅用于 HTTP(S) 地址。绝对 Unix 时间戳，单位毫秒，例如 Date.now() + lifetimeMs；
+  // 不是秒数或剩余时长。不知道过期时间就不要返回。
+  // 过期的预取地址不会打开；正在正常播放的连接不会被打断。
+  // 再次打开或跳转到已过期的地址，或明确到期后请求失败且播放器报告 HTTP 403/410 时，
+  // 本体可为同一首歌再次调用 stream，
+  // 最多续一次，并从原处继续。单凭 403 不会续签。请同时返回新请求头；完整本地缓存不需要续签。
+  expiresAt?: number;
   headers?: Record<string, string>;  // 播放器请求音频时带的请求头
   // ReplayGain，给「音量均衡」用。增益是 dB，峰值是线性值（1 = 0 dBFS）。
   // 文件自己带 ReplayGain 标签时以标签为准；服务器转码会丢标签，这时用这几个。

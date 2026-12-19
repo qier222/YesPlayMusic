@@ -23,9 +23,10 @@ const muteEnv = "YPM_MUTE"
 
 // File is something to play. The events of it carry its ID.
 type File struct {
-	ID   uint64
-	Path string // a file, or the web address of a stream
-	Gain Gain
+	ExpiresAt time.Time // source-declared HTTP request deadline
+	ID        uint64
+	Path      string // a file, or the web address of a stream
+	Gain      Gain
 	// Resume verifies a recovery seek before letting the reopened file play.
 	Resume bool
 	// Headers go with the request for a stream.
@@ -87,6 +88,7 @@ const (
 // audio device.
 type Player struct {
 	onEvent func(Event)
+	now     func() time.Time
 	silent  bool
 	stopped chan struct{}
 
@@ -120,9 +122,11 @@ type call struct {
 }
 
 // New starts a player, which calls onEvent on a goroutine of its own.
-func New(onEvent func(Event)) *Player {
+func New(onEvent func(Event)) *Player { return newPlayer(onEvent, time.Now) }
+
+func newPlayer(onEvent func(Event), now func() time.Time) *Player {
 	p := &Player{
-		onEvent: onEvent, silent: os.Getenv(muteEnv) != "", stopped: make(chan struct{}),
+		now: now, onEvent: onEvent, silent: os.Getenv(muteEnv) != "", stopped: make(chan struct{}),
 		loudness: loudness{fade: 1},
 	}
 	p.wake = sync.NewCond(&p.mu)
@@ -135,6 +139,10 @@ func New(onEvent func(Event)) *Player {
 func (p *Player) Load(f File, start time.Duration, paused bool) {
 	fail := func(err error) { p.onEvent(Event{Kind: EventFailed, ID: f.ID, Err: err}) }
 	p.add(call{fail: fail, run: func(m *mpv) {
+		if !f.ExpiresAt.IsZero() && !p.now().Before(f.ExpiresAt) {
+			fail(model.ErrStreamExpired)
+			return
+		}
 		if err := p.load(m, f, start, paused); err != nil {
 			fail(err)
 		}
@@ -154,7 +162,7 @@ func (p *Player) Queue(f File) {
 			log.Print(err) // the player stops after this file, as if none was queued
 			return
 		}
-		p.file.next = entry{id: f.ID, mpv: id, path: f.Path}
+		p.file.next = entry{id: f.ID, mpv: id, path: f.Path, expiresAt: f.ExpiresAt}
 	})
 }
 
@@ -203,12 +211,18 @@ func (p *Player) SetPaused(paused bool) {
 func (p *Player) Seek(to time.Duration) {
 	p.do(func(m *mpv) {
 		p.fileMu.Lock()
+		if !p.file.expiresAt.IsZero() && !p.now().Before(p.file.expiresAt) {
+			id := p.file.id
+			p.fileMu.Unlock()
+			p.onEvent(Event{Kind: EventFailed, ID: id, Time: to, Err: model.ErrStreamExpired})
+			return
+		}
 		defer p.fileMu.Unlock()
 		p.file.settling, p.file.seeking = true, true
 		if r := p.file.resume; r != nil {
 			r.at = to
 		}
-		p.file.shortAt, p.file.httpRejected = 0, false
+		p.file.shortAt, p.file.httpRejected, p.file.expiredResponse = 0, false, false
 		if p.file.watchHTTP {
 			m.requestLogs(m.handle, "no")
 			m.requestLogs(m.handle, "warn")
@@ -332,11 +346,18 @@ func (p *Player) load(m *mpv, f File, start time.Duration, paused bool) error {
 		return err
 	}
 	p.meter.hold()
+	// A loopback origin can reject a ticket before START_FILE is delivered.
+	// Subscribe before opening an explicitly expiring file. START_FILE still
+	// separates events from the previous entry on the event thread.
+	if !f.ExpiresAt.IsZero() {
+		m.requestLogs(m.handle, "no")
+		m.requestLogs(m.handle, "warn")
+	}
 	id, err := m.load(f.Path, "replace", append(f.options(), "start="+timeArg(start))...)
 	if err != nil {
 		return err
 	}
-	p.file = playing{entry: entry{id: f.ID, mpv: id, path: f.Path}, settling: true}
+	p.file = playing{entry: entry{id: f.ID, mpv: id, path: f.Path, expiresAt: f.ExpiresAt}, settling: true}
 	if checking {
 		p.file.resume = &resumeSeek{at: start, paused: paused}
 	}

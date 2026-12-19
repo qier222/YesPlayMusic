@@ -1,6 +1,10 @@
 package model
 
-import "time"
+import (
+	"errors"
+	"net/url"
+	"time"
+)
 
 // ImageSet is the small, medium and large URLs of an online image; any may be
 // empty.
@@ -173,12 +177,29 @@ type Mode struct {
 
 // AudioStream is where to play a song from.
 type AudioStream struct {
+	ExpiresAt          time.Time // deadline for opening the HTTP URL, if the plugin provided one
 	URL, Type, Quality string
 	BitRate, Size      int
 	Peak, Gain         float64
 	AlbumPeak          float64
 	AlbumGain          float64
 	Headers            map[string]string
+}
+
+// ErrStreamExpired reports an explicitly expired source URL.
+var ErrStreamExpired = errors.New("stream: source-declared playback URL has expired")
+
+// Expired reports whether the source's deadline has passed.
+func (s *AudioStream) Expired(now time.Time) bool {
+	return !s.ExpiresAt.IsZero() && !now.Before(s.ExpiresAt)
+}
+
+// Path is the stream for the player, turning a file URL into its native path.
+func (s *AudioStream) Path() string {
+	if u, err := url.Parse(s.URL); err == nil && u.Scheme == "file" {
+		return FilePath(u)
+	}
+	return s.URL
 }
 
 // HotSearch is a trending search and an optional note.

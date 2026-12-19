@@ -24,7 +24,16 @@ func (p *Playback) arm() {
 		return // the position is not where the song is
 	}
 	want, ok := p.follower()
-	if ok && p.armed.entry == want.ID && p.armed.file.Gain == p.gainOf() {
+	// A preloaded URL might still be valid now but unusable when the next
+	// track actually starts. Let the normal resolver fetch it at hand-off.
+	usable := func(f player.File) bool {
+		if f.ExpiresAt.IsZero() {
+			return true
+		}
+		left := max(0, p.duration.Peek()-p.position.Peek())
+		return time.Now().Add(left).Before(f.ExpiresAt)
+	}
+	if ok && p.armed.entry == want.ID && p.armed.file.Gain == p.gainOf() && usable(p.armed.file) {
 		return
 	}
 	p.disarm()
@@ -32,7 +41,7 @@ func (p *Playback) arm() {
 		// An online song whose stream is not found yet is armed on a later
 		// try, or plays after a short gap.
 		f, ready := p.newFile(want.Track)
-		if !ready {
+		if !ready || !usable(f) {
 			return
 		}
 		p.armed = armed{entry: want.ID, file: f}

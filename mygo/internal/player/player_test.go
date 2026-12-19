@@ -91,14 +91,15 @@ func silence(t *testing.T, length time.Duration) string {
 
 // startMuted starts a player that cannot be heard, and skips the test where
 // there is no libmpv or no audio device.
-func startMuted(t *testing.T) (*Player, chan Event) {
+func startMuted(t *testing.T) (*Player, chan Event) { t.Helper(); return startMutedAt(t, time.Now) }
+func startMutedAt(t *testing.T, now func() time.Time) (*Player, chan Event) {
 	t.Helper()
 	if _, err := openLibrary(); err != nil {
 		t.Skip("no libmpv here")
 	}
 	t.Setenv(muteEnv, "1")
 	events := make(chan Event, 1000)
-	p := New(func(e Event) { events <- e })
+	p := newPlayer(func(e Event) { events <- e }, now)
 	t.Cleanup(p.Close)
 	return p, events
 }

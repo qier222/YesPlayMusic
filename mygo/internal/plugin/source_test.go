@@ -56,6 +56,12 @@ func TestPluginAsASource(t *testing.T) {
 	if err != nil || !strings.HasSuffix(st.URL, "/bin?q=lossless") {
 		t.Errorf("stream = %+v, %v", st, err)
 	}
+	if st, err := s.Stream("ticket", "high"); err != nil || st.ExpiresAt.UnixMilli() != 1893456000000 {
+		t.Fatalf("ticket deadline: %+v %v", st, err)
+	}
+	if _, err := s.Stream("invalid-ticket", "high"); err == nil {
+		t.Fatal("accepted nonnumeric ticket deadline")
+	}
 	_, err = s.Stream("bad", "high")
 	wantKind(t, err, model.SourceFailed)
 	if st, err := s.Stream("own", "high"); err != nil || !strings.HasSuffix(st.URL, "/fixture/index.js") {

@@ -76,7 +76,7 @@ func TestPluginInvalidatesItsPaths(t *testing.T) {
 	if _, ok := a.Get("s@guest/8"); !ok {
 		t.Error("another song was dropped")
 	}
-	if _, _, ok := h.Streams.Ready(&model.Track{Source: "s", ID: "9"}); ok {
+	if _, ok := h.Streams.Ready(&model.Track{Source: "s", ID: "9"}); ok {
 		t.Error("the stream found ahead is still used")
 	}
 }

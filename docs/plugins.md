@@ -592,6 +592,14 @@ type AudioStream = {
   url: string;                // http(s)://, or a file:// in the plugin directory or its data directory
   type?: string;              // mp3, flac, m4a, etc.
   quality?: string; bitRate?: number; size?: number;
+  // Optional HTTP(S) link deadline: an absolute Unix timestamp in milliseconds
+  // (e.g. Date.now() + lifetimeMs), not seconds or a TTL. Omit if unknown.
+  // After expiry a preloaded URL is not opened. An already-open stream keeps
+  // playing. Opening or seeking an expired URL, or an HTTP 403/410 reported
+  // after the declared deadline on a failed request, lets the app call stream
+  // for this track again once and resume. A bare 403 does not trigger this.
+  // Return fresh headers too. Completed local cache files need no renewal.
+  expiresAt?: number;
   headers?: Record<string, string>;  // Headers the player sends when requesting audio
   // ReplayGain fields for Volume Normalization. Gain is in dB; peak is linear (1 = 0 dBFS).
   // File tags take priority; these fields are useful when server transcoding strips tags.

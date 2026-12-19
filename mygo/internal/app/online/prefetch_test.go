@@ -212,7 +212,7 @@ func TestHLSIsNotDownloadedButWhatFollowsIs(t *testing.T) {
 		t.Error("downloaded an HLS stream")
 	}
 	// Its stream was found all the same, so it plays at once.
-	if _, _, ok := g.streams.Ready(q[1]); !ok {
+	if _, ok := g.streams.Ready(q[1]); !ok {
 		t.Error("the HLS stream found ahead is not ready")
 	}
 }
@@ -220,14 +220,14 @@ func TestHLSIsNotDownloadedButWhatFollowsIs(t *testing.T) {
 func TestAPlayingSongIsKeptAndPlaysFromTheCacheNextTime(t *testing.T) {
 	g := newRig(t)
 	s := songs("a")[0]
-	path, headers, err := g.streams.Resolve(s)
-	if err != nil || !strings.HasSuffix(path, "/a.mp3") || headers["X-Id"] != "a" {
-		t.Fatalf("%q %v %v", path, headers, err)
+	st, err := g.streams.Resolve(s)
+	if err != nil || !strings.HasSuffix(st.Path(), "/a.mp3") || st.Headers["X-Id"] != "a" {
+		t.Fatalf("%+v %v", st, err)
 	}
 	until(t, "a cached", func() bool { return g.cached("a") })
-	path, headers, ok := g.streams.Ready(s)
-	if !ok || strings.HasPrefix(path, "http") || headers != nil {
-		t.Errorf("not from the cache: %q %v", path, headers)
+	st, ok := g.streams.Ready(s)
+	if !ok || strings.HasPrefix(st.Path(), "http") || st.Headers != nil {
+		t.Errorf("not from the cache: %+v", st)
 	}
 	if g.r.count("a") != 1 {
 		t.Errorf("asked %d times", g.r.count("a"))
@@ -240,8 +240,8 @@ func TestAStreamFoundAheadIsUsedOnce(t *testing.T) {
 	q := songs("a", "b")
 	g.pf.Follow(q[0], q[1:], true)
 	until(t, "b found", func() bool { return g.r.count("b") == 1 })
-	until(t, "b ready", func() bool { _, _, ok := g.streams.Ready(q[1]); return ok })
-	if _, _, err := g.streams.Resolve(q[1]); err != nil {
+	until(t, "b ready", func() bool { _, ok := g.streams.Ready(q[1]); return ok })
+	if _, err := g.streams.Resolve(q[1]); err != nil {
 		t.Fatal(err)
 	}
 	if g.r.count("b") != 1 {
@@ -260,7 +260,7 @@ func TestASongNoLongerPlayingStopsDownloading(t *testing.T) {
 		waitUntil(t, func() bool { return !g.streams.Audio.Downloading("src@guest/3") })
 	}()
 	for _, s := range list {
-		if _, _, err := g.streams.Resolve(s); err != nil {
+		if _, err := g.streams.Resolve(s); err != nil {
 			t.Fatal(err)
 		}
 	}

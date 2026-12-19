@@ -10,6 +10,8 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/qier222/YesPlayMusic/mygo/internal/model"
 )
 
 func TestOnlyAnExplicitShortHTTPBodyIsAnInterruption(t *testing.T) {
@@ -42,7 +44,7 @@ func TestOnlyAnExplicitShortHTTPBodyIsAnInterruption(t *testing.T) {
 		t.Fatal("no interruption")
 	}
 	f.httpRejected = true
-	if f.interrupted() || !httpRejected("https: HTTP error 403 Forbidden") || httpRejected("demuxer: HTTP error 404 abc") {
+	if f.interrupted() || httpStatus("https: HTTP error 403 Forbidden") != 403 || httpStatus("demuxer: HTTP error 404 abc") != 0 {
 		t.Fatal("HTTP denial is not a recoverable interruption")
 	}
 	f.httpRejected = false
@@ -151,5 +153,53 @@ func TestNativeReopenWithoutAUsableSeekDoesNotPlayFromZero(t *testing.T) {
 		case <-deadline:
 			t.Fatal("unseekable reopen did not fail")
 		}
+	}
+}
+
+// A real loopback origin rejects the first ticket. Only a 403/410 with a
+// source-declared deadline already reached may cause a renewal; a bare 403
+// or rejection for a still-valid ticket must remain an ordinary failure.
+func TestNativeStreamExpiryNeedsBothTicketAndRejection(t *testing.T) {
+	start := time.Unix(2000000000, 0)
+	for _, tc := range []struct {
+		name     string
+		deadline time.Time
+		status   int
+		renew    bool
+	}{
+		{"declared-past", start.Add(time.Minute), 403, true},
+		{"no-deadline", time.Time{}, 403, false}, {"future", start.Add(time.Hour), 403, false},
+		{"removed", start.Add(time.Minute), 404, false}, {"login", start.Add(time.Minute), 401, false},
+		{"gone-after-expiry", start.Add(time.Minute), 410, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var millis atomic.Int64
+			millis.Store(start.UnixMilli())
+			p, events := startMutedAt(t, func() time.Time { return time.UnixMilli(millis.Load()) })
+			p.do(func(m *mpv) { logError(m.set("ao", "null")) })
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				millis.Store(start.Add(time.Minute).UnixMilli())
+				http.Error(w, "unavailable", tc.status)
+			}))
+			defer srv.Close()
+			p.Load(File{ID: 8, Path: srv.URL + "/stream.wav", ExpiresAt: tc.deadline}, 0, false)
+			timeout := time.After(10 * time.Second)
+			for {
+				select {
+				case e := <-events:
+					if e.Kind == EventFailed && e.ID == 8 {
+						if got := errors.Is(e.Err, model.ErrStreamExpired); got != tc.renew {
+							t.Fatalf("got %v, renew=%v; want %v", e.Err, got, tc.renew)
+						}
+						return
+					}
+					if e.Kind == EventEnded && e.ID == 8 {
+						t.Fatal("failed request presented as EOF")
+					}
+				case <-timeout:
+					t.Fatal("no playback failure")
+				}
+			}
+		})
 	}
 }
