@@ -10,6 +10,8 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/qier222/YesPlayMusic/mygo/internal/model"
 )
 
 func TestOnlyAnExplicitShortHTTPBodyIsAnInterruption(t *testing.T) {
@@ -65,12 +67,19 @@ func TestOnlyAnExplicitShortHTTPBodyIsAnInterruption(t *testing.T) {
 // playback controller's synthetic events. Send a short HTTP body, then a
 // healthy byte-seekable response for the second open of the same track.
 func TestNativeTruncatedHTTPAudioSignalsInterruption(t *testing.T) {
+	t.Run("default", func(t *testing.T) { testTruncatedHTTPAudio(t, false) })
+	t.Run("ffmpeg", func(t *testing.T) { testTruncatedHTTPAudio(t, true) })
+}
+
+func testTruncatedHTTPAudio(t *testing.T, ffmpeg bool) {
+	t.Helper()
 	p, events := startMuted(t)
 	p.do(func(m *mpv) {
 		logError(m.set("ao", "null"))
-		// Exercise the FFmpeg HTTP diagnostic on newer mpv builds too.
-		// Older builds have no curl backend or corresponding option.
-		_ = m.set("curl-enabled", "no")
+		if ffmpeg {
+			// Older builds have no curl backend or corresponding option.
+			_ = m.set("curl-enabled", "no")
+		}
 	})
 	data, err := os.ReadFile(silence(t, 15*time.Second))
 	if err != nil {
@@ -156,5 +165,126 @@ func TestNativeReopenWithoutAUsableSeekDoesNotPlayFromZero(t *testing.T) {
 		case <-deadline:
 			t.Fatal("unseekable reopen did not fail")
 		}
+	}
+}
+
+// A request can start before expiry while its rejection is consumed after
+// expiry. These logs have no request timestamp and cannot trigger a renewal.
+func TestNativeHTTPRejectionsDoNotInferExpiry(t *testing.T) {
+	start := time.Unix(2000000000, 0)
+	for _, tc := range []struct {
+		name     string
+		deadline time.Time
+		status   int
+	}{
+		{"403 delivered at expiry", start.Add(time.Minute), 403},
+		{"no-deadline", time.Time{}, 403}, {"future", start.Add(time.Hour), 403},
+		{"removed", start.Add(time.Minute), 404}, {"login", start.Add(time.Minute), 401},
+		{"410 delivered at expiry", start.Add(time.Minute), 410},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var millis atomic.Int64
+			millis.Store(start.UnixMilli())
+			p, events := startMutedAt(t, func() time.Time { return time.UnixMilli(millis.Load()) })
+			p.do(func(m *mpv) { logError(m.set("ao", "null")) })
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				millis.Store(start.Add(time.Minute).UnixMilli())
+				http.Error(w, "unavailable", tc.status)
+			}))
+			defer srv.Close()
+			p.Load(File{ID: 8, Path: srv.URL + "/stream.wav", ExpiresAt: tc.deadline}, 0, false)
+			timeout := time.After(10 * time.Second)
+			for {
+				select {
+				case e := <-events:
+					if e.Kind == EventFailed && e.ID == 8 {
+						if errors.Is(e.Err, model.ErrStreamExpired) {
+							t.Fatalf("HTTP %d was attributed to expiry: %v", tc.status, e.Err)
+						}
+						return
+					}
+					if e.Kind == EventEnded && e.ID == 8 {
+						t.Fatal("failed request presented as EOF")
+					}
+				case <-timeout:
+					t.Fatal("no playback failure")
+				}
+			}
+		})
+	}
+}
+
+func TestNativeExpiredAtOpenDoesNotContactOrigin(t *testing.T) {
+	deadline := time.Unix(2000000000, 0)
+	var checked atomic.Int32
+	p, events := startMutedAt(t, func() time.Time {
+		if checked.Add(1) == 1 {
+			return deadline.Add(-time.Millisecond)
+		}
+		return deadline
+	})
+	var contacted atomic.Bool
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		contacted.Store(true)
+		w.WriteHeader(http.StatusForbidden)
+	}))
+	defer srv.Close()
+	p.Load(File{ID: 8, Path: srv.URL + "/stream.wav", ExpiresAt: deadline}, 3*time.Second, false)
+	e := waitFor(t, events, "expired at open", func(e Event) bool { return e.Kind == EventFailed })
+	if e.ID != 8 || e.Time != 3*time.Second || !errors.Is(e.Err, model.ErrStreamExpired) || contacted.Load() {
+		t.Fatalf("open event %+v, contacted origin %t", e, contacted.Load())
+	}
+}
+
+func TestSeekDeferredUntilOpenRechecksExpiry(t *testing.T) {
+	deadline := time.Unix(2000000000, 0)
+	to := 15 * time.Second
+	var got Event
+	p := &Player{
+		now:       func() time.Time { return deadline },
+		activeMPV: 3,
+		file:      playing{entry: entry{id: 8, mpv: 3, expiresAt: deadline}, seek: &to},
+		onEvent:   func(e Event) { got = e },
+	}
+	// No mpv calls are available. An expired seek must return before using any.
+	p.opened(&mpv{})
+	if got.Kind != EventFailed || got.ID != 8 || got.Time != to || !errors.Is(got.Err, model.ErrStreamExpired) {
+		t.Fatalf("deferred seek event %+v", got)
+	}
+}
+
+func TestCurlRecoveryRequiresTerminalShortTransfer(t *testing.T) {
+	const partial = "transfer failed: Transferred a partial file"
+	for _, tc := range []struct {
+		name, log        string
+		pos, size        uint64
+		sequential, want bool
+	}{
+		{"past retries", partial, 100, 500, false, true},
+		{"sequential stream", partial, 100, 0, true, true},
+		{"later bytes completed", partial, 500, 500, false, false},
+		{"known completion overrides sequential flag", partial, 500, 500, true, false},
+		{"retry still in progress", "Transferred a partial file, retrying (#1) from 100", 100, 500, false, false},
+		{"ordinary failure", "transfer failed: Could not connect to server", 100, 500, false, false},
+		{"unknown seekable size", partial, 100, 0, false, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			p := Player{
+				activeMPV: 1,
+				file: playing{
+					entry: entry{mpv: 1}, watchHTTP: true, progressive: true, loaded: true,
+					position: 2 * time.Second, duration: 2 * time.Second,
+					streamPos: tc.pos, streamSize: tc.size, sequential: tc.sequential,
+				},
+			}
+			p.noteHTTP("curl", tc.log)
+			if got := p.file.interrupted(); got != tc.want {
+				t.Fatalf("interrupted = %v, want %v", got, tc.want)
+			}
+			p.noteHTTP("curl", "HTTP error 403")
+			if p.file.interrupted() {
+				t.Fatal("a rejected HTTP request was reported as a short transfer")
+			}
+		})
 	}
 }

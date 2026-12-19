@@ -108,20 +108,39 @@ func TestPluginAsksReachTheApp(t *testing.T) {
 }
 
 func TestSignInPromptShowsWhileSigningIn(t *testing.T) {
-	e := newEnv(t, nil)
+	posts := make(chan func(), 32)
+	e := newEnv(t, func(o *Options) { o.Post = func(f func()) { posts <- f } })
 	writeAsksPlugin(t, filepath.Join(e.tmp, "support", "plugins", "asker"))
 	e.m.Load()
 	s := e.m.Plugin("asker")
-	signedIn := make(chan *model.Account, 1)
-	e.m.SignIn("asker", nil)
+	completed := make(chan error, 1)
+	e.m.SignIn("asker", func(_ *model.Account, err error) { completed <- err })
 	waitFor(t, func() bool { return e.m.ActiveSignInPrompt() != nil })
 	p := e.m.ActiveSignInPrompt()
 	if p.PluginID != "asker" || p.PluginName != "Asker" || p.QR != "https://example.test/qr" || p.Text != "Scan it" {
 		t.Fatalf("%+v", p)
 	}
-	go func() { _, _ = s.Invoke("finish", nil); signedIn <- nil }()
-	<-signedIn
-	waitFor(t, func() bool { return e.m.ActiveSignInPrompt() == nil && !e.m.SigningIn("asker") })
+	if _, err := s.Invoke("finish", nil); err != nil {
+		t.Fatal(err)
+	}
+	timeout := time.After(5 * time.Second)
+waitForSignIn:
+	for {
+		select {
+		case post := <-posts:
+			post()
+		case err := <-completed:
+			if err != nil {
+				t.Fatal(err)
+			}
+			break waitForSignIn
+		case <-timeout:
+			t.Fatal("sign-in did not complete")
+		}
+	}
+	if e.m.ActiveSignInPrompt() != nil || e.m.SigningIn("asker") {
+		t.Fatal("sign-in state outlived completion")
+	}
 	if a := e.m.Account("asker"); a == nil || a.ID != "u1" {
 		t.Errorf("account %+v", a)
 	}

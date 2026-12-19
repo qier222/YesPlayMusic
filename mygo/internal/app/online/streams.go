@@ -4,7 +4,7 @@ package online
 
 import (
 	"context"
-	"net/url"
+	"errors"
 	"slices"
 	"sync"
 	"time"
@@ -60,56 +60,74 @@ func (s *Streams) Key(t *model.Track) string {
 	return space + "/" + t.ID
 }
 
-// local turns a stream that is a file into its path.
-func local(st *model.AudioStream) string {
-	if u, err := url.Parse(st.URL); err == nil && u.Scheme == "file" {
-		return model.FilePath(u)
+// cached returns only completed local audio. It has neither a ticket deadline
+// nor network headers, irrespective of the original stream.
+func (s *Streams) cached(key string) (*model.AudioStream, bool) {
+	st, ok := s.Audio.Get(key)
+	if ok {
+		st.Headers = nil
+		st.ExpiresAt = time.Time{}
 	}
-	return st.URL
+	return st, ok
+}
+
+// fresh asks the plugin once; it must not return an already expired URL.
+func (s *Streams) fresh(t *model.Track) (*model.AudioStream, error) {
+	st, err := s.Stream(t.Source, t.ID, quality)
+	if err != nil {
+		return nil, err
+	}
+	if st != nil && st.Expired(s.now()) {
+		return nil, model.ErrStreamExpired
+	}
+	if st == nil {
+		return nil, errors.New("stream: source returned no usable playback URL")
+	}
+	return st, nil
+}
+
+func (p preloaded) valid(now time.Time) bool {
+	return now.Sub(p.at) < preloadTTL && !p.stream.Expired(now)
 }
 
 // Ready is where a song plays from, when that is known without asking its
 // source.
-func (s *Streams) Ready(t *model.Track) (string, map[string]string, bool) {
+func (s *Streams) Ready(t *model.Track) (*model.AudioStream, bool) {
 	key := s.Key(t)
-	if st, ok := s.Audio.Get(key); ok {
-		return local(st), nil, true
+	if st, ok := s.cached(key); ok {
+		return st, true
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if p, ok := s.preloaded[key]; ok && s.now().Sub(p.at) < preloadTTL {
-		return local(p.stream), p.stream.Headers, true
+	if p, ok := s.preloaded[key]; ok && p.valid(s.now()) {
+		return p.stream, true
 	}
-	return "", nil, false
+	return nil, false
 }
 
 // Reopen deliberately bypasses the preloaded link: the playback that
 // used it broke. A late response after the listener switches tracks must
 // not stop, replace or start a background download.
-func (s *Streams) Reopen(t *model.Track) (string, map[string]string, error) {
-	if st, ok := s.Audio.Get(s.Key(t)); ok {
-		return local(st), nil, nil
+func (s *Streams) Reopen(t *model.Track) (*model.AudioStream, error) {
+	if st, ok := s.cached(s.Key(t)); ok {
+		return st, nil
 	}
-	st, err := s.Stream(t.Source, t.ID, quality)
-	if err != nil {
-		return "", nil, err
-	}
-	return local(st), st.Headers, nil
+	return s.fresh(t)
 }
 
 // Resolve finds where a song plays from, asking its source when need be,
 // and keeps it in the cache as it plays. Off the main thread only.
-func (s *Streams) Resolve(t *model.Track) (string, map[string]string, error) {
+func (s *Streams) Resolve(t *model.Track) (*model.AudioStream, error) {
 	key := s.Key(t)
 	s.stopPlaying(key)
-	if st, ok := s.Audio.Get(key); ok {
-		return local(st), nil, nil
+	if st, ok := s.cached(key); ok {
+		return st, nil
 	}
 	st := s.take(key)
 	if st == nil {
 		var err error
-		if st, err = s.Stream(t.Source, t.ID, quality); err != nil {
-			return "", nil, err
+		if st, err = s.fresh(t); err != nil {
+			return nil, err
 		}
 	}
 	s.mu.Lock()
@@ -132,7 +150,7 @@ func (s *Streams) Resolve(t *model.Track) (string, map[string]string, error) {
 			s.mu.Unlock()
 		}()
 	}
-	return local(st), st.Headers, nil
+	return st, nil
 }
 
 // stopPlaying stops downloading the song that played before key: no one
@@ -151,7 +169,7 @@ func (s *Streams) take(key string) *model.AudioStream {
 	defer s.mu.Unlock()
 	p, ok := s.preloaded[key]
 	delete(s.preloaded, key)
-	if !ok || s.now().Sub(p.at) >= preloadTTL {
+	if !ok || !p.valid(s.now()) {
 		return nil
 	}
 	return p.stream
@@ -171,7 +189,7 @@ func (s *Streams) forget(keep []string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	for k, p := range s.preloaded {
-		if !slices.Contains(keep, k) || s.now().Sub(p.at) >= preloadTTL {
+		if !slices.Contains(keep, k) || !p.valid(s.now()) {
 			delete(s.preloaded, k)
 		}
 	}

@@ -187,7 +187,7 @@ func (p *Prefetch) pump() {
 		p.running = next.key
 		p.mu.Unlock()
 
-		st, err := p.Streams.Stream(next.track.Source, next.track.ID, quality)
+		st, err := p.Streams.fresh(next.track)
 		if err == nil {
 			p.Streams.preload(next.key, st)
 			if cache.Cacheable(st) {

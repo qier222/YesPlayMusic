@@ -56,7 +56,19 @@ func shortHTTPAt(message string) uint64 {
 func (f playing) interrupted() bool {
 	// An incomplete read on a container probe or seek isn't by itself an
 	// interrupted listen. Require actual playback and a clearly early end.
-	return f.watchHTTP && f.progressive && f.shortAt > 0 && !f.httpRejected && f.loaded && !f.settling && f.position > 0 && f.duration-f.position > time.Second
+	if !f.watchHTTP || !f.progressive || f.httpRejected || !f.loaded || f.settling || f.seeking || f.position <= 0 {
+		return false
+	}
+	if f.curlPartial {
+		// Compare bytes when the backend knows the size, even if the demuxer
+		// revised the duration down. Without a size, require a sequential
+		// transfer that cannot have been replaced by a later range request.
+		if f.streamSize == 0 {
+			return f.sequential
+		}
+		return f.streamPos > 0 && f.streamPos < f.streamSize
+	}
+	return f.shortAt > 0 && f.duration-f.position > time.Second
 }
 
 // resumeSeek keeps a reopened track paused until its first playback restart

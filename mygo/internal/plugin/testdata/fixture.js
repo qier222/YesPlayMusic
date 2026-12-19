@@ -97,6 +97,8 @@ export function lyrics({ id }) {
   throw e;
 }
 export function stream({ id, quality }) {
+  if (id === "ticket") return { url: "https://unused.test/stream", expiresAt: Date.UTC(2030, 0, 1) };
+  if (id === "invalid-ticket") return { url: "https://unused.test/stream", expiresAt: "2030-01-01" };
   return { url: id === "bad" ? "file:///etc/hosts" : id === "own" ? `file://${host.dir}/index.js` : host.setting("server") + "/bin?q=" + quality };
 }
 export function escape() { return import("../../outside.js"); }

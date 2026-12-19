@@ -32,7 +32,8 @@ func (p *Playback) arm() {
 		// An online song whose stream is not found yet is armed on a later
 		// try, or plays after a short gap.
 		f, ready := p.newFile(want.Track)
-		if !ready {
+		// A deadline must be checked at open, after any buffering delay.
+		if !ready || !f.ExpiresAt.IsZero() {
 			return
 		}
 		p.armed = armed{entry: want.ID, file: f}

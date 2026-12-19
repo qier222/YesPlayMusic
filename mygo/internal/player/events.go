@@ -5,8 +5,11 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 	"unsafe"
+
+	"github.com/qier222/YesPlayMusic/mygo/internal/model"
 )
 
 // positionStep is the least the position moves between two EventPositions.
@@ -39,9 +42,10 @@ type Event struct {
 
 // entry is a file that libmpv was given.
 type entry struct {
-	id   uint64
-	mpv  int64 // libmpv's own ID of it
-	path string
+	id        uint64
+	mpv       int64 // libmpv's own ID of it
+	path      string
+	expiresAt time.Time
 }
 
 // why adds to a failure that the file is gone, which libmpv does not tell.
@@ -65,19 +69,23 @@ type playing struct {
 	ended        bool           // whether it played to its end
 	seek         *time.Duration // where to go once it is open
 	settling     bool           // a load or seek is on its way: positions are stale
+	loadAt       time.Duration
 	position     time.Duration
 	duration     time.Duration
-	watchHTTP    bool // FFmpeg diagnostics for this HTTP entry
+	watchHTTP    bool // backend diagnostics for this HTTP entry
 	progressive  bool // confirmed non-segmented audio demuxer
 	seeking      bool // suppress read errors from a cancelled pre-seek request
 	httpRejected bool
 	shortAt      uint64 // an explicitly short response from FFmpeg
 	streamPos    uint64 // most recent byte position for this request
+	streamSize   uint64 // declared resource size, when the backend knows it
+	curlPartial  bool   // curl exhausted a transfer that did not deliver its declared bytes
+	sequential   bool   // backend reports the stream cannot seek to a new request
 }
 
 // listen hands on the events of libmpv until it shuts down.
 func (p *Player) listen(m *mpv) {
-	// mpv can deliver END and START before already-buffered FFmpeg logs.
+	// mpv can deliver END and START before already-buffered HTTP backend logs.
 	// Its on_load hook prevents the successor from reading until the drain
 	// completes, so late diagnostics still belong to the file that ended.
 	var pending *mpvEventEndFile
@@ -100,7 +108,7 @@ func (p *Player) listen(m *mpv) {
 				startID = 0
 			}
 			if hookID != 0 {
-				logError(m.check(m.hookContinue(m.handle, hookID)))
+				p.continueLoad(m, hookID)
 				hookID = 0
 			}
 		case eventShutdown:
@@ -110,13 +118,11 @@ func (p *Player) listen(m *mpv) {
 			if pending != nil {
 				hookID = id
 			} else {
-				logError(m.check(m.hookContinue(m.handle, id)))
+				p.continueLoad(m, id)
 			}
 		case eventLogMessage:
 			msg := (*mpvEventLogMessage)(ev.Data)
-			if goString(msg.Prefix) == "ffmpeg" {
-				p.noteHTTP(goString(msg.Text))
-			}
+			p.noteHTTP(goString(msg.Prefix), goString(msg.Text))
 		case eventStartFile:
 			id := (*mpvEventStartFile)(ev.Data).EntryID
 			if pending != nil {
@@ -149,6 +155,24 @@ func (p *Player) listen(m *mpv) {
 	}
 }
 
+// continueLoad checks at mpv's actual open boundary, after any initial wait.
+func (p *Player) continueLoad(m *mpv, hookID uint64) {
+	p.fileMu.Lock()
+	id, at := p.file.id, p.file.loadAt
+	expired := p.file.mpv != 0 && p.file.mpv == p.activeMPV &&
+		!p.file.expiresAt.IsZero() && !p.now().Before(p.file.expiresAt)
+	if expired {
+		p.file.ended = true
+		_, err := m.command("", "stop")
+		logError(err)
+	}
+	p.fileMu.Unlock()
+	logError(m.check(m.hookContinue(m.handle, hookID)))
+	if expired {
+		p.onEvent(Event{Kind: EventFailed, ID: id, Time: at, Err: model.ErrStreamExpired})
+	}
+}
+
 // started notices that libmpv went on to the queued file.
 func (p *Player) started(m *mpv, mpvID int64) {
 	p.fileMu.Lock()
@@ -162,7 +186,7 @@ func (p *Player) started(m *mpv, mpvID int64) {
 	// from a file replaced or skipped are not evidence about the next one.
 	m.requestLogs(m.handle, "no")
 	p.file.watchHTTP = mpvID > 0 && p.file.mpv == mpvID && watchHTTP(p.file.path)
-	p.file.shortAt, p.file.streamPos, p.file.httpRejected = 0, 0, false
+	p.file.shortAt, p.file.streamPos, p.file.httpRejected, p.file.curlPartial = 0, 0, false, false
 	if p.file.watchHTTP {
 		m.requestLogs(m.handle, "warn")
 	}
@@ -185,11 +209,23 @@ func (p *Player) opened(m *mpv) {
 		if !p.file.progressive {
 			p.file.watchHTTP = false
 			m.requestLogs(m.handle, "no")
+		} else {
+			seekable, err := m.getFlag("seekable")
+			p.file.sequential = err == nil && !seekable
+			var size int64
+			if m.getProperty(m.handle, "file-size", formatInt64, unsafe.Pointer(&size)) >= 0 && size > 0 {
+				p.file.streamSize = uint64(size)
+			}
 		}
 	}
 	id := p.file.id
 	if to := p.file.seek; to != nil {
 		p.file.seek = nil
+		if !p.file.expiresAt.IsZero() && !p.now().Before(p.file.expiresAt) {
+			p.fileMu.Unlock()
+			p.onEvent(Event{Kind: EventFailed, ID: id, Time: *to, Err: model.ErrStreamExpired})
+			return
+		}
 		logError(seek(m, *to))
 	}
 	p.fileMu.Unlock()
@@ -302,10 +338,19 @@ func (p *Player) changed(m *mpv, name string, t time.Duration) {
 
 func seconds(s float64) time.Duration { return time.Duration(s * float64(time.Second)) }
 
-func (p *Player) noteHTTP(message string) {
-	at := shortHTTPAt(message)
-	rejected := httpRejected(message)
-	if at == 0 && !rejected {
+func (p *Player) noteHTTP(backend, message string) {
+	var at uint64
+	var rejected, partial bool
+	switch backend {
+	case "ffmpeg":
+		at, rejected = shortHTTPAt(message), httpRejected(message)
+	case "curl":
+		// mpv only logs this after its own retries have ended. A "retrying"
+		// message and generic transport errors are not terminal short reads.
+		partial = strings.TrimSpace(message) == "transfer failed: Transferred a partial file"
+		rejected = httpRejected("http: " + strings.TrimSpace(message))
+	}
+	if at == 0 && !rejected && !partial {
 		return
 	}
 	p.fileMu.Lock()
@@ -313,6 +358,8 @@ func (p *Player) noteHTTP(message string) {
 	if p.file.watchHTTP && !p.file.seeking && p.file.mpv == p.activeMPV {
 		if rejected {
 			p.file.httpRejected = true
+		} else if partial {
+			p.file.curlPartial = true
 		} else if at >= p.file.streamPos {
 			p.file.shortAt = at
 		}

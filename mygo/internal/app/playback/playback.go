@@ -52,12 +52,12 @@ type Options struct {
 type Streams interface {
 	// Resolve finds it, off the main thread: a file in the cache, or the
 	// stream's address and the headers its requests need.
-	Resolve(t *model.Track) (path string, headers map[string]string, err error)
+	Resolve(t *model.Track) (*model.AudioStream, error)
 	// Reopen returns a complete cached file or gets a fresh stream descriptor
 	// without changing playback prefetch or starting another cache download.
-	Reopen(t *model.Track) (path string, headers map[string]string, err error)
+	Reopen(t *model.Track) (*model.AudioStream, error)
 	// Ready is what Resolve would give at once, if it knows already.
-	Ready(t *model.Track) (path string, headers map[string]string, ok bool)
+	Ready(t *model.Track) (*model.AudioStream, bool)
 }
 
 // Playback is the queue and the song playing. It is used on the main thread.
@@ -296,7 +296,8 @@ func (p *Playback) Handle(e player.Event) {
 	case player.EventEnded:
 		p.ended()
 	case player.EventFailed:
-		if errors.Is(e.Err, player.ErrStreamInterrupted) && online(p.current.Peek()) && e.Time > 0 && !p.retried && p.streams != nil {
+		renew := errors.Is(e.Err, model.ErrStreamExpired)
+		if (renew || errors.Is(e.Err, player.ErrStreamInterrupted) && e.Time > 0) && online(p.current.Peek()) && !p.retried && p.streams != nil {
 			p.recoverStream(e.Time)
 		} else {
 			p.fail(e.Err)
@@ -386,16 +387,20 @@ func (p *Playback) load(from time.Duration) {
 	} else {
 		p.engine.Stop() // the song before must not play on while this one is found
 		go func() {
-			path, headers, err := p.streams.Resolve(t)
+			st, err := p.streams.Resolve(t)
 			p.post(func() {
 				if p.file != f.ID || !p.loaded {
 					return // skipped meanwhile
+				}
+				if errors.Is(err, model.ErrStreamExpired) && !p.retried {
+					p.recoverStream(from)
+					return
 				}
 				if err != nil {
 					p.fail(err)
 					return
 				}
-				f.Path, f.Headers = path, headers
+				f.Path, f.Headers, f.ExpiresAt = st.Path(), st.Headers, st.ExpiresAt
 				p.engine.Load(f, from, !p.playing.Peek())
 				p.tellState(true)
 			})
@@ -422,8 +427,11 @@ func (p *Playback) newFile(t *model.Track) (player.File, bool) {
 	if p.streams == nil {
 		return f, false
 	}
-	path, headers, ok := p.streams.Ready(t)
-	f.Path, f.Headers = path, headers
+	st, ok := p.streams.Ready(t)
+	if !ok {
+		return f, false
+	}
+	f.Path, f.Headers, f.ExpiresAt = st.Path(), st.Headers, st.ExpiresAt
 	return f, ok
 }
 

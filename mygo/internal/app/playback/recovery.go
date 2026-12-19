@@ -24,7 +24,7 @@ func (p *Playback) recoverStream(at time.Duration) {
 	p.armed = armed{}
 	p.engine.Stop()
 	go func() {
-		path, headers, err := p.streams.Reopen(t)
+		st, err := p.streams.Reopen(t)
 		p.post(func() {
 			if !p.reopening || !p.loaded || p.file != f.ID {
 				return
@@ -36,7 +36,7 @@ func (p *Playback) recoverStream(at time.Duration) {
 				p.fail(err)
 				return
 			}
-			f.Path, f.Headers, f.Gain = path, headers, p.gainOf()
+			f.Path, f.Headers, f.ExpiresAt, f.Gain = st.Path(), st.Headers, st.ExpiresAt, p.gainOf()
 			p.engine.Load(f, p.resumeAt, !p.playing.Peek())
 			p.arm()
 		})

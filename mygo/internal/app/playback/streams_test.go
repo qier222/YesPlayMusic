@@ -13,35 +13,40 @@ import (
 
 // streams find online songs at stream://<id>, once let go.
 type streams struct {
-	mu      sync.Mutex
-	gate    chan struct{}
-	ready   map[string]bool
-	asked   []string
-	failing string
+	mu          sync.Mutex
+	gate        chan struct{}
+	ready       map[string]bool
+	asked       []string
+	failing     string
+	expiresAt   time.Time
+	failExpired bool
 }
 
-func (s *streams) Resolve(t *model.Track) (string, map[string]string, error) {
+func (s *streams) Resolve(t *model.Track) (*model.AudioStream, error) {
 	s.mu.Lock()
 	s.asked = append(s.asked, t.ID)
 	s.mu.Unlock()
 	<-s.gate
-	if t.ID == s.failing {
-		return "", nil, errors.New("gone")
+	if s.failExpired {
+		return nil, model.ErrStreamExpired
 	}
-	return "stream://" + t.ID, map[string]string{"X-Song": t.ID}, nil
+	if t.ID == s.failing {
+		return nil, errors.New("gone")
+	}
+	return &model.AudioStream{URL: "stream://" + t.ID, Headers: map[string]string{"X-Song": t.ID}}, nil
 }
 
-func (s *streams) Reopen(t *model.Track) (string, map[string]string, error) {
+func (s *streams) Reopen(t *model.Track) (*model.AudioStream, error) {
 	return s.Resolve(t)
 }
 
-func (s *streams) Ready(t *model.Track) (string, map[string]string, bool) {
+func (s *streams) Ready(t *model.Track) (*model.AudioStream, bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.ready[t.ID] {
-		return "stream://" + t.ID, map[string]string{"X-Song": t.ID}, true
+		return &model.AudioStream{ExpiresAt: s.expiresAt, URL: "stream://" + t.ID, Headers: map[string]string{"X-Song": t.ID}}, true
 	}
-	return "", nil, false
+	return nil, false
 }
 
 // online is a playback whose posts run when run says.
@@ -291,6 +296,66 @@ func TestNormalEndAndNonTransientFailuresDoNotRecover(t *testing.T) {
 	}
 }
 
+func TestStreamExpiredAtOpenRenewsOnceAndPreservesChoice(t *testing.T) {
+	o := startOnline(t)
+	o.src.ready["a"] = true
+	o.Play(onlineSongs("a", "b"), 0)
+	first := o.file
+	o.Handle(player.Event{Kind: player.EventFailed, ID: first, Err: model.ErrStreamExpired})
+	if !o.reopening {
+		t.Fatal("expired stream not renewed at start")
+	}
+	// An error for the old ticket cannot spend another request.
+	o.Handle(player.Event{Kind: player.EventFailed, ID: first, Err: model.ErrStreamExpired})
+	o.Seek(2 * time.Second)
+	o.Toggle()
+	close(o.src.gate)
+	o.run()
+	if !slices.Contains(o.engine.calls, "from 2s, paused true") || len(o.src.asked) != 1 {
+		t.Fatal(o.engine.calls, o.src.asked)
+	}
+	o.Handle(player.Event{Kind: player.EventFailed, ID: o.file, Err: model.ErrStreamExpired})
+	if o.Failed().Peek().Count != 1 || len(o.src.asked) != 1 {
+		t.Fatal("retried a replacement")
+	}
+	o.wantOrder("Ab")
+}
+
+func TestAnAlreadyExpiredPluginAnswerIsFetchedOnlyOnceMore(t *testing.T) {
+	o := startOnline(t)
+	o.src.failExpired = true
+	o.Play(onlineSongs("a", "b"), 0)
+	close(o.src.gate)
+	o.run()
+	o.run()
+	o.wantOrder("Ab")
+	if len(o.src.asked) != 2 || o.Failed().Peek().Count != 1 || o.Playing().Peek() {
+		t.Fatalf("expired renewable answer: %v, %+v", o.src.asked, o.Failed().Peek())
+	}
+}
+func TestExpiringFollowerWaitsForHandoff(t *testing.T) {
+	o := startOnline(t)
+	o.src.ready["a"], o.src.ready["b"] = true, true
+	o.Play(onlineSongs("a", "b"), 0)
+	o.src.expiresAt = time.Now().Add(time.Hour)
+	id := o.file
+	o.Handle(player.Event{Kind: player.EventPosition, ID: id, Time: 40 * time.Second})
+	if o.armed.entry != 0 || o.engine.queued != 0 {
+		t.Fatal("gave an expiring follower to the engine before handoff")
+	}
+	// The clock may pass the deadline while buffering, with no additional
+	// position events before EOF. Ready only returns usable snapshots.
+	o.src.mu.Lock()
+	o.src.ready["b"] = false
+	o.src.mu.Unlock()
+	o.Handle(player.Event{Kind: player.EventEnded, ID: id})
+	close(o.src.gate)
+	o.run()
+	o.wantOrder("aB")
+	if !slices.Contains(o.engine.calls, "load stream://b") || !slices.Equal(o.src.asked, []string{"b"}) {
+		t.Fatalf("handoff calls %v, resolutions %v", o.engine.calls, o.src.asked)
+	}
+}
 func TestSetPlayingPausesDuringStreamResolution(t *testing.T) {
 	o := startOnline(t)
 	o.Play(onlineSongs("a", "b"), 0)

@@ -374,17 +374,17 @@ func (noColors) Save(map[string]uint32) error { return nil }
 // streams finds every online song at once.
 type streams struct{}
 
-func (streams) Resolve(t *model.Track) (string, map[string]string, error) {
-	return "https://stream.test/" + t.ID, nil, nil
+func (streams) Resolve(t *model.Track) (*model.AudioStream, error) {
+	return &model.AudioStream{URL: "https://stream.test/" + t.ID}, nil
 }
 
-func (s streams) Reopen(t *model.Track) (string, map[string]string, error) {
+func (s streams) Reopen(t *model.Track) (*model.AudioStream, error) {
 	return s.Resolve(t)
 }
 
-func (s streams) Ready(t *model.Track) (string, map[string]string, bool) {
-	path, headers, _ := s.Resolve(t)
-	return path, headers, true
+func (s streams) Ready(t *model.Track) (*model.AudioStream, bool) {
+	st, _ := s.Resolve(t)
+	return st, true
 }
 
 // oneSource answers for whatever source is in use.

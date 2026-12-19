@@ -605,6 +605,12 @@ type AudioStream = {
   url: string;                // http(s)://，或插件目录 / 数据目录里的 file://
   type?: string;              // mp3、flac、m4a…
   quality?: string; bitRate?: number; size?: number;
+  // 可选，仅用于 HTTP(S) 地址。使用毫秒单位的正安全整数 Unix 时间戳，
+  // 例如 Date.now() + lifetimeMs。格式不合法的值会被忽略。
+  // 切歌时才打开带期限的地址。已打开的连接可以继续播放。
+  // 开播或跳转前若地址已到期，本体可为同一首歌再调用一次 stream 并从原处继续。
+  // HTTP 状态码本身不会触发续签。请同时返回新请求头，完整本地缓存无需续签。
+  expiresAt?: number;
   headers?: Record<string, string>;  // 播放器请求音频时带的请求头
   // ReplayGain，给「音量均衡」用。增益是 dB，峰值是线性值（1 = 0 dBFS）。
   // 文件自己带 ReplayGain 标签时以标签为准；服务器转码会丢标签，这时用这几个。
