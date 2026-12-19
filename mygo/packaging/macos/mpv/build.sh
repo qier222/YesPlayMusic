@@ -103,7 +103,7 @@ build_meson libplacebo -Ddemos=false
     make -j"$(sysctl -n hw.logicalcpu)" && make install
 )
 build_meson mpv -Db_lundef=true -Dlibmpv=true -Dcplayer=false \
-    -Dgpl=false -Dbuild-date=false -Dlua=disabled -Dcoreaudio=enabled -Diconv=enabled
+    -Dgpl=false -Dbuild-date=false -Dlua=disabled -Dgl=disabled -Dcoreaudio=enabled -Diconv=enabled
 
 lib="$app/Contents/Frameworks/libmpv.2.dylib"
 cp -L "$prefix/lib/libmpv.2.dylib" "$lib"
@@ -118,6 +118,8 @@ otool -L "$lib" | tail -n +2 | awk '
 cp "$here/README.md" "$here/sources.lock" "$notices/"
 for f in mpv/Copyright mpv/LICENSE.LGPL ffmpeg/LICENSE.md ffmpeg/COPYING.LGPLv2.1 \
     libass/COPYING libplacebo/LICENSE freetype/LICENSE.TXT freetype/docs/FTL.TXT \
-    fribidi/COPYING harfbuzz/COPYING fast_float/LICENSE-MIT; do
+    fribidi/COPYING harfbuzz/COPYING fast_float/LICENSE-MIT jinja/LICENSE.txt \
+    markupsafe/LICENSE.txt Vulkan-Headers/LICENSE.md Vulkan-Headers/LICENSES/Apache-2.0.txt \
+    Vulkan-Headers/LICENSES/MIT.txt; do
     cp "$f" "$notices/$(echo "$f" | tr / -)"
 done
