@@ -423,13 +423,13 @@ Use ES module `export` to expose functions by operation name. The app only calls
 
 | Function | Parameters | Returns | Description |
 | --- | --- | --- | --- |
-| `library` | `{ kind, offset }` | `SearchResult` | Full library for sources where the catalog is the user's library, such as a self-hosted server. `kind`: `tracks`, `albums`, `artists` or `playlists`; pagination matches `search`. Library uses this for songs and albums when provided. Its Artists tab always requires `followedArtists`. |
+| `library` | `{ kind, offset }` | `SearchResult` | Full library for sources where the catalog is the user's library, such as a self-hosted server. `kind`: `tracks`, `albums` or `playlists`; pagination matches `search`. Library uses this for songs and albums when provided. Since 3.2.0 the app no longer asks for `artists`: the Artists tab lists only `followedArtists`. |
 | `liked` | `{ offset }` | `TrackPage` | Liked songs. |
 | `isLiked` | `{ ids }` | `{ [id]: boolean }` or a `boolean[]` in the same order as `ids` | |
 | `like` | `{ id, on }` | | Like or unlike a track. |
 | `savedAlbums` | `{ offset }` | `Album[]` or `{ albums, more }` | Saved albums. |
 | `saveAlbum` | `{ id, on }` | | |
-| `followedArtists` | `{ offset, limit }` | `Artist[]` / `{ artists, more }` | The Library artist tab uses this optional list, never catalog artists or artists inferred from songs. Return an empty list when none are followed. Array pages end on an empty page; for the object form, set `more` explicitly. |
+| `followedArtists` | `{ offset, limit }` | `Artist[]` / `{ artists, more }` | The Library artist tab uses this optional list, never catalog artists or artists inferred from songs. Return an empty list when none are followed. Array pages end on an empty page; for the object form, set `more` explicitly. Available since 3.2.0. |
 | `followArtist` | `{ id, on }` | | Optional write action. Follow controls require both `followedArtists` and `followArtist`. |
 | `recent` | | `Track[]` | Recently played tracks. |
 | `played` | `{ id }` | | A track from this source has been listened to long enough (see [Scrobbling](#scrobbling)). Use it to record plays on the source's service. Only the source that owns the track receives it. Errors are ignored. |
@@ -744,7 +744,7 @@ host.cache.invalidate(["home", "browse"]); // several paths at once
 | `browse`, `browse/<page>` | Browse pages |
 | `profile` | The plugin's own profile (no subpaths) |
 | `hotSearches` | Hot searches (no subpaths) |
-| `library`, `library/tracks`, `library/albums`, `library/artists`, `library/playlists` | The user's library; also drops the in-memory library snapshot so it is reloaded |
+| `library`, `library/tracks`, `library/albums`, `library/artists`, `library/playlists` | The user's library (`library/artists` is the `followedArtists` list); also drops the in-memory library snapshot so it is reloaded |
 | `album/<id>`, `artist/<id>`, `playlist/<id>` | Detail pages; the bare roots work as prefixes (`artist` covers every artist) |
 | `lyrics/<id>`, `similar/<id>` | Lyrics and similar tracks; the bare roots work as prefixes |
 | `stream`, `stream/<trackId>` | Cached audio files: `stream/<trackId>` covers one track, `stream` all cached audio of the plugin. Also drops a matching preloaded stream and cancels matching downloads in progress |
