@@ -361,6 +361,9 @@
   "mcpStdioConfigLabel": "Configurazione bridge Stdio",
   "mcpPortStartFailed": "Avvio fallito sulla porta {port}: {error}",
 
+  "tabFolders": "Cartelle",
+  "settingsLibraryFolders": "Mostra le cartelle nella libreria",
+  "libraryNoFolders": "Nessuna cartella con musica",
   "tabSongs": "Brani",
   "tabAlbums": "Album",
   "tabPlaylists": "Playlist",

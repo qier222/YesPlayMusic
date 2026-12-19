@@ -361,6 +361,9 @@
   "mcpStdioConfigLabel": "Konfiguracja mostka Stdio",
   "mcpPortStartFailed": "Nie udało się uruchomić na porcie {port}: {error}",
 
+  "tabFolders": "Foldery",
+  "settingsLibraryFolders": "Pokaż foldery w bibliotece",
+  "libraryNoFolders": "Brak folderów z muzyką",
   "tabSongs": "Utwory",
   "tabAlbums": "Albumy",
   "tabPlaylists": "Playlisty",

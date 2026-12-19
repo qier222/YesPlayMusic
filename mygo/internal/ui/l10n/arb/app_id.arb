@@ -361,6 +361,9 @@
   "mcpStdioConfigLabel": "Konfigurasi jembatan Stdio",
   "mcpPortStartFailed": "Gagal memulai di port {port}: {error}",
 
+  "tabFolders": "Folder",
+  "settingsLibraryFolders": "Tampilkan folder di Pustaka",
+  "libraryNoFolders": "Tidak ada folder berisi musik",
   "tabSongs": "Lagu",
   "tabAlbums": "Album",
   "tabPlaylists": "Playlist",

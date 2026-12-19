@@ -112,6 +112,7 @@ const (
 	TrackChangeNotification
 	DynamicIsland
 	DockArt
+	ShowLibraryFolders
 )
 
 func (t Toggle) field(p *platform.Prefs) **bool {
@@ -128,12 +129,14 @@ func (t Toggle) field(p *platform.Prefs) **bool {
 	return nil
 }
 
-// On tells whether a choice is on. All but MiniLyric are on until turned
-// off, as in Flutter.
+// On tells whether a choice is on.
 func (s *Settings) On(t Toggle) bool {
 	return s.read(func(p *platform.Prefs) any {
-		if t == MiniLyric {
+		switch t {
+		case MiniLyric:
 			return p.MiniLyric
+		case ShowLibraryFolders:
+			return p.ShowLibraryFolders
 		}
 		v := *t.field(p)
 		return v == nil || *v
@@ -143,11 +146,14 @@ func (s *Settings) On(t Toggle) bool {
 // Set turns a choice on or off.
 func (s *Settings) Set(t Toggle, on bool) {
 	s.change(func(p *platform.Prefs) {
-		if t == MiniLyric {
+		switch t {
+		case MiniLyric:
 			p.MiniLyric = on
-			return
+		case ShowLibraryFolders:
+			p.ShowLibraryFolders = on
+		default:
+			*t.field(p) = &on
 		}
-		*t.field(p) = &on
 	})
 }
 

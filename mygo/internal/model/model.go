@@ -116,6 +116,7 @@ const (
 	FromLibrary  OriginKind = "library"
 	FromAlbum    OriginKind = "album"
 	FromPlaylist OriginKind = "playlist"
+	FromFolder   OriginKind = "folder"
 	FromSearch   OriginKind = "search"
 	FromStation  OriginKind = "station"
 )

@@ -361,6 +361,9 @@
   "mcpStdioConfigLabel": "Cấu hình cầu nối Stdio",
   "mcpPortStartFailed": "Không thể khởi động trên cổng {port}: {error}",
 
+  "tabFolders": "Thư mục",
+  "settingsLibraryFolders": "Hiện thư mục trong thư viện",
+  "libraryNoFolders": "Không có thư mục chứa nhạc",
   "tabSongs": "Bài hát",
   "tabAlbums": "Album",
   "tabPlaylists": "Danh sách phát",

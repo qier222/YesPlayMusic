@@ -36,8 +36,9 @@ type Prefs struct {
 	Start string `json:"start,omitempty"`
 	// HomeLayout is the sections of home and Discover pages as last shown, by
 	// page, each "style:count": their outlines show as they load next time.
-	HomeLayout map[string][]string `json:"homeLayout,omitempty"`
-	MiniLyric  bool                `json:"miniLyric,omitempty"`
+	HomeLayout         map[string][]string `json:"homeLayout,omitempty"`
+	ShowLibraryFolders bool                `json:"showLibraryFolders,omitempty"`
+	MiniLyric          bool                `json:"miniLyric,omitempty"`
 	// These are on unless turned off, so nil is on.
 	KeepRunning             *bool `json:"keepRunning,omitempty"`
 	TrackChangeNotification *bool `json:"trackChangeNotification,omitempty"`

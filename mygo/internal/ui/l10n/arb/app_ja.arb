@@ -359,6 +359,9 @@
   "mcpStdioConfigLabel": "Stdio ブリッジ設定",
   "mcpPortStartFailed": "ポート {port} の起動に失敗しました：{error}",
 
+  "tabFolders": "フォルダー",
+  "settingsLibraryFolders": "ライブラリにフォルダーを表示",
+  "libraryNoFolders": "音楽が入ったフォルダーがありません",
   "tabSongs": "曲",
   "tabAlbums": "アルバム",
   "tabPlaylists": "プレイリスト",

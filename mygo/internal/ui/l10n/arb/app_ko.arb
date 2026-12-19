@@ -359,6 +359,9 @@
   "mcpStdioConfigLabel": "Stdio 브리지 설정",
   "mcpPortStartFailed": "포트 {port} 시작 실패: {error}",
 
+  "tabFolders": "폴더",
+  "settingsLibraryFolders": "보관함에 폴더 표시",
+  "libraryNoFolders": "음악이 있는 폴더가 없습니다",
   "tabSongs": "노래",
   "tabAlbums": "앨범",
   "tabPlaylists": "플레이리스트",
