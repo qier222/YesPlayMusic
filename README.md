@@ -79,7 +79,7 @@ The official macOS and Windows builds use Sparkle and WinSparkle for updates; 3.
 ### Also by the creator of YesPlayMusic
 
 <p>
-  <a href="https://apps.apple.com/app/id6826772133">
+  <a href="https://go.qier222.com/rw-ypm-readme">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="./docs/images/profile-rewind-dark.png">
       <img src="./docs/images/profile-rewind-light.png" width="100%" alt="Rewind — Collect, style and play the music you love on iPhone and iPad">

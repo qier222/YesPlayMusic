@@ -79,7 +79,7 @@ macOS 和 Windows 正式版分别用 Sparkle 和 WinSparkle 更新，3.0 和 3.1
 ### YesPlayMusic 作者的其他作品
 
 <p>
-  <a href="https://apps.apple.com/app/id6826772133">
+  <a href="https://go.qier222.com/rw-ypm-readme">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="./docs/images/profile-rewind-zh-CN-dark.png">
       <img src="./docs/images/profile-rewind-zh-CN-light.png" width="100%" alt="Rewind — 在 iPhone 和 iPad 上收藏、定制和播放你喜爱的音乐">
