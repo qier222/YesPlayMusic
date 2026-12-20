@@ -360,6 +360,13 @@ func run() error {
 		}
 	}
 	maximized := ui.NewSignal(false)
+	fullscreen := ui.NewSignal(false)
+	shellApp.FullScreen = fullscreen
+	shellApp.ToggleFullScreen = func() {
+		if window != nil {
+			window.ToggleFullScreen()
+		}
+	}
 	if runtime.GOOS == "windows" {
 		shellApp.Caption = &shell.Caption{
 			Minimize: func() { window.Minimize() }, Close: func() { window.Close() }, Maximized: maximized,
@@ -404,6 +411,9 @@ func run() error {
 		window.OnMaximize(func() { maximized.Set(true) })
 		window.OnUnmaximize(func() { maximized.Set(false) })
 		maximized.Set(window.IsMaximized())
+		window.OnEnterFullScreen(func() { fullscreen.Set(true) })
+		window.OnLeaveFullScreen(func() { fullscreen.Set(false) })
+		fullscreen.Set(window.IsFullScreen())
 		if buttons != nil {
 			buttons.attach(window)
 		}

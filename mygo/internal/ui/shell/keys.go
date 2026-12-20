@@ -88,6 +88,11 @@ func keys(app App) {
 		bind(ui.Cmd, ui.KeyS, false, app.Playback.ToggleShuffle)
 		bind(ui.Cmd, ui.KeyR, false, app.Playback.CycleRepeat)
 		bind(ui.Cmd, ui.KeyP, false, app.toggleNowPlaying)
+		// F11 toggles full screen while typing too, as the window's own
+		// system key does on Windows and Linux.
+		typing = true
+		bind(0, ui.KeyF11, false, app.toggleFullScreen)
+		typing = false
 		bind(ui.Cmd, ui.KeyBracketLeft, false, nav.Back)
 		bind(ui.Cmd, ui.KeyBracketRight, false, nav.Forward)
 		bind(ui.Cmd, ui.KeyComma, false, app.openSettings)
@@ -126,6 +131,12 @@ func (app App) toggleNowPlaying() {
 func (app App) closeWindow() {
 	if app.CloseWindow != nil {
 		app.CloseWindow()
+	}
+}
+
+func (app App) toggleFullScreen() {
+	if app.ToggleFullScreen != nil {
+		app.ToggleFullScreen()
 	}
 }
 
