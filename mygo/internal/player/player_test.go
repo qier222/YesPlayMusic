@@ -103,6 +103,7 @@ func startMutedAt(t *testing.T, now func() time.Time) (*Player, chan Event) {
 	t.Setenv(muteEnv, "1")
 	events := make(chan Event, 1000)
 	p := newPlayer(func(e Event) { events <- e }, now)
+	p.Start()
 	t.Cleanup(p.Close)
 	return p, events
 }
@@ -354,4 +355,16 @@ func TestStreamsGoThroughTheProxy(t *testing.T) {
 	default:
 		t.Error("the proxy was not asked")
 	}
+}
+
+func TestCloseBeforeStartDoesNotLaunchThePlayer(t *testing.T) {
+	p := New(func(Event) { t.Error("unexpected playback event") })
+	p.SetVolume(.5)
+	p.Close()
+	select {
+	case <-p.stopped:
+	default:
+		t.Fatal("an unstarted player did not stop")
+	}
+	p.Start() // A late ready callback must not reopen the player.
 }

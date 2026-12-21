@@ -159,6 +159,13 @@ func run() error {
 
 	var playing *playback.Playback
 	engine := player.New(func(e player.Event) { post(func() { playing.Handle(e) }) })
+	if runtime.GOOS == "linux" {
+		// GTK sets the process locale during initialization. Open libmpv only
+		// afterwards so its C numeric locale survives for the entire session.
+		mygo.App.WhenReady(engine.Start)
+	} else {
+		engine.Start()
+	}
 	playing = playback.New(engine, playback.Options{
 		Sound: playback.Sound{
 			Volume: chosen.Volume, Muted: chosen.Muted, Gain: chosen.Gain, Equalizer: chosen.Equalizer,
