@@ -633,6 +633,8 @@
   "eqPresetElectronic": "Eletrônica",
   "eqPresetCustom": "Personalizado",
 
+  "actionEnterFullScreen": "Entrar em tela cheia",
+  "actionExitFullScreen": "Sair da tela cheia",
   "sleepTimer": "Timer de sono",
   "sleepMinutes": "{n} min",
   "sleepCustom": "Personalizado…",

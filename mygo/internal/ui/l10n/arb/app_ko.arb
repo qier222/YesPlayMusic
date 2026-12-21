@@ -624,6 +624,8 @@
   "eqPresetJazz": "재즈",
   "eqPresetElectronic": "일렉트로닉",
   "eqPresetCustom": "사용자 지정",
+  "actionEnterFullScreen": "전체 화면으로 전환",
+  "actionExitFullScreen": "전체 화면 종료",
   "sleepTimer": "취침 타이머",
   "sleepMinutes": "{n}분",
   "sleepCustom": "사용자 지정…",

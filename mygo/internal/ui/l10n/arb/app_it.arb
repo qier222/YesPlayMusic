@@ -633,6 +633,8 @@
   "eqPresetElectronic": "Elettronica",
   "eqPresetCustom": "Personalizzato",
 
+  "actionEnterFullScreen": "Attiva schermo intero",
+  "actionExitFullScreen": "Esci da schermo intero",
   "sleepTimer": "Timer di spegnimento",
   "sleepMinutes": "{n} min",
   "sleepCustom": "Personalizzato…",

@@ -13,6 +13,8 @@ func ActionFollowing() string                 { return t("actionFollowing") }
 func ActionUnfollow() string                  { return t("actionUnfollow") }
 func WindowMinimize() string                  { return t("windowMinimize") }
 func WindowMaximize() string                  { return t("windowMaximize") }
+func ActionEnterFullScreen() string           { return t("actionEnterFullScreen") }
+func ActionExitFullScreen() string            { return t("actionExitFullScreen") }
 func WindowRestore() string                   { return t("windowRestore") }
 func ActionApply() string                     { return t("actionApply") }
 func ActionReset() string                     { return t("actionReset") }
