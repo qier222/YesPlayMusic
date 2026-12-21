@@ -178,6 +178,7 @@ func TestUnmutablePlayerEndsLibmpv(t *testing.T) {
 	}
 	t.Setenv(muteEnv, "1")
 	p := New(func(Event) {})
+	p.Start()
 	defer p.Close()
 	select {
 	case <-ended:
