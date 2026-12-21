@@ -25,7 +25,23 @@ jobs:
           s = p.read_text()
           old = "        tag: v3.2.0\n        commit: aa73c79bb0d08740ace63fe2102a969449bc6295\n"
           assert s.count(old) == 1
-          p.write_text(s.replace(old, "        commit: 54c14d1f502bb52526119170d121a4c97623d004\n"))
+          s = s.replace(old, "        commit: 54c14d1f502bb52526119170d121a4c97623d004\n")
+          # Match Flathub's /app/lib layout with Ubuntu's flatpak-builder.
+          # Host Meson defaults can put libraries and pkg-config in lib64.
+          import re
+          modules = re.split(r"(?=^[ ]+- name: )", s, flags=re.M)
+          for idx, module in enumerate(modules):
+              match = re.search(r"^([ ]+)buildsystem: meson$", module, re.M)
+              if not match:
+                  continue
+              indent = match.group(1)
+              opts = indent + "config-opts:\n"
+              flag = indent + "  - --libdir=lib\n"
+              if opts in module:
+                  modules[idx] = module.replace(opts, opts + flag, 1)
+              else:
+                  modules[idx] = module[:match.end()+1] + opts + flag + module[match.end()+1:]
+          p.write_text("".join(modules))
           PY
       - name: Install Flatpak build tools
         run: |
@@ -36,7 +52,8 @@ jobs:
         run: |
           flatpak-builder --user --install-deps-from=flathub --default-branch=test             --repo=repo --force-clean build-dir io.github.qier222.YesPlayMusic.yaml
           flatpak build-bundle --arch=x86_64             --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo             repo YesPlayMusic-PR2718-54c14d1-x86_64.flatpak io.github.qier222.YesPlayMusic test
-          flatpak info --show-ref --user org.gnome.Platform//51
+          flatpak install --user --noninteractive ./YesPlayMusic-PR2718-54c14d1-x86_64.flatpak
+          flatpak info --show-ref --user io.github.qier222.YesPlayMusic test | grep -Fx 'app/io.github.qier222.YesPlayMusic/x86_64/test'
           ls -lh YesPlayMusic-PR2718-54c14d1-x86_64.flatpak
       - uses: actions/upload-artifact@v7
         with:
