@@ -20,7 +20,7 @@ const (
 	sleepDigits  = 3
 )
 
-// more opens the current song’s menu with the sleep timer at the end.
+// more opens the song actions and Now Playing controls.
 func (n *Page) more(button ui.Element) {
 	asking := ui.NewSignal(false)
 	menu := button.MenuBase(ui.NewSignal(false))
@@ -37,6 +37,13 @@ func (n *Page) more(button ui.Element) {
 			}
 			widget.Submenu(menu, widget.MenuRow{Label: l10n.SleepTimer(), Checked: on}, widget.MenuHeight(rows, lines, false),
 				func(sub *ui.MenuParts, _ func(float32)) { n.sleepItems(sub, asking) })
+			if n.FullScreen != nil && n.ToggleFullScreen != nil && !n.FullScreen.Peek() {
+				widget.MenuItem(menu.Item(), widget.MenuRow{Label: l10n.ActionEnterFullScreen()}).OnClick(func() {
+					if !n.FullScreen.Peek() {
+						n.ToggleFullScreen()
+					}
+				})
+			}
 		})
 	}, ui.Placement{Side: ui.SideTop, Align: s.End, Offset: 8, EdgeMargin: 8})
 	n.askSleep(asking)

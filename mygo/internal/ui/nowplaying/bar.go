@@ -58,6 +58,15 @@ func (n *Page) bar(c *controls) {
 				return white(0.85)
 			},
 		})
+		if n.FullScreen != nil && n.ToggleFullScreen != nil {
+			ui.Show(n.FullScreen.Get, func() {
+				widget.Segment(button, 24, func() {
+					if n.FullScreen.Peek() {
+						n.ToggleFullScreen()
+					}
+				}, fixed("exit-full-screen", l10n.ActionExitFullScreen(), theme.White))
+			})
+		}
 		n.more(widget.Segment(button, 24, nil, fixed("more", l10n.ActionMore(), theme.White)))
 	})
 }

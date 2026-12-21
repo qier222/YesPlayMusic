@@ -66,6 +66,8 @@ type Page struct {
 	// FullScreen tells whether the window is in full screen; nil in tests
 	// that need none.
 	FullScreen *ui.Signal[bool]
+	// ToggleFullScreen requests a native window transition.
+	ToggleFullScreen func()
 
 	drafting *ui.Signal[*draft] // the comment being written, if one is
 	// feeds are the comments read, and feedKeys in which order they were

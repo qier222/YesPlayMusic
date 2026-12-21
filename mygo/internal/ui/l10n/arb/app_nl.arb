@@ -633,6 +633,8 @@
   "eqPresetElectronic": "Elektronisch",
   "eqPresetCustom": "Aangepast",
 
+  "actionEnterFullScreen": "Volledig scherm openen",
+  "actionExitFullScreen": "Volledig scherm verlaten",
   "sleepTimer": "Slaaptimer",
   "sleepMinutes": "{n} min",
   "sleepCustom": "Aangepast…",
