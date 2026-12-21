@@ -21,16 +21,17 @@ var button = widget.SegmentLook{
 }
 
 // bar is the controls at the bottom.
-func (n *Page) bar() {
+func (n *Page) bar(c *controls) {
 	pb := n.Playback
 	fixed := func(icon, label string, color s.Color) func() widget.SegmentState {
 		return func() widget.SegmentState { return widget.SegmentState{Icon: icon, Label: label, Color: color} }
 	}
-	ui.Row().PassThrough(true).Style(
+	ui.Row().PassThrough(true).IgnoreInput(c.gone).AccessHidden(c.gone).Style(
 		s.Position(s.Absolute), s.Left(margin), s.Right(margin), s.Bottom(barBottom), s.Gap(8), s.Align(s.End),
+		ui.LiveOpacity(func() float32 { return 1 - c.hidden.Get() }),
 	).Children(func() {
 		widget.Segment(button, 24, n.Navigation.CloseNowPlaying, fixed("chevron-down", l10n.ActionCollapse(), theme.White))
-		n.progress()
+		n.progress(c)
 		widget.Segment(button, 24, pb.ToggleShuffle, func() widget.SegmentState {
 			return widget.ShuffleState(pb, theme.Accent, theme.White)
 		})
@@ -63,7 +64,7 @@ func (n *Page) bar() {
 
 // progress writes the times in white, and in black where the part played is
 // under them: an edge within a digit splits it.
-func (n *Page) progress() {
+func (n *Page) progress(c *controls) {
 	times := s.Of(theme.Text(14, 700, theme.Body), theme.Digits)
 	var b *widget.Progress
 	b = widget.NewProgress(n.Playback, widget.ProgressLook{
@@ -74,6 +75,7 @@ func (n *Page) progress() {
 		Ahead:     white(0.25),
 		Pointer:   theme.White,
 		Tip:       s.Background(black(0.75)),
+		Moved:     c.wake,
 		Over: func(p *ui.Painter, r ui.Rect, x float32) {
 			elapsed, total := p.ShapeText(ui.Untrack(b.Elapsed), times, 0), p.ShapeText(ui.Untrack(b.Total), times, 0)
 			write := func(c s.Color) {

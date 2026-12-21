@@ -22,6 +22,8 @@ type ProgressLook struct {
 	Tip       s.Attr  // the background of the time at the pointer
 	// Over paints over the parts, which meet at x.
 	Over func(p *ui.Painter, r ui.Rect, x float32)
+	// Moved is called as the pointer moves over the bar or drags it.
+	Moved func()
 }
 
 // Progress shows how far the song is, and is dragged to go elsewhere.
@@ -46,7 +48,7 @@ func (b *Progress) View(inside func()) {
 		Range(0, 1, b.fraction).Value(b.Elapsed).
 		Style(b.look.Box, s.Radius(b.look.Radius), s.Cursor(s.CursorPointer)).
 		Draw(b.draw).
-		OnPointerMove(func(x, _ float32) { b.pointer.Set(x) }).
+		OnPointerMove(func(x, _ float32) { b.pointer.Set(x); b.moved() }).
 		OnHover(func(in bool) {
 			if !in {
 				b.pointer.Set(-1)
@@ -84,9 +86,11 @@ func (b *Progress) drag(e ui.PointerEvent) {
 	}
 	switch e.Kind {
 	case ui.PointerPress:
+		b.moved()
 		b.dragging.Set(true)
 		b.pb.Scrub(b.timeAt(e.X))
 	case ui.PointerMove:
+		b.moved()
 		if b.dragging.Peek() {
 			b.pb.Scrub(b.timeAt(e.X))
 		}
@@ -95,6 +99,12 @@ func (b *Progress) drag(e ui.PointerEvent) {
 			b.dragging.Set(false)
 			b.pb.Seek(b.pb.Position().Peek())
 		}
+	}
+}
+
+func (b *Progress) moved() {
+	if b.look.Moved != nil {
+		b.look.Moved()
 	}
 }
 

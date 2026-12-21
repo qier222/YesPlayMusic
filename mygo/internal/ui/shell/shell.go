@@ -83,6 +83,10 @@ type App struct {
 	// CloseWindow closes the window as its close button does, so keeping
 	// the app running applies; nil for none.
 	CloseWindow func()
+	// FullScreen tells whether the window is in full screen; ToggleFullScreen
+	// enters or leaves it. Both may be nil in tests.
+	FullScreen       *ui.Signal[bool]
+	ToggleFullScreen func()
 	// ShowMainWindow restores and focuses the current window without navigating.
 	ShowMainWindow func()
 	// AppVersion is the version running; LogDir the folder of its log.
@@ -134,6 +138,7 @@ func View(app App) func() {
 						Settings: app.Settings,
 						Notify:   toast.Show,
 						Content:  app.Content, SongMenu: views.SongMenu, SongMenuItems: views.SongMenuItems,
+						FullScreen: app.FullScreen,
 					}
 					// What Now Playing covers costs nothing: it takes no frames.
 					covered := now.View().Get

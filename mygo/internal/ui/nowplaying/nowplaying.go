@@ -39,6 +39,11 @@ const (
 	// done.
 	switchTime  = 156 * time.Millisecond
 	switchDelay = 104 * time.Millisecond
+
+	// In full screen, the tabs and the bar hide once the pointer has rested
+	// this long.
+	controlsRest = 3 * time.Second
+	controlsFade = 240 * time.Millisecond
 )
 
 // Page is what Now Playing shows and controls.
@@ -58,6 +63,9 @@ type Page struct {
 	SongMenu func(target ui.Element, song func() *model.Track) (held func() bool)
 	// SongMenuItems fills the More menu with the actions of its song.
 	SongMenuItems func(*ui.MenuParts, *model.Track)
+	// FullScreen tells whether the window is in full screen; nil in tests
+	// that need none.
+	FullScreen *ui.Signal[bool]
 
 	drafting *ui.Signal[*draft] // the comment being written, if one is
 	// feeds are the comments read, and feedKeys in which order they were
@@ -95,11 +103,13 @@ func (n *Page) View() (covers ui.Reader[bool]) {
 func (n *Page) page(up *ui.Animated, closing func() bool) {
 	n.drafting = ui.NewSignal[*draft](nil)
 	ui.Shortcut(0, ui.KeyEscape, n.Navigation.CloseNowPlaying)
+	ctl := newControls(n.FullScreen)
 	color := func() s.Color { c := n.Tone.Color().Get(); return s.RGB(c.R, c.G, c.B) }
 	// Escape is the panel's own key, with the focus in it, so that it comes
 	// before the tip under the pointer, which the window's Escape closes first.
 	ui.Box().IgnoreInput(closing).Label(l10n.NowPlaying()).TabStop(false).FocusRing(false).AutoFocus(ui.FocusOptions{PreventScroll: true}).
-		OnShortcut(0, ui.KeyEscape, n.Navigation.CloseNowPlaying).Style(
+		OnShortcut(0, ui.KeyEscape, n.Navigation.CloseNowPlaying).
+		OnPointerMove(func(float32, float32) { ctl.wake() }).Style(
 		s.Position(s.Absolute), s.Left(0), s.Right(0), s.Top(0), s.Bottom(0), s.Overflow(s.Clip),
 		s.Background(color), ui.Animate(&ui.Transition{Colors: true, Animation: theme.Curve(toneTime, theme.EaseInOut)}),
 		ui.LivePose(func() s.Transform { return s.Transform{YPercent: 100 * (1 - up.Get())} }),
@@ -112,8 +122,8 @@ func (n *Page) page(up *ui.Animated, closing func() bool) {
 			ui.Box().PassThrough(true).Style(
 				s.Position(s.Absolute), s.Left(margin), s.Top(0), s.Bottom(barRoom), s.Width(leftWidth),
 			).Children(n.column)
-			n.tabs()
-			n.bar()
+			n.tabs(ctl)
+			n.bar(ctl)
 		})
 		n.composer()
 	})
@@ -187,9 +197,10 @@ func (n *Page) column() {
 }
 
 // tabs choose what the column shows.
-func (n *Page) tabs() {
-	ui.Row().PassThrough(true).Style(
+func (n *Page) tabs(c *controls) {
+	ui.Row().PassThrough(true).IgnoreInput(c.gone).AccessHidden(c.gone).Style(
 		s.Position(s.Absolute), s.Left(0), s.Right(0), s.Top(tabsTop), s.Justify(s.Center), s.Gap(8),
+		ui.LiveOpacity(func() float32 { return 1 - c.hidden.Get() }),
 	).Children(func() {
 		n.tab(l10n.NowPlaying(), navigation.Lyrics)
 		ui.Show(func() bool { return n.can("comments") }, func() { n.tab(l10n.NpComments(), navigation.Comments) })
@@ -226,6 +237,44 @@ func (n *Page) tab(label string, tab navigation.Tab) {
 		})
 	})
 }
+
+// controls hides the tabs and the bar of Now Playing when the pointer rests
+// in full screen. Windowed, they always show.
+type controls struct {
+	hidden *ui.Animated // 0 shown, 1 hidden
+	full   *ui.Signal[bool]
+}
+
+func newControls(full *ui.Signal[bool]) *controls {
+	c := &controls{hidden: ui.NewAnimated(0, ui.Animation{}), full: full}
+	if full != nil {
+		ui.Watch(full.Get, func(on, _ bool) {
+			if on {
+				c.arm()
+			} else {
+				c.hidden.Jump(0)
+			}
+		})
+	}
+	return c
+}
+
+// arm hides the controls once the pointer has rested long enough.
+func (c *controls) arm() {
+	c.hidden.Animate(1, ui.Animation{Duration: controlsFade, Delay: controlsRest, NonMotion: true})
+}
+
+// wake shows them at once and waits for the pointer to rest again.
+func (c *controls) wake() {
+	if c.full == nil || !c.full.Peek() {
+		return
+	}
+	c.hidden.Jump(0)
+	c.arm()
+}
+
+// gone is whether they are hidden, or on their way out.
+func (c *controls) gone() bool { return c.hidden.Get() > 0 }
 
 // white and black are laid over the color of the cover.
 func white(alpha float32) s.Color { return s.RGBA(255, 255, 255, alpha) }

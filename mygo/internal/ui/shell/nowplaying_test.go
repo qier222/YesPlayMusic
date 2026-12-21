@@ -486,6 +486,100 @@ func TestHeartLikesTheSong(t *testing.T) {
 	w.wants("取消喜欢", false)
 }
 
+// fullScreenPlaying is a window playing Song 1, whose full screen state the
+// test controls.
+func fullScreenPlaying(t *testing.T, on bool) (*window, *ui.Signal[bool]) {
+	t.Helper()
+	screen := ui.NewSignal(on)
+	w := playing(t, func(a *shell.App) {
+		a.FullScreen = screen
+		a.ToggleFullScreen = func() { screen.Set(!screen.Peek()) }
+	})
+	return w, screen
+}
+
+// In full screen, the tabs and the bar hide once the pointer rests, and a
+// movement shows them again at once.
+func TestFullScreenHidesTheControlsWhenThePointerRests(t *testing.T) {
+	w, _ := fullScreenPlaying(t, true)
+	w.ClickAt(w.middle("打开正在播放"))
+	w.step(time.Second)
+	w.MoveTo(ui.Point{X: width / 2, Y: height / 2})
+	w.step(2 * time.Second)
+	w.wants("收起", true)
+	w.wants("播放队列", true)
+	w.step(2 * time.Second)
+	w.wants("收起", false)
+	w.wants("播放队列", false)
+
+	w.MoveTo(ui.Point{X: width/2 + 1, Y: height / 2})
+	w.Frame()
+	w.wants("收起", true)
+	w.wants("播放队列", true)
+
+	w.MoveTo(ui.Point{X: width/2 + 2, Y: height / 2})
+	w.step(2 * time.Second)
+	w.wants("收起", true)
+	w.step(2 * time.Second)
+	w.wants("收起", false)
+}
+
+// Entering full screen starts the rest, and leaving it shows the controls for
+// good; in a windowed window they never hide.
+func TestFullScreenTogglesAutoHide(t *testing.T) {
+	w, screen := fullScreenPlaying(t, false)
+	w.ClickAt(w.middle("打开正在播放"))
+	w.step(time.Second)
+	w.MoveTo(ui.Point{X: width / 2, Y: height / 2})
+	w.step(5 * time.Second)
+	w.wants("收起", true)
+
+	screen.Set(true)
+	w.step(time.Second)
+	w.MoveTo(ui.Point{X: width/2 + 1, Y: height / 2})
+	w.step(4 * time.Second)
+	w.wants("收起", false)
+
+	screen.Set(false)
+	w.step(300 * time.Millisecond)
+	w.wants("收起", true)
+	w.wants("播放队列", true)
+	w.step(10 * time.Second)
+	w.wants("收起", true)
+}
+
+// Moving the pointer over the progress bar keeps the controls from hiding.
+func TestFullScreenKeepsControlsAwakeOverTheProgress(t *testing.T) {
+	w, _ := fullScreenPlaying(t, true)
+	w.ClickAt(w.middle("打开正在播放"))
+	w.step(time.Second)
+	w.MoveTo(w.along("播放进度", 0.2, 0.5))
+	for _, x := range []float32{0.3, 0.4, 0.5} {
+		w.step(2 * time.Second)
+		w.wants("收起", true)
+		w.MoveTo(w.along("播放进度", x, 0.5))
+	}
+	w.step(2 * time.Second)
+	w.wants("收起", true)
+	w.step(2 * time.Second)
+	w.wants("收起", false)
+}
+
+// F11 toggles full screen with no button of the player.
+func TestF11TogglesFullScreen(t *testing.T) {
+	w, screen := fullScreenPlaying(t, false)
+	w.Key(0, ui.KeyF11)
+	w.Frame()
+	if !screen.Peek() {
+		t.Fatal("F11 did not enter full screen")
+	}
+	w.Key(0, ui.KeyF11)
+	w.Frame()
+	if screen.Peek() {
+		t.Error("F11 did not leave full screen")
+	}
+}
+
 // pixel is the color at a point of the window.
 func (w *window) pixel(p ui.Point) (r, g, b uint32) {
 	img := w.Image()
