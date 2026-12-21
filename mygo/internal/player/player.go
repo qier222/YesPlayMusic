@@ -91,6 +91,7 @@ type Player struct {
 	now     func() time.Time
 	silent  bool
 	stopped chan struct{}
+	launch  sync.Once
 
 	mu     sync.Mutex
 	wake   *sync.Cond
@@ -121,7 +122,7 @@ type call struct {
 	fail func(error)
 }
 
-// New starts a player, which calls onEvent on a goroutine of its own.
+// New makes a player. Calls queue until Start opens libmpv.
 func New(onEvent func(Event)) *Player { return newPlayer(onEvent, time.Now) }
 
 func newPlayer(onEvent func(Event), now func() time.Time) *Player {
@@ -130,9 +131,11 @@ func newPlayer(onEvent func(Event), now func() time.Time) *Player {
 		loudness: loudness{fade: 1},
 	}
 	p.wake = sync.NewCond(&p.mu)
-	go p.run()
 	return p
 }
+
+// Start begins processing queued calls on the player goroutine.
+func (p *Player) Start() { p.launch.Do(func() { go p.run() }) }
 
 // Load plays a file from start, in place of the one playing and the one
 // queued. It may wait there, paused.
@@ -247,6 +250,8 @@ func (p *Player) SetGain(g Gain) {
 
 // Close stops the playback and waits for libmpv to let go of the device.
 func (p *Player) Close() {
+	// If toolkit startup was cancelled, do not open libmpv or wait for it.
+	p.launch.Do(func() { close(p.stopped) })
 	p.mu.Lock()
 	p.closed = true
 	p.wake.Signal()
