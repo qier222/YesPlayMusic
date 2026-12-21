@@ -1,0 +1,46 @@
+name: Flatpak test for PR 2718
+
+on:
+  push:
+    branches: [ci/flatpak-test-2718]
+
+permissions:
+  contents: read
+
+jobs:
+  bundle:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          repository: flathub/io.github.qier222.YesPlayMusic
+          ref: ecd137f3ddda54028789636ed238283ac3eb66e0
+          persist-credentials: false
+      - name: Pin the app source to PR 2718
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("io.github.qier222.YesPlayMusic.yaml")
+          s = p.read_text()
+          old = "        tag: v3.2.0\n        commit: aa73c79bb0d08740ace63fe2102a969449bc6295\n"
+          assert s.count(old) == 1
+          p.write_text(s.replace(old, "        commit: 54c14d1f502bb52526119170d121a4c97623d004\n"))
+          PY
+      - name: Install Flatpak build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y flatpak flatpak-builder
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+      - name: Build the x86_64 test branch
+        run: |
+          flatpak-builder --user --install-deps-from=flathub --default-branch=test             --repo=repo --force-clean build-dir io.github.qier222.YesPlayMusic.yaml
+          flatpak build-bundle --arch=x86_64             --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo             repo YesPlayMusic-PR2718-54c14d1-x86_64.flatpak io.github.qier222.YesPlayMusic test
+          flatpak info --show-ref --user org.gnome.Platform//51
+          ls -lh YesPlayMusic-PR2718-54c14d1-x86_64.flatpak
+      - uses: actions/upload-artifact@v7
+        with:
+          name: YesPlayMusic-PR2718-54c14d1-Flatpak-x86_64
+          path: YesPlayMusic-PR2718-54c14d1-x86_64.flatpak
+          if-no-files-found: error
+          retention-days: 14
