@@ -27,16 +27,17 @@ jobs:
           assert s.count(old) == 1
           s = s.replace(old, "        commit: 54c14d1f502bb52526119170d121a4c97623d004\n")
           # Match Flathub's /app/lib layout with Ubuntu's flatpak-builder.
-          # Host Meson defaults can put libraries and pkg-config in lib64.
+          # Host Meson and CMake defaults can put libraries and pkg-config in lib64.
           import re
           modules = re.split(r"(?=^[ ]+- name: )", s, flags=re.M)
           for idx, module in enumerate(modules):
-              match = re.search(r"^([ ]+)buildsystem: meson$", module, re.M)
+              match = re.search(r"^([ ]+)buildsystem: (meson|cmake-ninja|cmake)$", module, re.M)
               if not match:
                   continue
               indent = match.group(1)
               opts = indent + "config-opts:\n"
-              flag = indent + "  - --libdir=lib\n"
+              opt = "--libdir=lib" if match.group(2) == "meson" else "-DCMAKE_INSTALL_LIBDIR=lib"
+              flag = indent + "  - " + opt + "\n"
               if opts in module:
                   modules[idx] = module.replace(opts, opts + flag, 1)
               else:
