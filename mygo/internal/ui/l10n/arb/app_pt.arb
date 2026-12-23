@@ -678,5 +678,7 @@
   "pluginDiagnostics": "Diagnóstico",
   "pluginDiagnosticsEmpty": "Nenhum registro de diagnóstico",
   "pluginDiagnosticsEmptySub": "Saídas do console, eventos de ciclo de vida e resultados de chamadas desta sessão aparecerão aqui",
-  "explicitContent": "Conteúdo explícito"
+  "explicitContent": "Conteúdo explícito",
+  "settingsDynamicBackdrop": "Fundo desfocado dinâmico",
+  "settingsDynamicBackdropHint": "Usar uma capa desfocada girando suavemente em Reproduzindo agora"
 }

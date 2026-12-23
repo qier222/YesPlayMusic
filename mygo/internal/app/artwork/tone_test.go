@@ -96,4 +96,52 @@ func TestToneFollowsTheLastCover(t *testing.T) {
 	if hue, _, _ := hsl(tone.Color().Peek()); math.Abs(hue-224) > 2 {
 		t.Errorf("hue %v, want a blue", hue)
 	}
+	if tone.Backdrop().Peek() == nil {
+		t.Errorf("expected cached blurred backdrop for known cover")
+	}
+	tone.Follow("")
+	if tone.Backdrop().Peek() != nil {
+		t.Errorf("expected nil backdrop for empty cover")
+	}
+}
+
+func TestBlurBackdropPreservesVariationAndDarkens(t *testing.T) {
+	img := image.NewRGBA(image.Rect(0, 0, toneSide, toneSide))
+	for y := range toneSide {
+		for x := range toneSide {
+			if x < toneSide/2 {
+				img.SetRGBA(x, y, color.RGBA{240, 220, 250, 255})
+			} else {
+				img.SetRGBA(x, y, color.RGBA{30, 50, 180, 255})
+			}
+		}
+	}
+	out := blurBackdrop(img)
+	if out == nil {
+		t.Fatal("blurBackdrop returned nil")
+	}
+	if out.Bounds().Dx() != toneSide || out.Bounds().Dy() != toneSide {
+		t.Fatalf("got bounds %v, want %dx%d", out.Bounds(), toneSide, toneSide)
+	}
+	left := out.NRGBAAt(10, toneSide/2)
+	right := out.NRGBAAt(toneSide-10, toneSide/2)
+	if left.R > 170 {
+		t.Errorf("bright side not darkened enough for white text: %v", left)
+	}
+	if left == right {
+		t.Errorf("backdrop collapsed to flat color: %v", left)
+	}
+}
+
+func BenchmarkBlurBackdrop(b *testing.B) {
+	img := image.NewRGBA(image.Rect(0, 0, toneSide, toneSide))
+	for y := range toneSide {
+		for x := range toneSide {
+			img.SetRGBA(x, y, color.RGBA{uint8(x), uint8(y), uint8((x + y) / 2), 255})
+		}
+	}
+	b.ResetTimer()
+	for range b.N {
+		_ = blurBackdrop(img)
+	}
 }

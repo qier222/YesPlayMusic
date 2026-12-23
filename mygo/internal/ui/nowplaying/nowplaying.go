@@ -3,6 +3,7 @@
 package nowplaying
 
 import (
+	"math"
 	"time"
 
 	s "github.com/egoist/mygo/style"
@@ -116,7 +117,67 @@ func (n *Page) page(up *ui.Animated, closing func() bool) {
 	).Children(func() {
 		// Tab keeps to the composer while it is over the rest.
 		writing := func() bool { return n.drafting.Get() != nil }
+		dynamic := func() bool { return n.Settings != nil && n.Settings.On(settings.DynamicBackdrop) }
+		winSize := ui.Current().Size()
 		ui.Box().IgnoreInput(writing).AccessHidden(writing).Style(s.Size(s.Fill)).Children(func() {
+			ui.Show(dynamic, func() {
+				spin := ui.NewAnimated(0, ui.Animation{})
+				startSpin := func() {
+					spin.Animate(spin.Peek()+360, ui.Animation{Duration: 120 * time.Second, Ease: ui.Linear})
+				}
+				ui.Watch(n.Playback.Playing().Get, func(playing, _ bool) {
+					if playing {
+						startSpin()
+					} else {
+						// Coast gently to a halt when paused (zero GPU redraws while paused).
+						spin.Animate(spin.Peek()+1.5, theme.Curve(800*time.Millisecond, theme.EaseOutCubic))
+					}
+				})
+				ui.Watch(spin.Settled, func(settled, _ bool) {
+					if settled && n.Playback.Playing().Peek() {
+						startSpin()
+					}
+				})
+				ui.DynamicOn(n.Tone.Backdrop().Get, func(bmp *ui.Bitmap) {
+					if bmp == nil {
+						return
+					}
+					ui.Image(func() ui.ImageSource { return bmp }).Fit(ui.Cover).Style(
+						s.Position(s.Absolute),
+						s.Dynamic(func() s.Attr {
+							sz := winSize.Get()
+							// Pivot at the upper-right golden ratio (0.618 W, 0.382 H) near the cover,
+							// so color waves sweep naturally across the lyrics on the left.
+							cx := sz.Width * 0.618
+							cy := sz.Height * 0.382
+							// Inscribed circle radius >= distance to farthest corner (0, H) guarantees
+							// 100% coverage at every angle on 16:9, 21:9, 32:9, or portrait windows.
+							farR := math.Hypot(float64(max(cx, sz.Width-cx)), float64(max(cy, sz.Height-cy)))
+							side := float32(farR*2.0) * 1.04
+							return s.Of(
+								s.Left(cx-side/2),
+								s.Top(cy-side/2),
+								s.Size(side),
+							)
+						}),
+						ui.LivePose(func() s.Transform {
+							return s.Transform{Rotate: spin.Get()}
+						}),
+						ui.Animate(&ui.Transition{
+							Opacity:      true,
+							Animation:    theme.Curve(toneTime, theme.EaseInOut),
+							ExitDuration: toneTime,
+							ExitEase:     theme.EaseInOut,
+						}),
+						s.Enter(s.Opacity(0)), s.Exit(s.Opacity(0)),
+					)
+				})
+				// Static dark scrim keeps lyrics and top chrome legible even when bright cover regions drift behind them.
+				ui.Box().PassThrough(true).Style(
+					s.Position(s.Absolute), s.Left(0), s.Right(0), s.Top(0), s.Bottom(0),
+					s.Background(s.RGBA(6, 6, 12, 0.22)),
+				)
+			})
 			n.deck()
 			ui.Box().DragWindow().Style(s.Position(s.Absolute), s.Left(0), s.Right(0), s.Top(0), s.Height(titleRoom))
 			ui.Box().PassThrough(true).Style(

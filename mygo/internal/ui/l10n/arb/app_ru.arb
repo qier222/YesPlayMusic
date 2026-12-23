@@ -666,5 +666,7 @@
   "pluginDiagnostics": "Диагностика",
   "pluginDiagnosticsEmpty": "Диагностики пока нет",
   "pluginDiagnosticsEmptySub": "Вывод консоли, события жизненного цикла и результаты вызовов за этот сеанс приложения появятся здесь",
-  "explicitContent": "Контент для взрослых"
+  "explicitContent": "Контент для взрослых",
+  "settingsDynamicBackdrop": "Динамический размытый фон",
+  "settingsDynamicBackdropHint": "Использовать плавно вращающуюся размытую обложку на экране плеера"
 }

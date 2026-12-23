@@ -678,5 +678,7 @@
   "pluginDiagnostics": "Tanılama",
   "pluginDiagnosticsEmpty": "Henüz tanılama kaydı yok",
   "pluginDiagnosticsEmptySub": "Bu oturumdaki konsol çıktıları, yaşam döngüsü olayları ve çağrı sonuçları burada görünür",
-  "explicitContent": "Müstehcen içerik"
+  "explicitContent": "Müstehcen içerik",
+  "settingsDynamicBackdrop": "Dinamik bulanık arka plan",
+  "settingsDynamicBackdropHint": "Şimdi Çalınıyor ekranında yumuşakça dönen bulanık kapak kullan"
 }

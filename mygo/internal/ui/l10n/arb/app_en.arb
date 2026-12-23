@@ -666,5 +666,7 @@
   "pluginDiagnostics": "Diagnostics",
   "pluginDiagnosticsEmpty": "No diagnostics yet",
   "pluginDiagnosticsEmptySub": "Console output, lifecycle events, and call results from this app session will appear here",
-  "explicitContent": "Explicit content"
+  "explicitContent": "Explicit content",
+  "settingsDynamicBackdrop": "Dynamic blur background",
+  "settingsDynamicBackdropHint": "Use a softly rotating blurred album cover on Now Playing"
 }

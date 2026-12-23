@@ -173,6 +173,10 @@ func (p *Pages) appearance() {
 	settingsRow(64, l10n.SettingsLibraryFolders(), "", nil, func() {
 		widget.Toggle(l10n.SettingsLibraryFolders(), func() bool { return set.On(settings.ShowLibraryFolders) }, func(v bool) { set.Set(settings.ShowLibraryFolders, v) })
 	})
+	settingsRule()
+	settingsRow(70, l10n.SettingsDynamicBackdrop(), l10n.SettingsDynamicBackdropHint(), nil, func() {
+		widget.Toggle(l10n.SettingsDynamicBackdrop(), func() bool { return set.On(settings.DynamicBackdrop) }, func(v bool) { set.Set(settings.DynamicBackdrop, v) })
+	})
 }
 
 func lyricFontName(font settings.LyricFont) string {

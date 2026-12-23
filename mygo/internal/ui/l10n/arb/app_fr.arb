@@ -666,5 +666,7 @@
   "pluginDiagnostics": "Diagnostic",
   "pluginDiagnosticsEmpty": "Aucun diagnostic pour le moment",
   "pluginDiagnosticsEmptySub": "Les messages console, événements de cycle de vie et résultats d’appels de cette session apparaîtront ici",
-  "explicitContent": "Contenu explicite"
+  "explicitContent": "Contenu explicite",
+  "settingsDynamicBackdrop": "Arrière-plan flouté dynamique",
+  "settingsDynamicBackdropHint": "Utiliser une pochette floutée en rotation douce dans Lecture en cours"
 }
