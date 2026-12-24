@@ -222,7 +222,7 @@
   },
   "settingsKeepRunning": "关闭窗口后继续在后台运行",
   "@settingsKeepRunning": {
-    "description": "Settings toggle: closing the window hides it and the app keeps running (macOS: reopen from the Dock; Windows: from the tray icon; Linux: hides to the tray icon when the desktop has one, otherwise the window is minimized)"
+    "description": "Settings toggle: closing the window hides it and the app keeps running (macOS: the Dock icon hides too and the window comes back from the Dynamic Island or by opening the app again, or from the Dock when the island is off; Windows: from the tray icon; Linux: hides to the tray icon when the desktop has one, otherwise the window is minimized)"
   },
   "settingsTrackChangeNotification": "切歌时发送系统通知",
   "@settingsTrackChangeNotification": {

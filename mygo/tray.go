@@ -101,10 +101,14 @@ var newTray = func(t *systemTray) trayed {
 	return t
 }
 
-// showWindow brings the window back, hidden or minimized.
+// showWindow brings the window back, hidden or minimized, and on macOS the
+// Dock icon, if closing took it away.
 var showWindow = func(w *mygo.Window) {
 	if w == nil {
 		return
+	}
+	if runtime.GOOS == "darwin" {
+		mygo.App.Dock.Show()
 	}
 	w.Show()
 	if w.IsMinimized() {
@@ -113,10 +117,17 @@ var showWindow = func(w *mygo.Window) {
 	w.Focus()
 }
 
+// dockHiddenOnClose tells whether closing the window takes the Dock icon with
+// it: on macOS only, and while the island stays to bring the window back.
+// Without the island the Dock icon is the way back.
+func dockHiddenOnClose(goos string, prefs *settings.Settings) bool {
+	return goos == "darwin" && prefs.On(settings.DynamicIsland)
+}
+
 // keepRunning has closing the window keep the app running while the user
-// chose so, as in Flutter: the window hides on macOS, and where the tray
-// shows; on Linux without one it minimizes, so it is never stranded.
-// Quitting closes it.
+// chose so, as in Flutter: the window hides on macOS, taking the Dock icon
+// with it where the island can bring it back, and where the tray shows; on
+// Linux without one it minimizes, so it is never stranded. Quitting closes it.
 func keepRunning(w *mygo.Window, prefs *settings.Settings, tray trayed) {
 	quitting := false
 	mygo.App.OnBeforeQuit(func(*mygo.QuitEvent) { quitting = true })
@@ -125,7 +136,13 @@ func keepRunning(w *mygo.Window, prefs *settings.Settings, tray trayed) {
 			return
 		}
 		switch {
-		case runtime.GOOS == "darwin" || (tray != nil && tray.shown()):
+		case runtime.GOOS == "darwin":
+			e.PreventDefault()
+			w.Hide()
+			if dockHiddenOnClose(runtime.GOOS, prefs) {
+				mygo.App.Dock.Hide()
+			}
+		case tray != nil && tray.shown():
 			e.PreventDefault()
 			w.Hide()
 		case runtime.GOOS == "linux":
