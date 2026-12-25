@@ -326,6 +326,7 @@ func run() error {
 		Caches:    caches(post, space, colors, content.Data, prefs, dirs.Cache),
 	}
 	shellApp.ShowMainWindow = func() { showWindow(window) }
+	shellApp.NaturalScrolling = platform.NaturalScrolling
 	shellApp.Island = newIsland(platform.IslandOptions{
 		Command: func(cmd platform.IslandCommand, to time.Duration) {
 			post(func() { islandDoes(shellApp, func() { showWindow(window) }, cmd, to) })
