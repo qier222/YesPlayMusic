@@ -40,6 +40,7 @@ type Prefs struct {
 	LyricsProvider     string              `json:"lyricsProvider,omitempty"`
 	MiniLyric          bool                `json:"miniLyric,omitempty"`
 	ShowLibraryFolders bool                `json:"showLibraryFolders,omitempty"`
+	DynamicBackdrop    bool                `json:"dynamicBackdrop,omitempty"`
 	LyricFont          string              `json:"lyricFont,omitempty"`
 	LyricDisplay       model.LyricDisplay  `json:"lyricDisplay,omitempty"`
 	// These are on unless turned off, so nil is on.

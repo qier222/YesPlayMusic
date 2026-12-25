@@ -678,5 +678,7 @@
   "pluginDiagnostics": "Diagnostyka",
   "pluginDiagnosticsEmpty": "Brak wpisów diagnostycznych",
   "pluginDiagnosticsEmptySub": "Wyjście konsoli, zdarzenia cyklu życia i wyniki wywołań z tej sesji pojawią się tutaj",
-  "explicitContent": "Treści dla dorosłych"
+  "explicitContent": "Treści dla dorosłych",
+  "settingsDynamicBackdrop": "Dynamiczne rozmyte tło",
+  "settingsDynamicBackdropHint": "Użyj delikatnie obracającej się rozmytej okładki na ekranie odtwarzania"
 }

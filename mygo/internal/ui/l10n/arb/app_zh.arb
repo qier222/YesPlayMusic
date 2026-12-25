@@ -1590,5 +1590,9 @@
   "pluginDiagnosticsEmptySub": "本次应用运行期间的控制台输出、生命周期事件和调用结果会显示在这里",
   "@pluginDiagnosticsEmptySub": {"description": "Empty state explanation in the plugin diagnostics dialog"},
   "explicitContent": "露骨内容",
-  "@explicitContent": { "description": "Accessible label and tooltip for the explicit content rating badge" }
+  "@explicitContent": { "description": "Accessible label and tooltip for the explicit content rating badge" },
+  "settingsDynamicBackdrop": "动态模糊背景",
+  "@settingsDynamicBackdrop": { "description": "Toggle label for enabling the blurred rotating cover backdrop on Now Playing" },
+  "settingsDynamicBackdropHint": "正在播放页使用柔和旋转的高斯模糊封面背景",
+  "@settingsDynamicBackdropHint": { "description": "Hint under the dynamic blur background toggle in Appearance settings" }
 }

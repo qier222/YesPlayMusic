@@ -135,6 +135,7 @@ const (
 	DynamicIsland
 	DockArt
 	ShowLibraryFolders
+	DynamicBackdrop
 )
 
 func (t Toggle) field(p *platform.Prefs) **bool {
@@ -159,6 +160,8 @@ func (s *Settings) On(t Toggle) bool {
 			return p.MiniLyric
 		case ShowLibraryFolders:
 			return p.ShowLibraryFolders
+		case DynamicBackdrop:
+			return p.DynamicBackdrop
 		}
 		v := *t.field(p)
 		return v == nil || *v
@@ -173,6 +176,8 @@ func (s *Settings) Set(t Toggle, on bool) {
 			p.MiniLyric = on
 		case ShowLibraryFolders:
 			p.ShowLibraryFolders = on
+		case DynamicBackdrop:
+			p.DynamicBackdrop = on
 		default:
 			*t.field(p) = &on
 		}

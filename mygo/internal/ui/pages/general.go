@@ -62,7 +62,7 @@ func settingsRule() { ui.Box().Style(s.Height(1), s.Width(s.Fill), s.Background(
 
 // settingsRow is a label, with a hint under it, and what sets it on the right.
 func settingsRow(height float32, label, hint string, info func(), right func()) {
-	ui.Row().Style(s.Height(height), s.Width(s.Fill), s.Align(s.Center)).Children(func() {
+	ui.Row().Style(s.Height(height), s.Width(s.Fill), s.Align(s.Center), s.Gap(12)).Children(func() {
 		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Justify(s.Center), s.Gap(4)).Children(func() {
 			ui.Row().Style(s.Align(s.Center), s.Gap(6), s.MinWidth(0)).Children(func() {
 				ui.Text(label).Style(s.MinWidth(0), theme.Text(15, 700, theme.Body), s.TextColor(theme.Ink))
@@ -172,6 +172,10 @@ func (p *Pages) appearance() {
 	settingsRule()
 	settingsRow(64, l10n.SettingsLibraryFolders(), "", nil, func() {
 		widget.Toggle(l10n.SettingsLibraryFolders(), func() bool { return set.On(settings.ShowLibraryFolders) }, func(v bool) { set.Set(settings.ShowLibraryFolders, v) })
+	})
+	settingsRule()
+	settingsRow(70, l10n.SettingsDynamicBackdrop(), l10n.SettingsDynamicBackdropHint(), nil, func() {
+		widget.Toggle(l10n.SettingsDynamicBackdrop(), func() bool { return set.On(settings.DynamicBackdrop) }, func(v bool) { set.Set(settings.DynamicBackdrop, v) })
 	})
 }
 

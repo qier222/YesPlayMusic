@@ -666,5 +666,7 @@
   "pluginDiagnostics": "診斷日誌",
   "pluginDiagnosticsEmpty": "還沒有診斷記錄",
   "pluginDiagnosticsEmptySub": "本次應用程式執行期間的控制台輸出、生命週期事件和呼叫結果會顯示在這裡",
-  "explicitContent": "露骨內容"
+  "explicitContent": "露骨內容",
+  "settingsDynamicBackdrop": "動態模糊背景",
+  "settingsDynamicBackdropHint": "正在播放頁面使用柔和旋轉的高斯模糊封面背景"
 }
