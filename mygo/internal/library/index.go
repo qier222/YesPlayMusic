@@ -7,7 +7,7 @@ import (
 	"slices"
 )
 
-const indexVersion = 1
+const indexVersion = 2
 
 // entry is a music file as the index keeps it: what its tags say, with the
 // size and time that tell whether it changed since.
@@ -24,6 +24,9 @@ type entry struct {
 	Number      int      `json:"number"`
 	DurationMs  int64    `json:"durationMs"`
 	Cover       string   `json:"cover"`
+	// CoverFromTags tells whether Cover was read from the file's tags, rather
+	// than found beside it in its folder.
+	CoverFromTags bool `json:"coverFromTags,omitempty"`
 }
 
 func (e entry) equal(o entry) bool {
@@ -31,7 +34,7 @@ func (e entry) equal(o entry) bool {
 		e.Path == o.Path && e.ModifiedMs == o.ModifiedMs && e.Size == o.Size &&
 		e.Title == o.Title && e.Album == o.Album && e.AlbumArtist == o.AlbumArtist &&
 		e.Year == o.Year && e.Disc == o.Disc && e.Number == o.Number &&
-		e.DurationMs == o.DurationMs && e.Cover == o.Cover
+		e.DurationMs == o.DurationMs && e.Cover == o.Cover && e.CoverFromTags == o.CoverFromTags
 }
 
 type indexFile struct {
