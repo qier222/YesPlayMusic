@@ -88,6 +88,13 @@ func (n *Page) View() (covers ui.Reader[bool]) {
 		}
 	})
 	here := ui.NewMemo(func() bool { return open.Get() || up.Get() > 0 })
+	// Only generate blurred backdrops while Now Playing is on screen and the
+	// setting is enabled; keeping it active through the slide-down avoids a flash.
+	ui.Watch(func() bool {
+		return here.Get() && n.Settings != nil && n.Settings.On(settings.DynamicBackdrop)
+	}, func(on, _ bool) {
+		n.Tone.SetWantBackdrop(on)
+	})
 	// On its way down it is already closed: the page under it takes the clicks
 	// and the scrolls, and another click where the one that closed it was
 	// takes it back up.
@@ -121,20 +128,30 @@ func (n *Page) page(up *ui.Animated, closing func() bool) {
 		winSize := ui.Current().Size()
 		ui.Box().IgnoreInput(writing).AccessHidden(writing).Style(s.Size(s.Fill)).Children(func() {
 			ui.Show(dynamic, func() {
+				ctx := ui.Current()
+				hidden := ctx.WindowHidden()
 				spin := ui.NewAnimated(0, ui.Animation{})
+				shouldSpin := func() bool {
+					return n.Playback.Playing().Get() && !hidden.Get() && !ctx.Preferences().ReduceMotion
+				}
 				startSpin := func() {
 					spin.Animate(spin.Peek()+360, ui.Animation{Duration: 120 * time.Second, Ease: ui.Linear})
 				}
-				ui.Watch(n.Playback.Playing().Get, func(playing, _ bool) {
-					if playing {
+				ui.Watch(shouldSpin, func(active, prev bool) {
+					if active {
 						startSpin()
-					} else {
-						// Coast gently to a halt when paused (zero GPU redraws while paused).
-						spin.Animate(spin.Peek()+1.5, theme.Curve(800*time.Millisecond, theme.EaseOutCubic))
+					} else if prev {
+						if hidden.Peek() || ctx.Preferences().ReduceMotion {
+							spin.Stop()
+						} else {
+							// Coast gently to a halt when pausing: EaseOutCubic has initial slope
+							// 3*delta/duration, so 0.8° over 800ms matches the 3°/s cruise speed.
+							spin.Animate(spin.Peek()+0.8, theme.Curve(800*time.Millisecond, theme.EaseOutCubic))
+						}
 					}
 				})
 				ui.Watch(spin.Settled, func(settled, _ bool) {
-					if settled && n.Playback.Playing().Peek() {
+					if settled && n.Playback.Playing().Peek() && !hidden.Peek() && !ctx.Preferences().ReduceMotion {
 						startSpin()
 					}
 				})

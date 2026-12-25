@@ -9,9 +9,12 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// toneSide is the size of the picture that a tone and blurred backdrop are taken from.
+// toneSide is the size of the picture that a tone is taken from.
+// backdropSide is the larger sample used only when the dynamic blurred
+// backdrop is enabled.
 const (
-	toneSide       = 240
+	toneSide       = 48
+	backdropSide   = 240
 	maxCachedBacks = 16
 )
 
@@ -24,10 +27,13 @@ type Tone struct {
 	load         func(path string, side int) (image.Image, error)
 	post         func(func())
 	path         string
+	wantBackdrop bool
 	known        map[string]color.RGBA
+	loadingColor map[string]struct{}
 	color        *ui.Signal[color.RGBA]
-	backdrops    map[string]*ui.Bitmap
-	backdropKeys []string
+	backdrops    map[string]*ui.Bitmap // nil value caches a failed load so it is not retried
+	loadingBack  map[string]struct{}
+	backdropKeys []string // MRU order for non-nil cached bitmaps
 	backdrop     *ui.Signal[*ui.Bitmap]
 }
 
@@ -35,12 +41,14 @@ type Tone struct {
 // the background. post runs a function on the main thread.
 func NewTone(load func(path string, side int) (image.Image, error), post func(func())) *Tone {
 	return &Tone{
-		load:      load,
-		post:      post,
-		known:     map[string]color.RGBA{"": plainTone},
-		color:     ui.NewSignal(plainTone),
-		backdrops: map[string]*ui.Bitmap{"": nil},
-		backdrop:  ui.NewSignal[*ui.Bitmap](nil),
+		load:         load,
+		post:         post,
+		known:        map[string]color.RGBA{"": plainTone},
+		loadingColor: map[string]struct{}{},
+		color:        ui.NewSignal(plainTone),
+		backdrops:    map[string]*ui.Bitmap{"": nil},
+		loadingBack:  map[string]struct{}{},
+		backdrop:     ui.NewSignal[*ui.Bitmap](nil),
 	}
 }
 
@@ -49,52 +57,147 @@ func NewTone(load func(path string, side int) (image.Image, error), post func(fu
 func (t *Tone) Color() ui.Reader[color.RGBA] { return t.color }
 
 // Backdrop is the Gaussian-blurred, darkened cover bitmap for Now Playing.
+// It is nil when dynamic backdrop generation is disabled.
 func (t *Tone) Backdrop() ui.Reader[*ui.Bitmap] { return t.backdrop }
 
-// Follow goes to the tone and blurred backdrop of the picture in the file at
-// path, or to a plain one for "".
+// SetWantBackdrop controls whether blurred cover backdrops are generated.
+// When false (the default), Follow only loads the small 48px tone sample and
+// does zero blur work. Enabling it lazily loads the backdrop for the current
+// cover if needed.
+func (t *Tone) SetWantBackdrop(on bool) {
+	if t.wantBackdrop == on {
+		return
+	}
+	t.wantBackdrop = on
+	if !on {
+		t.backdrop.Set(nil)
+		return
+	}
+	if t.path == "" {
+		t.backdrop.Set(nil)
+		return
+	}
+	if b, ok := t.backdrops[t.path]; ok {
+		if b != nil {
+			t.touchBackdrop(t.path)
+		}
+		t.backdrop.Set(b)
+		return
+	}
+	t.loadBackdrop(t.path)
+}
+
+// Follow goes to the tone (and, when enabled, blurred backdrop) of the picture
+// in the file at path, or to a plain one for "".
 func (t *Tone) Follow(path string) {
 	t.path = path
 	if c, ok := t.known[path]; ok {
 		t.color.Set(c)
-		if b, ok := t.backdrops[path]; ok {
-			t.backdrop.Set(b)
-			return
-		}
+	} else {
+		t.loadColor(path)
 	}
+	if !t.wantBackdrop {
+		t.backdrop.Set(nil)
+		return
+	}
+	if b, ok := t.backdrops[path]; ok {
+		if b != nil {
+			t.touchBackdrop(path)
+		}
+		t.backdrop.Set(b)
+		return
+	}
+	t.loadBackdrop(path)
+}
+
+func (t *Tone) loadColor(path string) {
+	if _, busy := t.loadingColor[path]; busy {
+		return
+	}
+	t.loadingColor[path] = struct{}{}
 	go func() {
 		c := plainTone
-		var blurred *image.NRGBA
-		img, err := t.load(path, toneSide)
-		if err != nil {
+		if img, err := t.load(path, toneSide); err != nil {
 			log.Printf("artwork: %s: %v", path, err)
 		} else {
 			c = deep(dominant(img))
-			blurred = blurBackdrop(img)
 		}
+		t.post(func() {
+			delete(t.loadingColor, path)
+			t.known[path] = c
+			if t.path == path {
+				t.color.Set(c)
+			}
+		})
+	}()
+}
+
+func (t *Tone) loadBackdrop(path string) {
+	if _, busy := t.loadingBack[path]; busy {
+		return
+	}
+	t.loadingBack[path] = struct{}{}
+	go func() {
 		var bmp *ui.Bitmap
-		if blurred != nil {
+		if img, err := t.load(path, backdropSide); err != nil {
+			log.Printf("artwork backdrop: %s: %v", path, err)
+		} else if blurred := blurBackdrop(img); blurred != nil {
 			bmp = ui.NewBitmap(blurred)
 		}
 		t.post(func() {
-			t.known[path] = c
-			if bmp != nil {
-				if _, exists := t.backdrops[path]; !exists {
-					t.backdropKeys = append(t.backdropKeys, path)
-					for len(t.backdropKeys) > maxCachedBacks {
-						evict := t.backdropKeys[0]
-						t.backdropKeys = t.backdropKeys[1:]
-						delete(t.backdrops, evict)
-					}
-				}
-				t.backdrops[path] = bmp
-			}
-			if t.path == path {
-				t.color.Set(c)
+			delete(t.loadingBack, path)
+			t.storeBackdrop(path, bmp)
+			if t.path == path && t.wantBackdrop {
 				t.backdrop.Set(bmp)
 			}
 		})
 	}()
+}
+
+func (t *Tone) touchBackdrop(path string) {
+	for i, k := range t.backdropKeys {
+		if k == path {
+			copy(t.backdropKeys[i:], t.backdropKeys[i+1:])
+			t.backdropKeys[len(t.backdropKeys)-1] = path
+			return
+		}
+	}
+}
+
+func (t *Tone) removeBackdropKey(path string) {
+	for i, k := range t.backdropKeys {
+		if k == path {
+			copy(t.backdropKeys[i:], t.backdropKeys[i+1:])
+			t.backdropKeys = t.backdropKeys[:len(t.backdropKeys)-1]
+			return
+		}
+	}
+}
+
+func (t *Tone) storeBackdrop(path string, bmp *ui.Bitmap) {
+	if bmp == nil {
+		// Cache failed lookups as nil without consuming a bitmap LRU slot.
+		t.removeBackdropKey(path)
+		t.backdrops[path] = nil
+		return
+	}
+	if prev, exists := t.backdrops[path]; exists && prev != nil {
+		t.backdrops[path] = bmp
+		t.touchBackdrop(path)
+		return
+	}
+	t.backdrops[path] = bmp
+	t.backdropKeys = append(t.backdropKeys, path)
+	for len(t.backdropKeys) > maxCachedBacks {
+		evictIdx := 0
+		if t.backdropKeys[0] == t.path && len(t.backdropKeys) > 1 {
+			evictIdx = 1
+		}
+		evict := t.backdropKeys[evictIdx]
+		copy(t.backdropKeys[evictIdx:], t.backdropKeys[evictIdx+1:])
+		t.backdropKeys = t.backdropKeys[:len(t.backdropKeys)-1]
+		delete(t.backdrops, evict)
+	}
 }
 
 var srgbToLinear [256]float64
@@ -118,7 +221,14 @@ func blurBackdrop(src image.Image) *image.NRGBA {
 	gBuf := make([]float64, n)
 	bBuf := make([]float64, n)
 
+	bgR := srgbToLinear[plainTone.R]
+	bgG := srgbToLinear[plainTone.G]
+	bgB := srgbToLinear[plainTone.B]
+
 	// Decode sRGB -> linear light via LUT (zero per-pixel heap allocations).
+	// Semi-transparent pixels are composited over plainTone in linear light so
+	// premultiplied (*image.RGBA), straight (*image.NRGBA), and generic images
+	// produce identical results.
 	switch img := src.(type) {
 	case *image.RGBA:
 		for y := 0; y < h; y++ {
@@ -126,9 +236,25 @@ func blurBackdrop(src image.Image) *image.NRGBA {
 			dstRow := y * w
 			for x := 0; x < w; x++ {
 				p := rowOff + x*4
-				rBuf[dstRow+x] = srgbToLinear[img.Pix[p]]
-				gBuf[dstRow+x] = srgbToLinear[img.Pix[p+1]]
-				bBuf[dstRow+x] = srgbToLinear[img.Pix[p+2]]
+				a := img.Pix[p+3]
+				if a == 255 {
+					rBuf[dstRow+x] = srgbToLinear[img.Pix[p]]
+					gBuf[dstRow+x] = srgbToLinear[img.Pix[p+1]]
+					bBuf[dstRow+x] = srgbToLinear[img.Pix[p+2]]
+				} else if a == 0 {
+					rBuf[dstRow+x] = bgR
+					gBuf[dstRow+x] = bgG
+					bBuf[dstRow+x] = bgB
+				} else {
+					af := float64(a) / 255.0
+					inv := 1.0 - af
+					sr := min(255, (int(img.Pix[p])*255+int(a)/2)/int(a))
+					sg := min(255, (int(img.Pix[p+1])*255+int(a)/2)/int(a))
+					sb := min(255, (int(img.Pix[p+2])*255+int(a)/2)/int(a))
+					rBuf[dstRow+x] = srgbToLinear[sr]*af + bgR*inv
+					gBuf[dstRow+x] = srgbToLinear[sg]*af + bgG*inv
+					bBuf[dstRow+x] = srgbToLinear[sb]*af + bgB*inv
+				}
 			}
 		}
 	case *image.NRGBA:
@@ -137,19 +263,47 @@ func blurBackdrop(src image.Image) *image.NRGBA {
 			dstRow := y * w
 			for x := 0; x < w; x++ {
 				p := rowOff + x*4
-				rBuf[dstRow+x] = srgbToLinear[img.Pix[p]]
-				gBuf[dstRow+x] = srgbToLinear[img.Pix[p+1]]
-				bBuf[dstRow+x] = srgbToLinear[img.Pix[p+2]]
+				a := img.Pix[p+3]
+				if a == 255 {
+					rBuf[dstRow+x] = srgbToLinear[img.Pix[p]]
+					gBuf[dstRow+x] = srgbToLinear[img.Pix[p+1]]
+					bBuf[dstRow+x] = srgbToLinear[img.Pix[p+2]]
+				} else if a == 0 {
+					rBuf[dstRow+x] = bgR
+					gBuf[dstRow+x] = bgG
+					bBuf[dstRow+x] = bgB
+				} else {
+					af := float64(a) / 255.0
+					inv := 1.0 - af
+					rBuf[dstRow+x] = srgbToLinear[img.Pix[p]]*af + bgR*inv
+					gBuf[dstRow+x] = srgbToLinear[img.Pix[p+1]]*af + bgG*inv
+					bBuf[dstRow+x] = srgbToLinear[img.Pix[p+2]]*af + bgB*inv
+				}
 			}
 		}
 	default:
 		for y := 0; y < h; y++ {
 			dstRow := y * w
 			for x := 0; x < w; x++ {
-				r, g, bl, _ := src.At(b.Min.X+x, b.Min.Y+y).RGBA()
-				rBuf[dstRow+x] = srgbToLinear[r>>8]
-				gBuf[dstRow+x] = srgbToLinear[g>>8]
-				bBuf[dstRow+x] = srgbToLinear[bl>>8]
+				r, g, bl, a := src.At(b.Min.X+x, b.Min.Y+y).RGBA()
+				if a == 0xffff {
+					rBuf[dstRow+x] = srgbToLinear[r>>8]
+					gBuf[dstRow+x] = srgbToLinear[g>>8]
+					bBuf[dstRow+x] = srgbToLinear[bl>>8]
+				} else if a == 0 {
+					rBuf[dstRow+x] = bgR
+					gBuf[dstRow+x] = bgG
+					bBuf[dstRow+x] = bgB
+				} else {
+					af := float64(a) / 65535.0
+					inv := 1.0 - af
+					sr := min(255, int((r*0xffff+a/2)/a+128)>>8)
+					sg := min(255, int((g*0xffff+a/2)/a+128)>>8)
+					sb := min(255, int((bl*0xffff+a/2)/a+128)>>8)
+					rBuf[dstRow+x] = srgbToLinear[sr]*af + bgR*inv
+					gBuf[dstRow+x] = srgbToLinear[sg]*af + bgG*inv
+					bBuf[dstRow+x] = srgbToLinear[sb]*af + bgB*inv
+				}
 			}
 		}
 	}
