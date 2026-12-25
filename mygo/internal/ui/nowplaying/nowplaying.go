@@ -177,9 +177,7 @@ func (n *Page) page(up *ui.Animated, closing func() bool) {
 								s.Size(side),
 							)
 						}),
-						ui.LivePose(func() s.Transform {
-							return s.Transform{Rotate: spin.Get()}
-						}),
+						ui.LivePose(ui.AnimatedPose{Rotate: spin}),
 						ui.Animate(&ui.Transition{
 							Opacity:      true,
 							Animation:    theme.Curve(toneTime, theme.EaseInOut),
@@ -190,11 +188,18 @@ func (n *Page) page(up *ui.Animated, closing func() bool) {
 					)
 				})
 				// Static dark scrim keeps lyrics and top chrome legible when a blurred
-				// cover backdrop is shown, without darkening the plainTone fallback.
+				// cover backdrop is shown, fading in sync without darkening plainTone.
 				ui.Show(func() bool { return n.Tone.Backdrop().Get() != nil }, func() {
 					ui.Box().PassThrough(true).Style(
 						s.Position(s.Absolute), s.Left(0), s.Right(0), s.Top(0), s.Bottom(0),
 						s.Background(s.RGBA(6, 6, 12, 0.22)),
+						ui.Animate(&ui.Transition{
+							Opacity:      true,
+							Animation:    theme.Curve(toneTime, theme.EaseInOut),
+							ExitDuration: toneTime,
+							ExitEase:     theme.EaseInOut,
+						}),
+						s.Enter(s.Opacity(0)), s.Exit(s.Opacity(0)),
 					)
 				})
 			})

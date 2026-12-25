@@ -160,6 +160,9 @@ func (t *Tone) loadBackdrop(path string) {
 		t.post(func() {
 			delete(t.loadingBack, path)
 			if stale {
+				if t.path == path && t.wantBackdrop {
+					t.loadBackdrop(path)
+				}
 				return
 			}
 			t.storeBackdrop(path, bmp)

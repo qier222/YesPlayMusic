@@ -180,17 +180,12 @@ func TestToneBackdropLRUEvictionProtectsCurrent(t *testing.T) {
 	var (
 		mu       sync.Mutex
 		backLoad = map[string]int{}
-		hold     chan struct{}
 	)
 	tone := NewTone(func(path string, side int) (image.Image, error) {
-		mu.Lock()
-		h := hold
 		if side == backdropSide {
+			mu.Lock()
 			backLoad[path]++
-		}
-		mu.Unlock()
-		if h != nil {
-			<-h
+			mu.Unlock()
 		}
 		return pixels(func(int) color.RGBA { return color.RGBA{40, 120, 200, 255} }), nil
 	}, func(fn func()) { posts <- fn })
@@ -275,6 +270,64 @@ func TestToneSkipsStaleBackdropOnRapidSkip(t *testing.T) {
 	(<-posts)()
 	if tone.Backdrop().Peek() == nil || tone.Backdrop().Peek() == freshBmp {
 		t.Fatal("expected revisited stale cover to load its backdrop")
+	}
+}
+
+func TestToneRetriesStaleInFlightBackdropWhenRevisited(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		mutate func(*Tone)
+		extra  int // extra posts from other covers
+	}{
+		{
+			name: "rapid_off_on",
+			mutate: func(tone *Tone) {
+				tone.SetWantBackdrop(false)
+				tone.SetWantBackdrop(true)
+			},
+		},
+		{
+			name: "rapid_skip_back",
+			mutate: func(tone *Tone) {
+				tone.Follow("other")
+				tone.Follow("a")
+			},
+			extra: 2, // other color + other backdrop
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			posts := make(chan func(), 16)
+			hold := make(chan struct{})
+			var (
+				mu    sync.Mutex
+				calls int
+			)
+			tone := NewTone(func(path string, side int) (image.Image, error) {
+				if path == "a" && side == backdropSide {
+					mu.Lock()
+					calls++
+					first := calls == 1
+					mu.Unlock()
+					if first {
+						<-hold
+					}
+				}
+				return pixels(func(int) color.RGBA { return color.RGBA{100, 160, 220, 255} }), nil
+			}, func(fn func()) { posts <- fn })
+			tone.SetWantBackdrop(true)
+
+			tone.Follow("a")
+			tc.mutate(tone)
+
+			close(hold)
+			// Drain initial a color + initial stale a backdrop + any extra posts + retried a backdrop.
+			for range 3 + tc.extra {
+				(<-posts)()
+			}
+			if tone.Backdrop().Peek() == nil {
+				t.Fatal("backdrop remained nil after stale in-flight load returned for active cover")
+			}
+		})
 	}
 }
 
