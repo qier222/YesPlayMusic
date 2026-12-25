@@ -110,6 +110,8 @@ func (s folderScan) run(ctx context.Context, root string) (folderResult, error) 
 	}
 	wg.Wait()
 
+	s.applyFolderCovers(entries, found)
+
 	res := folderResult{parsed: int(parsed.Load())}
 	for i, e := range entries {
 		if found[i] {
@@ -117,6 +119,46 @@ func (s folderScan) run(ctx context.Context, root string) (folderResult, error) 
 		}
 	}
 	return res, ctx.Err()
+}
+
+// applyFolderCovers gives the tracks of a folder that holds one album the
+// cover file beside them, over any cover embedded in them. A folder holding
+// several albums, as a flat folder of loose songs, has no single cover to
+// stand for them all, so its tracks keep the covers embedded in them and a
+// cover file there is ignored.
+func (s folderScan) applyFolderCovers(entries []entry, found []bool) {
+	type folder struct {
+		albums map[string]bool
+		cover  string
+	}
+	folders := map[string]*folder{}
+	for i, e := range entries {
+		if !found[i] {
+			continue
+		}
+		dir := filepath.Dir(e.Path)
+		f := folders[dir]
+		if f == nil {
+			f = &folder{albums: map[string]bool{}, cover: s.covers.inFolder(dir)}
+			folders[dir] = f
+		}
+		if e.Album != "" {
+			f.albums[fold(e.Album)] = true
+		}
+	}
+	for i := range entries {
+		if !found[i] {
+			continue
+		}
+		e := &entries[i]
+		f := folders[filepath.Dir(e.Path)]
+		switch {
+		case f.cover != "" && len(f.albums) <= 1:
+			e.Cover, e.CoverFromTags = f.cover, false
+		case !e.CoverFromTags:
+			e.Cover = ""
+		}
+	}
 }
 
 // walk returns the audio files under root. It fails only when root itself
@@ -168,11 +210,7 @@ func (s folderScan) entry(path string) (e entry, read, ok bool) {
 	dir := filepath.Dir(path)
 	folderCover := s.covers.inFolder(dir)
 	if c, ok := s.cached[path]; ok && c.ModifiedMs == st.ModTime().UnixMilli() && c.Size == st.Size() {
-		if folderCover != "" {
-			c.Cover = folderCover
-			return c, false, true
-		}
-		if s.covers.usable(c.Cover) {
+		if !c.CoverFromTags || s.covers.usable(c.Cover) {
 			return c, false, true
 		}
 	}
@@ -207,8 +245,12 @@ func (s folderScan) entry(path string) (e entry, read, ok bool) {
 		e.AlbumArtist = tags.albumArtist
 		albumKey = albumDir + "\x01" + fold(e.Album)
 	}
-	if e.Cover == "" && len(tags.images) > 0 {
+	if len(tags.images) > 0 {
 		e.Cover = s.covers.fromTags(albumKey, func() ([]byte, string) { return tags.readCover(path) })
+		e.CoverFromTags = e.Cover != ""
+	}
+	if e.Cover == "" {
+		e.Cover = folderCover
 	}
 	return e, true, true
 }
