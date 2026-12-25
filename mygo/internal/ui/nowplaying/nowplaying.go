@@ -132,7 +132,7 @@ func (n *Page) page(up *ui.Animated, closing func() bool) {
 				hidden := ctx.WindowHidden()
 				spin := ui.NewAnimated(0, ui.Animation{})
 				shouldSpin := func() bool {
-					return n.Playback.Playing().Get() && !hidden.Get() && !ctx.Preferences().ReduceMotion
+					return n.Playback.Playing().Get() && n.Tone.Backdrop().Get() != nil && !hidden.Get() && !ctx.Preferences().ReduceMotion
 				}
 				startSpin := func() {
 					spin.Animate(spin.Peek()+360, ui.Animation{Duration: 120 * time.Second, Ease: ui.Linear})
@@ -141,7 +141,7 @@ func (n *Page) page(up *ui.Animated, closing func() bool) {
 					if active {
 						startSpin()
 					} else if prev {
-						if hidden.Peek() || ctx.Preferences().ReduceMotion {
+						if n.Tone.Backdrop().Peek() == nil || hidden.Peek() || ctx.Preferences().ReduceMotion {
 							spin.Stop()
 						} else {
 							// Coast gently to a halt when pausing: EaseOutCubic has initial slope
@@ -151,7 +151,7 @@ func (n *Page) page(up *ui.Animated, closing func() bool) {
 					}
 				})
 				ui.Watch(spin.Settled, func(settled, _ bool) {
-					if settled && n.Playback.Playing().Peek() && !hidden.Peek() && !ctx.Preferences().ReduceMotion {
+					if settled && n.Playback.Playing().Peek() && n.Tone.Backdrop().Peek() != nil && !hidden.Peek() && !ctx.Preferences().ReduceMotion {
 						startSpin()
 					}
 				})
@@ -189,11 +189,14 @@ func (n *Page) page(up *ui.Animated, closing func() bool) {
 						s.Enter(s.Opacity(0)), s.Exit(s.Opacity(0)),
 					)
 				})
-				// Static dark scrim keeps lyrics and top chrome legible even when bright cover regions drift behind them.
-				ui.Box().PassThrough(true).Style(
-					s.Position(s.Absolute), s.Left(0), s.Right(0), s.Top(0), s.Bottom(0),
-					s.Background(s.RGBA(6, 6, 12, 0.22)),
-				)
+				// Static dark scrim keeps lyrics and top chrome legible when a blurred
+				// cover backdrop is shown, without darkening the plainTone fallback.
+				ui.Show(func() bool { return n.Tone.Backdrop().Get() != nil }, func() {
+					ui.Box().PassThrough(true).Style(
+						s.Position(s.Absolute), s.Left(0), s.Right(0), s.Top(0), s.Bottom(0),
+						s.Background(s.RGBA(6, 6, 12, 0.22)),
+					)
+				})
 			})
 			n.deck()
 			ui.Box().DragWindow().Style(s.Position(s.Absolute), s.Left(0), s.Right(0), s.Top(0), s.Height(titleRoom))

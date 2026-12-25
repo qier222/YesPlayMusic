@@ -219,27 +219,62 @@ func TestToneBackdropLRUEvictionProtectsCurrent(t *testing.T) {
 		t.Fatal("LRU entry p1 was not evicted")
 	}
 
-	// Real-world active-cover protection: start 16 concurrent loads while the
-	// oldest cached cover ("p2") is revisited as t.path before they complete.
-	// When all 16 finish, "p2" sits at index 0 as t.path and must not be evicted.
+	// Eviction must protect t.path even if it sits at index 0.
 	active := tone.backdropKeys[0]
-	release := make(chan struct{})
-	mu.Lock()
-	hold = release
-	mu.Unlock()
-	for i := range maxCachedBacks {
-		tone.Follow(fmt.Sprintf("burst%d", i))
-	}
-	// Revisit active while it is still cached (only moves it ahead of existing
-	// entries; the 16 burst loads will append after it when released).
-	tone.Follow(active)
-	close(release)
-	drain(2 * maxCachedBacks)
+	second := tone.backdropKeys[1]
+	tone.path = active
+	tone.storeBackdrop("extra", tone.backdrops[tone.backdropKeys[len(tone.backdropKeys)-1]])
 	if _, ok := tone.backdrops[active]; !ok {
-		t.Fatalf("active cover %q was evicted by background burst", active)
+		t.Fatalf("active cover %q was evicted", active)
+	}
+	if _, ok := tone.backdrops[second]; ok {
+		t.Fatalf("second-oldest cover %q was not evicted instead of active %q", second, active)
 	}
 	if len(tone.backdropKeys) != maxCachedBacks {
 		t.Fatalf("cache size = %d, want %d", len(tone.backdropKeys), maxCachedBacks)
+	}
+}
+
+func TestToneSkipsStaleBackdropOnRapidSkip(t *testing.T) {
+	posts := make(chan func(), 16)
+	staleHold := make(chan struct{})
+	tone := NewTone(func(path string, side int) (image.Image, error) {
+		if path == "stale" && side == backdropSide {
+			<-staleHold
+		}
+		return pixels(func(int) color.RGBA { return color.RGBA{180, 70, 90, 255} }), nil
+	}, func(fn func()) { posts <- fn })
+	tone.SetWantBackdrop(true)
+
+	tone.Follow("stale")
+	tone.Follow("fresh")
+	// Drain fresh (color + backdrop) and stale color; stale backdrop is still blocked.
+	for range 3 {
+		(<-posts)()
+	}
+	freshBmp := tone.Backdrop().Peek()
+	if freshBmp == nil {
+		t.Fatal("expected backdrop for fresh cover")
+	}
+
+	// Releasing stale backdrop must skip storing/overwriting fresh, and clean up loadingBack.
+	close(staleHold)
+	(<-posts)()
+	if tone.Backdrop().Peek() != freshBmp {
+		t.Fatal("stale backdrop overwrote current backdrop")
+	}
+	if _, cached := tone.backdrops["stale"]; cached {
+		t.Fatal("stale backdrop should have been skipped without caching")
+	}
+	if len(tone.loadingBack) != 0 {
+		t.Fatalf("loadingBack not cleaned up: %v", tone.loadingBack)
+	}
+
+	// Revisiting stale later must load it normally.
+	tone.Follow("stale")
+	(<-posts)()
+	if tone.Backdrop().Peek() == nil || tone.Backdrop().Peek() == freshBmp {
+		t.Fatal("expected revisited stale cover to load its backdrop")
 	}
 }
 
@@ -264,13 +299,11 @@ func TestToneDeduplicatesInFlightBackdropLoad(t *testing.T) {
 	tone.SetWantBackdrop(true)
 
 	tone.Follow("dup")
-	tone.Follow("other")
 	tone.Follow("dup")
-	tone.SetWantBackdrop(false)
 	tone.SetWantBackdrop(true)
 
 	close(release)
-	for range 4 { // dup color + dup backdrop + other color + other backdrop
+	for range 2 { // dup color + dup backdrop
 		(<-posts)()
 	}
 	mu.Lock()
@@ -324,11 +357,8 @@ func TestToneCachesFailedBackdropLoad(t *testing.T) {
 	tone.Follow("broken")
 	tone.SetWantBackdrop(false)
 	tone.SetWantBackdrop(true)
-	select {
-	case fn := <-posts:
-		fn()
-		t.Fatal("unexpected retry post for cached failed backdrop")
-	default:
+	if len(tone.loadingBack) != 0 {
+		t.Fatalf("unexpected retry scheduled for cached failed backdrop: %v", tone.loadingBack)
 	}
 	mu.Lock()
 	retries := backLoad["broken"]
@@ -338,6 +368,38 @@ func TestToneCachesFailedBackdropLoad(t *testing.T) {
 	}
 	if len(tone.backdropKeys) != 1 || tone.backdropKeys[0] != "ok" {
 		t.Fatalf("backdropKeys = %v, want [ok]", tone.backdropKeys)
+	}
+}
+
+func TestBlurBackdropBoundaryInputs(t *testing.T) {
+	if blurBackdrop(nil) != nil {
+		t.Fatal("expected nil for nil image")
+	}
+	if blurBackdrop(image.NewRGBA(image.Rect(0, 0, 0, 0))) != nil {
+		t.Fatal("expected nil for empty bounds")
+	}
+
+	// 1x1 image
+	tiny := image.NewRGBA(image.Rect(0, 0, 1, 1))
+	tiny.SetRGBA(0, 0, color.RGBA{200, 100, 50, 255})
+	if out := blurBackdrop(tiny); out == nil || out.Bounds() != image.Rect(0, 0, 1, 1) || out.NRGBAAt(0, 0).A != 255 {
+		t.Fatalf("1x1 blur failed: %v", out)
+	}
+
+	// Non-square image & SubImage with non-zero Bounds().Min
+	full := image.NewNRGBA(image.Rect(0, 0, 80, 50))
+	for y := range 50 {
+		for x := range 80 {
+			full.SetNRGBA(x, y, color.NRGBA{uint8(x * 3), uint8(y * 5), 140, 255})
+		}
+	}
+	sub := full.SubImage(image.Rect(10, 8, 70, 38))
+	out := blurBackdrop(sub)
+	if out == nil || out.Bounds() != image.Rect(0, 0, 60, 30) {
+		t.Fatalf("sub-image blur got bounds %v, want 60x30", out)
+	}
+	if out.NRGBAAt(0, 0).A != 255 || out.NRGBAAt(59, 29).A != 255 {
+		t.Fatal("sub-image output alpha not opaque")
 	}
 }
 

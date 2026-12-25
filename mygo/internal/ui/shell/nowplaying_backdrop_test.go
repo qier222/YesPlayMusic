@@ -1,6 +1,7 @@
 package shell_test
 
 import (
+	"errors"
 	"image"
 	"image/color"
 	"sync/atomic"
@@ -19,17 +20,24 @@ import (
 
 // splitCover returns a high-contrast two-tone cover so that blurring preserves
 // visible color variation and rotating the backdrop shifts sampled pixels.
-func splitCover(_ string, side int) (image.Image, error) {
+func splitCover(path string, side int) (image.Image, error) {
+	if path == "fail" {
+		return nil, errors.New("corrupt cover")
+	}
 	if side <= 0 {
 		side = 64
+	}
+	left, right := color.RGBA{240, 40, 70, 255}, color.RGBA{20, 170, 240, 255}
+	if path == "alt" {
+		left, right = color.RGBA{40, 230, 90, 255}, color.RGBA{240, 180, 20, 255}
 	}
 	img := image.NewRGBA(image.Rect(0, 0, side, side))
 	for y := range side {
 		for x := range side {
 			if x < side/2 {
-				img.SetRGBA(x, y, color.RGBA{240, 40, 70, 255})
+				img.SetRGBA(x, y, left)
 			} else {
-				img.SetRGBA(x, y, color.RGBA{20, 170, 240, 255})
+				img.SetRGBA(x, y, right)
 			}
 		}
 	}
@@ -63,6 +71,15 @@ func sameSnap(a, b []color.RGBA, d int) bool {
 	return true
 }
 
+func hasVariation(snap []color.RGBA, d int) bool {
+	for i := 1; i < len(snap); i++ {
+		if !near(snap[0], snap[i], d) {
+			return true
+		}
+	}
+	return false
+}
+
 func launchBackdrop(t *testing.T) (w *window, step func(time.Duration), backdropLoads *atomic.Int64) {
 	t.Helper()
 	var loads, posts, largeLoads atomic.Int64
@@ -76,7 +93,7 @@ func launchBackdrop(t *testing.T) (w *window, step func(time.Duration), backdrop
 	w = launch(t, nil, func(app *shell.App) {
 		post := app.System.Post
 		counted := func(fn func()) { post(fn); posts.Add(1) }
-		app.Artwork = artwork.New(load, counted)
+		app.Artwork = artwork.New(splitCover, post)
 		app.Tone = artwork.NewTone(load, counted)
 	})
 	step = func(d time.Duration) {
@@ -116,10 +133,8 @@ func TestNowPlayingDynamicBackdropRotatesAndStopsWhenPaused(t *testing.T) {
 	w.app.Navigation.OpenNowPlaying(navigation.Lyrics)
 	step(2 * time.Second)
 	flat := snapshotAt(w.Image(), backdropSamples)
-	for i := 1; i < len(flat); i++ {
-		if !near(flat[0], flat[i], 2) {
-			t.Fatalf("expected flat tone backdrop while disabled, got %v", flat)
-		}
+	if hasVariation(flat, 2) {
+		t.Fatalf("expected flat tone backdrop while disabled, got %v", flat)
 	}
 
 	// Enabling DynamicBackdrop lazily loads 240px and renders spatial variation.
@@ -129,14 +144,7 @@ func TestNowPlayingDynamicBackdropRotatesAndStopsWhenPaused(t *testing.T) {
 		t.Fatalf("expected 1 backdrop load after enabling, got %d", n)
 	}
 	t0 := snapshotAt(w.Image(), backdropSamples)
-	varies := false
-	for i := 1; i < len(t0); i++ {
-		if !near(t0[0], t0[i], 6) {
-			varies = true
-			break
-		}
-	}
-	if !varies {
+	if !hasVariation(t0, 6) {
 		t.Fatalf("expected blurred backdrop with color variation after enabling, got %v", t0)
 	}
 
@@ -168,7 +176,7 @@ func TestNowPlayingDynamicBackdropRotatesAndStopsWhenPaused(t *testing.T) {
 }
 
 func TestNowPlayingDynamicBackdropNoRedrawWhenOpenedPaused(t *testing.T) {
-	w, step, _ := launchBackdrop(t)
+	w, step, largeLoads := launchBackdrop(t)
 	w.app.Navigation.OpenNowPlaying(navigation.Lyrics)
 	step(2 * time.Second)
 	if w.playback.Playing().Peek() {
@@ -186,7 +194,7 @@ func TestNowPlayingDynamicBackdropNoRedrawWhenOpenedPaused(t *testing.T) {
 	}
 
 	// Closing, loading a paused song with a real cover, and reopening Now Playing
-	// must settle cleanly with zero ongoing rotation or redraws.
+	// must render the blurred backdrop and settle with zero ongoing redraws.
 	w.app.Navigation.CloseNowPlaying()
 	step(time.Second)
 	song := &model.Track{
@@ -199,15 +207,41 @@ func TestNowPlayingDynamicBackdropNoRedrawWhenOpenedPaused(t *testing.T) {
 		t.Fatal("expected song to be paused")
 	}
 	w.app.Navigation.OpenNowPlaying(navigation.Lyrics)
+	w.until(func() bool { return largeLoads.Load() >= 1 && w.app.Tone.Backdrop().Peek() != nil })
 	step(2 * time.Second)
 	if w.Animating() || w.FrameRequested() {
 		t.Fatalf("expected settled paused Now Playing with real cover (animating=%v frameRequested=%v)", w.Animating(), w.FrameRequested())
 	}
 	p0 := snapshotAt(w.Image(), backdropSamples)
+	if !hasVariation(p0, 6) {
+		t.Fatalf("expected rendered blurred backdrop before asserting stillness, got %v", p0)
+	}
 	step(15 * time.Second)
 	p1 := snapshotAt(w.Image(), backdropSamples)
 	if !sameSnap(p0, p1, 0) {
 		t.Fatalf("expected static backdrop when opened paused, got %v -> %v", p0, p1)
+	}
+}
+
+func TestNowPlayingDynamicBackdropIdleWhenCoverMissingOrFailing(t *testing.T) {
+	w, step, _ := launchBackdrop(t)
+	songs := []*model.Track{
+		{Source: "test", ID: "nocover", Title: "No Cover", Cover: "", Duration: 3 * time.Minute},
+		{Source: "test", ID: "fail", Title: "Broken Cover", Cover: "fail", Duration: 3 * time.Minute},
+	}
+	w.settings.Set(settings.DynamicBackdrop, true)
+	w.playback.PlayInOrder(playback.Songs{Tracks: songs})
+	w.app.Navigation.OpenNowPlaying(navigation.Lyrics)
+	step(2 * time.Second)
+
+	if w.Animating() || w.FrameRequested() {
+		t.Fatalf("expected zero animation for coverless playing track (animating=%v frameRequested=%v)", w.Animating(), w.FrameRequested())
+	}
+
+	w.playback.Next()
+	step(2 * time.Second)
+	if w.Animating() || w.FrameRequested() {
+		t.Fatalf("expected zero animation for failed cover playing track (animating=%v frameRequested=%v)", w.Animating(), w.FrameRequested())
 	}
 }
 
@@ -266,31 +300,79 @@ func TestNowPlayingDynamicBackdropRespectsReduceMotionAndWindowHidden(t *testing
 	}
 }
 
+func TestNowPlayingDynamicBackdropWrapsAndSwitchesAcrossClose(t *testing.T) {
+	w, step, largeLoads := launchBackdrop(t)
+	songs := []*model.Track{
+		{Source: "test", ID: "split", Title: "Song Split", Cover: "split", Duration: 5 * time.Minute, Album: model.AlbumRef{ID: "split"}},
+		{Source: "test", ID: "alt", Title: "Song Alt", Cover: "alt", Duration: 5 * time.Minute, Album: model.AlbumRef{ID: "alt"}},
+	}
+	w.settings.Set(settings.DynamicBackdrop, true)
+	w.playback.PlayInOrder(playback.Songs{Tracks: songs})
+	w.app.Navigation.OpenNowPlaying(navigation.Lyrics)
+	w.until(func() bool { return largeLoads.Load() >= 1 && w.app.Tone.Backdrop().Peek() != nil })
+	step(2 * time.Second)
+
+	// Advance past a full 120s revolution and verify rotation continues seamlessly.
+	step(125 * time.Second)
+	afterWrap := snapshotAt(w.Image(), backdropSamples)
+	step(15 * time.Second)
+	later := snapshotAt(w.Image(), backdropSamples)
+	if sameSnap(afterWrap, later, 4) {
+		t.Fatalf("expected backdrop to keep rotating past 120s wrap, stayed %v -> %v", afterWrap, later)
+	}
+
+	// Close Now Playing, switch to a new cover while closed (must do 0 backdrop loads),
+	// then reopen Now Playing and verify the new cover's backdrop loads and renders.
+	w.app.Navigation.CloseNowPlaying()
+	step(time.Second)
+	loadsBefore := largeLoads.Load()
+	w.playback.Next()
+	step(500 * time.Millisecond)
+	if largeLoads.Load() != loadsBefore {
+		t.Fatalf("expected 0 backdrop loads while closed, got %d -> %d", loadsBefore, largeLoads.Load())
+	}
+
+	w.app.Navigation.OpenNowPlaying(navigation.Lyrics)
+	w.until(func() bool { return largeLoads.Load() > loadsBefore && w.app.Tone.Backdrop().Peek() != nil })
+	step(2 * time.Second)
+	altSnap := snapshotAt(w.Image(), backdropSamples)
+	if sameSnap(later, altSnap, 6) {
+		t.Fatalf("expected new song's backdrop after reopening, stayed %v -> %v", later, altSnap)
+	}
+}
+
 func TestNowPlayingDynamicBackdropCoversExtremeAspects(t *testing.T) {
-	w, step, _ := launchBackdrop(t)
+	w, step, largeLoads := launchBackdrop(t)
 	song := &model.Track{
 		Source: "test", ID: "split", Title: "Song Split", Cover: "split",
 		Duration: 3 * time.Minute, Album: model.AlbumRef{ID: "split"},
 	}
-	w.settings.Set(settings.DynamicBackdrop, true)
 	w.playback.PlayInOrder(playback.Songs{Tracks: []*model.Track{song}})
 	w.app.Navigation.OpenNowPlaying(navigation.Lyrics)
-	step(15 * time.Second) // rotate to an oblique angle (~45°)
+	step(2 * time.Second)
 
 	for _, sz := range [][2]float32{{2560, 720}, {500, 900}} {
 		w.Resize(sz[0], sz[1])
+		w.settings.Set(settings.DynamicBackdrop, false)
 		step(200 * time.Millisecond)
-		img := w.Image()
 		corners := []ui.Point{
 			{X: 2, Y: 2},
 			{X: sz[0] - 3, Y: 2},
 			{X: 2, Y: sz[1] - 3},
 			{X: sz[0] - 3, Y: sz[1] - 3},
 		}
-		for _, p := range corners {
-			c := img.RGBAAt(int(p.X), int(p.Y))
-			if c.A != 255 || (c.R == 0 && c.G == 0 && c.B == 0) {
-				t.Fatalf("at %vx%v corner %v uncovered: %v", sz[0], sz[1], p, c)
+		flatCorners := snapshotAt(w.Image(), corners)
+
+		w.settings.Set(settings.DynamicBackdrop, true)
+		w.until(func() bool { return largeLoads.Load() >= 1 && w.app.Tone.Backdrop().Peek() != nil })
+		step(15 * time.Second) // oblique rotation (~45°)
+		dynCorners := snapshotAt(w.Image(), corners)
+		if !hasVariation(dynCorners, 4) {
+			t.Fatalf("at %vx%v corners collapsed to flat color %v (flat baseline %v)", sz[0], sz[1], dynCorners, flatCorners)
+		}
+		for i, c := range dynCorners {
+			if near(c, flatCorners[i], 2) {
+				t.Fatalf("at %vx%v corner %v matched flat tone baseline %v (possible uncovered corner)", sz[0], sz[1], corners[i], c)
 			}
 		}
 	}

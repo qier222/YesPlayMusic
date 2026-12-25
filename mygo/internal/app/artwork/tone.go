@@ -5,6 +5,7 @@ import (
 	"image/color"
 	"log"
 	"math"
+	"sync/atomic"
 
 	"github.com/egoist/mygo/ui"
 )
@@ -28,6 +29,7 @@ type Tone struct {
 	post         func(func())
 	path         string
 	wantBackdrop bool
+	backdropGen  atomic.Uint64
 	known        map[string]color.RGBA
 	loadingColor map[string]struct{}
 	color        *ui.Signal[color.RGBA]
@@ -70,6 +72,7 @@ func (t *Tone) SetWantBackdrop(on bool) {
 	}
 	t.wantBackdrop = on
 	if !on {
+		t.backdropGen.Add(1)
 		t.backdrop.Set(nil)
 		return
 	}
@@ -90,7 +93,10 @@ func (t *Tone) SetWantBackdrop(on bool) {
 // Follow goes to the tone (and, when enabled, blurred backdrop) of the picture
 // in the file at path, or to a plain one for "".
 func (t *Tone) Follow(path string) {
-	t.path = path
+	if t.path != path {
+		t.path = path
+		t.backdropGen.Add(1)
+	}
 	if c, ok := t.known[path]; ok {
 		t.color.Set(c)
 	} else {
@@ -137,15 +143,25 @@ func (t *Tone) loadBackdrop(path string) {
 		return
 	}
 	t.loadingBack[path] = struct{}{}
+	gen := t.backdropGen.Load()
 	go func() {
-		var bmp *ui.Bitmap
+		var (
+			bmp   *ui.Bitmap
+			stale bool
+		)
 		if img, err := t.load(path, backdropSide); err != nil {
 			log.Printf("artwork backdrop: %s: %v", path, err)
+		} else if t.backdropGen.Load() != gen {
+			// Skip heavy blur and bitmap allocation if the user already skipped past this track.
+			stale = true
 		} else if blurred := blurBackdrop(img); blurred != nil {
 			bmp = ui.NewBitmap(blurred)
 		}
 		t.post(func() {
 			delete(t.loadingBack, path)
+			if stale {
+				return
+			}
 			t.storeBackdrop(path, bmp)
 			if t.path == path && t.wantBackdrop {
 				t.backdrop.Set(bmp)
@@ -211,6 +227,9 @@ func init() {
 // blurBackdrop creates a silky linear-light Gaussian-blurred, saturated,
 // darkened 240x240 cover image with TPDF dithering to eliminate 8-bit banding.
 func blurBackdrop(src image.Image) *image.NRGBA {
+	if src == nil {
+		return nil
+	}
 	b := src.Bounds()
 	w, h := b.Dx(), b.Dy()
 	if w <= 0 || h <= 0 {
@@ -335,7 +354,9 @@ func blurBackdrop(src image.Image) *image.NRGBA {
 		contrast = 1.32
 		gain     = 0.22
 		invGamma = 1.0 / 2.2
+		toneExp  = contrast * invGamma
 	)
+	gainOut := math.Pow(gain, invGamma)
 	out := image.NewNRGBA(image.Rect(0, 0, w, h))
 	pix := out.Pix
 	for y := 0; y < h; y++ {
@@ -347,12 +368,13 @@ func blurBackdrop(src image.Image) *image.NRGBA {
 			i := row + x
 			rv, gv, bv := rBuf[i], gBuf[i], bBuf[i]
 
-			// Deepen shadows (contrast curve in linear light) + boost saturation so
-			// colors stay lush and velvety instead of turning into muddy mid-gray fog.
+			// Deepen shadows (contrast curve in linear light), boost saturation,
+			// and fold gain + gamma into a single Pow per channel:
+			// (x^contrast * gain)^invGamma == x^(contrast * invGamma) * gain^invGamma.
 			luma := 0.2126*rv + 0.7152*gv + 0.0722*bv
-			rv = math.Pow(max(0, luma+(rv-luma)*sat), contrast)
-			gv = math.Pow(max(0, luma+(gv-luma)*sat), contrast)
-			bv = math.Pow(max(0, luma+(bv-luma)*sat), contrast)
+			rv = math.Pow(max(0, luma+(rv-luma)*sat), toneExp) * gainOut
+			gv = math.Pow(max(0, luma+(gv-luma)*sat), toneExp) * gainOut
+			bv = math.Pow(max(0, luma+(bv-luma)*sat), toneExp) * gainOut
 
 			// Encode back to sRGB + Triangular PDF (TPDF) dither (~1.5 LSB) to kill banding.
 			tpdfR := (hash01(ux, uy, 1) - hash01(ux, uy, 2)) * 1.5 / 255.0
@@ -360,9 +382,9 @@ func blurBackdrop(src image.Image) *image.NRGBA {
 			tpdfB := (hash01(ux, uy, 5) - hash01(ux, uy, 6)) * 1.5 / 255.0
 
 			p := pixRow + x*4
-			pix[p] = clampSRGB(math.Pow(max(0, rv*gain), invGamma) + tpdfR)
-			pix[p+1] = clampSRGB(math.Pow(max(0, gv*gain), invGamma) + tpdfG)
-			pix[p+2] = clampSRGB(math.Pow(max(0, bv*gain), invGamma) + tpdfB)
+			pix[p] = clampSRGB(rv + tpdfR)
+			pix[p+1] = clampSRGB(gv + tpdfG)
+			pix[p+2] = clampSRGB(bv + tpdfB)
 			pix[p+3] = 255
 		}
 	}
