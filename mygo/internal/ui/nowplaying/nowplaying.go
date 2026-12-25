@@ -66,6 +66,9 @@ type Page struct {
 	// FullScreen tells whether the window is in full screen; nil in tests
 	// that need none.
 	FullScreen *ui.Signal[bool]
+	// NaturalScrolling tells whether the system turns scrolls around; nil
+	// for never.
+	NaturalScrolling func() bool
 
 	drafting *ui.Signal[*draft] // the comment being written, if one is
 	// feeds are the comments read, and feedKeys in which order they were

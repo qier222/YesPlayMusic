@@ -89,6 +89,9 @@ type App struct {
 	ToggleFullScreen func()
 	// ShowMainWindow restores and focuses the current window without navigating.
 	ShowMainWindow func()
+	// NaturalScrolling tells whether the system turns scrolls around, as
+	// macOS's natural scrolling does; nil for never.
+	NaturalScrolling func() bool
 	// AppVersion is the version running; LogDir the folder of its log.
 	AppVersion, LogDir string
 }
@@ -138,7 +141,7 @@ func View(app App) func() {
 						Settings: app.Settings,
 						Notify:   toast.Show,
 						Content:  app.Content, SongMenu: views.SongMenu, SongMenuItems: views.SongMenuItems,
-						FullScreen: app.FullScreen,
+						FullScreen: app.FullScreen, NaturalScrolling: app.NaturalScrolling,
 					}
 					// What Now Playing covers costs nothing: it takes no frames.
 					covered := now.View().Get

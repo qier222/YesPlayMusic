@@ -57,7 +57,7 @@ func (n *Page) bar(c *controls) {
 				}
 				return white(0.85)
 			},
-		})
+		}, n.NaturalScrolling)
 		n.more(widget.Segment(button, 24, nil, fixed("more", l10n.ActionMore(), theme.White)))
 	})
 }
