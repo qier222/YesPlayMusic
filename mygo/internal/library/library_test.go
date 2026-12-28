@@ -164,6 +164,52 @@ func TestScanFindsCovers(t *testing.T) {
 	}
 }
 
+func TestScanUsesEmbeddedCoversInAMixedFolder(t *testing.T) {
+	music, data := t.TempDir(), t.TempDir()
+	folderCover := filepath.Join(music, "Cover.PNG")
+	write(t, folderCover, pngData(t))
+	embedded := filepath.Join(music, "a.wav")
+	writeWAV(t, embedded, map[string][]string{taglib.Album: {"A"}})
+	if err := taglib.WriteImage(embedded, pngData(t)); err != nil {
+		t.Fatal(err)
+	}
+	writeWAV(t, filepath.Join(music, "b.wav"), map[string][]string{taglib.Album: {"B"}})
+
+	l := New(data, data)
+	tracks := scan(t, l, music).Tracks
+	cover := track(t, tracks, "a").Cover
+	if filepath.Dir(cover) != filepath.Join(data, "covers") {
+		t.Errorf("embedded cover at %q", cover)
+	}
+	if got := track(t, tracks, "b").Cover; got != "" {
+		t.Errorf("track without a cover got %q", got)
+	}
+	if res := scan(t, l, music); res.Parsed != 0 || track(t, res.Tracks, "a").Cover != cover || track(t, res.Tracks, "b").Cover != "" {
+		t.Errorf("unchanged: parsed %d, covers %q and %q", res.Parsed, track(t, res.Tracks, "a").Cover, track(t, res.Tracks, "b").Cover)
+	}
+}
+
+func TestScanUsesFolderCoverForASingleAlbum(t *testing.T) {
+	music, data := t.TempDir(), t.TempDir()
+	album := filepath.Join(music, "album")
+	folderCover := filepath.Join(album, "Cover.PNG")
+	write(t, folderCover, pngData(t))
+	embedded := filepath.Join(album, "a.wav")
+	writeWAV(t, embedded, map[string][]string{taglib.Album: {"A"}})
+	if err := taglib.WriteImage(embedded, pngData(t)); err != nil {
+		t.Fatal(err)
+	}
+	writeWAV(t, filepath.Join(album, "b.wav"), map[string][]string{taglib.Album: {"A"}})
+
+	tracks := scan(t, New(data, data), music).Tracks
+	if got := track(t, tracks, "a").Cover; got != folderCover {
+		t.Errorf("folder cover %q, want %q", got, folderCover)
+	}
+	if got := track(t, tracks, "b").Cover; got != folderCover {
+		t.Errorf("folder cover %q, want %q", got, folderCover)
+	}
+}
+
 func TestScanKeepsTracksOfUnreadableFolder(t *testing.T) {
 	if os.Getuid() == 0 {
 		t.Skip("root reads every folder")
