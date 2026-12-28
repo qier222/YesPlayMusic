@@ -633,6 +633,8 @@
   "eqPresetElectronic": "Elektronik",
   "eqPresetCustom": "Özel",
 
+  "actionEnterFullScreen": "Tam ekrana geç",
+  "actionExitFullScreen": "Tam ekrandan çık",
   "sleepTimer": "Uyku Zamanlayıcısı",
   "sleepMinutes": "{n} dk",
   "sleepCustom": "Özel…",

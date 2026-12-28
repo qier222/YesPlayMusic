@@ -633,6 +633,8 @@
   "eqPresetElectronic": "Điện tử",
   "eqPresetCustom": "Tùy chỉnh",
 
+  "actionEnterFullScreen": "Vào chế độ toàn màn hình",
+  "actionExitFullScreen": "Thoát chế độ toàn màn hình",
   "sleepTimer": "Hẹn giờ tắt",
   "sleepMinutes": "{n} phút",
   "sleepCustom": "Tùy chỉnh…",

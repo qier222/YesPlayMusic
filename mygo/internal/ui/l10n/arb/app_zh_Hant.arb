@@ -624,6 +624,8 @@
   "eqPresetJazz": "爵士",
   "eqPresetElectronic": "電子",
   "eqPresetCustom": "自訂",
+  "actionEnterFullScreen": "進入全螢幕",
+  "actionExitFullScreen": "離開全螢幕",
   "sleepTimer": "睡眠定時",
   "sleepMinutes": "{n} 分鐘",
   "sleepCustom": "自訂…",

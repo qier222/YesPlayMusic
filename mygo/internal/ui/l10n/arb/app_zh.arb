@@ -1484,6 +1484,14 @@
   "@eqPresetElectronic": { "description": "Equalizer preset: electronic" },
   "eqPresetCustom": "自定义",
   "@eqPresetCustom": { "description": "Equalizer preset: the user's own band settings" },
+  "actionEnterFullScreen": "进入全屏",
+  "@actionEnterFullScreen": {
+    "description": "Menu action that enters full screen"
+  },
+  "actionExitFullScreen": "退出全屏",
+  "@actionExitFullScreen": {
+    "description": "Button that exits full screen"
+  },
   "sleepTimer": "睡眠定时",
   "@sleepTimer": { "description": "Now Playing more menu: sleep timer submenu" },
   "sleepMinutes": "{n} 分钟",

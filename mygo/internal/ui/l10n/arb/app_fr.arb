@@ -624,6 +624,8 @@
   "eqPresetJazz": "Jazz",
   "eqPresetElectronic": "Électro",
   "eqPresetCustom": "Perso",
+  "actionEnterFullScreen": "Passer en plein écran",
+  "actionExitFullScreen": "Quitter le plein écran",
   "sleepTimer": "Minuteur de veille",
   "sleepMinutes": "{n} min",
   "sleepCustom": "Personnalisé…",

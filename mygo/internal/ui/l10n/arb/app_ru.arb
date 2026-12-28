@@ -624,6 +624,8 @@
   "eqPresetJazz": "Джаз",
   "eqPresetElectronic": "Электроника",
   "eqPresetCustom": "Свой",
+  "actionEnterFullScreen": "Перейти в полноэкранный режим",
+  "actionExitFullScreen": "Выйти из полноэкранного режима",
   "sleepTimer": "Таймер сна",
   "sleepMinutes": "{n} мин",
   "sleepCustom": "Своё…",

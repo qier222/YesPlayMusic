@@ -624,6 +624,8 @@
   "eqPresetJazz": "Jazz",
   "eqPresetElectronic": "Electronic",
   "eqPresetCustom": "Custom",
+  "actionEnterFullScreen": "Enter Full Screen",
+  "actionExitFullScreen": "Exit Full Screen",
   "sleepTimer": "Sleep Timer",
   "sleepMinutes": "{n} min",
   "sleepCustom": "Custom…",

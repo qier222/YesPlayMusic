@@ -624,6 +624,8 @@
   "eqPresetJazz": "ジャズ",
   "eqPresetElectronic": "エレクトロニック",
   "eqPresetCustom": "カスタム",
+  "actionEnterFullScreen": "フルスクリーンにする",
+  "actionExitFullScreen": "フルスクリーンを解除",
   "sleepTimer": "スリープタイマー",
   "sleepMinutes": "{n} 分",
   "sleepCustom": "カスタム…",

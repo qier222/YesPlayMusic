@@ -565,6 +565,42 @@ func TestFullScreenKeepsControlsAwakeOverTheProgress(t *testing.T) {
 	w.wants("收起", false)
 }
 
+// The More menu enters full screen; the adjacent bar button leaves it.
+func TestNowPlayingFullScreenMenuAndExitButton(t *testing.T) {
+	w, screen := fullScreenPlaying(t, false)
+	w.ClickAt(w.middle("打开正在播放"))
+	w.step(time.Second)
+	w.wants("退出全屏", false)
+	w.click("更多")
+	w.waitFor("进入全屏")
+	if w.top("进入全屏") <= w.top("睡眠定时") {
+		t.Fatal("Enter Full Screen must be below Sleep Timer")
+	}
+	w.click("进入全屏")
+	w.Frame()
+	if !screen.Peek() {
+		t.Fatal("the More menu did not enter full screen")
+	}
+	w.step(4 * time.Second)
+	w.wants("退出全屏", false)
+	w.MoveTo(ui.Point{X: width / 2, Y: height / 2})
+	w.Frame()
+	if exit, more := w.middle("退出全屏"), w.middle("更多"); exit.X >= more.X || exit.Y != more.Y {
+		t.Fatal("Exit Full Screen must be immediately to the left of More")
+	}
+	w.click("更多")
+	w.waitFor("睡眠定时")
+	w.wants("进入全屏", false)
+	w.Key(0, ui.KeyEscape)
+	w.step(300 * time.Millisecond)
+	w.click("退出全屏")
+	w.Frame()
+	if screen.Peek() {
+		t.Fatal("the bar button did not leave full screen")
+	}
+	w.wants("退出全屏", false)
+}
+
 // F11 toggles full screen with no button of the player.
 func TestF11TogglesFullScreen(t *testing.T) {
 	w, screen := fullScreenPlaying(t, false)

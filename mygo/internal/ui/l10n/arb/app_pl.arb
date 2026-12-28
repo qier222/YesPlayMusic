@@ -633,6 +633,8 @@
   "eqPresetElectronic": "Elektroniczna",
   "eqPresetCustom": "Własny",
 
+  "actionEnterFullScreen": "Włącz pełny ekran",
+  "actionExitFullScreen": "Wyłącz pełny ekran",
   "sleepTimer": "Wyłącznik czasowy",
   "sleepMinutes": "{n} min",
   "sleepCustom": "Własny…",

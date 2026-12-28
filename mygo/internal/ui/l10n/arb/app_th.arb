@@ -633,6 +633,8 @@
   "eqPresetElectronic": "อิเล็กทรอนิกส์",
   "eqPresetCustom": "กำหนดเอง",
 
+  "actionEnterFullScreen": "เข้าสู่โหมดเต็มหน้าจอ",
+  "actionExitFullScreen": "ออกจากโหมดเต็มหน้าจอ",
   "sleepTimer": "ตั้งเวลาปิดเพลง",
   "sleepMinutes": "{n} นาที",
   "sleepCustom": "กำหนดเอง…",

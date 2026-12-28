@@ -633,6 +633,8 @@
   "eqPresetElectronic": "Elektronik",
   "eqPresetCustom": "Kustom",
 
+  "actionEnterFullScreen": "Masuk ke layar penuh",
+  "actionExitFullScreen": "Keluar dari layar penuh",
   "sleepTimer": "Pengatur waktu tidur",
   "sleepMinutes": "{n} mnt",
   "sleepCustom": "Kustom…",
