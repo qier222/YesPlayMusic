@@ -57,7 +57,7 @@ func (n *Page) bar(c *controls) {
 				}
 				return white(0.85)
 			},
-		})
+		}, n.NaturalScrolling)
 		if n.FullScreen != nil && n.ToggleFullScreen != nil {
 			ui.Show(n.FullScreen.Get, func() {
 				widget.Segment(button, 24, func() {

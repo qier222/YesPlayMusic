@@ -95,7 +95,7 @@ func playerBar(app App, menu songMenu) {
 					shuffleSegment(pb)
 					controlsSegment(pb)
 					repeatSegment(pb)
-					volumeSegment(pb)
+					volumeSegment(pb, app.NaturalScrolling)
 					queueSegment(app.Navigation)
 				})
 			})
@@ -258,7 +258,7 @@ func queueSegment(nav *navigation.Navigation) {
 	})
 }
 
-func volumeSegment(pb *playback.Playback) {
+func volumeSegment(pb *playback.Playback, natural func() bool) {
 	widget.Volume(pb, widget.VolumeLook{
 		Width: 52, Height: segmentHeight, Radius: segmentRadius,
 		Box:  s.Of(s.Background(theme.Floating), s.Shadow(segmentShadow)),
@@ -270,5 +270,5 @@ func volumeSegment(pb *playback.Playback) {
 			}
 			return s.Hex("#C4C4CC")
 		},
-	})
+	}, natural)
 }

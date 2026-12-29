@@ -164,6 +164,40 @@ func TestScrollVolume(t *testing.T) {
 	}
 }
 
+// With macOS's natural scrolling the system turns the scrolls around, and the
+// volume still goes up as the wheel or the fingers do.
+func TestScrollVolumeWithNaturalScrolling(t *testing.T) {
+	for _, now := range []bool{false, true} {
+		name := "player bar"
+		if now {
+			name = "Now Playing"
+		}
+		t.Run(name, func(t *testing.T) {
+			natural := true
+			w := playing(t, func(a *shell.App) { a.NaturalScrolling = func() bool { return natural } })
+			if now {
+				w.ClickAt(w.middle("打开正在播放"))
+				w.step(time.Second)
+			}
+			scroll := func(name string, e ui.ScrollEvent, want float64) {
+				t.Helper()
+				w.SendScroll(w.middle("音量"), e)
+				if got := w.playback.Volume().Peek(); math.Abs(got-want) > 1e-9 {
+					t.Errorf("%s: volume %v, want %v", name, got, want)
+				}
+			}
+			w.playback.SetVolume(0.5)
+			scroll("wheel up", ui.ScrollEvent{DY: 40}, 0.55)
+			scroll("wheel down", ui.ScrollEvent{DY: -40}, 0.5)
+			scroll("fingers up", ui.ScrollEvent{DY: 6, Phase: ui.ScrollMoved, Precise: true}, 0.51)
+			scroll("fingers down", ui.ScrollEvent{DY: -6, Phase: ui.ScrollMoved, Precise: true}, 0.5)
+
+			natural = false
+			scroll("wheel up, natural scrolling turned off", ui.ScrollEvent{DY: -40}, 0.55)
+		})
+	}
+}
+
 func TestVolumeIconMutes(t *testing.T) {
 	w := playing(t)
 	w.ClickAt(w.middle("音量"))

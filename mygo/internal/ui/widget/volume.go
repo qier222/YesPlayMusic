@@ -44,8 +44,9 @@ type volume struct {
 	pressY   float32
 }
 
-// Volume shows the volume and changes it.
-func Volume(pb *playback.Playback, look VolumeLook) {
+// Volume shows the volume and changes it. natural tells whether the system
+// turns scrolls around (macOS's natural scrolling); it may be nil.
+func Volume(pb *playback.Playback, look VolumeLook, natural func() bool) {
 	v := &volume{pb: pb, look: look, hovered: ui.NewSignal(false), dragging: ui.NewSignal(false)}
 	v.height = ui.AnimateTo(func() float32 {
 		if v.hovered.Get() || v.dragging.Get() {
@@ -63,7 +64,7 @@ func Volume(pb *playback.Playback, look VolumeLook) {
 		OnHover(v.hovered.Set).
 		OnPointer(v.drag).
 		OnScroll(func(e ui.ScrollEvent) bool {
-			if d := volumeScroll(e); d != 0 {
+			if d := volumeScroll(e, natural != nil && natural()); d != 0 {
 				pb.ChangeVolume(d)
 			}
 			return true
@@ -73,11 +74,17 @@ func Volume(pb *playback.Playback, look VolumeLook) {
 }
 
 // volumeScroll distinguishes the wheel from a continuous scroll using
-// MyGo's input metadata, not the size or timing of the events.
-func volumeScroll(e ui.ScrollEvent) float64 {
+// MyGo's input metadata, not the size or timing of the events. Turning the
+// wheel up or moving the fingers up is louder, as the slider fills upward;
+// natural says the system turned the scroll around, so its sign is the
+// other way.
+func volumeScroll(e ui.ScrollEvent, natural bool) float64 {
 	dy := float64(e.DY)
 	if dy == 0 {
 		return 0
+	}
+	if natural {
+		dy = -dy
 	}
 	if e.Precise || e.Momentum || e.Phase != ui.ScrollNoPhase {
 		// A touchpad, or a fraction of a notch. One event never moves

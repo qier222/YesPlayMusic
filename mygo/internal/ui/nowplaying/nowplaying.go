@@ -69,6 +69,9 @@ type Page struct {
 	FullScreen *ui.Signal[bool]
 	// ToggleFullScreen requests a native window transition.
 	ToggleFullScreen func()
+	// NaturalScrolling tells whether the system turns scrolls around; nil
+	// for never.
+	NaturalScrolling func() bool
 
 	drafting *ui.Signal[*draft] // the comment being written, if one is
 	// feeds are the comments read, and feedKeys in which order they were
