@@ -131,6 +131,7 @@ func (s folderScan) applyFolderCovers(entries []entry, found []bool) {
 		albums map[string]bool
 		cover  string
 	}
+	albumArtists := albumArtistsOf(entries)
 	folders := map[string]*folder{}
 	for i, e := range entries {
 		if !found[i] {
@@ -143,7 +144,7 @@ func (s folderScan) applyFolderCovers(entries []entry, found []bool) {
 			folders[dir] = f
 		}
 		if e.Album != "" {
-			f.albums[fold(e.Album)] = true
+			f.albums[fold(albumArtists[i])+"\x01"+fold(e.Album)] = true
 		}
 	}
 	for i := range entries {
@@ -152,11 +153,13 @@ func (s folderScan) applyFolderCovers(entries []entry, found []bool) {
 		}
 		e := &entries[i]
 		f := folders[filepath.Dir(e.Path)]
-		switch {
-		case f.cover != "" && len(f.albums) <= 1:
-			e.Cover, e.CoverFromTags = f.cover, false
-		case !e.CoverFromTags:
-			e.Cover = ""
+		embedded := e.Cover
+		if f.cover != "" && len(f.albums) <= 1 {
+			e.Cover = f.cover
+		}
+		e.CoverFromTags = embedded != "" && e.Cover == embedded
+		if !e.CoverFromTags {
+			e.FallbackCover = &embedded
 		}
 	}
 }
@@ -208,16 +211,22 @@ func (s folderScan) entry(path string) (e entry, read, ok bool) {
 		return entry{}, false, false
 	}
 	dir := filepath.Dir(path)
-	folderCover := s.covers.inFolder(dir)
+	albumDir, folderDisc := albumLocation(dir)
 	if c, ok := s.cached[path]; ok && c.ModifiedMs == st.ModTime().UnixMilli() && c.Size == st.Size() {
-		if !c.CoverFromTags || s.covers.usable(c.Cover) {
+		// Start from the embedded cover even if a folder cover won last
+		// time. Re-read old entries that didn't keep the fallback.
+		known := c.CoverFromTags || c.FallbackCover != nil
+		if c.FallbackCover != nil {
+			c.Cover = *c.FallbackCover
+			c.FallbackCover = nil
+		}
+		if known && s.covers.usable(c.Cover, c.coverKey(albumDir)) {
 			return c, false, true
 		}
 	}
 
 	tags := readTags(path)
 	fileArtist, fileTitle := fromFilename(path)
-	albumDir, folderDisc := albumLocation(dir)
 	e = entry{
 		Path:       path,
 		ModifiedMs: st.ModTime().UnixMilli(),
@@ -229,7 +238,6 @@ func (s folderScan) entry(path string) (e entry, read, ok bool) {
 		Disc:       tags.disc,
 		Number:     tags.number,
 		DurationMs: tags.durationMs,
-		Cover:      folderCover,
 	}
 	if e.Title == "" {
 		e.Title = fileTitle
@@ -240,19 +248,22 @@ func (s folderScan) entry(path string) (e entry, read, ok bool) {
 	if e.Disc == 0 {
 		e.Disc = folderDisc
 	}
-	albumKey := path
 	if e.Album != "" {
 		e.AlbumArtist = tags.albumArtist
-		albumKey = albumDir + "\x01" + fold(e.Album)
 	}
 	if len(tags.images) > 0 {
-		e.Cover = s.covers.fromTags(albumKey, func() ([]byte, string) { return tags.readCover(path) })
-		e.CoverFromTags = e.Cover != ""
-	}
-	if e.Cover == "" {
-		e.Cover = folderCover
+		e.Cover = s.covers.fromTags(e.coverKey(albumDir), func() ([]byte, string) { return tags.readCover(path) })
 	}
 	return e, true, true
+}
+
+func (e entry) coverKey(albumDir string) string {
+	if e.Album == "" {
+		return e.Path
+	}
+	// Include the separator even without an artist so legacy title-only
+	// cache entries cannot leak another artist's cover.
+	return albumDir + "\x01" + fold(e.AlbumArtist) + "\x01" + fold(e.Album)
 }
 
 // counter counts files across folders and goroutines.

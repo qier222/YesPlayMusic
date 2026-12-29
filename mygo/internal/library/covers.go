@@ -77,9 +77,7 @@ func (c *covers) save(key string, read func() ([]byte, string)) string {
 	case "image/webp":
 		ext = ".webp"
 	}
-	h := fnv.New64a()
-	h.Write([]byte(key))
-	path := filepath.Join(c.dir, fmt.Sprintf("%016x-%x%s", h.Sum64(), sha256.Sum256(data), ext))
+	path := filepath.Join(c.dir, fmt.Sprintf("%s%x%s", coverPrefix(key), sha256.Sum256(data), ext))
 	if st, err := os.Stat(path); err == nil && st.Size() == int64(len(data)) {
 		return path
 	}
@@ -89,13 +87,19 @@ func (c *covers) save(key string, read func() ([]byte, string)) string {
 	return path
 }
 
-// usable reports whether a cover of an earlier scan, in a folder without a
-// cover file now, can still be shown.
-func (c *covers) usable(cover string) bool {
+func coverPrefix(key string) string {
+	h := fnv.New64a()
+	h.Write([]byte(key))
+	return fmt.Sprintf("%016x-", h.Sum64())
+}
+
+// usable checks both the file and its album key. Older indexes shared
+// covers between different album artists with the same album title.
+func (c *covers) usable(cover, key string) bool {
 	if cover == "" {
 		return true
 	}
-	if !isWithin(c.dir, cover) {
+	if !isWithin(c.dir, cover) || !strings.HasPrefix(filepath.Base(cover), coverPrefix(key)) {
 		return false
 	}
 	_, err := os.Stat(cover)

@@ -27,9 +27,16 @@ type entry struct {
 	// CoverFromTags tells whether Cover was read from the file's tags, rather
 	// than found beside it in its folder.
 	CoverFromTags bool `json:"coverFromTags,omitempty"`
+	// When Cover is not from tags, remember the embedded art it replaced.
+	// An empty string means none, nil means an older index did not record it.
+	FallbackCover *string `json:"fallbackCover,omitempty"`
 }
 
 func (e entry) equal(o entry) bool {
+	if (e.FallbackCover == nil) != (o.FallbackCover == nil) ||
+		e.FallbackCover != nil && *e.FallbackCover != *o.FallbackCover {
+		return false
+	}
 	return slices.Equal(e.Artists, o.Artists) &&
 		e.Path == o.Path && e.ModifiedMs == o.ModifiedMs && e.Size == o.Size &&
 		e.Title == o.Title && e.Album == o.Album && e.AlbumArtist == o.AlbumArtist &&
