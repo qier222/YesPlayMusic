@@ -378,6 +378,7 @@ func run() error {
 	if runtime.GOOS == "windows" {
 		shellApp.Caption = &shell.Caption{
 			Minimize: func() { window.Minimize() }, Close: func() { window.Close() }, Maximized: maximized,
+			FullScreen: fullscreen,
 			Zoom: func() {
 				if window.IsMaximized() {
 					window.Unmaximize()

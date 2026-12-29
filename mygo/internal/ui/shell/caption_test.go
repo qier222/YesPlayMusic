@@ -35,3 +35,29 @@ func TestNoCaptionButtonsWhereTheSystemDrawsThem(t *testing.T) {
 		t.Error("the app draws buttons of its own")
 	}
 }
+
+// The buttons of the window are not shown in full screen; leaving it brings
+// them back.
+func TestCaptionButtonsGoInFullScreen(t *testing.T) {
+	fullscreen := ui.NewSignal(false)
+	w := openWith(t, nil, func(app *shell.App) {
+		app.FullScreen = fullscreen
+		app.Caption = &shell.Caption{
+			Minimize: func() {}, Zoom: func() {}, Close: func() {},
+			Maximized: ui.NewSignal(false), FullScreen: fullscreen,
+		}
+	})
+	w.wants("最小化", true)
+	w.wants("关闭", true)
+
+	fullscreen.Set(true)
+	w.Frame()
+	w.wants("最小化", false)
+	w.wants("最大化", false)
+	w.wants("关闭", false)
+
+	fullscreen.Set(false)
+	w.Frame()
+	w.wants("最小化", true)
+	w.wants("关闭", true)
+}
