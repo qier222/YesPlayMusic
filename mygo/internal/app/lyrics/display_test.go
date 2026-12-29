@@ -26,3 +26,22 @@ func TestDisplayPreservesUntranslatedLinesAndTiming(t *testing.T) {
 		}
 	}
 }
+
+func TestWordTimesFollowOriginalAcrossPauses(t *testing.T) {
+	song := model.ParseLyrics("[00:00]first\n[00:01]\n[00:02]<00:02>晴<00:03>空<00:04>", "[00:02]clear sky")
+	lines := visible(song)
+	if len(lines) != 2 || lines[0].End != time.Second {
+		t.Fatal(lines)
+	}
+	line := lines[1]
+	if len(line.Display(model.LyricTranslation).Words) != 0 {
+		t.Fatal("translated text kept original timings")
+	}
+	line.Translation = ""
+	for _, mode := range []model.LyricDisplay{model.LyricOriginal, model.LyricBoth, model.LyricTranslation} {
+		got := line.Display(mode).Words
+		if len(got) != 2 || got[1].Start != 3*time.Second || got[1].Text != "空" {
+			t.Fatal(got)
+		}
+	}
+}

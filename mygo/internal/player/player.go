@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/qier222/YesPlayMusic/mygo/internal/model"
@@ -87,6 +88,9 @@ const (
 // order on a goroutine of their own, so that the interface never waits for the
 // audio device.
 type Player struct {
+	progress    atomic.Pointer[Progress]
+	queuedSeeks atomic.Int32
+
 	onEvent func(Event)
 	now     func() time.Time
 	silent  bool
@@ -215,8 +219,13 @@ func (p *Player) SetPaused(paused bool) {
 // Seek goes to a time of the file. While the file is still being opened, it
 // goes there once it is.
 func (p *Player) Seek(to time.Duration) {
+	// Hide the old snapshot immediately, including while another seek
+	// is ahead of this one on the command queue.
+	p.queuedSeeks.Add(1)
 	p.do(func(m *mpv) {
 		p.fileMu.Lock()
+		p.progress.Store(nil)
+		p.queuedSeeks.Add(-1)
 		if !p.file.expiresAt.IsZero() && !p.now().Before(p.file.expiresAt) {
 			id := p.file.id
 			p.fileMu.Unlock()
@@ -329,6 +338,7 @@ func (p *Player) run() {
 	}
 	logError(m.check(m.observe(m.handle, 0, "time-pos", formatDouble)))
 	logError(m.check(m.observe(m.handle, 0, "duration", formatDouble)))
+	logError(m.check(m.observe(m.handle, 0, "paused-for-cache", formatFlag)))
 	p.listenIn(m)
 	events := make(chan struct{})
 	go func() {
