@@ -633,6 +633,8 @@
   "eqPresetElectronic": "อิเล็กทรอนิกส์",
   "eqPresetCustom": "กำหนดเอง",
 
+  "actionEnterFullScreen": "เข้าสู่โหมดเต็มหน้าจอ",
+  "actionExitFullScreen": "ออกจากโหมดเต็มหน้าจอ",
   "sleepTimer": "ตั้งเวลาปิดเพลง",
   "sleepMinutes": "{n} นาที",
   "sleepCustom": "กำหนดเอง…",
@@ -678,5 +680,7 @@
   "pluginDiagnostics": "บันทึกการวินิจฉัย",
   "pluginDiagnosticsEmpty": "ยังไม่มีบันทึกการวินิจฉัย",
   "pluginDiagnosticsEmptySub": "ข้อความคอนโซล เหตุการณ์วงจรชีวิต และผลลัพธ์การเรียกใช้งานในเซสชันนี้จะแสดงที่นี่",
-  "explicitContent": "เนื้อหาโจ่งแจ้ง"
+  "explicitContent": "เนื้อหาโจ่งแจ้ง",
+  "settingsDynamicBackdrop": "พื้นหลังเบลอ",
+  "settingsDynamicBackdropHint": "ใช้ภาพปกอัลบั้มที่เบลอเป็นพื้นหลังในหน้ากำลังเล่น"
 }

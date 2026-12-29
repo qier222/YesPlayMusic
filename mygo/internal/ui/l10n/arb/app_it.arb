@@ -633,6 +633,8 @@
   "eqPresetElectronic": "Elettronica",
   "eqPresetCustom": "Personalizzato",
 
+  "actionEnterFullScreen": "Attiva schermo intero",
+  "actionExitFullScreen": "Esci da schermo intero",
   "sleepTimer": "Timer di spegnimento",
   "sleepMinutes": "{n} min",
   "sleepCustom": "Personalizzato…",
@@ -678,5 +680,7 @@
   "pluginDiagnostics": "Diagnostica",
   "pluginDiagnosticsEmpty": "Nessun evento di diagnostica",
   "pluginDiagnosticsEmptySub": "Output della console, eventi del ciclo di vita e risultati delle chiamate di questa sessione appariranno qui",
-  "explicitContent": "Contenuto esplicito"
+  "explicitContent": "Contenuto esplicito",
+  "settingsDynamicBackdrop": "Sfondo sfocato",
+  "settingsDynamicBackdropHint": "Usa la copertina sfocata come sfondo nella schermata di riproduzione"
 }

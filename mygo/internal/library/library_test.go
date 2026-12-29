@@ -164,6 +164,52 @@ func TestScanFindsCovers(t *testing.T) {
 	}
 }
 
+func TestScanUsesEmbeddedCoversInAMixedFolder(t *testing.T) {
+	music, data := t.TempDir(), t.TempDir()
+	folderCover := filepath.Join(music, "Cover.PNG")
+	write(t, folderCover, pngData(t))
+	embedded := filepath.Join(music, "a.wav")
+	writeWAV(t, embedded, map[string][]string{taglib.Album: {"A"}})
+	if err := taglib.WriteImage(embedded, pngData(t)); err != nil {
+		t.Fatal(err)
+	}
+	writeWAV(t, filepath.Join(music, "b.wav"), map[string][]string{taglib.Album: {"B"}})
+
+	l := New(data, data)
+	tracks := scan(t, l, music).Tracks
+	cover := track(t, tracks, "a").Cover
+	if filepath.Dir(cover) != filepath.Join(data, "covers") {
+		t.Errorf("embedded cover at %q", cover)
+	}
+	if got := track(t, tracks, "b").Cover; got != "" {
+		t.Errorf("track without a cover got %q", got)
+	}
+	if res := scan(t, l, music); res.Parsed != 0 || track(t, res.Tracks, "a").Cover != cover || track(t, res.Tracks, "b").Cover != "" {
+		t.Errorf("unchanged: parsed %d, covers %q and %q", res.Parsed, track(t, res.Tracks, "a").Cover, track(t, res.Tracks, "b").Cover)
+	}
+}
+
+func TestScanUsesFolderCoverForASingleAlbum(t *testing.T) {
+	music, data := t.TempDir(), t.TempDir()
+	album := filepath.Join(music, "album")
+	folderCover := filepath.Join(album, "Cover.PNG")
+	write(t, folderCover, pngData(t))
+	embedded := filepath.Join(album, "a.wav")
+	writeWAV(t, embedded, map[string][]string{taglib.Album: {"A"}, taglib.AlbumArtist: {"Various"}, taglib.Artist: {"First"}})
+	if err := taglib.WriteImage(embedded, pngData(t)); err != nil {
+		t.Fatal(err)
+	}
+	writeWAV(t, filepath.Join(album, "b.wav"), map[string][]string{taglib.Album: {"A"}, taglib.Artist: {"Second"}})
+
+	tracks := scan(t, New(data, data), music).Tracks
+	if got := track(t, tracks, "a").Cover; got != folderCover {
+		t.Errorf("folder cover %q, want %q", got, folderCover)
+	}
+	if got := track(t, tracks, "b").Cover; got != folderCover {
+		t.Errorf("folder cover %q, want %q", got, folderCover)
+	}
+}
+
 func TestScanKeepsTracksOfUnreadableFolder(t *testing.T) {
 	if os.Getuid() == 0 {
 		t.Skip("root reads every folder")
@@ -251,5 +297,114 @@ func TestAFullScanReadsWhatLooksUnchanged(t *testing.T) {
 	res, err := l.Scan(context.Background(), []string{music}, true, func(int) {})
 	if err != nil || res.Parsed != 1 || !res.Changed || res.Tracks[0].Title != "Bbbb" {
 		t.Fatalf("a full scan: %+v, %v", res, err)
+	}
+}
+
+func TestScanFolderCoverTransitions(t *testing.T) {
+	music, data := t.TempDir(), t.TempDir()
+	a, b := filepath.Join(music, "a.wav"), filepath.Join(music, "b.wav")
+	folder := filepath.Join(music, "cover.png")
+	writeWAV(t, a, map[string][]string{taglib.Album: {"A"}})
+	if err := taglib.WriteImage(a, pngData(t)); err != nil {
+		t.Fatal(err)
+	}
+	l := New(data, data)
+	embedded := track(t, scan(t, l, music).Tracks, "a").Cover
+	if filepath.Dir(embedded) != filepath.Join(data, "covers") {
+		t.Fatalf("embedded cover %q", embedded)
+	}
+	check := func(want string, parsed int) {
+		t.Helper()
+		l := New(data, data)
+		l.Load([]string{music})
+		res := scan(t, l, music)
+		if got := track(t, res.Tracks, "a").Cover; got != want || res.Parsed != parsed {
+			t.Errorf("cover %q, parsed %d; want %q, %d", got, res.Parsed, want, parsed)
+		}
+		if again := scan(t, l, music); again.Changed || again.Parsed != 0 {
+			t.Errorf("unchanged: changed %v, parsed %d", again.Changed, again.Parsed)
+		}
+	}
+	write(t, folder, pngData(t))
+	check(folder, 0)
+	writeWAV(t, b, map[string][]string{taglib.Album: {"B"}})
+	check(embedded, 1)
+	if err := os.Remove(b); err != nil {
+		t.Fatal(err)
+	}
+	check(folder, 0)
+	if err := os.Remove(folder); err != nil {
+		t.Fatal(err)
+	}
+	check(embedded, 0)
+}
+
+func TestScanSameAlbumNameDifferentArtists(t *testing.T) {
+	music, data := t.TempDir(), t.TempDir()
+	art := map[string][]byte{"a": pngData(t)}
+	var b bytes.Buffer
+	if err := png.Encode(&b, image.NewGray(image.Rect(0, 0, 3, 3))); err != nil {
+		t.Fatal(err)
+	}
+	art["b"] = b.Bytes()
+	// The untagged album artist must not reuse the old shared picture either.
+	art["c"] = b.Bytes()
+	for artist, picture := range art {
+		path := filepath.Join(music, artist+".wav")
+		tags := map[string][]string{taglib.Album: {"Hits"}, taglib.Artist: {artist}}
+		if artist != "c" {
+			tags[taglib.AlbumArtist] = []string{artist}
+		}
+		writeWAV(t, path, tags)
+		if err := taglib.WriteImage(path, picture); err != nil {
+			t.Fatal(err)
+		}
+	}
+	l := New(data, data)
+	check := func(res Result) {
+		t.Helper()
+		for artist, picture := range art {
+			path := track(t, res.Tracks, artist).Cover
+			if got, err := os.ReadFile(path); err != nil || !bytes.Equal(got, picture) {
+				t.Errorf("wrong art for %s at %q: %v", artist, path, err)
+			}
+		}
+	}
+	check(scan(t, l, music))
+	// Simulate the v2 cache shared by both artists before the fix.
+	shared := newCovers(l.coverDir).fromTags(music+"\x01hits", func() ([]byte, string) { return art["a"], "image/png" })
+	for i := range l.entries {
+		l.entries[i].Cover = shared
+	}
+	write(t, filepath.Join(music, "cover.png"), pngData(t))
+	check(scan(t, l, music))
+	if again := scan(t, l, music); again.Parsed != 0 || again.Changed {
+		t.Errorf("unchanged: changed %v, parsed %d", again.Changed, again.Parsed)
+	}
+}
+
+func TestScanLegacyFolderCover(t *testing.T) {
+	music, data := t.TempDir(), t.TempDir()
+	path := filepath.Join(music, "a.wav")
+	writeWAV(t, path, map[string][]string{taglib.Album: {"A"}})
+	if err := taglib.WriteImage(path, pngData(t)); err != nil {
+		t.Fatal(err)
+	}
+	st, err := os.Stat(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The old v2 index kept only the winning folder cover.
+	l := New(data, data)
+	old := entry{Path: path, Title: "a", Album: "A", Size: st.Size(), ModifiedMs: st.ModTime().UnixMilli(), Cover: filepath.Join(music, "cover.png")}
+	if err := writeIndex(l.indexPath, []entry{old}); err != nil {
+		t.Fatal(err)
+	}
+	l.Load([]string{music})
+	if got := track(t, scan(t, l, music).Tracks, "a").Cover; filepath.Dir(got) != filepath.Join(data, "covers") {
+		t.Errorf("recovered cover %q", got)
+	}
+	if again := scan(t, l, music); again.Parsed != 0 || again.Changed {
+		t.Errorf("unchanged: changed %v, parsed %d", again.Changed, again.Parsed)
 	}
 }

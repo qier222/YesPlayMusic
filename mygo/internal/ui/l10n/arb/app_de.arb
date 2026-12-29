@@ -624,6 +624,8 @@
   "eqPresetJazz": "Jazz",
   "eqPresetElectronic": "Elektronisch",
   "eqPresetCustom": "Eigene",
+  "actionEnterFullScreen": "Vollbild öffnen",
+  "actionExitFullScreen": "Vollbild verlassen",
   "sleepTimer": "Schlaftimer",
   "sleepMinutes": "{n} Min.",
   "sleepCustom": "Eigene…",
@@ -666,5 +668,7 @@
   "pluginDiagnostics": "Diagnose",
   "pluginDiagnosticsEmpty": "Noch keine Diagnosen",
   "pluginDiagnosticsEmptySub": "Konsolenausgaben, Lebenszyklusereignisse und Aufrufergebnisse dieser App-Sitzung erscheinen hier",
-  "explicitContent": "Explizite Inhalte"
+  "explicitContent": "Explizite Inhalte",
+  "settingsDynamicBackdrop": "Unscharfer Hintergrund",
+  "settingsDynamicBackdropHint": "Das weichgezeichnete Albumcover als Hintergrund im Player verwenden"
 }

@@ -62,6 +62,8 @@ type Playlists struct {
 	others  map[string][]model.Playlist // the lists of the sources used before
 	turn    int                         // of the reading whose answer counts
 	details map[key]*Detail
+	open    key // the last page opened by Detail, not a background Fetch
+	access  uint64
 	moving  map[key]bool
 	// saved are the playlists of others in the user's library.
 	saved  *ui.Signal[map[key]bool]
@@ -74,6 +76,7 @@ type key struct{ source, id string }
 
 // Detail is a playlist with its songs, as it is read.
 type Detail struct {
+	used  uint64
 	value *ui.Signal[*model.PlaylistDetail]
 	err   *ui.Signal[error]
 }
@@ -109,6 +112,7 @@ func NewOf(sources Sources, post func(func())) *Playlists {
 
 func (p *Playlists) forget() {
 	p.details = map[key]*Detail{}
+	p.open, p.access = key{}, 0
 	p.moving = map[key]bool{}
 }
 
@@ -252,16 +256,46 @@ func (p *Playlists) keep(saved map[key]bool, change func(map[key]bool)) {
 	p.saved.Set(saved)
 }
 
+const maxDetails = 8
+
+// detail keeps the most recently used playlists. The open page needs its
+// signal for edits, and a pending move may yet have to be undone.
+func (p *Playlists) detail(k key) (*Detail, bool) {
+	d, ok := p.details[k]
+	if !ok {
+		d = newDetail()
+		p.details[k] = d
+	}
+	p.access++
+	d.used = p.access
+	p.trimDetails()
+	return d, ok
+}
+
+func (p *Playlists) trimDetails() {
+	for len(p.details) > maxDetails {
+		var oldest key
+		var used uint64
+		for k, d := range p.details {
+			if k != p.open && !p.moving[k] && (used == 0 || d.used < used) {
+				oldest, used = k, d.used
+			}
+		}
+		if used == 0 {
+			return
+		}
+		delete(p.details, oldest)
+	}
+}
+
 // Detail is a playlist with its songs, which it starts to read.
 func (p *Playlists) Detail(source, id string) *Detail {
 	k := p.key(source, id)
-	d, ok := p.details[k]
+	p.open = k
+	d, ok := p.detail(k)
 	if !ok || d.err.Peek() != nil {
 		if ok {
 			d.err.Set(nil)
-		} else {
-			d = newDetail()
-			p.details[k] = d
 		}
 		p.read(k, d, nil)
 	}
@@ -279,7 +313,7 @@ func (p *Playlists) read(k key, d *Detail, done func(*model.PlaylistDetail, erro
 		return func() {
 			if err == nil && d.value.Peek() == nil {
 				d.value.Set(&v)
-				if !p.saving[k] {
+				if p.details[k] == d && !p.saving[k] {
 					p.mark(k, v.Saved)
 				}
 			} else if err != nil {
@@ -295,11 +329,7 @@ func (p *Playlists) read(k key, d *Detail, done func(*model.PlaylistDetail, erro
 // Fetch gives done the playlist with its songs, once read.
 func (p *Playlists) Fetch(source, id string, done func(*model.PlaylistDetail, error)) {
 	k := p.key(source, id)
-	d, ok := p.details[k]
-	if !ok {
-		d = newDetail()
-		p.details[k] = d
-	}
+	d, _ := p.detail(k)
 	if v := d.value.Peek(); v != nil {
 		done(v, nil)
 		return
@@ -453,6 +483,7 @@ func (p *Playlists) Move(source, id string, from, to int, done func(error)) {
 			if err != nil {
 				p.edit(k, nil, move(to, from))
 			}
+			p.trimDetails()
 			done(err)
 		}
 	})

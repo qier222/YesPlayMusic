@@ -624,6 +624,8 @@
   "eqPresetJazz": "爵士",
   "eqPresetElectronic": "電子",
   "eqPresetCustom": "自訂",
+  "actionEnterFullScreen": "進入全螢幕",
+  "actionExitFullScreen": "離開全螢幕",
   "sleepTimer": "睡眠定時",
   "sleepMinutes": "{n} 分鐘",
   "sleepCustom": "自訂…",
@@ -666,5 +668,7 @@
   "pluginDiagnostics": "診斷日誌",
   "pluginDiagnosticsEmpty": "還沒有診斷記錄",
   "pluginDiagnosticsEmptySub": "本次應用程式執行期間的控制台輸出、生命週期事件和呼叫結果會顯示在這裡",
-  "explicitContent": "露骨內容"
+  "explicitContent": "露骨內容",
+  "settingsDynamicBackdrop": "模糊背景",
+  "settingsDynamicBackdropHint": "在播放頁面使用模糊的專輯封面作為背景"
 }

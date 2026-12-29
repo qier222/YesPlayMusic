@@ -633,6 +633,8 @@
   "eqPresetElectronic": "Elektroniczna",
   "eqPresetCustom": "Własny",
 
+  "actionEnterFullScreen": "Włącz pełny ekran",
+  "actionExitFullScreen": "Wyłącz pełny ekran",
   "sleepTimer": "Wyłącznik czasowy",
   "sleepMinutes": "{n} min",
   "sleepCustom": "Własny…",
@@ -678,5 +680,7 @@
   "pluginDiagnostics": "Diagnostyka",
   "pluginDiagnosticsEmpty": "Brak wpisów diagnostycznych",
   "pluginDiagnosticsEmptySub": "Wyjście konsoli, zdarzenia cyklu życia i wyniki wywołań z tej sesji pojawią się tutaj",
-  "explicitContent": "Treści dla dorosłych"
+  "explicitContent": "Treści dla dorosłych",
+  "settingsDynamicBackdrop": "Rozmyte tło",
+  "settingsDynamicBackdropHint": "Użyj rozmytej okładki albumu jako tła na ekranie odtwarzania"
 }

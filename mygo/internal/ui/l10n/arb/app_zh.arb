@@ -1484,6 +1484,14 @@
   "@eqPresetElectronic": { "description": "Equalizer preset: electronic" },
   "eqPresetCustom": "自定义",
   "@eqPresetCustom": { "description": "Equalizer preset: the user's own band settings" },
+  "actionEnterFullScreen": "进入全屏",
+  "@actionEnterFullScreen": {
+    "description": "Menu action that enters full screen"
+  },
+  "actionExitFullScreen": "退出全屏",
+  "@actionExitFullScreen": {
+    "description": "Button that exits full screen"
+  },
   "sleepTimer": "睡眠定时",
   "@sleepTimer": { "description": "Now Playing more menu: sleep timer submenu" },
   "sleepMinutes": "{n} 分钟",
@@ -1590,5 +1598,9 @@
   "pluginDiagnosticsEmptySub": "本次应用运行期间的控制台输出、生命周期事件和调用结果会显示在这里",
   "@pluginDiagnosticsEmptySub": {"description": "Empty state explanation in the plugin diagnostics dialog"},
   "explicitContent": "露骨内容",
-  "@explicitContent": { "description": "Accessible label and tooltip for the explicit content rating badge" }
+  "@explicitContent": { "description": "Accessible label and tooltip for the explicit content rating badge" },
+  "settingsDynamicBackdrop": "模糊背景",
+  "@settingsDynamicBackdrop": { "description": "Toggle label for enabling the blurred cover backdrop on Now Playing" },
+  "settingsDynamicBackdropHint": "将模糊后的专辑封面用作正在播放页的背景",
+  "@settingsDynamicBackdropHint": { "description": "Hint under the blurred background toggle in Appearance settings" }
 }

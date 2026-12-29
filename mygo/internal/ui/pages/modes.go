@@ -94,6 +94,23 @@ func modeCovers(m model.Mode) []string {
 	return out
 }
 
+// modeStack drops the back covers first so the title and Play button
+// have room. The offsets account for the 24-point padding on the right
+// of the text column and the rotated edges of the covers.
+func modeStack(width float32) (covers int, reserve float32) {
+	const column = 228 // 180 for text plus both insets
+	switch {
+	case width >= column+300:
+		return 3, 300
+	case width >= column+212:
+		return 2, 212
+	case width >= column+156:
+		return 1, 156
+	default:
+		return 0, 0
+	}
+}
+
 func (p *Pages) modeHero(source string, m model.Mode) {
 	if m.Station != "" {
 		p.stationHero(source, m)
@@ -117,13 +134,15 @@ func (p *Pages) modeHero(source string, m model.Mode) {
 	ui.Watch(b.Size().Get, func(now, _ ui.Size) { size.Set(now) })
 	b.Children(func() {
 		for i := range covers {
-			spot := spots[3-len(covers)+i]
+			index := len(covers) - 1 - i
+			spot := spots[2-index]
 			ui.Box().Style(
+				s.Invisible(func() bool { count, _ := modeStack(size.Get().Width); return index >= count }),
 				s.Position(s.Absolute), s.Right(-spot[0]-64), s.Top(modeHeroH/2-4+spot[1]-64), s.Size(128), s.Rotate(spot[2]),
 				s.Radius(4), s.Shadow(s.BoxShadow{Y: 6, Blur: 18, Spread: -4, Color: s.RGBA(0, 0, 0, 0.6)}),
-			).Children(func() { widget.Cover(p.Artwork, covers[len(covers)-1-i], 128, 4) })
+			).Children(func() { widget.Cover(p.Artwork, covers[index], 128, 4) })
 		}
-		ui.Column().Style(s.Padding(24), s.Height(s.Fill), s.Width(func() float32 { return max(0, size.Get().Width-300) })).Children(func() {
+		ui.Column().Style(s.Padding(24), s.Height(s.Fill), s.Width(func() float32 { width := size.Get().Width; _, reserve := modeStack(width); return width - reserve })).Children(func() {
 			ui.Text(m.Note).Style(s.Height(18), theme.Text(12, 600, theme.Body), s.TextColor(theme.Faint))
 			ui.Text(m.Title).Style(s.MarginTop(4), theme.Text(30, 900, theme.Wide), theme.Heading(m.Title, 30, 1.2, 0), s.TextColor(theme.Ink))
 			ui.Text(m.Subtitle).Style(s.MarginTop(8), theme.Text(14, 500, theme.Body), s.TextColor(theme.Muted))

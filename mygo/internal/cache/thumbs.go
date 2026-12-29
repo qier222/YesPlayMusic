@@ -160,10 +160,12 @@ func (t *Thumbs) Load(path string, side int) (image.Image, error) {
 // so that its colors, asked for apart, don't take decoding it again.
 const sampleSide = 48
 
-// Sample is the picture at path scaled to side×side by sampling rather than
-// filtering, as Flutter decodes a cover for its colors: the colors of a cover
-// follow from it.
+// Sample keeps Flutter's sampling for colors. Larger samples are displayed
+// as backgrounds, so filter them before display.
 func (t *Thumbs) Sample(path string, side int) (image.Image, error) {
+	if side > sampleSide {
+		return t.get(model.ImageAt(path, side), size{side: side, sample: true})
+	}
 	return t.get(t.sampled(path, side), size{side: side, sample: true})
 }
 
@@ -192,6 +194,10 @@ type size struct {
 
 // file is where a version is kept. A sample is kept as it is, for its colors.
 func (t *Thumbs) file(name string, z size) string {
+	if z.sample && z.side > sampleSide {
+		// Do not reuse point-sampled backdrop PNGs from earlier versions.
+		return filepath.Join(t.thumbDir(), fmt.Sprintf("%s-filtered-v2-%d.png", name, z.side))
+	}
 	if z.sample {
 		return filepath.Join(t.thumbDir(), fmt.Sprintf("%s-s%d.png", name, z.side))
 	}
@@ -231,8 +237,20 @@ func (t *Thumbs) kept(file string) image.Image {
 func (t *Thumbs) make(full image.Image, name string, z size) (img image.Image, err error) {
 	defer caught(&err)
 	if z.sample {
-		to := image.NewRGBA(image.Rect(0, 0, z.side, z.side))
-		draw.ApproxBiLinear.Scale(to, to.Bounds(), full, full.Bounds(), draw.Src, nil)
+		var to *image.RGBA
+		if z.side > sampleSide {
+			// Bound the cost of Catmull-Rom on large originals. Keep four samples
+			// per axis per output pixel before the final anti-aliased reduction.
+			if n := 4 * z.side; min(full.Bounds().Dx(), full.Bounds().Dy()) > n {
+				stage := image.NewRGBA(image.Rect(0, 0, n, n))
+				draw.ApproxBiLinear.Scale(stage, stage.Bounds(), full, full.Bounds(), draw.Src, nil)
+				full = stage
+			}
+			to = resize(full, z.side, z.side)
+		} else {
+			to = image.NewRGBA(image.Rect(0, 0, z.side, z.side))
+			draw.ApproxBiLinear.Scale(to, to.Bounds(), full, full.Bounds(), draw.Src, nil)
+		}
 		_ = t.write(t.file(name, z), func(w io.Writer) error { return png.Encode(w, to) })
 		return to, nil
 	}

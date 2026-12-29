@@ -633,6 +633,8 @@
   "eqPresetElectronic": "Eletrônica",
   "eqPresetCustom": "Personalizado",
 
+  "actionEnterFullScreen": "Entrar em tela cheia",
+  "actionExitFullScreen": "Sair da tela cheia",
   "sleepTimer": "Timer de sono",
   "sleepMinutes": "{n} min",
   "sleepCustom": "Personalizado…",
@@ -678,5 +680,7 @@
   "pluginDiagnostics": "Diagnóstico",
   "pluginDiagnosticsEmpty": "Nenhum registro de diagnóstico",
   "pluginDiagnosticsEmptySub": "Saídas do console, eventos de ciclo de vida e resultados de chamadas desta sessão aparecerão aqui",
-  "explicitContent": "Conteúdo explícito"
+  "explicitContent": "Conteúdo explícito",
+  "settingsDynamicBackdrop": "Fundo desfocado",
+  "settingsDynamicBackdropHint": "Usar a capa desfocada do álbum como fundo na tela Tocando agora"
 }

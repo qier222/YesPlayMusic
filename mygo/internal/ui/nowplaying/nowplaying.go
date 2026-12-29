@@ -3,6 +3,7 @@
 package nowplaying
 
 import (
+	"math"
 	"time"
 
 	s "github.com/egoist/mygo/style"
@@ -66,6 +67,8 @@ type Page struct {
 	// FullScreen tells whether the window is in full screen; nil in tests
 	// that need none.
 	FullScreen *ui.Signal[bool]
+	// ToggleFullScreen requests a native window transition.
+	ToggleFullScreen func()
 	// NaturalScrolling tells whether the system turns scrolls around; nil
 	// for never.
 	NaturalScrolling func() bool
@@ -89,7 +92,15 @@ func (n *Page) View() (covers ui.Reader[bool]) {
 			up.Animate(0, theme.Curve(closeTime, theme.EaseInCubicBack))
 		}
 	})
+	ui.Watch(ui.Current().WindowHidden().Get, func(hidden, _ bool) { n.Tone.SetBackdropHidden(hidden) })
 	here := ui.NewMemo(func() bool { return open.Get() || up.Get() > 0 })
+	// Only generate blurred backdrops while Now Playing is on screen and the
+	// setting is enabled; keeping it active through the slide-down avoids a flash.
+	ui.Watch(func() bool {
+		return here.Get() && n.Settings != nil && n.Settings.On(settings.DynamicBackdrop)
+	}, func(on, _ bool) {
+		n.Tone.SetWantBackdrop(on)
+	})
 	// On its way down it is already closed: the page under it takes the clicks
 	// and the scrolls, and another click where the one that closed it was
 	// takes it back up.
@@ -120,6 +131,17 @@ func (n *Page) page(up *ui.Animated, closing func() bool) {
 		// Tab keeps to the composer while it is over the rest.
 		writing := func() bool { return n.drafting.Get() != nil }
 		ui.Box().IgnoreInput(writing).AccessHidden(writing).Style(s.Size(s.Fill)).Children(func() {
+			ui.DynamicOn(n.Tone.Backdrop().Get, func(bmp *ui.Bitmap) {
+				if bmp != nil {
+					size := ui.Current().Size()
+					ui.Image(func() ui.ImageSource { return bmp }).Fit(ui.Cover).Style(
+						s.Position(s.Absolute), s.Dynamic(func() s.Attr {
+							sz := size.Get()
+							left, top, side := backdropFrame(sz.Width, sz.Height)
+							return s.Of(s.Left(left), s.Top(top), s.Size(side))
+						}))
+				}
+			})
 			n.deck()
 			ui.Box().DragWindow().Style(s.Position(s.Absolute), s.Left(0), s.Right(0), s.Top(0), s.Height(titleRoom))
 			ui.Box().PassThrough(true).Style(
@@ -130,6 +152,15 @@ func (n *Page) page(up *ui.Animated, closing func() bool) {
 		})
 		n.composer()
 	})
+}
+
+// backdropFrame keeps the original cover framing at zero degrees. Its
+// oversized square also determines the apparent size of the blur on screen.
+func backdropFrame(w, h float32) (left, top, side float32) {
+	cx, cy := w*0.618, h*0.382
+	farR := math.Hypot(float64(max(cx, w-cx)), float64(max(cy, h-cy)))
+	side = float32(farR*2) * 1.04
+	return cx - side/2, cy - side/2, side
 }
 
 // part is what fills the column at the left.

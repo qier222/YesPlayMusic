@@ -624,6 +624,8 @@
   "eqPresetJazz": "Jazz",
   "eqPresetElectronic": "Électro",
   "eqPresetCustom": "Perso",
+  "actionEnterFullScreen": "Passer en plein écran",
+  "actionExitFullScreen": "Quitter le plein écran",
   "sleepTimer": "Minuteur de veille",
   "sleepMinutes": "{n} min",
   "sleepCustom": "Personnalisé…",
@@ -666,5 +668,7 @@
   "pluginDiagnostics": "Diagnostic",
   "pluginDiagnosticsEmpty": "Aucun diagnostic pour le moment",
   "pluginDiagnosticsEmptySub": "Les messages console, événements de cycle de vie et résultats d’appels de cette session apparaîtront ici",
-  "explicitContent": "Contenu explicite"
+  "explicitContent": "Contenu explicite",
+  "settingsDynamicBackdrop": "Arrière-plan flouté",
+  "settingsDynamicBackdropHint": "Utiliser la pochette floutée comme arrière-plan dans Lecture en cours"
 }

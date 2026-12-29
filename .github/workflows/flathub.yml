@@ -48,11 +48,12 @@ jobs:
             echo "::notice::$TAG is a prerelease: not for Flathub"
             echo "skip=true" >> "$GITHUB_OUTPUT"
           fi
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         if: steps.check.outputs.skip != 'true'
         with:
           ref: ${{ env.TAG }}
-      - uses: actions/setup-go@v7
+          persist-credentials: false
+      - uses: actions/setup-go@v7.1.0
         if: steps.check.outputs.skip != 'true'
         with:
           go-version-file: mygo/go.mod
@@ -70,7 +71,7 @@ jobs:
           grep -q "tag: $TAG" flathub/io.github.qier222.YesPlayMusic.yaml
           grep -q "commit: $commit" flathub/io.github.qier222.YesPlayMusic.yaml
           ls -l flathub
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@v7.0.2
         if: steps.check.outputs.skip != 'true'
         with:
           name: flathub-${{ env.TAG }}

@@ -21,6 +21,9 @@ import (
 func nowPlaying(t *testing.T) *window {
 	t.Helper()
 	w := playing(t)
+	// The loader posts asynchronously; advancing the test clock alone
+	// does not drain callbacks that arrive after the last step.
+	w.until(func() bool { return !w.app.Lyrics.Loading().Peek() })
 	w.ClickAt(w.middle("打开正在播放"))
 	w.step(time.Second)
 	if !w.covered() {
@@ -334,6 +337,7 @@ func TestLyricsBrowsedToTheirEnds(t *testing.T) {
 func TestSongWithoutLyrics(t *testing.T) {
 	w := nowPlaying(t)
 	w.ClickAt(w.middle("下一首"))
+	w.until(func() bool { return !w.app.Lyrics.Loading().Peek() })
 	w.step(time.Second)
 	w.step(time.Second)
 	w.wants("Line 1", false)
@@ -565,6 +569,42 @@ func TestFullScreenKeepsControlsAwakeOverTheProgress(t *testing.T) {
 	w.wants("收起", false)
 }
 
+// The More menu enters full screen; the adjacent bar button leaves it.
+func TestNowPlayingFullScreenMenuAndExitButton(t *testing.T) {
+	w, screen := fullScreenPlaying(t, false)
+	w.ClickAt(w.middle("打开正在播放"))
+	w.step(time.Second)
+	w.wants("退出全屏", false)
+	w.click("更多")
+	w.waitFor("进入全屏")
+	if w.top("进入全屏") <= w.top("睡眠定时") {
+		t.Fatal("Enter Full Screen must be below Sleep Timer")
+	}
+	w.click("进入全屏")
+	w.Frame()
+	if !screen.Peek() {
+		t.Fatal("the More menu did not enter full screen")
+	}
+	w.step(4 * time.Second)
+	w.wants("退出全屏", false)
+	w.MoveTo(ui.Point{X: width / 2, Y: height / 2})
+	w.Frame()
+	if exit, more := w.middle("退出全屏"), w.middle("更多"); exit.X >= more.X || exit.Y != more.Y {
+		t.Fatal("Exit Full Screen must be immediately to the left of More")
+	}
+	w.click("更多")
+	w.waitFor("睡眠定时")
+	w.wants("进入全屏", false)
+	w.Key(0, ui.KeyEscape)
+	w.step(300 * time.Millisecond)
+	w.click("退出全屏")
+	w.Frame()
+	if screen.Peek() {
+		t.Fatal("the bar button did not leave full screen")
+	}
+	w.wants("退出全屏", false)
+}
+
 // F11 toggles full screen with no button of the player.
 func TestF11TogglesFullScreen(t *testing.T) {
 	w, screen := fullScreenPlaying(t, false)
@@ -675,5 +715,189 @@ func TestShuffleAndRepeatLookAlike(t *testing.T) {
 			t.Errorf("%s is %v with the dot %v, shuffle is %v and %v", c.label, icon, dot, c.icon, c.dot)
 		}
 		press(c.label)
+	}
+}
+
+func TestWordTimedLineInteractions(t *testing.T) {
+	const text = "晴 River 晴 River 晴 River 晴 River 晴 River 晴 River"
+	w := playing(t, func(a *shell.App) {
+		a.Playback.SetVolume(0)
+		a.Lyrics = lyrics.New(func(t *model.Track) *model.Lyrics {
+			l := words(t)
+			if l != nil {
+				line := &l.Lines[9]
+				line.Text = text
+				line.Words = []model.LyricWord{
+					{Start: line.Start, End: 21 * time.Second, Text: "晴 River "},
+					{Start: 21 * time.Second, End: 22 * time.Second, Text: strings.TrimPrefix(text, "晴 River ")},
+				}
+				line.Translation = "Clear"
+			}
+			return l
+		}, a.System.Post)
+	})
+	if w.engine.volume != 0 || w.playback.Volume().Peek() != 0 {
+		t.Fatal("not muted")
+	}
+	w.ClickAt(w.middle("打开正在播放"))
+	w.step(time.Second)
+	w.position(20 * time.Second)
+	w.waitFor(text)
+	w.Advance(time.Second)
+	at := w.top(text)
+	if w.top("Clear") < at+80 {
+		t.Fatal("translation overlaps wrapped line")
+	}
+	// Sample only the lyric, away from the moving transport controls.
+	ink := func() uint64 {
+		img := w.Image()
+		var sum uint64
+		for y := int(at); y < int(at)+40; y++ {
+			for x := 40; x < 340; x++ {
+				sum += uint64(img.RGBAAt(x, y).R)
+			}
+		}
+		return sum
+	}
+	before := ink()
+	made := w.Stats().Made
+	w.position(20500 * time.Millisecond)
+	sample := ink()
+	w.Advance(60 * time.Millisecond)
+	if ink() == sample {
+		t.Fatal("no sweep between engine samples")
+	}
+	w.Advance(200 * time.Millisecond)
+	stalled := ink()
+	w.Advance(200 * time.Millisecond)
+	if ink() != stalled {
+		t.Fatal("sweep continued without position updates")
+	}
+	if w.Stats().Made != made {
+		t.Fatal("rebuilt line while sweeping")
+	}
+	if ink() <= before {
+		t.Fatal("word did not brighten")
+	}
+	w.playback.SetCurrentPlaying(false)
+	w.Advance(time.Second)
+	paused := ink()
+	w.Advance(time.Second)
+	if ink() != paused {
+		t.Fatal("sweep moved while paused")
+	}
+	w.playback.Scrub(21 * time.Second)
+	w.Frame()
+	if !w.playback.Seeking().Peek() {
+		t.Fatal("advanced during drag")
+	}
+	w.ClickAt(w.middle(text))
+	if n := len(w.engine.seeks); n == 0 || w.engine.seeks[n-1] != 20*time.Second {
+		t.Fatal(w.engine.seeks)
+	}
+	w.position(20 * time.Second)
+	if w.playback.Seeking().Peek() {
+		t.Fatal("did not re-anchor")
+	}
+	w.playback.SetCurrentPlaying(true)
+	w.Wheel(ui.Point{X: 300, Y: 500}, 0, 40, false, 0)
+	w.Advance(time.Second)
+	if w.top(text) >= at {
+		t.Fatal("did not browse")
+	}
+	w.Advance(4 * time.Second)
+	if math.Abs(float64(w.top(text)-at)) > 1 {
+		t.Fatal("did not resume following")
+	}
+	w.SetReduceMotion(true)
+	w.position(21500 * time.Millisecond)
+	w.playback.Next()
+	w.step(time.Second)
+	w.wants(text, false)
+}
+
+func heldWordWindow(t *testing.T) *window {
+	w := playing(t, func(a *shell.App) {
+		a.Playback.SetVolume(0)
+		a.Lyrics = lyrics.New(func(track *model.Track) *model.Lyrics {
+			l := words(track)
+			if l != nil {
+				for i := 7; i <= 8; i++ {
+					line := &l.Lines[i]
+					line.Text += "word"
+					line.Words = []model.LyricWord{
+						{Start: line.Start, End: line.Start + 400*time.Millisecond, Text: "Line "},
+						{Start: line.Start + 400*time.Millisecond, End: line.Start + 1700*time.Millisecond, Text: strings.TrimPrefix(line.Text, "Line ")},
+					}
+				}
+			}
+			return l
+		}, a.System.Post)
+	})
+	if w.engine.volume != 0 || w.playback.Volume().Peek() != 0 {
+		t.Fatal("not muted")
+	}
+	w.ClickAt(w.middle("打开正在播放"))
+	return w
+}
+
+func TestHeldWordKeepsGlyphPositions(t *testing.T) {
+	w := heldWordWindow(t)
+	w.position(16600 * time.Millisecond)
+	w.waitFor("Line 8word")
+	w.Advance(time.Second)
+
+	// Once the row settles, only the mask advances. A glyph moving
+	// vertically would darken pixels along its trailing edge.
+	top := int(w.top("Line 8word"))
+	var previous [300][70]uint8
+	columns := func(ms int) [300]bool {
+		img := w.Image()
+		var ink [300]bool
+		var peak uint8
+		for x := range ink {
+			for y := top; y < top+70; y++ {
+				red := img.RGBAAt(x+40, y).R
+				if int(previous[x][y-top]) > int(red)+1 {
+					t.Fatalf("glyph lost ink at %d ms (%d, %d)", ms, x+40, y)
+				}
+				previous[x][y-top] = red
+				peak = max(peak, red)
+				if red > img.RGBAAt(40, y).R+12 {
+					ink[x] = true
+				}
+			}
+		}
+		// The completed prefix stays pure white, even during the final rest.
+		if want := 255; int(peak) < want-2 || int(peak) > want+2 {
+			t.Fatalf("held word peak red = %d, want %d", peak, want)
+		}
+		return ink
+	}
+	before := columns(16600)
+	for _, ms := range []int{17000, 17400, 17600, 17700, 17800, 17900} {
+		w.position(time.Duration(ms) * time.Millisecond)
+		after := columns(ms)
+		for x := 1; x < len(before)-1; x++ {
+			if after[x] && !before[x-1] && !before[x] && !before[x+1] {
+				t.Fatalf("held word spread at %d ms, column %d", ms, x)
+			}
+		}
+	}
+
+}
+
+// A held word ends before the next line. The clock must cross the gap
+// without a position event at the boundary.
+func TestWordTimedBoundaryBetweenReports(t *testing.T) {
+	w := heldWordWindow(t)
+	w.position(17800 * time.Millisecond)
+	w.waitFor("Line 8word")
+	w.Advance(time.Second)
+	before := w.top("Line 9word")
+	w.position(17920 * time.Millisecond)
+	w.Advance(500 * time.Millisecond)
+	if after := w.top("Line 9word"); after >= before-20 {
+		t.Fatalf("next line did not move across a rest: %v to %v", before, after)
 	}
 }

@@ -101,12 +101,7 @@ macos-arm64 | macos-x64)
 
 	icons="$work/AppIcon.iconset"
 	mkdir -p "$icons"
-	src="$here/packaging/macos"
-	for s in 16 32 128 256 512; do
-		cp "$src/app_icon_$s.png" "$icons/icon_${s}x${s}.png"
-		d=$((s * 2))
-		cp "$src/app_icon_$d.png" "$icons/icon_${s}x${s}@2x.png" 2>/dev/null || true
-	done
+	(cd "$here" && go run ./scripts/macicon "$icons")
 	iconutil -c icns "$icons" -o "$app/Contents/Resources/AppIcon.icns"
 	# The bundle identifier and the build number are the Flutter app's, so
 	# that Sparkle takes one for the other's update.

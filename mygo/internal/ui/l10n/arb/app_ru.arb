@@ -624,6 +624,8 @@
   "eqPresetJazz": "Джаз",
   "eqPresetElectronic": "Электроника",
   "eqPresetCustom": "Свой",
+  "actionEnterFullScreen": "Перейти в полноэкранный режим",
+  "actionExitFullScreen": "Выйти из полноэкранного режима",
   "sleepTimer": "Таймер сна",
   "sleepMinutes": "{n} мин",
   "sleepCustom": "Своё…",
@@ -666,5 +668,7 @@
   "pluginDiagnostics": "Диагностика",
   "pluginDiagnosticsEmpty": "Диагностики пока нет",
   "pluginDiagnosticsEmptySub": "Вывод консоли, события жизненного цикла и результаты вызовов за этот сеанс приложения появятся здесь",
-  "explicitContent": "Контент для взрослых"
+  "explicitContent": "Контент для взрослых",
+  "settingsDynamicBackdrop": "Размытый фон",
+  "settingsDynamicBackdropHint": "Использовать размытую обложку альбома как фон на экране плеера"
 }

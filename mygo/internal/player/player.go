@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/qier222/YesPlayMusic/mygo/internal/model"
@@ -87,10 +88,14 @@ const (
 // order on a goroutine of their own, so that the interface never waits for the
 // audio device.
 type Player struct {
+	progress    atomic.Pointer[Progress]
+	queuedSeeks atomic.Int32
+
 	onEvent func(Event)
 	now     func() time.Time
 	silent  bool
 	stopped chan struct{}
+	launch  sync.Once
 
 	mu     sync.Mutex
 	wake   *sync.Cond
@@ -121,7 +126,7 @@ type call struct {
 	fail func(error)
 }
 
-// New starts a player, which calls onEvent on a goroutine of its own.
+// New makes a player. Calls queue until Start opens libmpv.
 func New(onEvent func(Event)) *Player { return newPlayer(onEvent, time.Now) }
 
 func newPlayer(onEvent func(Event), now func() time.Time) *Player {
@@ -130,9 +135,11 @@ func newPlayer(onEvent func(Event), now func() time.Time) *Player {
 		loudness: loudness{fade: 1},
 	}
 	p.wake = sync.NewCond(&p.mu)
-	go p.run()
 	return p
 }
+
+// Start begins processing queued calls on the player goroutine.
+func (p *Player) Start() { p.launch.Do(func() { go p.run() }) }
 
 // Load plays a file from start, in place of the one playing and the one
 // queued. It may wait there, paused.
@@ -212,8 +219,13 @@ func (p *Player) SetPaused(paused bool) {
 // Seek goes to a time of the file. While the file is still being opened, it
 // goes there once it is.
 func (p *Player) Seek(to time.Duration) {
+	// Hide the old snapshot immediately, including while another seek
+	// is ahead of this one on the command queue.
+	p.queuedSeeks.Add(1)
 	p.do(func(m *mpv) {
 		p.fileMu.Lock()
+		p.progress.Store(nil)
+		p.queuedSeeks.Add(-1)
 		if !p.file.expiresAt.IsZero() && !p.now().Before(p.file.expiresAt) {
 			id := p.file.id
 			p.fileMu.Unlock()
@@ -247,6 +259,8 @@ func (p *Player) SetGain(g Gain) {
 
 // Close stops the playback and waits for libmpv to let go of the device.
 func (p *Player) Close() {
+	// If toolkit startup was cancelled, do not open libmpv or wait for it.
+	p.launch.Do(func() { close(p.stopped) })
 	p.mu.Lock()
 	p.closed = true
 	p.wake.Signal()
@@ -324,6 +338,7 @@ func (p *Player) run() {
 	}
 	logError(m.check(m.observe(m.handle, 0, "time-pos", formatDouble)))
 	logError(m.check(m.observe(m.handle, 0, "duration", formatDouble)))
+	logError(m.check(m.observe(m.handle, 0, "paused-for-cache", formatFlag)))
 	p.listenIn(m)
 	events := make(chan struct{})
 	go func() {

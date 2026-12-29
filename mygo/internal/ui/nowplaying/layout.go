@@ -4,6 +4,8 @@ import (
 	"sort"
 	"sync/atomic"
 
+	"github.com/egoist/mygo/ui"
+
 	"github.com/qier222/YesPlayMusic/mygo/internal/app/lyrics"
 	"github.com/qier222/YesPlayMusic/mygo/internal/model"
 )
@@ -35,6 +37,8 @@ var layouts atomic.Int64
 
 type lineBox struct {
 	lyrics.Line
+	timed        bool
+	shaped       *ui.TextLayout
 	top          float32 // with all lines small
 	words        float32 // the height of the words alone, large
 	small, large float32 // the height with the translation
@@ -42,7 +46,7 @@ type lineBox struct {
 
 // newLayout lays the lines out. The functions give the heights of the words
 // and of a translation, both large.
-func newLayout(lines []lyrics.Line, words, translation func(string) float32, mode model.LyricDisplay) *layout {
+func newLayout(lines []lyrics.Line, words func(string, bool) (float32, *ui.TextLayout), translation func(string, bool) float32, mode model.LyricDisplay) *layout {
 	l := &layout{lines: make([]lineBox, len(lines)), gen: layouts.Add(1)}
 	if len(lines) != 0 {
 		l.sheet = &lines[0]
@@ -50,18 +54,35 @@ func newLayout(lines []lyrics.Line, words, translation func(string) float32, mod
 	var y float32
 	for i, raw := range lines {
 		line := raw.Display(mode)
-		b := lineBox{Line: line, top: y, words: words(line.Text)}
+		cues, _ := matchWords(line)
+		b := lineBox{Line: line, top: y, timed: len(cues) > 0}
+		b.words, b.shaped = words(line.Text, b.timed)
 		b.small, b.large = b.words*wordsSmall, b.words
 		if line.Translation != "" {
-			h := translation(line.Translation)
-			b.small += translationGap + h*translationSmall
-			b.large += translationGap + h
+			h := translation(line.Translation, b.timed)
+			if b.timed {
+				b.large += h
+			} else {
+				b.small += translationGap + h*translationSmall
+				b.large += translationGap + h
+			}
+		}
+		// Timed rows keep the same pitch even when focus changes.
+		if b.timed {
+			b.large += 8.5
+			b.small = b.large
 		}
 		l.growth, l.tallest = max(l.growth, b.large-b.small), max(l.tallest, b.small)
 		y += b.small + lineGap
 		l.lines[i] = b
 	}
 	return l
+}
+
+// Keep the clock running through the transition into a timed line.
+func (l *layout) needsClock(last int) bool {
+	timed := func(i int) bool { return i >= 0 && i < len(l.lines) && l.lines[i].timed }
+	return timed(last) || timed(last+1)
 }
 
 // top is where a line begins while the line large, or none for -1, is large.

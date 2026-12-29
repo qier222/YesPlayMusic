@@ -624,6 +624,8 @@
   "eqPresetJazz": "Jazz",
   "eqPresetElectronic": "Electronic",
   "eqPresetCustom": "Custom",
+  "actionEnterFullScreen": "Enter Full Screen",
+  "actionExitFullScreen": "Exit Full Screen",
   "sleepTimer": "Sleep Timer",
   "sleepMinutes": "{n} min",
   "sleepCustom": "Custom…",
@@ -666,5 +668,7 @@
   "pluginDiagnostics": "Diagnostics",
   "pluginDiagnosticsEmpty": "No diagnostics yet",
   "pluginDiagnosticsEmptySub": "Console output, lifecycle events, and call results from this app session will appear here",
-  "explicitContent": "Explicit content"
+  "explicitContent": "Explicit content",
+  "settingsDynamicBackdrop": "Blurred background",
+  "settingsDynamicBackdropHint": "Use the blurred album cover as the background on Now Playing"
 }

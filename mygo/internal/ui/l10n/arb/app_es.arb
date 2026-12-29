@@ -624,6 +624,8 @@
   "eqPresetJazz": "Jazz",
   "eqPresetElectronic": "Electrónica",
   "eqPresetCustom": "Personal",
+  "actionEnterFullScreen": "Entrar en pantalla completa",
+  "actionExitFullScreen": "Salir de pantalla completa",
   "sleepTimer": "Temporizador",
   "sleepMinutes": "{n} min",
   "sleepCustom": "Personalizado…",
@@ -666,5 +668,7 @@
   "pluginDiagnostics": "Diagnóstico",
   "pluginDiagnosticsEmpty": "Aún no hay diagnósticos",
   "pluginDiagnosticsEmptySub": "La salida de consola, los eventos de ciclo de vida y los resultados de llamadas de esta sesión aparecerán aquí",
-  "explicitContent": "Contenido explícito"
+  "explicitContent": "Contenido explícito",
+  "settingsDynamicBackdrop": "Fondo desenfocado",
+  "settingsDynamicBackdropHint": "Usar la portada desenfocada como fondo en Reproduciendo"
 }

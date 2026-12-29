@@ -2,6 +2,7 @@ package pages
 
 import (
 	"slices"
+	"strconv"
 	"testing"
 
 	"github.com/qier222/YesPlayMusic/mygo/internal/model"
@@ -64,5 +65,45 @@ func TestSameSongTwiceHasTwoKeys(t *testing.T) {
 	es := playlistEntries([]model.PlaylistRow{song("1", "同名", "a", ""), song("1", "同名", "a", "")})
 	if es[0].key == es[1].key {
 		t.Fatalf("both rows have key %q", es[0].key)
+	}
+}
+
+func BenchmarkOrderPlaylist(b *testing.B) {
+	rows := make([]model.PlaylistRow, 5000)
+	for i := range rows {
+		id := strconv.Itoa(i * 3389 % 5000)
+		rows[i] = song(id, "音乐中国"+id, "测试", "专辑")
+	}
+	es := playlistEntries(rows)
+	b.ReportAllocs()
+	for b.Loop() {
+		orderPlaylist(es, "", playlistByTitle, false)
+	}
+}
+
+func TestPlaylistKeepsSourcePlacesAndStableTies(t *testing.T) {
+	var rows []model.PlaylistRow
+	for _, name := range []string{"", "音乐", "10", "Apple", "重庆", "2", " apple ", "Apple", "APPLE", "Ångström", ""} {
+		rows = append(rows, song(name, name, "", name))
+	}
+	es := playlistEntries(rows)
+	original := slices.Clone(es)
+	for _, desc := range []bool{false, true} {
+		want := slices.Clone(original)
+		slices.SortStableFunc(want, func(a, b playlistEntry) int {
+			c := model.CompareText(a.row.Track.Title, b.row.Track.Title)
+			if desc {
+				return -c
+			}
+			return c
+		})
+		for _, order := range []int{playlistByTitle, playlistByAlbum} {
+			got := orderPlaylist(es, "", order, desc)
+			for i, e := range want {
+				if got[i].key != e.key || got[i].place != e.place || got[i].row.Track != e.row.Track || es[i].key != original[i].key {
+					t.Fatalf("order=%d descending=%v row=%d: got %q at %d, want %q at %d", order, desc, i, got[i].key, got[i].place, e.key, e.place)
+				}
+			}
+		}
 	}
 }

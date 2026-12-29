@@ -624,6 +624,8 @@
   "eqPresetJazz": "ジャズ",
   "eqPresetElectronic": "エレクトロニック",
   "eqPresetCustom": "カスタム",
+  "actionEnterFullScreen": "フルスクリーンにする",
+  "actionExitFullScreen": "フルスクリーンを解除",
   "sleepTimer": "スリープタイマー",
   "sleepMinutes": "{n} 分",
   "sleepCustom": "カスタム…",
@@ -666,5 +668,7 @@
   "pluginDiagnostics": "診断ログ",
   "pluginDiagnosticsEmpty": "診断記録はまだありません",
   "pluginDiagnosticsEmptySub": "このアプリセッションのコンソール出力、ライフサイクルイベント、呼び出し結果がここに表示されます",
-  "explicitContent": "露骨な表現を含むコンテンツ"
+  "explicitContent": "露骨な表現を含むコンテンツ",
+  "settingsDynamicBackdrop": "背景のぼかし",
+  "settingsDynamicBackdropHint": "再生中の画面の背景にぼかしたアルバムアートを使用します"
 }

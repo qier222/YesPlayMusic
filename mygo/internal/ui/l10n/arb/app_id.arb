@@ -633,6 +633,8 @@
   "eqPresetElectronic": "Elektronik",
   "eqPresetCustom": "Kustom",
 
+  "actionEnterFullScreen": "Masuk ke layar penuh",
+  "actionExitFullScreen": "Keluar dari layar penuh",
   "sleepTimer": "Pengatur waktu tidur",
   "sleepMinutes": "{n} mnt",
   "sleepCustom": "Kustom…",
@@ -678,5 +680,7 @@
   "pluginDiagnostics": "Diagnostik",
   "pluginDiagnosticsEmpty": "Belum ada catatan diagnostik",
   "pluginDiagnosticsEmptySub": "Output konsol, peristiwa siklus hidup, dan hasil panggilan dari sesi ini akan muncul di sini",
-  "explicitContent": "Konten eksplisit"
+  "explicitContent": "Konten eksplisit",
+  "settingsDynamicBackdrop": "Latar belakang buram",
+  "settingsDynamicBackdropHint": "Gunakan sampul album yang diburamkan sebagai latar belakang di Sedang Diputar"
 }
