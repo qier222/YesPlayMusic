@@ -76,6 +76,7 @@ type Playback struct {
 	lastFile  uint64 // the last ID given to one
 	loaded    bool   // whether the engine still has the song, as it has not ended
 	scrubbing bool
+	seeking   *ui.Signal[bool]
 	wentBack  bool
 	left      int // how often the music source was left for another
 
@@ -136,6 +137,7 @@ func New(e Engine, o Options) *Playback {
 		shuffle:   ui.NewSignal(false),
 		repeat:    ui.NewSignal(RepeatAll),
 		playing:   ui.NewSignal(false),
+		seeking:   ui.NewSignal(false),
 		position:  ui.NewSignal(time.Duration(0)),
 		duration:  ui.NewSignal(time.Duration(0)),
 		volume:    ui.NewSignal(o.Sound.Volume),
@@ -243,9 +245,27 @@ func (p *Playback) Previous() {
 	}
 }
 
+// MediaProgress returns a decoder sample for this load only. Engines without
+// a clock continue to use the ordinary position signal.
+func (p *Playback) MediaProgress() (player.Progress, bool) {
+	source, ok := p.engine.(interface{ Progress() player.Progress })
+	if !ok || !p.loaded || p.seeking.Peek() || p.reopening {
+		return player.Progress{}, false
+	}
+	v := source.Progress()
+	if v.ID != p.file {
+		return player.Progress{ID: p.file}, true
+	}
+	return v, true
+}
+
+// Seeking reports a drag or seek still awaiting an engine position.
+func (p *Playback) Seeking() ui.Reader[bool] { return p.seeking }
+
 // Seek goes to a time of the song.
 func (p *Playback) Seek(to time.Duration) {
 	p.scrubbing = false
+	p.seeking.Set(true)
 	p.position.Set(p.clamp(to))
 	if p.reopening {
 		p.resumeAt = p.position.Peek()
@@ -266,6 +286,7 @@ func (p *Playback) Seek(to time.Duration) {
 // where it is until Seek.
 func (p *Playback) Scrub(to time.Duration) {
 	p.scrubbing = true
+	p.seeking.Set(true)
 	p.position.Set(p.clamp(to))
 }
 
@@ -280,9 +301,20 @@ func (p *Playback) Handle(e player.Event) {
 	}
 	switch e.Kind {
 	case player.EventPosition:
+		// Positions queued before release may arrive after Seek. Only a
+		// settled sample from the current load can end the pending seek.
+		if !p.scrubbing && p.seeking.Peek() {
+			if source, ok := p.engine.(interface{ Progress() player.Progress }); ok {
+				v := source.Progress()
+				if v.ID != e.ID || v.At.IsZero() || v.Position != e.Time {
+					return
+				}
+			}
+		}
 		p.failures = 0
 		if !p.scrubbing {
 			p.position.Set(p.clamp(e.Time))
+			p.seeking.Set(false)
 			p.savePlace()
 			p.listening.at(p.current.Peek(), e.Time, p.playing.Peek())
 		}
@@ -374,6 +406,7 @@ func (p *Playback) load(from time.Duration) {
 	p.retried, p.reopening = false, false
 	t := p.queue.current().Track
 	f, ready := p.newFile(t)
+	p.seeking.Set(false)
 	p.file, p.loaded, p.scrubbing = f.ID, true, false
 	if ready {
 		p.engine.Load(f, from, false)
@@ -442,6 +475,7 @@ func (p *Playback) show(index int, back bool) {
 	t := p.queue.current().Track
 	p.wentBack = back
 	p.scrubbing = false
+	p.seeking.Set(false)
 	p.position.Set(0)
 	p.duration.Set(t.Duration)
 	p.current.Set(t)
@@ -459,6 +493,7 @@ func (p *Playback) halt() {
 // rest waits at the beginning of the current song.
 func (p *Playback) rest() {
 	p.scrubbing = false
+	p.seeking.Set(false)
 	p.position.Set(0)
 	p.setPlaying(false)
 	p.savePlace()

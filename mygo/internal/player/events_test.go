@@ -2,6 +2,7 @@ package player
 
 import (
 	"errors"
+	"sync"
 	"testing"
 	"time"
 	"unsafe"
@@ -78,5 +79,97 @@ func TestEOFAwaitsHTTPDiagnostics(t *testing.T) {
 				t.Fatalf("continued = %v, stopped = %v", continued, stopped)
 			}
 		})
+	}
+}
+
+func TestProgressPrecedesPositionDelivery(t *testing.T) {
+	p := &Player{file: playing{entry: entry{id: 9}, loaded: true, settling: true}}
+	var delivered int
+	p.onEvent = func(e Event) {
+		delivered++
+		got := p.Progress()
+		if got.ID != e.ID || got.Position != e.Time || got.At.IsZero() {
+			t.Fatal(got, e)
+		}
+	}
+	p.changed(nil, "time-pos", time.Second)
+	if !p.Progress().At.IsZero() {
+		t.Fatal("unsettled")
+	}
+	p.file.settling = false
+	p.changed(nil, "time-pos", time.Second)
+	before := p.Progress()
+	p.changed(nil, "time-pos", time.Second)
+	if delivered != 1 || p.Progress() != before {
+		t.Fatal("unchanged position renewed progress")
+	}
+}
+
+func TestSeekInvalidatesProgressBeforeCommandRuns(t *testing.T) {
+	p := &Player{file: playing{entry: entry{id: 1}, loaded: true}, onEvent: func(Event) {}}
+	p.wake = sync.NewCond(&p.mu)
+	p.changed(nil, "time-pos", time.Second)
+	p.Seek(3 * time.Second)
+	p.Seek(6 * time.Second)
+	p.changed(nil, "time-pos", 2*time.Second)
+	if !p.Progress().At.IsZero() {
+		t.Fatal("old sample while queued")
+	}
+	p.file.loaded = false
+	for range 2 {
+		c, _ := p.next()
+		c.run(nil)
+		if !p.Progress().At.IsZero() {
+			t.Fatal("old sample while settling")
+		}
+	}
+	p.file.settling = false
+	p.file.loaded = true
+	p.changed(nil, "time-pos", 6*time.Second)
+	if got := p.Progress(); got.Position != 6*time.Second {
+		t.Fatal(got)
+	}
+}
+
+func TestCachePauseOnlyHoldsSettledClock(t *testing.T) {
+	var events int
+	p := &Player{file: playing{entry: entry{id: 1, mpv: 5}, loaded: true}, activeMPV: 5, onEvent: func(Event) { events++ }}
+	p.changed(nil, "time-pos", time.Second)
+	first := p.Progress()
+	p.cachePause(true)
+	held := p.Progress()
+	if !held.Buffering || held.Position != first.Position || events != 1 {
+		t.Fatal(held, events)
+	}
+	p.cachePause(true)
+	if p.Progress() != held {
+		t.Fatal("duplicate renewed the clock")
+	}
+	p.changed(nil, "time-pos", 1200*time.Millisecond)
+	if !p.Progress().Buffering || events != 2 {
+		t.Fatal("last position cleared cache pause")
+	}
+	p.cachePause(false)
+	if !p.Progress().Buffering {
+		t.Fatal("reused pre-buffer position")
+	}
+	p.changed(nil, "time-pos", 1400*time.Millisecond)
+	if p.Progress().Buffering || events != 3 || held.CachePause.IsZero() || held.CachePause != p.Progress().CachePause {
+		t.Fatal("refill failed", p.Progress())
+	}
+	p.file.settling = true
+	p.cachePause(true)
+	if p.file.buffering {
+		t.Fatal("stale seek")
+	}
+	p.file = playing{entry: entry{id: 2, mpv: 6}, loaded: true}
+	p.cachePause(true)
+	if p.file.buffering {
+		t.Fatal("old file")
+	}
+	p.activeMPV = 6
+	p.changed(nil, "time-pos", 2*time.Second)
+	if got := p.Progress(); got.ID != 2 || got.Buffering || !got.CachePause.IsZero() {
+		t.Fatal(got)
 	}
 }

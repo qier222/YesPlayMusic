@@ -18,6 +18,7 @@ type Line struct {
 	Untimed           bool
 	Start, End        time.Duration
 	Text, Translation string
+	Words             []model.LyricWord
 }
 
 // Place is how far a song is in its lyrics.
@@ -151,7 +152,7 @@ func visible(words *model.Lyrics) []Line {
 		if l.Text == "" {
 			continue
 		}
-		line := Line{Untimed: words.Untimed, End: l.End, Start: l.Start, Text: l.Text, Translation: l.Translation}
+		line := Line{Untimed: words.Untimed, End: l.End, Start: l.Start, Text: l.Text, Translation: l.Translation, Words: l.Words}
 		if i+1 < len(all) && all[i+1].Text == "" {
 			line.End = all[i+1].Start
 		}
@@ -167,6 +168,7 @@ func (l Line) Display(d model.LyricDisplay) Line {
 	case model.LyricTranslation:
 		if strings.TrimSpace(l.Translation) != "" {
 			l.Text = l.Translation
+			l.Words = nil
 		}
 		l.Translation = ""
 	case model.LyricOriginal:

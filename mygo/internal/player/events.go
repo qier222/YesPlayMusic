@@ -15,6 +15,26 @@ import (
 // positionStep is the least the position moves between two EventPositions.
 const positionStep = 100 * time.Millisecond
 
+// Progress is the latest settled media clock, sampled before UI delivery.
+type Progress struct {
+	ID         uint64
+	Position   time.Duration
+	At         time.Time
+	Buffering  bool
+	CachePause time.Time
+}
+
+// Progress never waits for the decoder or for a load holding fileMu.
+func (p *Player) Progress() Progress {
+	if p.queuedSeeks.Load() != 0 {
+		return Progress{}
+	}
+	if v := p.progress.Load(); v != nil {
+		return *v
+	}
+	return Progress{}
+}
+
 // EventKind says what happened.
 type EventKind int
 
@@ -65,6 +85,8 @@ type playing struct {
 	entry
 	next entry // zero without one
 
+	cachePause   time.Time
+	buffering    bool           // mpv paused for cache, independent of the user pause
 	loaded       bool           // whether it is open, and can be sought in
 	ended        bool           // whether it played to its end
 	seek         *time.Duration // where to go once it is open
@@ -150,6 +172,8 @@ func (p *Player) listen(m *mpv) {
 		case eventPropertyChange:
 			if prop := (*mpvEventProperty)(ev.Data); prop.Format == formatDouble && startID == 0 {
 				p.changed(m, goString(prop.Name), seconds(*(*float64)(prop.Data)))
+			} else if startID == 0 && prop.Format == formatFlag && goString(prop.Name) == "paused-for-cache" {
+				p.cachePause(*(*int32)(prop.Data) != 0)
 			}
 		}
 	}
@@ -250,6 +274,13 @@ func (p *Player) settled(m *mpv) {
 	p.file.seeking = false
 	r, id := p.file.resume, p.file.id
 	if r == nil || !p.file.loaded {
+		if p.file.loaded && p.file.settling && !p.file.ended {
+			p.file.cachePause = time.Time{}
+			p.file.buffering, _ = m.getFlag("paused-for-cache")
+			if pos, err := m.getFloat("time-pos"); err == nil {
+				p.progress.Store(&Progress{ID: id, Position: seconds(pos), At: time.Now(), Buffering: p.file.buffering, CachePause: p.file.cachePause})
+			}
+		}
 		p.file.settling = false
 		p.fileMu.Unlock()
 		return
@@ -300,6 +331,24 @@ func (p *Player) ended(m *mpv, end *mpvEventEndFile) {
 	}
 }
 
+// Cache transitions affect only the lyric clock. On refill wait for a
+// fresh position instead of extrapolating from before the interruption.
+func (p *Player) cachePause(held bool) {
+	p.fileMu.Lock()
+	defer p.fileMu.Unlock()
+	f := &p.file
+	if !f.loaded || f.ended || f.settling || f.mpv != p.activeMPV || f.buffering == held {
+		return
+	}
+	f.buffering = held
+	if held {
+		f.cachePause = time.Now()
+	}
+	if v := p.progress.Load(); held && v != nil && v.ID == f.id {
+		p.progress.Store(&Progress{ID: v.ID, Position: v.Position, At: f.cachePause, Buffering: true, CachePause: f.cachePause})
+	}
+}
+
 func (p *Player) changed(m *mpv, name string, t time.Duration) {
 	p.fileMu.Lock()
 	if p.file.mpv != 0 && p.activeMPV != p.file.mpv {
@@ -324,6 +373,9 @@ func (p *Player) changed(m *mpv, name string, t time.Duration) {
 	}
 	if report && name == "time-pos" {
 		p.file.position = t
+		if p.file.loaded && !p.file.ended {
+			p.progress.Store(&Progress{ID: id, Position: t, At: time.Now(), Buffering: p.file.buffering, CachePause: p.file.cachePause})
+		}
 	}
 	p.fileMu.Unlock()
 	if !report {

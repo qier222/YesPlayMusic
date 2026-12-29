@@ -396,3 +396,101 @@ func TestSetCurrentPlayingIsIdempotentAndDoesNotPickASong(t *testing.T) {
 		t.Fatal("failed resume picked another track")
 	}
 }
+
+type clockRecorder struct {
+	*recorder
+	sample player.Progress
+}
+
+func (r *clockRecorder) Progress() player.Progress { return r.sample }
+
+func TestMediaProgressBelongsToCurrentLoad(t *testing.T) {
+	b := playing(t, "ab", 0)
+	if _, ok := b.MediaProgress(); ok {
+		t.Fatal("ordinary engine should use position events")
+	}
+	e := &clockRecorder{b.engine, player.Progress{ID: b.file, At: time.Now(), Position: time.Second}}
+	b.Playback.engine = e
+	if got, ok := b.MediaProgress(); !ok || got != e.sample {
+		t.Fatal(got)
+	}
+	b.Scrub(3 * time.Second)
+	if _, ok := b.MediaProgress(); ok {
+		t.Fatal("scrubbing")
+	}
+	b.Seek(4 * time.Second)
+	if _, ok := b.MediaProgress(); ok {
+		t.Fatal("seek pending")
+	}
+	b.Next()
+	if got, ok := b.MediaProgress(); !ok || got.ID != b.file || !got.At.IsZero() {
+		t.Fatal("old file", got)
+	}
+}
+
+func TestQueuedPositionAfterDragRelease(t *testing.T) {
+	b := playing(t, "ab", 0)
+	e := &clockRecorder{recorder: b.engine}
+	b.Playback.engine = e
+	for _, to := range []time.Duration{13 * time.Second, 2 * time.Second, 14 * time.Second} {
+		stale := 4753808 * time.Microsecond
+		b.Scrub(to)
+		b.Seek(to)
+		b.at(stale)
+		if !b.Seeking().Peek() || b.Position().Peek() != to {
+			t.Fatalf("target=%v overwritten by %v", to, b.Position().Peek())
+		}
+		e.sample = player.Progress{ID: b.file, At: time.Now(), Position: to}
+		b.at(to)
+		if b.Seeking().Peek() || b.Position().Peek() != to {
+			t.Fatal("valid position rejected")
+		}
+		b.Toggle()
+	}
+}
+
+func TestSuccessiveSeeksIgnoreEarlierAcknowledgement(t *testing.T) {
+	b := playing(t, "ab", 0)
+	e := &clockRecorder{recorder: b.engine}
+	b.Playback.engine = e
+	b.Seek(12 * time.Second)
+	b.Seek(3 * time.Second)
+	e.sample = player.Progress{ID: b.file, At: time.Now(), Position: 3 * time.Second}
+	b.at(12 * time.Second)
+	if b.Position().Peek() != 3*time.Second || !b.Seeking().Peek() {
+		t.Fatal("earlier seek won")
+	}
+	b.at(3 * time.Second)
+	if b.Seeking().Peek() {
+		t.Fatal("second seek was not accepted")
+	}
+	b.Seek(8 * time.Second)
+	old := b.file
+	b.Next()
+	b.Handle(player.Event{Kind: player.EventPosition, ID: old, Time: 8 * time.Second})
+	if b.Position().Peek() != 0 || b.Seeking().Peek() {
+		t.Fatal("old seek survived track change")
+	}
+}
+
+func TestSeekFailureAllowsFreshLoad(t *testing.T) {
+	b := playing(t, "a", 0)
+	e := &clockRecorder{recorder: b.engine}
+	b.Playback.engine = e
+	old := b.file
+	b.Seek(8 * time.Second)
+	b.Handle(player.Event{Kind: player.EventFailed, ID: old, Err: errors.New("seek failed")})
+	if b.Playing().Peek() || b.Seeking().Peek() {
+		t.Fatal("failed seek did not stop")
+	}
+	b.SetCurrentPlaying(true)
+	if b.file == old {
+		t.Fatal("retry did not reload")
+	}
+	b.Handle(player.Event{Kind: player.EventPosition, ID: old, Time: 8 * time.Second})
+	e.sample = player.Progress{ID: b.file, At: time.Now(), Position: time.Second}
+	b.at(time.Second)
+	if b.Position().Peek() != time.Second || b.Seeking().Peek() {
+		t.Fatal("retry blocked")
+	}
+}

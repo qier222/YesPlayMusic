@@ -4,6 +4,9 @@ import (
 	"fmt"
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/egoist/mygo/ui"
 
 	"github.com/qier222/YesPlayMusic/mygo/internal/app/lyrics"
 	"github.com/qier222/YesPlayMusic/mygo/internal/model"
@@ -17,8 +20,8 @@ func made(texts ...string) *layout {
 		words, translation, _ := strings.Cut(t, "|")
 		lines = append(lines, lyrics.Line{Text: words, Translation: translation})
 	}
-	words := func(t string) float32 { return float32(len(t)/10+1) * 44 }
-	return newLayout(lines, words, func(string) float32 { return 23 }, model.LyricBoth)
+	words := func(t string, _ bool) (float32, *ui.TextLayout) { return float32(len(t)/10+1) * 44, nil }
+	return newLayout(lines, words, func(string, bool) float32 { return 23 }, model.LyricBoth)
 }
 
 func TestLinesNeverOverlap(t *testing.T) {
@@ -66,5 +69,34 @@ func TestLinesInView(t *testing.T) {
 func TestNoLines(t *testing.T) {
 	if first, end := made().between(-1, 0, 100); first != 0 || end != 0 {
 		t.Errorf("got %d to %d", first, end)
+	}
+}
+
+func TestTimedTranslationPitch(t *testing.T) {
+	line := lyrics.Line{Text: "AB", Translation: "晴", End: 2 * time.Second, Words: []model.LyricWord{{Text: "A", End: time.Second}, {Text: "B", Start: time.Second, End: 2 * time.Second}}}
+	for _, tc := range []struct {
+		mode  model.LyricDisplay
+		pitch float32
+		timed bool
+	}{
+		{model.LyricBoth, 301.65, true},
+		{model.LyricOriginal, 255.5, true},
+		{model.LyricTranslation, 78, false},
+	} {
+		l := newLayout([]lyrics.Line{line, line}, func(text string, timed bool) (float32, *ui.TextLayout) {
+			if timed {
+				return 213, nil
+			}
+			if text != "晴" {
+				t.Fatal(text)
+			}
+			return 44, nil
+		}, func(string, bool) float32 { return 46.15 }, tc.mode)
+		if tc.timed && (l.height(0, -1) != l.height(0, 0) || l.top(1, 0) != l.top(1, 1)) {
+			t.Fatal("timed focus changed row height or pitch")
+		}
+		if got := l.top(1, 0); got < tc.pitch-.01 || got > tc.pitch+.01 || l.lines[0].timed != tc.timed {
+			t.Error(tc, got)
+		}
 	}
 }
