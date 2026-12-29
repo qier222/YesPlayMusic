@@ -681,6 +681,6 @@
   "pluginDiagnosticsEmpty": "ยังไม่มีบันทึกการวินิจฉัย",
   "pluginDiagnosticsEmptySub": "ข้อความคอนโซล เหตุการณ์วงจรชีวิต และผลลัพธ์การเรียกใช้งานในเซสชันนี้จะแสดงที่นี่",
   "explicitContent": "เนื้อหาโจ่งแจ้ง",
-  "settingsDynamicBackdrop": "พื้นหลังเบลอแบบเคลื่อนไหว",
-  "settingsDynamicBackdropHint": "ใช้ภาพปกอัลบั้มเบลอที่หมุนอย่างนุ่มนวลในหน้ากำลังเล่น"
+  "settingsDynamicBackdrop": "พื้นหลังเบลอ",
+  "settingsDynamicBackdropHint": "ใช้ภาพปกอัลบั้มที่เบลอเป็นพื้นหลังในหน้ากำลังเล่น"
 }

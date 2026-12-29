@@ -681,6 +681,6 @@
   "pluginDiagnosticsEmpty": "Chưa có bản ghi chẩn đoán",
   "pluginDiagnosticsEmptySub": "Đầu ra bảng điều khiển, sự kiện vòng đời và kết quả gọi hàm trong phiên này sẽ hiển thị tại đây",
   "explicitContent": "Nội dung nhạy cảm",
-  "settingsDynamicBackdrop": "Nền mờ động",
-  "settingsDynamicBackdropHint": "Dùng ảnh bìa làm mờ xoay nhẹ trên màn hình Đang phát"
+  "settingsDynamicBackdrop": "Nền mờ",
+  "settingsDynamicBackdropHint": "Dùng ảnh bìa album đã làm mờ làm nền trên màn hình Đang phát"
 }

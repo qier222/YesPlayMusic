@@ -19,7 +19,7 @@ import (
 )
 
 // splitCover returns a high-contrast two-tone cover so that blurring preserves
-// visible color variation and rotating the backdrop shifts sampled pixels.
+// visible color variation after scaling to the viewport.
 func splitCover(path string, side int) (image.Image, error) {
 	if path == "fail" {
 		return nil, errors.New("corrupt cover")
@@ -28,6 +28,18 @@ func splitCover(path string, side int) (image.Image, error) {
 		side = 64
 	}
 	left, right := color.RGBA{240, 40, 70, 255}, color.RGBA{20, 170, 240, 255}
+	if path == "dark" {
+		left = color.RGBA{0, 0, 0, 255}
+		right = left
+	}
+	if path == "navy" {
+		left = color.RGBA{12, 24, 54, 255}
+		right = left
+	}
+	if path == "light" {
+		left = color.RGBA{255, 255, 255, 255}
+		right = left
+	}
 	if path == "alt" {
 		left, right = color.RGBA{40, 230, 90, 255}, color.RGBA{240, 180, 20, 255}
 	}
@@ -112,7 +124,7 @@ func launchBackdrop(t *testing.T) (w *window, step func(time.Duration), backdrop
 	return w, step, &largeLoads
 }
 
-func TestNowPlayingDynamicBackdropRotatesAndStopsWhenPaused(t *testing.T) {
+func TestNowPlayingDynamicBackdropStaticDuringPlaybackAndPause(t *testing.T) {
 	w, step, largeLoads := launchBackdrop(t)
 	song := &model.Track{
 		Source: "test", ID: "split", Title: "Song Split", Cover: "split",
@@ -149,14 +161,15 @@ func TestNowPlayingDynamicBackdropRotatesAndStopsWhenPaused(t *testing.T) {
 		t.Fatalf("expected blurred backdrop with color variation after enabling, got %v", t0)
 	}
 
-	// While playing, advancing time rotates the backdrop and shifts pixels.
+	// The background neither requests more frames nor changes while playing.
+	frames := w.Stats().Frames
 	step(15 * time.Second)
 	t1 := snapshotAt(w.Image(), backdropSamples)
-	if sameSnap(t0, t1, 4) {
-		t.Fatalf("expected backdrop pixels to rotate during playback, stayed %v -> %v", t0, t1)
+	if !sameSnap(t0, t1, 0) || w.Animating() || w.FrameRequested() || w.Stats().Frames != frames {
+		t.Fatalf("expected still background during playback, got %v -> %v with %d additional frames", t0, t1, w.Stats().Frames-frames)
 	}
 
-	// Pausing coasts to a halt; once settled, pixels and animation stay idle.
+	// Pause changes the controls only.
 	w.playback.Toggle()
 	if w.playback.Playing().Peek() {
 		t.Fatal("expected playback to be paused")
@@ -168,19 +181,19 @@ func TestNowPlayingDynamicBackdropRotatesAndStopsWhenPaused(t *testing.T) {
 	p0 := snapshotAt(w.Image(), backdropSamples)
 	step(15 * time.Second)
 	p1 := snapshotAt(w.Image(), backdropSamples)
-	if !sameSnap(p0, p1, 0) {
+	if !sameSnap(t1, p0, 0) || !sameSnap(p0, p1, 0) {
 		t.Fatalf("expected backdrop pixels to stop changing while paused, got %v -> %v", p0, p1)
 	}
 
-	// Resuming playback restarts smooth rotation.
+	// Resuming does not move the background.
 	w.playback.Toggle()
 	if !w.playback.Playing().Peek() {
 		t.Fatal("expected playback to resume")
 	}
 	step(15 * time.Second)
 	p2 := snapshotAt(w.Image(), backdropSamples)
-	if sameSnap(p1, p2, 4) {
-		t.Fatalf("expected backdrop to resume rotating after unpausing, stayed %v -> %v", p1, p2)
+	if !sameSnap(p1, p2, 0) || w.Animating() || w.FrameRequested() {
+		t.Fatalf("expected still backdrop after resuming, got %v -> %v", p1, p2)
 	}
 
 	// Disabling DynamicBackdrop while playing returns to flat tone and stops animation.
@@ -208,7 +221,7 @@ func TestNowPlayingDynamicBackdropNoRedrawWhenOpenedPaused(t *testing.T) {
 		t.Fatal("expected Now Playing open animation to have settled")
 	}
 
-	// Toggling the backdrop on while paused must not trigger a spin animation.
+	// Toggling the backdrop on while paused must not request frames.
 	w.settings.Set(settings.DynamicBackdrop, true)
 	w.Frame()
 	if w.Animating() || w.FrameRequested() {
@@ -264,22 +277,21 @@ func TestNowPlayingDynamicBackdropIdleWhenCoverMissingOrFailing(t *testing.T) {
 
 	w.playback.Next()
 	step(2 * time.Second)
-	if w.Animating() || w.FrameRequested() {
+	if w.Animating() || w.FrameRequested() || w.app.Tone.Backdrop().Peek() != nil || hasVariation(snapshotAt(w.Image(), backdropSamples), 2) {
 		t.Fatalf("expected zero animation for failed cover playing track (animating=%v frameRequested=%v)", w.Animating(), w.FrameRequested())
 	}
 
-	// Transitioning from an actively spinning valid cover back to a coverless track
-	// must stop spinning and settle cleanly.
+	// A valid cover must clear when switching to a coverless track.
 	w.playback.Next()
 	w.until(func() bool { return largeLoads.Load() >= 1 && w.app.Tone.Backdrop().Peek() != nil })
 	step(2 * time.Second)
-	if !w.Animating() {
-		t.Fatal("expected valid cover to be spinning")
+	if w.Animating() || w.FrameRequested() || !hasVariation(snapshotAt(w.Image(), backdropSamples), 6) {
+		t.Fatal("expected a static cover image")
 	}
 	w.playback.Next()
 	step(2 * time.Second)
-	if w.Animating() || w.FrameRequested() {
-		t.Fatalf("expected spinning to stop after switching to coverless track (animating=%v frameRequested=%v)", w.Animating(), w.FrameRequested())
+	if w.Animating() || w.FrameRequested() || w.app.Tone.Backdrop().Peek() != nil || hasVariation(snapshotAt(w.Image(), backdropSamples), 2) {
+		t.Fatalf("expected a plain background for the coverless track (animating=%v frameRequested=%v)", w.Animating(), w.FrameRequested())
 	}
 }
 
@@ -295,8 +307,7 @@ func TestNowPlayingDynamicBackdropRespectsReduceMotionAndWindowHidden(t *testing
 	w.until(func() bool { return largeLoads.Load() >= 1 && w.app.Tone.Backdrop().Peek() != nil })
 	step(2 * time.Second)
 
-	// ReduceMotion keeps the blurred backdrop visible but stops all rotation
-	// without looping on Settled.
+	// The same image stays visible under either motion preference.
 	w.SetReduceMotion(true)
 	step(200 * time.Millisecond)
 	if w.Animating() || w.FrameRequested() {
@@ -312,15 +323,15 @@ func TestNowPlayingDynamicBackdropRespectsReduceMotionAndWindowHidden(t *testing
 		t.Fatalf("expected backdrop to stay still under ReduceMotion, got %v -> %v", r0, r1)
 	}
 
-	// Disabling ReduceMotion resumes rotation.
+	// Changing the preference must not restart an animation.
 	w.SetReduceMotion(false)
 	step(15 * time.Second)
 	r2 := snapshotAt(w.Image(), backdropSamples)
-	if sameSnap(r1, r2, 4) {
-		t.Fatalf("expected backdrop to resume rotating after ReduceMotion off, stayed %v -> %v", r1, r2)
+	if !sameSnap(r1, r2, 0) || w.Animating() || w.FrameRequested() {
+		t.Fatalf("unexpected change with ReduceMotion off %v -> %v", r1, r2)
 	}
 
-	// Hiding the window (minimized / tray) stops background rotation.
+	// Hiding and restoring the window retains the cover.
 	w.SetWindowHidden(true)
 	step(200 * time.Millisecond)
 	if w.Animating() || w.FrameRequested() {
@@ -333,16 +344,16 @@ func TestNowPlayingDynamicBackdropRespectsReduceMotionAndWindowHidden(t *testing
 		t.Fatalf("expected backdrop to pause while window is hidden, got %v -> %v", h0, h1)
 	}
 
-	// Restoring the window resumes rotation seamlessly.
+	// No second load on restore.
 	w.SetWindowHidden(false)
 	step(15 * time.Second)
 	h2 := snapshotAt(w.Image(), backdropSamples)
-	if sameSnap(h1, h2, 4) {
-		t.Fatalf("expected backdrop to resume rotating when window returns, stayed %v -> %v", h1, h2)
+	if !sameSnap(h1, h2, 0) || largeLoads.Load() != 1 || w.Animating() || w.FrameRequested() {
+		t.Fatalf("unexpected change when window returns %v -> %v", h1, h2)
 	}
 }
 
-func TestNowPlayingDynamicBackdropWrapsAndSwitchesAcrossClose(t *testing.T) {
+func TestNowPlayingDynamicBackdropRemainsStillAndSwitchesAcrossClose(t *testing.T) {
 	w, step, largeLoads := launchBackdrop(t)
 	songs := []*model.Track{
 		{Source: "test", ID: "split", Title: "Song Split", Cover: "split", Duration: 5 * time.Minute, Album: model.AlbumRef{ID: "split"}},
@@ -354,13 +365,14 @@ func TestNowPlayingDynamicBackdropWrapsAndSwitchesAcrossClose(t *testing.T) {
 	w.until(func() bool { return largeLoads.Load() >= 1 && w.app.Tone.Backdrop().Peek() != nil })
 	step(2 * time.Second)
 
-	// Advance past a full 120s revolution and verify rotation continues seamlessly.
+	// Even a long playback session leaves the cover exactly where it was.
+	before := snapshotAt(w.Image(), backdropSamples)
 	step(125 * time.Second)
-	afterWrap := snapshotAt(w.Image(), backdropSamples)
+	after := snapshotAt(w.Image(), backdropSamples)
 	step(15 * time.Second)
 	later := snapshotAt(w.Image(), backdropSamples)
-	if sameSnap(afterWrap, later, 4) {
-		t.Fatalf("expected backdrop to keep rotating past 120s wrap, stayed %v -> %v", afterWrap, later)
+	if !sameSnap(before, after, 0) || !sameSnap(after, later, 0) || w.Animating() || w.FrameRequested() {
+		t.Fatalf("background moved during long playback %v -> %v", after, later)
 	}
 
 	// Close Now Playing, switch to a new cover while closed (must do 0 backdrop loads),
@@ -410,7 +422,7 @@ func TestNowPlayingDynamicBackdropCoversExtremeAspects(t *testing.T) {
 
 		w.settings.Set(settings.DynamicBackdrop, true)
 		w.until(func() bool { return largeLoads.Load() >= 1 && w.app.Tone.Backdrop().Peek() != nil })
-		step(15 * time.Second) // oblique rotation (~45°)
+		step(2 * time.Second)
 		dynCorners := snapshotAt(w.Image(), corners)
 		if !hasVariation(dynCorners, 4) {
 			t.Fatalf("at %vx%v corners collapsed to flat color %v (flat baseline %v)", sz[0], sz[1], dynCorners, flatCorners)
@@ -419,6 +431,133 @@ func TestNowPlayingDynamicBackdropCoversExtremeAspects(t *testing.T) {
 			if near(c, flatCorners[i], 2) {
 				t.Fatalf("at %vx%v corner %v matched flat tone baseline %v (possible uncovered corner)", sz[0], sz[1], corners[i], c)
 			}
+		}
+	}
+}
+
+func TestNowPlayingDynamicBackdropSkipsHiddenSongs(t *testing.T) {
+	w, step, loads := launchBackdrop(t)
+	w.settings.Set(settings.DynamicBackdrop, true)
+	w.playback.PlayInOrder(playback.Songs{Tracks: []*model.Track{
+		{Source: "test", ID: "1", Title: "First", Cover: "split", Duration: time.Minute},
+		{Source: "test", ID: "2", Title: "Skipped", Cover: "unused", Duration: time.Minute},
+		{Source: "test", ID: "3", Title: "Last", Cover: "alt", Duration: time.Minute},
+	}})
+	w.app.Navigation.OpenNowPlaying(navigation.Queue)
+	w.until(func() bool { return w.app.Tone.Backdrop().Peek() != nil })
+	step(2 * time.Second)
+	first := w.app.Tone.Backdrop().Peek()
+	w.SetWindowHidden(true)
+	step(time.Second)
+	w.playback.Next()
+	step(time.Second)
+	w.playback.Next()
+	step(time.Second)
+	if loads.Load() != 1 || w.FrameRequested() {
+		t.Fatalf("hidden: loads=%d animation=%v requested=%v", loads.Load(), w.Animating(), w.FrameRequested())
+	}
+	if d, ok := w.NextTimer(); ok && d <= time.Second {
+		t.Fatalf("hidden backdrop timer still due in %v", d)
+	}
+	w.SetWindowHidden(false)
+	w.until(func() bool { b := w.app.Tone.Backdrop().Peek(); return b != nil && b != first })
+	step(2 * time.Second)
+	if loads.Load() != 2 || w.playback.Current().Peek().Cover != "alt" {
+		t.Fatalf("expected one load for the last song, total=%d", loads.Load())
+	}
+	w.app.Navigation.CloseNowPlaying()
+	step(time.Second)
+	if d, ok := w.NextTimer(); ok && d <= time.Second {
+		t.Fatalf("closed backdrop timer still due in %v", d)
+	}
+}
+
+func TestNowPlayingDynamicBackdropControlContrast(t *testing.T) {
+	for _, cover := range []string{"dark", "navy", "light"} {
+		t.Run(cover, func(t *testing.T) {
+			w, step, _ := launchBackdrop(t)
+			song := &model.Track{Source: "test", ID: cover, Title: "contrast", Cover: cover, Duration: time.Minute}
+			w.settings.Set(settings.DynamicBackdrop, true)
+			w.playback.PlayInOrder(playback.Songs{Tracks: []*model.Track{song}})
+			w.playback.Toggle()
+			w.app.Navigation.OpenNowPlaying(navigation.Queue)
+			w.until(func() bool { return w.app.Tone.Backdrop().Peek() != nil })
+			step(2 * time.Second)
+			img := w.Image()
+			// At 1440×900, the unplayed track starts 32+72 points above the bottom.
+			y := img.Bounds().Dy() - 104
+			outside, edge, inside := img.RGBAAt(300, y-3), img.RGBAAt(300, y), img.RGBAAt(300, y+8)
+			// The original 22% black fill over true black must remain black.
+			if cover == "dark" {
+				black := color.RGBA{A: 255}
+				if outside != black || edge != black || inside != black {
+					t.Fatalf("black lifted or outlined: %v %v %v", outside, edge, inside)
+				}
+				return
+			}
+			if cover == "navy" && (!near(outside, color.RGBA{12, 24, 54, 255}, 1) || !near(inside, color.RGBA{9, 19, 42, 255}, 2)) {
+				t.Fatalf("expected original navy and 22%% black control fill: %v %v", outside, inside)
+			}
+			if near(inside, outside, 8) || !near(edge, inside, 3) || inside.G > 110 {
+				t.Fatalf("expected a uniform, legible unplayed track: outside=%v edge=%v inside=%v", outside, edge, inside)
+			}
+		})
+	}
+}
+
+func TestNowPlayingDynamicBackdropUpdatesOnVisibleTrackChange(t *testing.T) {
+	w, step, loads := launchBackdrop(t)
+	w.settings.Set(settings.DynamicBackdrop, true)
+	w.playback.PlayInOrder(playback.Songs{Tracks: []*model.Track{
+		{Source: "test", ID: "first", Title: "First", Cover: "split", Duration: time.Minute},
+		{Source: "test", ID: "alt", Title: "Second", Cover: "alt", Duration: time.Minute},
+	}})
+	w.app.Navigation.OpenNowPlaying(navigation.Queue)
+	w.until(func() bool { return w.app.Tone.Backdrop().Peek() != nil })
+	step(2 * time.Second)
+	first := w.app.Tone.Backdrop().Peek()
+	a := snapshotAt(w.Image(), backdropSamples)
+	w.playback.Next()
+	w.until(func() bool { b := w.app.Tone.Backdrop().Peek(); return b != nil && b != first })
+	step(2 * time.Second)
+	b := snapshotAt(w.Image(), backdropSamples)
+	if loads.Load() != 2 || sameSnap(a, b, 6) || w.Animating() || w.FrameRequested() {
+		t.Fatalf("expected new still image on song change: %v -> %v, loads=%d", a, b, loads.Load())
+	}
+}
+
+func TestNowPlayingDefaultsToCoverTone(t *testing.T) {
+	w, step, loads := launchBackdrop(t)
+	if w.settings.On(settings.DynamicBackdrop) {
+		t.Fatal("blur enabled on a fresh install")
+	}
+	initial := w.app.Tone.Color().Peek()
+	w.app.Tone.Follow("split")
+	w.until(func() bool { return w.app.Tone.Color().Peek() != initial })
+	w.app.Navigation.OpenNowPlaying(navigation.Lyrics)
+	step(2 * time.Second)
+	want := w.app.Tone.Color().Peek()
+	for _, pixel := range snapshotAt(w.Image(), backdropSamples) {
+		if !near(pixel, want, 2) {
+			t.Fatalf("background %v, want cover tone %v", pixel, want)
+		}
+	}
+	if loads.Load() != 0 || w.app.Tone.Backdrop().Peek() != nil {
+		t.Fatalf("default requested %d blurred samples", loads.Load())
+	}
+}
+
+func TestBackdropSwitchPersistsInBothDirections(t *testing.T) {
+	w := open(t)
+	w.click("设置")
+	for _, want := range []bool{true, false} {
+		w.click("模糊背景")
+		if got := w.settings.On(settings.DynamicBackdrop); got != want {
+			t.Fatalf("live blur=%v, want %v", got, want)
+		}
+		w.settings.Flush()
+		if got := settings.New(w.prefs).On(settings.DynamicBackdrop); got != want {
+			t.Fatalf("after restart: blur=%v, want %v", got, want)
 		}
 	}
 }

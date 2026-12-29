@@ -2,6 +2,7 @@ package nowplaying
 
 import (
 	"fmt"
+	"math"
 	"strings"
 	"testing"
 
@@ -66,5 +67,21 @@ func TestLinesInView(t *testing.T) {
 func TestNoLines(t *testing.T) {
 	if first, end := made().between(-1, 0, 100); first != 0 || end != 0 {
 		t.Errorf("got %d to %d", first, end)
+	}
+}
+
+func TestBackdropFrameMatchesStationaryCover(t *testing.T) {
+	for _, size := range [][2]float32{{1440, 900}, {2560, 720}, {500, 900}, {900, 900}} {
+		w, h := size[0], size[1]
+		x, y, side := backdropFrame(w, h)
+		if x > 0 || y > 0 || x+side < w || y+side < h {
+			t.Fatalf("uncovered corner at %vx%v", w, h)
+		}
+		// At zero rotation the original inscribed circle extends 4% past
+		// the bottom-left corner, the farthest one from the pivot.
+		want := 2 * 1.04 * 0.618 * math.Hypot(float64(w), float64(h))
+		if math.Abs(float64(side)-want) > 0.001 || math.Abs(float64((x+side/2)/w)-0.618) > 1e-6 || math.Abs(float64((y+side/2)/h)-0.382) > 1e-6 {
+			t.Fatalf("unexpected cover framing at %vx%v: %v,%v side %v", w, h, x, y, side)
+		}
 	}
 }

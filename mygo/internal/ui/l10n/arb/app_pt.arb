@@ -681,6 +681,6 @@
   "pluginDiagnosticsEmpty": "Nenhum registro de diagnóstico",
   "pluginDiagnosticsEmptySub": "Saídas do console, eventos de ciclo de vida e resultados de chamadas desta sessão aparecerão aqui",
   "explicitContent": "Conteúdo explícito",
-  "settingsDynamicBackdrop": "Fundo desfocado dinâmico",
-  "settingsDynamicBackdropHint": "Usar uma capa desfocada girando suavemente em Tocando agora"
+  "settingsDynamicBackdrop": "Fundo desfocado",
+  "settingsDynamicBackdropHint": "Usar a capa desfocada do álbum como fundo na tela Tocando agora"
 }

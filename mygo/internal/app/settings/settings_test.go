@@ -90,3 +90,31 @@ func TestIslandDisplaySurvivesRestart(t *testing.T) {
 		}
 	}
 }
+
+func TestBackdropReadsExistingPreferences(t *testing.T) {
+	for _, tc := range []struct {
+		name, json string
+		want       bool
+	}{
+		{"before the toggle", `{"lang":"ja"}`, false},
+		{"explicit solid", `{"lang":"ja","dynamicBackdrop":false}`, false},
+		{"explicit blur", `{"lang":"ja","dynamicBackdrop":true}`, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			file := platform.NewPrefsFile(t.TempDir())
+			if err := os.WriteFile(file.Path(), []byte(tc.json), 0600); err != nil {
+				t.Fatal(err)
+			}
+			s := New(file)
+			if s.Lang() != "ja" || s.On(DynamicBackdrop) != tc.want {
+				t.Fatalf("loaded %+v", s.Prefs())
+			}
+			// An unrelated save must keep the existing choice.
+			s.Set(MiniLyric, true)
+			s.Flush()
+			if got := New(file).On(DynamicBackdrop); got != tc.want {
+				t.Fatalf("after restart: blur=%v, want %v", got, tc.want)
+			}
+		})
+	}
+}

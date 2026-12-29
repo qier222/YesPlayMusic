@@ -205,7 +205,7 @@ func TestToneBackdropLRUEvictionProtectsCurrent(t *testing.T) {
 	}
 
 	// Adding one more cover must evict p1 (LRU), not p0.
-	tone.Follow("p16")
+	tone.Follow("next")
 	drain(2)
 	if _, ok := tone.backdrops["p0"]; !ok {
 		t.Fatal("touched MRU entry p0 was evicted")
@@ -435,7 +435,7 @@ func TestBlurBackdropBoundaryInputs(t *testing.T) {
 	// 1x1 image
 	tiny := image.NewRGBA(image.Rect(0, 0, 1, 1))
 	tiny.SetRGBA(0, 0, color.RGBA{200, 100, 50, 255})
-	if out := blurBackdrop(tiny); out == nil || out.Bounds() != image.Rect(0, 0, 1, 1) || out.NRGBAAt(0, 0).A != 255 {
+	if out := blurBackdrop(tiny); out == nil || out.Bounds() != image.Rect(0, 0, backdropScale, backdropScale) || out.RGBAAt(0, 0).A != 255 {
 		t.Fatalf("1x1 blur failed: %v", out)
 	}
 
@@ -448,10 +448,10 @@ func TestBlurBackdropBoundaryInputs(t *testing.T) {
 	}
 	sub := full.SubImage(image.Rect(10, 8, 70, 38))
 	out := blurBackdrop(sub)
-	if out == nil || out.Bounds() != image.Rect(0, 0, 60, 30) {
-		t.Fatalf("sub-image blur got bounds %v, want 60x30", out)
+	if out == nil || out.Bounds() != image.Rect(0, 0, 60*backdropScale, 30*backdropScale) {
+		t.Fatalf("sub-image blur got bounds %v, want scaled 60x30", out)
 	}
-	if out.NRGBAAt(0, 0).A != 255 || out.NRGBAAt(59, 29).A != 255 {
+	if out.RGBAAt(0, 0).A != 255 || out.RGBAAt(60*backdropScale-1, 30*backdropScale-1).A != 255 {
 		t.Fatal("sub-image output alpha not opaque")
 	}
 }
@@ -488,11 +488,11 @@ func TestBlurBackdropAlphaConsistency(t *testing.T) {
 	if outNRGBA == nil || outRGBA == nil || outGeneric == nil {
 		t.Fatal("blurBackdrop returned nil")
 	}
-	for y := range side {
-		for x := range side {
-			a := outNRGBA.NRGBAAt(x, y)
-			b := outRGBA.NRGBAAt(x, y)
-			g := outGeneric.NRGBAAt(x, y)
+	for y := range side * backdropScale {
+		for x := range side * backdropScale {
+			a := outNRGBA.RGBAAt(x, y)
+			b := outRGBA.RGBAAt(x, y)
+			g := outGeneric.RGBAAt(x, y)
 			if a.A != 255 || b.A != 255 || g.A != 255 {
 				t.Fatalf("at (%d,%d) alpha not opaque: %v %v %v", x, y, a, b, g)
 			}
@@ -523,11 +523,12 @@ func TestBlurBackdropPreservesVariationAndDarkens(t *testing.T) {
 	if out == nil {
 		t.Fatal("blurBackdrop returned nil")
 	}
-	if out.Bounds().Dx() != backdropSide || out.Bounds().Dy() != backdropSide {
-		t.Fatalf("got bounds %v, want %dx%d", out.Bounds(), backdropSide, backdropSide)
+	const outputSide = backdropSide * backdropScale
+	if out.Bounds().Dx() != outputSide || out.Bounds().Dy() != outputSide {
+		t.Fatalf("got bounds %v, want %dx%d", out.Bounds(), outputSide, outputSide)
 	}
-	left := out.NRGBAAt(10, backdropSide/2)
-	right := out.NRGBAAt(backdropSide-10, backdropSide/2)
+	left := out.RGBAAt(10, outputSide/2)
+	right := out.RGBAAt(outputSide-10, outputSide/2)
 	if left.R > 170 {
 		t.Errorf("bright side not darkened enough for white text: %v", left)
 	}
@@ -546,5 +547,94 @@ func BenchmarkBlurBackdrop(b *testing.B) {
 	b.ResetTimer()
 	for range b.N {
 		_ = blurBackdrop(img)
+	}
+}
+
+func TestBlurBackdropPreservesBlackAndSaturatedHues(t *testing.T) {
+	for _, c := range []color.RGBA{{0, 0, 0, 255}, {255, 255, 255, 255}, {255, 0, 0, 255}, {0, 255, 0, 255}, {0, 0, 255, 255}, {255, 255, 0, 255}, {0, 255, 255, 255}, {255, 0, 255, 255}} {
+		got := blurBackdrop(pixels(func(int) color.RGBA { return c })).RGBAAt(50, 0)
+		brightness := 0.2126*srgbToLinear[got.R] + 0.7152*srgbToLinear[got.G] + 0.0722*srgbToLinear[got.B]
+		if brightness > 0.108 || c == (color.RGBA{0, 0, 0, 255}) && c != got {
+			t.Errorf("%v became %v with brightness %.1f", c, got, brightness)
+		}
+		for i, v := range []uint8{c.R, c.G, c.B} {
+			for j, u := range []uint8{c.R, c.G, c.B} {
+				channels := [3]uint8{got.R, got.G, got.B}
+				if v > u && int(channels[i])-int(channels[j]) < 64 {
+					t.Errorf("lost color separation: %v -> %v", c, got)
+				}
+			}
+		}
+	}
+}
+
+func TestBlurBackdropNeutralRampAndDeterministicRounding(t *testing.T) {
+	in := image.NewRGBA(image.Rect(0, 0, 240, 8))
+	for y := range 8 {
+		for x := range 240 {
+			v := uint8(x / 6)
+			in.SetRGBA(x, y, color.RGBA{v, v, v, 255})
+		}
+	}
+	out := blurBackdrop(in)
+	again := blurBackdrop(in)
+	for y := range out.Bounds().Dy() {
+		for x := range out.Bounds().Dx() {
+			c := out.RGBAAt(x, y)
+			if c.R != c.G || c.G != c.B || c != again.RGBAAt(x, y) {
+				t.Fatalf("colored or unstable noise at %d,%d: %v", x, y, c)
+			}
+			// Independent stochastic rounding can cross an integer boundary
+			// in opposite directions, so adjacent values can differ by two.
+			if x > 0 && math.Abs(float64(c.R)-float64(out.RGBAAt(x-1, y).R)) > 2 {
+				t.Fatalf("abrupt step at %d,%d", x, y)
+			}
+		}
+	}
+	// Over a constant patch the mean must follow the sub-byte value,
+	// rather than repeating an already rounded 240px texture.
+	vals := make([]float64, 32*32)
+	for i := range vals {
+		vals[i] = 12.25
+	}
+	patch := expandBackdrop(32, 32, vals, vals, vals)
+	total := 0
+	for i := 0; i < len(patch.Pix); i += 4 {
+		if patch.Pix[i] != 12 && patch.Pix[i] != 13 {
+			t.Fatalf("dither exceeds 1 LSB: %d", patch.Pix[i])
+		}
+		total += int(patch.Pix[i])
+	}
+	if mean := float64(total) / float64(len(patch.Pix)/4); math.Abs(mean-12.25) > 0.015 {
+		t.Fatalf("lost sub-byte precision: %f", mean)
+	}
+}
+
+func TestBlurBackdropAdaptsToCoverBrightness(t *testing.T) {
+	white := color.RGBA{255, 255, 255, 255}
+	dark := color.RGBA{8, 14, 26, 255}
+	// The same white patch needs more compression on a mostly white cover.
+	patch := func(base color.RGBA) color.RGBA {
+		img := pixels(func(i int) color.RGBA {
+			if i < 24 {
+				return white
+			}
+			return base
+		})
+		return blurBackdrop(img).RGBAAt(2, 0)
+	}
+	bright, dim := patch(white), patch(dark)
+	if bright.R > 58 || dim.R < 75 || bright.R != bright.G || bright.G != bright.B {
+		t.Fatalf("white patch on bright/dark: %v, %v", bright, dim)
+	}
+	for _, v := range []color.RGBA{dark, {0, 0, 0, 255}, {43, 5, 11, 255}} {
+		got := blurBackdrop(pixels(func(int) color.RGBA { return v })).RGBAAt(2, 0)
+		if got != v {
+			t.Fatalf("dark color changed from %v to %v", v, got)
+		}
+	}
+	pink := blurBackdrop(pixels(func(int) color.RGBA { return color.RGBA{255, 206, 222, 255} })).RGBAAt(2, 0)
+	if !(pink.R > pink.B && pink.B > pink.G && int(pink.R)-int(pink.G) >= 12) {
+		t.Fatalf("lost pink hue: %v", pink)
 	}
 }

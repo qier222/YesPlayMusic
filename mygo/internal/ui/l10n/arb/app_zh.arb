@@ -1599,8 +1599,8 @@
   "@pluginDiagnosticsEmptySub": {"description": "Empty state explanation in the plugin diagnostics dialog"},
   "explicitContent": "露骨内容",
   "@explicitContent": { "description": "Accessible label and tooltip for the explicit content rating badge" },
-  "settingsDynamicBackdrop": "动态模糊背景",
-  "@settingsDynamicBackdrop": { "description": "Toggle label for enabling the blurred rotating cover backdrop on Now Playing" },
-  "settingsDynamicBackdropHint": "正在播放页使用柔和旋转的高斯模糊封面背景",
-  "@settingsDynamicBackdropHint": { "description": "Hint under the dynamic blur background toggle in Appearance settings" }
+  "settingsDynamicBackdrop": "模糊背景",
+  "@settingsDynamicBackdrop": { "description": "Toggle label for enabling the blurred cover backdrop on Now Playing" },
+  "settingsDynamicBackdropHint": "将模糊后的专辑封面用作正在播放页的背景",
+  "@settingsDynamicBackdropHint": { "description": "Hint under the blurred background toggle in Appearance settings" }
 }

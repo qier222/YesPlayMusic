@@ -11,12 +11,13 @@ import (
 )
 
 // toneSide is the size of the picture that a tone is taken from.
-// backdropSide is the larger sample used only when the dynamic blurred
+// backdropSide is the larger sample used only when the blurred
 // backdrop is enabled.
 const (
 	toneSide       = 48
 	backdropSide   = 240
-	maxCachedBacks = 16
+	backdropScale  = 4
+	maxCachedBacks = 4 // four 960x960 RGBA images, about 14 MiB
 )
 
 // plainTone is for a song without a cover.
@@ -25,18 +26,19 @@ var plainTone = color.RGBA{0x1c, 0x1c, 0x20, 0xff}
 // Tone is the color and blurred backdrop of the current cover, dark enough for
 // white text on it. Its methods are used on the main thread.
 type Tone struct {
-	load         func(path string, side int) (image.Image, error)
-	post         func(func())
-	path         string
-	wantBackdrop bool
-	backdropGen  atomic.Uint64
-	known        map[string]color.RGBA
-	loadingColor map[string]struct{}
-	color        *ui.Signal[color.RGBA]
-	backdrops    map[string]*ui.Bitmap // nil value caches a failed load so it is not retried
-	loadingBack  map[string]struct{}
-	backdropKeys []string // MRU order for non-nil cached bitmaps
-	backdrop     *ui.Signal[*ui.Bitmap]
+	load           func(path string, side int) (image.Image, error)
+	post           func(func())
+	path           string
+	wantBackdrop   bool
+	backdropHidden bool
+	backdropGen    atomic.Uint64
+	known          map[string]color.RGBA
+	loadingColor   map[string]struct{}
+	color          *ui.Signal[color.RGBA]
+	backdrops      map[string]*ui.Bitmap // nil value caches a failed load so it is not retried
+	loadingBack    map[string]struct{}
+	backdropKeys   []string // MRU order for non-nil cached bitmaps
+	backdrop       *ui.Signal[*ui.Bitmap]
 }
 
 // NewTone returns the tone of the pictures that load reads, which it calls in
@@ -59,7 +61,7 @@ func NewTone(load func(path string, side int) (image.Image, error), post func(fu
 func (t *Tone) Color() ui.Reader[color.RGBA] { return t.color }
 
 // Backdrop is the Gaussian-blurred, darkened cover bitmap for Now Playing.
-// It is nil when dynamic backdrop generation is disabled.
+// It is nil when backdrop generation is disabled.
 func (t *Tone) Backdrop() ui.Reader[*ui.Bitmap] { return t.backdrop }
 
 // SetWantBackdrop controls whether blurred cover backdrops are generated.
@@ -76,18 +78,21 @@ func (t *Tone) SetWantBackdrop(on bool) {
 		t.backdrop.Set(nil)
 		return
 	}
-	if t.path == "" {
-		t.backdrop.Set(nil)
+	t.followBackdrop()
+}
+
+// SetBackdropHidden suspends new samples without dropping the current image.
+// On return, follow only the last song selected while the window was hidden.
+func (t *Tone) SetBackdropHidden(hidden bool) {
+	if t.backdropHidden == hidden {
 		return
 	}
-	if b, ok := t.backdrops[t.path]; ok {
-		if b != nil {
-			t.touchBackdrop(t.path)
-		}
-		t.backdrop.Set(b)
+	t.backdropHidden = hidden
+	if hidden {
+		t.backdropGen.Add(1)
 		return
 	}
-	t.loadBackdrop(t.path)
+	t.followBackdrop()
 }
 
 // Follow goes to the tone (and, when enabled, blurred backdrop) of the picture
@@ -102,10 +107,14 @@ func (t *Tone) Follow(path string) {
 	} else {
 		t.loadColor(path)
 	}
-	if !t.wantBackdrop {
-		t.backdrop.Set(nil)
+	t.followBackdrop()
+}
+
+func (t *Tone) followBackdrop() {
+	if !t.wantBackdrop || t.backdropHidden {
 		return
 	}
+	path := t.path
 	if b, ok := t.backdrops[path]; ok {
 		if b != nil {
 			t.touchBackdrop(path)
@@ -160,13 +169,13 @@ func (t *Tone) loadBackdrop(path string) {
 		t.post(func() {
 			delete(t.loadingBack, path)
 			if stale {
-				if t.path == path && t.wantBackdrop {
+				if t.path == path && t.wantBackdrop && !t.backdropHidden {
 					t.loadBackdrop(path)
 				}
 				return
 			}
 			t.storeBackdrop(path, bmp)
-			if t.path == path && t.wantBackdrop {
+			if t.path == path && t.wantBackdrop && !t.backdropHidden {
 				t.backdrop.Set(bmp)
 			}
 		})
@@ -223,13 +232,18 @@ var srgbToLinear [256]float64
 
 func init() {
 	for i := range srgbToLinear {
-		srgbToLinear[i] = math.Pow(float64(i)/255.0, 2.2)
+		v := float64(i) / 255
+		if v <= 0.04045 {
+			srgbToLinear[i] = v / 12.92
+		} else {
+			srgbToLinear[i] = math.Pow((v+0.055)/1.055, 2.4)
+		}
 	}
 }
 
-// blurBackdrop creates a silky linear-light Gaussian-blurred, saturated,
-// darkened 240x240 cover image with TPDF dithering to eliminate 8-bit banding.
-func blurBackdrop(src image.Image) *image.NRGBA {
+// blurBackdrop blurs in linear light at the sampling resolution. Defer
+// quantization until after expansion so that noise isn't magnified with it.
+func blurBackdrop(src image.Image) *image.RGBA {
 	if src == nil {
 		return nil
 	}
@@ -345,63 +359,77 @@ func blurBackdrop(src image.Image) *image.NRGBA {
 		boxBlurV(tmpB, bBuf, w, h, radius)
 	}
 
-	hash01 := func(x, y, seed uint32) float64 {
-		v := x*374761393 + y*668265263 + seed*1442695041
-		v = (v ^ (v >> 13)) * 1274126177
-		v ^= v >> 16
-		return float64(v&0xffff) / 65535.0
+	// Measure the cover once, weighting neutral highlights more than
+	// saturated ones. Keep dark covers unchanged and roll off white covers
+	// sooner so the queue's translucent labels stay legible.
+	var brightness float64
+	for i, r := range rBuf {
+		g, b := gBuf[i], bBuf[i]
+		brightness += 0.4*(0.2126*r+0.7152*g+0.0722*b) + 0.6*min(r, g, b)
 	}
+	amount := min(1, max(0, (brightness/float64(n)-0.15)/0.35))
+	amount *= amount * (3 - 2*amount)
+	knee, ceiling := 0.045-0.03*amount, 0.105-0.064*amount
+	for i, r := range rBuf {
+		g, b := gBuf[i], bBuf[i]
+		y := 0.2126*r + 0.7152*g + 0.0722*b
+		if y > knee {
+			d := y - knee
+			// Reduce the common white component gradually in highlights
+			// to keep pastel colors distinct without tinting neutrals.
+			neutral := min(r, g, b) * 0.4 * amount * d / (d + 0.1)
+			scale := (knee + d/(1+d/(ceiling-knee))) / (y - neutral)
+			r, g, b = (r-neutral)*scale, (g-neutral)*scale, (b-neutral)*scale
+		}
+		rBuf[i], gBuf[i], bBuf[i] = encoded(r), encoded(g), encoded(b)
+	}
+	return expandBackdrop(w, h, rBuf, gBuf, bBuf)
+}
 
-	const (
-		sat      = 1.68
-		contrast = 1.32
-		gain     = 0.22
-		invGamma = 1.0 / 2.2
-		toneExp  = contrast * invGamma
-	)
-	gainOut := math.Pow(gain, invGamma)
-	out := image.NewNRGBA(image.Rect(0, 0, w, h))
-	pix := out.Pix
-	for y := 0; y < h; y++ {
-		uy := uint32(y)
-		row := y * w
-		pixRow := y * out.Stride
+// encoded returns an sRGB component in [0,255] without rounding.
+func encoded(v float64) float64 {
+	if v <= 0.0031308 {
+		return 255 * 12.92 * max(0, v)
+	}
+	return 255 * (1.055*math.Pow(min(1, v), 1/2.4) - 0.055)
+}
+
+// expandBackdrop bilinearly interpolates pixel centers with clamped edges.
+// Share one sub-LSB rounding threshold across RGB to avoid colored noise in
+// neutral areas. A fixed seed keeps the result identical across cache misses.
+func expandBackdrop(w, h int, r, g, b []float64) *image.RGBA {
+	const scale = backdropScale
+	out := image.NewRGBA(image.Rect(0, 0, w*scale, h*scale))
+	type rgb struct{ r, g, b float32 }
+	row := make([]rgb, w+1)
+	rng := uint32(1)
+	for y := 0; y < h*scale; y++ {
+		sy := max(0, (float32(y)+0.5)/scale-0.5)
+		y0 := int(sy)
+		fy := sy - float32(y0)
 		for x := 0; x < w; x++ {
-			ux := uint32(x)
-			i := row + x
-			rv, gv, bv := rBuf[i], gBuf[i], bBuf[i]
-
-			// Deepen shadows (contrast curve in linear light), boost saturation,
-			// and fold gain + gamma into a single Pow per channel:
-			// (x^contrast * gain)^invGamma == x^(contrast * invGamma) * gain^invGamma.
-			luma := 0.2126*rv + 0.7152*gv + 0.0722*bv
-			rv = math.Pow(max(0, luma+(rv-luma)*sat), toneExp) * gainOut
-			gv = math.Pow(max(0, luma+(gv-luma)*sat), toneExp) * gainOut
-			bv = math.Pow(max(0, luma+(bv-luma)*sat), toneExp) * gainOut
-
-			// Encode back to sRGB + Triangular PDF (TPDF) dither (~1.5 LSB) to kill banding.
-			tpdfR := (hash01(ux, uy, 1) - hash01(ux, uy, 2)) * 1.5 / 255.0
-			tpdfG := (hash01(ux, uy, 3) - hash01(ux, uy, 4)) * 1.5 / 255.0
-			tpdfB := (hash01(ux, uy, 5) - hash01(ux, uy, 6)) * 1.5 / 255.0
-
-			p := pixRow + x*4
-			pix[p] = clampSRGB(rv + tpdfR)
-			pix[p+1] = clampSRGB(gv + tpdfG)
-			pix[p+2] = clampSRGB(bv + tpdfB)
-			pix[p+3] = 255
+			i, j := y0*w+x, min(y0+1, h-1)*w+x
+			row[x] = rgb{float32(r[i]) + fy*float32(r[j]-r[i]), float32(g[i]) + fy*float32(g[j]-g[i]), float32(b[i]) + fy*float32(b[j]-b[i])}
+		}
+		row[w] = row[w-1]
+		line := out.Pix[y*out.Stride:][:out.Stride]
+		for x := 0; x < w*scale; x++ {
+			sx := max(0, (float32(x)+0.5)/scale-0.5)
+			i := int(sx)
+			fx := sx - float32(i)
+			a, z := row[i], row[i+1]
+			rng ^= rng << 13
+			rng ^= rng >> 17
+			rng ^= rng << 5
+			d := float32(rng>>16) / 65536
+			p := line[4*x:][:4]
+			p[0] = uint8(a.r + fx*(z.r-a.r) + d)
+			p[1] = uint8(a.g + fx*(z.g-a.g) + d)
+			p[2] = uint8(a.b + fx*(z.b-a.b) + d)
+			p[3] = 255
 		}
 	}
 	return out
-}
-
-func clampSRGB(v float64) uint8 {
-	if v <= 0 {
-		return 0
-	}
-	if v >= 1 {
-		return 255
-	}
-	return uint8(math.Round(v * 255.0))
 }
 
 func boxBlurH(src, dst []float64, w, h, r int) {

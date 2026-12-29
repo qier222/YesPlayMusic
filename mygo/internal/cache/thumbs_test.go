@@ -141,3 +141,43 @@ func TestPicturesOnTheWebAreFetchedOnce(t *testing.T) {
 		t.Errorf("fetched %d times", hits.Load())
 	}
 }
+
+func TestBackdropReplacesOldSampleAndReusesFilteredPNG(t *testing.T) {
+	root := t.TempDir()
+	th := NewThumbs(root)
+	path := filepath.Join(root, "cover.png")
+	writePicture(t, path, 1024, 1024, color.RGBA{24, 42, 75, 255})
+	name, err := thumbName(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(th.thumbDir(), 0700); err != nil {
+		t.Fatal(err)
+	}
+	old := filepath.Join(th.thumbDir(), name+"-s240.png")
+	writePicture(t, old, 240, 240, color.White)
+	var writes atomic.Int32
+	th.Grew = func() { writes.Add(1) }
+	for i := range 2 {
+		img, err := th.Sample(path, 240)
+		if err != nil {
+			t.Fatal(err)
+		}
+		c := color.RGBAModel.Convert(img.At(120, 120)).(color.RGBA)
+		if c != (color.RGBA{24, 42, 75, 255}) {
+			t.Fatalf("old backdrop reused: %v", c)
+		}
+		if i == 0 {
+			writes.Store(0)
+		}
+	}
+	if writes.Load() != 0 {
+		t.Fatal("filtered sample recomputed on cache hit")
+	}
+	if _, err := os.Stat(filepath.Join(th.thumbDir(), name+"-s48.png")); err != nil {
+		t.Fatalf("missing unchanged tone sample: %v", err)
+	}
+	if _, err := os.Stat(old); err != nil {
+		t.Fatalf("old cache file should be left to normal eviction: %v", err)
+	}
+}

@@ -681,6 +681,6 @@
   "pluginDiagnosticsEmpty": "Belum ada catatan diagnostik",
   "pluginDiagnosticsEmptySub": "Output konsol, peristiwa siklus hidup, dan hasil panggilan dari sesi ini akan muncul di sini",
   "explicitContent": "Konten eksplisit",
-  "settingsDynamicBackdrop": "Latar belakang buram dinamis",
-  "settingsDynamicBackdropHint": "Gunakan sampul album buram yang berputar lembut di Sedang Diputar"
+  "settingsDynamicBackdrop": "Latar belakang buram",
+  "settingsDynamicBackdropHint": "Gunakan sampul album yang diburamkan sebagai latar belakang di Sedang Diputar"
 }

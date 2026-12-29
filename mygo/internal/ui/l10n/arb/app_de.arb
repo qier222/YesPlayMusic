@@ -669,6 +669,6 @@
   "pluginDiagnosticsEmpty": "Noch keine Diagnosen",
   "pluginDiagnosticsEmptySub": "Konsolenausgaben, Lebenszyklusereignisse und Aufrufergebnisse dieser App-Sitzung erscheinen hier",
   "explicitContent": "Explizite Inhalte",
-  "settingsDynamicBackdrop": "Dynamischer Weichzeichner-Hintergrund",
-  "settingsDynamicBackdropHint": "Verwende ein sanft rotierendes, weichgezeichnetes Cover im Player"
+  "settingsDynamicBackdrop": "Unscharfer Hintergrund",
+  "settingsDynamicBackdropHint": "Das weichgezeichnete Albumcover als Hintergrund im Player verwenden"
 }
