@@ -163,6 +163,13 @@ func TestFailedMoveGoesBack(t *testing.T) {
 	if k.CanMove("", "p1") {
 		t.Error("can move again before the source answered")
 	}
+	for i := range 10 {
+		k.Detail("", fmt.Sprint(i))
+		k.settle(t)
+	}
+	if k.Detail("", "p1").Value() != d {
+		t.Error("pending move evicted")
+	}
 	close(f.gate)
 	k.settle(t)
 	if got := titles(d.Peek()); got[0] != "Alpha" || got[1] != "Beta" || told == nil {
@@ -282,5 +289,102 @@ func TestALateAnswerOfAnotherAccountIsDropped(t *testing.T) {
 	}
 	if p.Loading().Peek() {
 		t.Error("it still loads")
+	}
+}
+
+func TestDetailCacheKeepsOpenPlaylist(t *testing.T) {
+	k := newKept(&fake{ops: allOps()})
+	for i := range 16 {
+		k.Detail("", fmt.Sprint(i))
+		k.settle(t)
+	}
+	active := k.Detail("", "open")
+	k.settle(t)
+	answers := 0
+	for i := range 16 {
+		id := fmt.Sprintf("other%d", i)
+		k.Fetch("", id, func(d *model.PlaylistDetail, err error) {
+			if err != nil || d == nil || d.ID != id {
+				t.Errorf("fetch %s: %v, %v", id, d, err)
+			}
+			answers++
+		})
+	}
+	for range 16 {
+		k.settle(t)
+	}
+	if answers != 16 {
+		t.Errorf("got %d answers", answers)
+	}
+	if len(k.details) > 8 {
+		t.Errorf("kept %d details, want at most 8", len(k.details))
+	}
+	if k.Detail("", "open") != active {
+		t.Fatal("background fetch evicted open playlist")
+	}
+	if _, ok := k.details[key{"", "0"}]; ok {
+		t.Fatal("old detail retained")
+	}
+	if _, ok := k.details[key{"", "other15"}]; !ok {
+		t.Fatal("last fetch missing")
+	}
+}
+
+type detailSources struct {
+	chosen string
+	src    Source
+}
+
+func (s *detailSources) Chosen() string   { return s.chosen }
+func (s *detailSources) At(string) Source { return s.src }
+
+func TestDetailCacheReturnsAndSwitches(t *testing.T) {
+	k := &kept{posted: make(chan func(), 16)}
+	s := &detailSources{"a", &fake{}}
+	k.Playlists = NewOf(s, func(f func()) { k.posted <- f })
+	open := func() *Detail {
+		d := k.Detail("", "same")
+		if d.Value().Peek() != nil {
+			t.Fatal("reused stale detail")
+		}
+		k.settle(t)
+		if d.Value().Peek() == nil || d.Value().Peek().ID != "same" {
+			t.Fatal("did not reload detail")
+		}
+		return d
+	}
+	first := open()
+	for i := range 8 {
+		k.Detail("", fmt.Sprint(i))
+		k.settle(t)
+	}
+	if open() == first {
+		t.Fatal("evicted playlist retained")
+	}
+	s.chosen = "b"
+	k.Switch()
+	k.settle(t)
+	open()
+	k.Reset()
+	k.settle(t)
+	open()
+}
+
+func TestOlderFetchCannotUndoSavedAfterEviction(t *testing.T) {
+	k := newKept(&fake{ops: allOps()})
+	answered := false
+	k.Fetch("", "old", func(v *model.PlaylistDetail, err error) { answered = v != nil && err == nil })
+	late := <-k.posted
+	for i := range 8 {
+		k.Detail("", fmt.Sprint(i))
+		k.settle(t)
+	}
+	k.Detail("", "old")
+	k.settle(t)
+	k.ToggleSave(model.Playlist{ID: "old"}, func(bool, error) {})
+	k.settle(t)
+	late()
+	if !answered || !k.Saved("", "old") {
+		t.Fatal("late fetch lost its callback or overwrote the newer saved state")
 	}
 }

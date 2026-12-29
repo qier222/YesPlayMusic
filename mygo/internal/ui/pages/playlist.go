@@ -55,11 +55,18 @@ func playlistEntries(rows []model.PlaylistRow) []playlistEntry {
 func orderPlaylist(entries []playlistEntry, query string, order int, descending bool) []playlistEntry {
 	q := strings.ToLower(strings.TrimSpace(query))
 	var out []playlistEntry
-	for _, e := range entries {
-		t := e.row.Track
-		if q == "" || strings.Contains(strings.ToLower(t.Title), q) ||
-			strings.Contains(strings.ToLower(t.ArtistNames()), q) || strings.Contains(strings.ToLower(t.Album.Name), q) {
-			out = append(out, e)
+	if q == "" {
+		if order == playlistOwnOrder {
+			return entries
+		}
+		out = slices.Clone(entries)
+	} else {
+		for _, e := range entries {
+			t := e.row.Track
+			if strings.Contains(strings.ToLower(t.Title), q) ||
+				strings.Contains(strings.ToLower(t.ArtistNames()), q) || strings.Contains(strings.ToLower(t.Album.Name), q) {
+				out = append(out, e)
+			}
 		}
 	}
 	if order == playlistOwnOrder {
@@ -69,13 +76,7 @@ func orderPlaylist(entries []playlistEntry, query string, order int, descending 
 	if order == playlistByAlbum {
 		by = func(e playlistEntry) string { return e.row.Track.Album.Name }
 	}
-	slices.SortStableFunc(out, func(a, b playlistEntry) int {
-		c := model.CompareText(by(a), by(b))
-		if descending {
-			return -c
-		}
-		return c
-	})
+	model.SortByText(out, by, descending)
 	return out
 }
 
