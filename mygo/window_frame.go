@@ -178,6 +178,66 @@ func fitWindow(w *mygo.Window) {
 	}
 }
 
+// A move between connected displays doesn't change their configuration.
+// On macOS, follow the window too, using the last reported work areas.
+func watchWindowDisplays(w *mygo.Window) {
+	if runtime.GOOS != "darwin" {
+		mygo.Screen.OnDisplaysChanged(func() { keepMinimumSize(w, mygo.Screen.Displays()) })
+		return
+	}
+	displays := mygo.Screen.Displays()
+	var last windowFit
+	update := func() { last.fit(w, displays) }
+	update()
+	mygo.Screen.OnDisplaysChanged(func() { displays = mygo.Screen.Displays(); update() })
+	w.OnMove(update)
+	w.OnResize(update)
+	w.OnLeaveFullScreen(update)
+	w.OnUnmaximize(update)
+}
+
+type windowFit struct {
+	work                mygo.Rectangle
+	minWidth, minHeight int
+}
+
+// Do not grow a window carried back from a smaller display. Its usual
+// minimum applies again once the user has grown it to that size.
+func (last *windowFit) fit(w interface {
+	Bounds() mygo.Rectangle
+	IsFullScreen() bool
+	IsMaximized() bool
+	SetMinimumSize(int, int)
+	SetBounds(mygo.Rectangle)
+}, displays []mygo.Display) {
+	b := w.Bounds()
+	d, ok := displayOf(b, displays)
+	if !ok || overlap(b, d.WorkArea) == 0 {
+		return
+	}
+	work := d.WorkArea
+	mw, mh := minimumSize(work)
+	mw, mh = min(mw, b.Width), min(mh, b.Height)
+	changed := work != last.work
+	resizeLimit := mw != last.minWidth || mh != last.minHeight
+	if !changed && !resizeLimit {
+		return
+	}
+	if w.IsFullScreen() || w.IsMaximized() {
+		return
+	}
+	// Record the change before SetBounds can fire another move or resize.
+	*last = windowFit{work, mw, mh}
+	if resizeLimit {
+		w.SetMinimumSize(mw, mh)
+	}
+	if changed && (b.Width > work.Width || b.Height > work.Height) {
+		b.Width = min(b.Width, work.Width)
+		b.Height = min(b.Height, work.Height)
+		w.SetBounds(inside(b, work))
+	}
+}
+
 // keepMinimumSize sets w's minimum size for the display it is on.
 func keepMinimumSize(w *mygo.Window, displays []mygo.Display) {
 	if d, ok := displayOf(w.Bounds(), displays); ok {

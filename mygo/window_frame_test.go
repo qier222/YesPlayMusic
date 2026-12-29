@@ -126,3 +126,95 @@ func TestWaylandPlacesTheWindow(t *testing.T) {
 		t.Error("with GDK_BACKEND=x11: positionsWindows = false")
 	}
 }
+
+type movingWindow struct {
+	frame               mygo.Rectangle
+	minWidth, minHeight int
+	full, zoom          bool
+	sets                int
+}
+
+func (w *movingWindow) Bounds() mygo.Rectangle  { return w.frame }
+func (w *movingWindow) IsFullScreen() bool      { return w.full }
+func (w *movingWindow) IsMaximized() bool       { return w.zoom }
+func (w *movingWindow) SetMinimumSize(x, y int) { w.minWidth, w.minHeight = x, y; w.sets++ }
+func (w *movingWindow) SetBounds(b mygo.Rectangle) {
+	if b.Width < w.minWidth || b.Height < w.minHeight {
+		panic("frame below minimum")
+	}
+	w.frame = b
+	w.sets++
+}
+
+func TestCrossScreen2715(t *testing.T) {
+	screens := []mygo.Display{primaryDisplay, display(1920, 0, 1080, 1880, false)}
+	w := &movingWindow{frame: *rect(100, 0, 1280, 800)}
+	var last windowFit
+	last.fit(w, screens)
+	w.frame.X = 1920
+	last.fit(w, screens)
+	if w.frame != *rect(1920, 0, 1080, 800) || w.minWidth != 1080 || w.minHeight != 800 {
+		t.Fatalf("portrait: %+v", w)
+	}
+	n := w.sets
+	last.fit(w, screens)
+	w.frame.X = 100
+	last.fit(w, screens)
+	if w.sets != n || w.frame.Width != 1080 || w.minWidth != 1080 {
+		t.Fatalf("grew on return: %+v", w)
+	}
+	w.frame.Width = 1350
+	last.fit(w, screens)
+	if w.frame.Width != 1350 || w.minWidth != 1280 {
+		t.Fatalf("minimum not restored: %+v", w)
+	}
+}
+
+func TestMovingWindowWorkArea(t *testing.T) {
+	for _, c := range []struct {
+		name       string
+		frame      mygo.Rectangle
+		screen     mygo.Display
+		want       mygo.Rectangle
+		full, zoom bool
+	}{
+		{"normal", *rect(-30, 10, 1400, 890), primaryDisplay, *rect(-30, 10, 1400, 890), false, false},
+		{"short", *rect(25, 20, 1330, 820), display(0, 25, 1440, 700, true), *rect(25, 25, 1330, 700), false, false},
+		{"left", *rect(-1250, 100, 1440, 900), display(-1080, 0, 1080, 1880, false), *rect(-1080, 100, 1080, 900), false, false},
+		{"full", *rect(0, 0, 1920, 1080), primaryDisplay, *rect(0, 0, 1920, 1080), true, false},
+		{"maximized", *rect(0, 0, 1920, 1080), primaryDisplay, *rect(0, 0, 1920, 1080), false, true},
+		{"offscreen", *rect(3000, 0, 2048, 800), primaryDisplay, *rect(3000, 0, 2048, 800), false, false},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			w := &movingWindow{frame: c.frame, full: c.full, zoom: c.zoom}
+			var last windowFit
+			last.fit(w, []mygo.Display{c.screen})
+			if w.frame != c.want || (c.full || c.zoom) && w.sets != 0 {
+				t.Fatalf("got %+v, want %+v", w, c.want)
+			}
+		})
+	}
+}
+
+func TestWindowAfterRotationAndFullScreen(t *testing.T) {
+	w := &movingWindow{frame: *rect(0, 20, 1440, 900)}
+	var last windowFit
+	last.fit(w, []mygo.Display{primaryDisplay})
+	w.frame.Width = 1950
+	last.fit(w, []mygo.Display{primaryDisplay})
+	if w.frame.Width != 1950 {
+		t.Fatal("changed a manual resize on the same screen")
+	}
+	portrait := []mygo.Display{display(0, 0, 1080, 1880, true)}
+	w.full = true
+	last.fit(w, portrait)
+	w.full = false
+	last.fit(w, portrait)
+	if w.frame != *rect(0, 20, 1080, 900) {
+		t.Fatalf("after leaving full screen: %+v", w)
+	}
+	last.fit(w, []mygo.Display{display(0, 25, 1440, 700, true)})
+	if w.frame != *rect(0, 25, 1080, 700) || w.minHeight != 700 || w.minWidth != 1080 {
+		t.Fatalf("after rotation: %+v", w)
+	}
+}

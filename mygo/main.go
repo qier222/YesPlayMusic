@@ -414,7 +414,7 @@ func run() error {
 		}, mygo.Screen.Displays()))
 		fitWindow(window)
 		window.Show()
-		mygo.Screen.OnDisplaysChanged(func() { keepMinimumSize(window, mygo.Screen.Displays()) })
+		watchWindowDisplays(window)
 		window.OnMaximize(func() { maximized.Set(true) })
 		window.OnUnmaximize(func() { maximized.Set(false) })
 		maximized.Set(window.IsMaximized())
