@@ -43,7 +43,7 @@ func ParseLyrics(lrc, translation string) *Lyrics {
 // parseLRC returns the lines with a time in their order, those of the same
 // time as they are in the file.
 func parseLRC(text string) []LyricLine {
-	rows := lineBreaks.Split(text, -1)
+	rows := lineBreaks.Split(strings.TrimPrefix(text, "\ufeff"), -1)
 	offset := offsetOf(rows)
 	var lines []LyricLine
 	for _, rest := range rows {
