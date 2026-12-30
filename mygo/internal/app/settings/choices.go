@@ -12,7 +12,7 @@ import (
 var Swatches = []string{"lilac", "sky", "mint", "sun", "rose", "flame"}
 
 // LibraryTabs are the tabs the library may open on.
-var LibraryTabs = []string{"songs", "albums", "playlists"}
+var LibraryTabs = []string{"songs", "albums", "playlists", "artists", "folders"}
 
 func (s *Settings) read(get func(p *platform.Prefs) any) any {
 	s.mu.Lock()

@@ -19,7 +19,7 @@ import (
 
 const libraryHeader = 122
 
-// Library is the page of the user's music, in four tabs.
+// Library is the page of the user's music.
 type Library struct {
 	*Pages
 	folders      *ui.Memo[[]musicFolder]
@@ -56,7 +56,12 @@ func newLibrary(p *Pages) *Library {
 
 // tab is the tab that shows.
 func (l *Library) tab() string {
-	switch t := l.Navigation.Route().Get().Tab; t {
+	return l.visibleTab(l.Navigation.Route().Get().Tab)
+}
+
+// visibleTab resolves a preference for this source without changing it.
+func (l *Library) visibleTab(t string) string {
+	switch t {
 	case navigation.Artists:
 		if l.hasArtistTab() {
 			return t

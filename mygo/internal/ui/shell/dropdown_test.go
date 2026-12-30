@@ -112,7 +112,7 @@ func TestDropdownsOpenBesideTheirButtons(t *testing.T) {
 	}
 	picks := []pick{
 		{l10n.SettingsLanguage, l10n.LangSystem(), len(l10n.Languages)},
-		{l10n.SettingsLibraryDefaultPage, l10n.TabAlbums(), 3},
+		{l10n.SettingsLibraryDefaultPage, l10n.TabAlbums(), 4},
 		{l10n.SettingsReplayGain, l10n.GainModeSmart(), 4},
 		{l10n.StorageCacheLimit, l10n.StorageUnlimited(), 6},
 		{l10n.SettingsEqualizer, l10n.EqPresetCustom(), 10},

@@ -118,3 +118,16 @@ func TestBackdropReadsExistingPreferences(t *testing.T) {
 		})
 	}
 }
+
+func TestLibraryDefaultTabSurvivesRestart(t *testing.T) {
+	file := platform.NewPrefsFile(t.TempDir())
+	for _, tab := range []string{"songs", "albums", "playlists", "artists", "folders"} {
+		s := New(file)
+		s.SetLibraryDefaultTab(tab)
+		s.SetLibraryDefaultTab("unknown")
+		s.Flush()
+		if got := New(file).LibraryDefaultTab(); got != tab {
+			t.Errorf("saved %q, got %q", tab, got)
+		}
+	}
+}

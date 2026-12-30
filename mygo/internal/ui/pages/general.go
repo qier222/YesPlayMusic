@@ -117,6 +117,10 @@ func libraryTabName(tab string) string {
 		return l10n.TabSongs()
 	case "playlists":
 		return l10n.TabPlaylists()
+	case "artists":
+		return l10n.TabArtists()
+	case "folders":
+		return l10n.TabFolders()
 	}
 	return l10n.TabAlbums()
 }
@@ -158,10 +162,15 @@ func (p *Pages) appearance() {
 	})
 	settingsRule()
 	settingsRow(64, l10n.SettingsLibraryDefaultPage(), "", nil, func() {
-		pick(l10n.SettingsLibraryDefaultPage(), func() string { return libraryTabName(set.LibraryDefaultTab()) }, func() []widget.Option {
+		current := func() string { return p.library.visibleTab(set.LibraryDefaultTab()) }
+		pick(l10n.SettingsLibraryDefaultPage(), func() string { return libraryTabName(current()) }, func() []widget.Option {
 			var items []widget.Option
+			chosen := current()
 			for _, tab := range settings.LibraryTabs {
-				items = append(items, widget.Option{Label: libraryTabName(tab), Chosen: set.LibraryDefaultTab() == tab, Choose: func() {
+				if p.library.visibleTab(tab) != tab {
+					continue
+				}
+				items = append(items, widget.Option{Label: libraryTabName(tab), Chosen: chosen == tab, Choose: func() {
 					set.SetLibraryDefaultTab(tab)
 					p.Navigation.SetLibraryTab(tab)
 				}})
