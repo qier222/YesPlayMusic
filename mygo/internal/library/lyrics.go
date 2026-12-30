@@ -3,8 +3,10 @@ package library
 import (
 	"bytes"
 	"encoding/binary"
+	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"unicode/utf16"
 	"unicode/utf8"
@@ -14,22 +16,43 @@ import (
 	"github.com/qier222/YesPlayMusic/mygo/internal/model"
 )
 
-// Lyrics reads the lyrics of a song: those in the .lrc file beside it, with a
-// translation in a .trans.lrc file, else those in its tags. It returns nil
-// for a song without them, or when they have no times.
+// Lyrics reads timed lyrics from a file beside the song, then from its tags.
 func Lyrics(song string) *model.Lyrics { return readLyrics(song, false) }
 
 // LyricsWithText also accepts untimed local lyrics, so opting into a provider
 // does not send metadata for a song whose lyrics are already present.
 func LyricsWithText(song string) *model.Lyrics { return readLyrics(song, true) }
+
 func readLyrics(song string, plain bool) *model.Lyrics {
-	base := strings.TrimSuffix(song, filepath.Ext(song))
-	if lrc, ok := readBeside(base, ".lrc"); ok {
-		translation, _ := readBeside(base, ".trans.lrc")
-		if l := model.ParseLyrics(lrc, translation); !plain || len(l.Lines) > 0 {
-			return l
+	files := sidecars{base: strings.TrimSuffix(song, filepath.Ext(song))}
+	if lrc, ok := files.read(".lrc", false); ok {
+		translation, _ := files.read(".trans.lrc", false)
+		words := model.ParseLyrics(lrc, translation)
+		for _, line := range words.Lines {
+			if strings.TrimSpace(line.Text) != "" {
+				return words
+			}
 		}
-		if words := plainLyrics(lrc); words != nil {
+		if plain {
+			if words := plainLyrics(lrc); words != nil {
+				return words
+			}
+		}
+	}
+	for _, format := range []string{"elrc", "ttml", "yrc", "qrc"} {
+		text, ok := files.read("."+format, true)
+		if !ok || strings.ContainsRune(text, 0) {
+			continue
+		}
+		if format == "elrc" {
+			// An invalid or oversized translation must not hide the original.
+			if translation, ok := files.read(".trans.lrc", true); ok {
+				if words := model.ParseProviderLyrics(format, text, translation); words != nil {
+					return words
+				}
+			}
+		}
+		if words := model.ParseProviderLyrics(format, text, ""); words != nil {
 			return words
 		}
 	}
@@ -50,42 +73,72 @@ func readLyrics(song string, plain bool) *model.Lyrics {
 	return nil
 }
 
-// readBeside reads the file named base with the extension, in any case of its
-// letters.
-func readBeside(base, extension string) (string, bool) {
-	if text, ok := readText(base + extension); ok {
-		return text, true
-	}
-	entries, err := os.ReadDir(filepath.Dir(base))
-	if err != nil {
-		return "", false
-	}
-	for _, e := range entries {
-		rest, ok := strings.CutPrefix(e.Name(), filepath.Base(base))
-		if !ok || !strings.EqualFold(rest, extension) {
-			continue
-		}
-		if text, ok := readText(filepath.Join(filepath.Dir(base), e.Name())); ok {
+// Prefer the exact name, then other spellings of the extension in
+// filename order. List the directory at most once across all formats.
+type sidecars struct {
+	base       string
+	extensions []string
+}
+
+func (s *sidecars) read(extension string, bounded bool) (string, bool) {
+	if s.extensions == nil || slices.Contains(s.extensions, extension) {
+		if text, ok := readText(s.base+extension, bounded); ok {
 			return text, true
+		}
+	}
+	if s.extensions == nil {
+		entries, _ := os.ReadDir(filepath.Dir(s.base))
+		name := filepath.Base(s.base)
+		s.extensions = []string{}
+		for _, e := range entries {
+			if rest, ok := strings.CutPrefix(e.Name(), name); ok && strings.HasPrefix(rest, ".") {
+				s.extensions = append(s.extensions, rest)
+			}
+		}
+	}
+	for _, ext := range s.extensions {
+		if ext != extension && strings.EqualFold(ext, extension) {
+			if text, ok := readText(s.base+ext, bounded); ok {
+				return text, true
+			}
 		}
 	}
 	return "", false
 }
 
-// readText reads a file in UTF-8, or in UTF-16 with a mark of its byte order.
-func readText(path string) (string, bool) {
-	data, err := os.ReadFile(path)
+// Bound new formats before decoding as well as in ParseProviderLyrics.
+// Keep existing local LRC files independent of the provider size limit.
+func readText(path string, bounded bool) (string, bool) {
+	var data []byte
+	var err error
+	if bounded {
+		info, e := os.Lstat(path)
+		if e != nil || !info.Mode().IsRegular() || info.Size() > model.MaxLyricsBytes {
+			return "", false
+		}
+		f, e := os.Open(path)
+		if e != nil {
+			return "", false
+		}
+		defer f.Close()
+		data, err = io.ReadAll(io.LimitReader(f, model.MaxLyricsBytes+1))
+		if len(data) > model.MaxLyricsBytes {
+			return "", false
+		}
+	} else {
+		data, err = os.ReadFile(path)
+	}
 	if err != nil {
 		return "", false
 	}
 	if rest, ok := bytes.CutPrefix(data, []byte{0xff, 0xfe}); ok {
-		return decodeUTF16(rest, binary.LittleEndian), true
+		return decodeUTF16(rest, binary.LittleEndian), !bounded || len(rest)%2 == 0
 	}
 	if rest, ok := bytes.CutPrefix(data, []byte{0xfe, 0xff}); ok {
-		return decodeUTF16(rest, binary.BigEndian), true
+		return decodeUTF16(rest, binary.BigEndian), !bounded || len(rest)%2 == 0
 	}
 	text, marked := strings.CutPrefix(string(data), "\ufeff")
-	if !marked && !utf8.ValidString(text) {
+	if (!marked || bounded) && !utf8.ValidString(text) {
 		return "", false // in an older encoding, which would show as garbage
 	}
 	return strings.ToValidUTF8(text, "�"), true
