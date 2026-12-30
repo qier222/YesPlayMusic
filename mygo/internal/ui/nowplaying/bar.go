@@ -30,7 +30,7 @@ func (n *Page) bar(c *controls) {
 		s.Position(s.Absolute), s.Left(margin), s.Right(margin), s.Bottom(barBottom), s.Gap(8), s.Align(s.End),
 		ui.LiveOpacity(func() float32 { return 1 - c.hidden.Get() }),
 	).Children(func() {
-		widget.Segment(button, 24, n.Navigation.CloseNowPlaying, fixed("chevron-down", l10n.ActionCollapse(), theme.White))
+		widget.Segment(button, 24, n.collapse, fixed("chevron-down", l10n.ActionCollapse(), theme.White))
 		n.progress(c)
 		widget.Segment(button, 24, pb.ToggleShuffle, func() widget.SegmentState {
 			return widget.ShuffleState(pb, theme.Accent, theme.White)

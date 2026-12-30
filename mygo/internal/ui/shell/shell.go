@@ -96,10 +96,58 @@ type App struct {
 	AppVersion, LogDir string
 }
 
+// fullScreenActions shares one native transition between F11, the player
+// and Escape. A rejected request need not get a window notification.
+func fullScreenActions(app App) (toggle func(), leave func() bool) {
+	screen, request := app.FullScreen, app.ToggleFullScreen
+	if screen == nil || request == nil {
+		return request, func() bool { return false }
+	}
+	c := ui.Current()
+	var until time.Time
+	playerEntry, cancelEntry := false, false
+	toggle = func() {
+		now := c.Now()
+		if now.Before(until) {
+			return
+		}
+		until = now.Add(2 * time.Second)
+		playerEntry = !screen.Peek() && app.Navigation.NowPlaying().Peek()
+		cancelEntry = false
+		request()
+	}
+	ui.Watch(screen.Get, func(on, _ bool) {
+		undo := on && cancelEntry && c.Now().Before(until)
+		until = time.Time{}
+		cancelEntry = false
+		if undo {
+			toggle()
+		}
+	})
+	leave = func() bool {
+		if !screen.Peek() {
+			// The page may already be gone by the time the window enters.
+			cancelEntry = playerEntry && c.Now().Before(until)
+			return cancelEntry
+		}
+		if !until.IsZero() && !c.Now().Before(until) {
+			// Exiting failed. Let the next Escape dismiss the page.
+			until = time.Time{}
+			return false
+		}
+		toggle()
+		return true
+	}
+	return toggle, leave
+}
+
 // View makes what the window holds.
-func View(app App) func() {
+func View(source App) func() {
 	return func() {
+		app := source
 		setUp(app)
+		toggle, leave := fullScreenActions(app)
+		app.ToggleFullScreen = toggle
 		toast := newToaster()
 		likeAtSource(app, toast.Show)
 		views := pages.New(pages.App{
@@ -142,6 +190,7 @@ func View(app App) func() {
 						Notify:   toast.Show,
 						Content:  app.Content, SongMenu: views.SongMenu, SongMenuItems: views.SongMenuItems,
 						FullScreen: app.FullScreen, ToggleFullScreen: app.ToggleFullScreen, NaturalScrolling: app.NaturalScrolling,
+						LeaveFullScreen: leave,
 					}
 					// What Now Playing covers costs nothing: it takes no frames.
 					covered := now.View().Get

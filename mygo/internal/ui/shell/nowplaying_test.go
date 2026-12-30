@@ -901,3 +901,162 @@ func TestWordTimedBoundaryBetweenReports(t *testing.T) {
 		t.Fatalf("next line did not move across a rest: %v to %v", before, after)
 	}
 }
+
+func TestFullScreenDismiss(t *testing.T) {
+	for _, collapse := range []bool{false, true} {
+		t.Run(fmt.Sprintf("collapse=%t", collapse), func(t *testing.T) {
+			w, screen, requests := delayedFullScreen(t, true)
+			if collapse {
+				w.ClickAt(w.middle("收起"))
+			} else {
+				w.Key(0, ui.KeyEscape)
+				w.Key(0, ui.KeyEscape)
+				w.Key(0, ui.KeyF11)
+			}
+			w.step(time.Second)
+			if *requests != 1 || w.app.Navigation.NowPlaying().Peek() == collapse {
+				t.Fatalf("exit requests=%d, now playing=%v", *requests, w.app.Navigation.NowPlaying().Peek())
+			}
+			screen.Set(false)
+			w.Frame()
+			if !collapse {
+				w.Key(0, ui.KeyEscape)
+				w.step(time.Second)
+			}
+			if w.app.Navigation.NowPlaying().Peek() || *requests != 1 {
+				t.Fatal("failed to close after exit")
+			}
+		})
+	}
+}
+
+func TestFullScreenEscapeLayers(t *testing.T) {
+	screen := ui.NewSignal(true)
+	w := playing(t, func(a *shell.App) {
+		a.Playback.SetVolume(0)
+		a.FullScreen = screen
+		a.ToggleFullScreen = func() { screen.Set(!screen.Peek()) }
+	})
+	if w.engine.volume != 0 || w.playback.Volume().Peek() != 0 {
+		t.Fatal("unmuted")
+	}
+	w.ClickAt(w.middle("打开正在播放"))
+	w.step(time.Second)
+	w.click("更多")
+	w.waitFor("睡眠定时")
+	w.Key(0, ui.KeyEscape)
+	w.step(time.Second)
+	if !screen.Peek() || !w.app.Navigation.NowPlaying().Peek() || w.HasExactText("睡眠定时") {
+		t.Fatal("menu did not close first")
+	}
+	w.click("更多")
+	w.click("睡眠定时")
+	w.click("自定义…")
+	w.waitFor("开始")
+	w.Key(0, ui.KeyEscape)
+	w.step(time.Second)
+	if !screen.Peek() || !w.app.Navigation.NowPlaying().Peek() || w.HasExactText("开始") {
+		t.Fatal("dialog did not close first")
+	}
+	w.KeyPress(0, ui.KeyEscape)
+	w.KeyRepeat(0, ui.KeyEscape)
+	w.KeyRelease(0, ui.KeyEscape)
+	if screen.Peek() || !w.app.Navigation.NowPlaying().Peek() {
+		t.Fatal("held Escape should only exit full screen")
+	}
+	w.Key(0, ui.KeyEscape)
+	if w.app.Navigation.NowPlaying().Peek() {
+		t.Fatal("second Escape should close Now Playing")
+	}
+}
+
+func delayedFullScreen(t *testing.T, on bool) (*window, *ui.Signal[bool], *int) {
+	t.Helper()
+	screen := ui.NewSignal(on)
+	requests := 0
+	w := playing(t, func(a *shell.App) {
+		a.Playback.SetVolume(0)
+		a.FullScreen = screen
+		a.ToggleFullScreen = func() { requests++ }
+	})
+	if w.engine.volume != 0 || w.playback.Volume().Peek() != 0 {
+		t.Fatal("unmuted")
+	}
+	w.ClickAt(w.middle("打开正在播放"))
+	w.step(time.Second)
+	return w, screen, &requests
+}
+
+func TestFullScreenCollapseBeforeEntry(t *testing.T) {
+	w, screen, requests := delayedFullScreen(t, false)
+	w.click("更多")
+	w.waitFor("进入全屏")
+	w.click("进入全屏")
+	w.ClickAt(w.middle("收起"))
+	w.step(500 * time.Millisecond)
+	if *requests != 1 || w.app.Navigation.NowPlaying().Peek() {
+		t.Fatalf("before entry: requests=%d open=%v", *requests, w.app.Navigation.NowPlaying().Peek())
+	}
+	screen.Set(true)
+	w.Frame()
+	if *requests != 2 {
+		t.Fatalf("late entry got %d requests, want entry and exit", *requests)
+	}
+	screen.Set(false)
+	w.Frame()
+	screen.Set(true)
+	w.Frame()
+	if *requests != 2 {
+		t.Fatal("cancelled unrelated native full screen")
+	}
+}
+
+func TestFullScreenRefusedExit(t *testing.T) {
+	w, screen, requests := delayedFullScreen(t, true)
+	w.Key(0, ui.KeyEscape)
+	w.step(3 * time.Second)
+	w.Key(0, ui.KeyEscape)
+	w.step(time.Second)
+	if *requests != 1 || w.app.Navigation.NowPlaying().Peek() {
+		t.Fatalf("stuck after denial: requests=%d open=%v", *requests, w.app.Navigation.NowPlaying().Peek())
+	}
+	w.Key(0, ui.KeyF11)
+	if *requests != 2 {
+		t.Fatal("F11 cannot retry")
+	}
+	screen.Set(false)
+	w.Frame()
+	w.Key(0, ui.KeyF11)
+	if *requests != 3 {
+		t.Fatal("F11 cannot enter again")
+	}
+}
+
+func TestFullScreenRefusedEntry(t *testing.T) {
+	w, screen, requests := delayedFullScreen(t, false)
+	w.click("更多")
+	w.waitFor("进入全屏")
+	w.click("进入全屏")
+	w.ClickAt(w.middle("收起"))
+	w.step(3 * time.Second)
+	screen.Set(true)
+	w.Frame()
+	if *requests != 1 {
+		t.Fatal("an expired request cancelled a later native entry")
+	}
+}
+
+func TestFullScreenOutsidePlayer(t *testing.T) {
+	w, screen, requests := delayedFullScreen(t, false)
+	w.ClickAt(w.middle("收起"))
+	w.step(time.Second)
+	w.Key(0, ui.KeyF11)
+	w.ClickAt(w.middle("打开正在播放"))
+	w.step(500 * time.Millisecond)
+	w.ClickAt(w.middle("收起"))
+	screen.Set(true)
+	w.step(time.Second)
+	if *requests != 1 || !screen.Peek() || w.app.Navigation.NowPlaying().Peek() {
+		t.Fatal("closing the player cancelled a library F11 request")
+	}
+}

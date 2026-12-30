@@ -69,6 +69,8 @@ type Page struct {
 	FullScreen *ui.Signal[bool]
 	// ToggleFullScreen requests a native window transition.
 	ToggleFullScreen func()
+	// LeaveFullScreen reports whether Escape is being used to leave full screen.
+	LeaveFullScreen func() bool
 	// NaturalScrolling tells whether the system turns scrolls around; nil
 	// for never.
 	NaturalScrolling func() bool
@@ -114,15 +116,41 @@ func (n *Page) View() (covers ui.Reader[bool]) {
 	return ui.NewMemo(func() bool { return up.Settled() && up.Get() >= 1 })
 }
 
+func (n *Page) collapse() {
+	if n.LeaveFullScreen != nil {
+		n.LeaveFullScreen()
+	}
+	n.Navigation.CloseNowPlaying()
+}
+
+func (n *Page) escape() {
+	if n.LeaveFullScreen == nil || !n.LeaveFullScreen() {
+		n.Navigation.CloseNowPlaying()
+	}
+}
+
 func (n *Page) page(up *ui.Animated, closing func() bool) {
 	n.drafting = ui.NewSignal[*draft](nil)
-	ui.Shortcut(0, ui.KeyEscape, n.Navigation.CloseNowPlaying)
+	c := ui.Current()
+	ui.Shortcut(0, ui.KeyEscape, func() {
+		if !c.ShortcutRepeated() {
+			n.escape()
+		}
+	})
 	ctl := newControls(n.FullScreen)
 	color := func() s.Color { c := n.Tone.Color().Get(); return s.RGB(c.R, c.G, c.B) }
 	// Escape is the panel's own key, with the focus in it, so that it comes
 	// before the tip under the pointer, which the window's Escape closes first.
 	ui.Box().IgnoreInput(closing).Label(l10n.NowPlaying()).TabStop(false).FocusRing(false).AutoFocus(ui.FocusOptions{PreventScroll: true}).
-		OnShortcut(0, ui.KeyEscape, n.Navigation.CloseNowPlaying).
+		OnKey(func(k ui.KeyEvent) bool {
+			if k.Key != ui.KeyEscape || k.Mods != 0 {
+				return false
+			}
+			if !k.Repeat {
+				n.escape()
+			}
+			return true
+		}).
 		OnPointerMove(func(float32, float32) { ctl.wake() }).Style(
 		s.Position(s.Absolute), s.Left(0), s.Right(0), s.Top(0), s.Bottom(0), s.Overflow(s.Clip),
 		s.Background(color), ui.Animate(&ui.Transition{Colors: true, Animation: theme.Curve(toneTime, theme.EaseInOut)}),
