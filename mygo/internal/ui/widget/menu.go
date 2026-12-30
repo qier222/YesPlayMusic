@@ -24,6 +24,9 @@ const (
 // shift is where it goes from where its placement has it. It goes there at
 // once, in a live pose: one in its style would slide as the menu comes in.
 func MenuPanel(panel ui.Element, shift s.Attr, items func()) {
+	// A menu opened by the pointer can have focus before any item does.
+	// Keep Space in that menu without taking it from a focused item.
+	panel.OnKey(func(k ui.KeyEvent) bool { return k.Key == ui.KeySpace && k.Mods == 0 && panel.Focused() })
 	menuPanel(panel, shift, ui.NewScrollState(), 16, nil, items)
 }
 

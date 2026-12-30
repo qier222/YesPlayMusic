@@ -72,7 +72,7 @@ func (n *Page) queued(e playback.Entry) {
 	).Children(func() {
 		ui.Box().Style(s.Size(queueCover), s.NoShrink(true)).Children(func() {
 			widget.Cover(n.Artwork, t.Cover, queueCover, 8)
-			ui.ButtonBase().Label(l10n.ActionPlay()).OnClick(play).Style(
+			n.Space.Button(ui.ButtonBase()).Label(l10n.ActionPlay()).OnClick(play).Style(
 				s.Position(s.Absolute), s.Left(0), s.Top(0), s.Size(queueCover), s.Radius(8), s.Background(black(0.4)),
 				s.Opacity(0), s.GroupHover(s.Opacity(1)), s.When(held, s.Opacity(1)), theme.FadeOpacity,
 			).Children(func() { widget.Icon("play", 20, theme.White) })

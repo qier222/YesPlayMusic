@@ -58,7 +58,9 @@ func hasBar(app App) bool { return app.Playback.Current().Get() != nil || full(a
 
 // playerBar floats over the bottom of the page while there is a song. In
 // Coverflow it begins with a way back, which stays without a song.
-func playerBar(app App, menu songMenu) {
+func playerBar(app App, menu songMenu, space widget.PlayerSpace) {
+	button := barButton
+	button.Space = space
 	pb := app.Playback
 	empty := func() bool { return pb.Current().Get() == nil }
 	ui.Show(func() bool { return hasBar(app) }, func() {
@@ -90,13 +92,13 @@ func playerBar(app App, menu songMenu) {
 					})
 				})
 				ui.Show(func() bool { return !empty() }, func() {
-					nowSegment(app, menu)
+					nowSegment(app, menu, space)
 					progressSegment(pb, app.Lyrics, app.Settings)
-					shuffleSegment(pb)
-					controlsSegment(pb)
-					repeatSegment(pb)
+					shuffleSegment(pb, button)
+					controlsSegment(pb, button)
+					repeatSegment(pb, button)
 					volumeSegment(pb, app.NaturalScrolling)
-					queueSegment(app.Navigation)
+					queueSegment(app.Navigation, button)
 				})
 			})
 		})
@@ -104,7 +106,7 @@ func playerBar(app App, menu songMenu) {
 }
 
 // nowSegment shows the current song, and opens Now Playing.
-func nowSegment(app App, menu songMenu) {
+func nowSegment(app App, menu songMenu, space widget.PlayerSpace) {
 	text := func(of func(*model.Track) string) func() string {
 		return func() string {
 			if t := app.Playback.Current().Get(); t != nil {
@@ -133,7 +135,7 @@ func nowSegment(app App, menu songMenu) {
 	).Children(func() {
 		nowButton(app, text)
 		ui.Show(func() bool { return app.Playback.Current().Get().FromPlugin() }, func() {
-			widget.BarTip(widget.HeartButton(liked, toggle, 20, 32, theme.Muted, theme.Ink), func() string { return widget.HeartLabel(liked()) })
+			widget.BarTip(space.Button(widget.HeartButton(liked, toggle, 20, 32, theme.Muted, theme.Ink)), func() string { return widget.HeartLabel(liked()) })
 		})
 	})
 }
@@ -219,15 +221,15 @@ func progressSegment(pb *playback.Playback, words *lyrics.Lyrics, set *settings.
 	})
 }
 
-// button is a part of the player bar that is a button, or of the same kind as
+// barButton is a part of the player bar that is a button, or of the same kind as
 // one.
-var button = widget.SegmentLook{
+var barButton = widget.SegmentLook{
 	Width: 52, Height: segmentHeight, Radius: segmentRadius,
 	Box: s.Shadow(segmentShadow), Rest: theme.Floating, Hover: theme.Hover, DotTop: 46,
 }
 
 // controlsSegment holds the buttons that go through the queue.
-func controlsSegment(pb *playback.Playback) {
+func controlsSegment(pb *playback.Playback, button widget.SegmentLook) {
 	look := button
 	look.Box, look.Rest, look.DotTop = s.Of(), theme.Clear(theme.Hover), 0
 	fixed := func(icon, label string) func() widget.SegmentState {
@@ -240,19 +242,19 @@ func controlsSegment(pb *playback.Playback) {
 	})
 }
 
-func shuffleSegment(pb *playback.Playback) {
+func shuffleSegment(pb *playback.Playback, button widget.SegmentLook) {
 	widget.Segment(button, 24, pb.ToggleShuffle, func() widget.SegmentState {
 		return widget.ShuffleState(pb, theme.Accent, theme.Muted)
 	})
 }
 
-func repeatSegment(pb *playback.Playback) {
+func repeatSegment(pb *playback.Playback, button widget.SegmentLook) {
 	widget.Segment(button, 24, pb.CycleRepeat, func() widget.SegmentState {
 		return widget.RepeatState(pb, theme.Accent, theme.Muted)
 	})
 }
 
-func queueSegment(nav *navigation.Navigation) {
+func queueSegment(nav *navigation.Navigation, button widget.SegmentLook) {
 	widget.Segment(button, 24, func() { nav.OpenNowPlaying(navigation.Queue) }, func() widget.SegmentState {
 		return widget.SegmentState{Icon: "queue", Label: l10n.Queue(), Color: theme.Ink}
 	})

@@ -166,7 +166,7 @@ func View(source App) func() {
 		// builds its tree again.
 		ui.DynamicOn(app.language, func(string) {
 			ui.Box().Style(s.Size(s.Fill), s.Background(theme.Ground), s.Overflow(s.Clip)).Children(func() {
-				keys(app)
+				space := keys(app)
 				// Tab keeps to the prompt of a sign-in while it is over the rest.
 				behind := views.SigningIn
 				ui.Box().IgnoreInput(behind).AccessHidden(behind).Style(s.Size(s.Fill)).Children(func() {
@@ -181,9 +181,10 @@ func View(source App) func() {
 							)
 							rail(app.Navigation, app.hasTab, views.SourceAvatar)
 						})
-						playerBar(app, views.SongMenu)
+						playerBar(app, views.SongMenu, space)
 					})
 					now := nowplaying.Page{
+						Space:      space,
 						Navigation: app.Navigation, Playback: app.Playback, Artwork: app.Artwork, Tone: app.Tone, Lyrics: app.Lyrics,
 						Likes:    app.Likes,
 						Settings: app.Settings,

@@ -49,6 +49,7 @@ const (
 
 // Page is what Now Playing shows and controls.
 type Page struct {
+	Space      widget.PlayerSpace
 	Navigation *navigation.Navigation
 	Playback   *playback.Playback
 	Artwork    *artwork.Artwork
@@ -110,7 +111,7 @@ func (n *Page) View() (covers ui.Reader[bool]) {
 	ui.Show(here.Get, func() { n.page(up, closing.Get) })
 	ui.Show(closing.Get, func() {
 		ui.Box().AccessHidden(true).OnClick(func() { n.Navigation.OpenNowPlaying(n.Navigation.Tab().Peek()) }).Style(
-			s.Position(s.Absolute), s.Left(margin), s.Bottom(barBottom), s.Width(button.Width), s.Height(barHeight),
+			s.Position(s.Absolute), s.Left(margin), s.Bottom(barBottom), s.Width(barButton.Width), s.Height(barHeight),
 		)
 	})
 	return ui.NewMemo(func() bool { return up.Settled() && up.Get() >= 1 })

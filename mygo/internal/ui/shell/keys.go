@@ -44,14 +44,18 @@ func RunShortcut(app App, a shortcuts.Action) {
 // keys listens to the shortcuts in the window: the user's first, then those
 // built in that no binding of theirs takes. While a field takes text only
 // searching works, as in Flutter.
-func keys(app App) {
+// The player buttons also need the active Space binding before the toolkit
+// activates a button. Keep it local to this window and refresh it on rebind.
+func keys(app App) func(bool) {
 	sc := app.Shortcuts
 	if sc == nil {
-		return
+		return nil
 	}
 	c := ui.Current()
 	nav := app.Navigation
+	var space func(bool)
 	ui.DynamicOn(sc.Version, func(int) {
+		space = nil
 		cfg := sc.Peek()
 		taken := map[[2]int]bool{}
 		typing := false // whether those bound work while a field takes text
@@ -61,12 +65,16 @@ func keys(app App) {
 				return
 			}
 			taken[[2]int{int(mods), int(key)}] = true
-			ui.Shortcut(mods, key, func() {
-				if sc.Editing() || !typing && c.FocusTakesText() || !repeatable && c.ShortcutRepeated() {
+			run := func(repeated bool) {
+				if sc.Editing() || !typing && c.FocusTakesText() || !repeatable && repeated {
 					return
 				}
 				fn()
-			})
+			}
+			if key == ui.KeySpace && mods == 0 {
+				space = run
+			}
+			ui.Shortcut(mods, key, func() { run(c.ShortcutRepeated()) })
 		}
 		for _, a := range shortcuts.Actions {
 			b := cfg.App[a]
@@ -104,6 +112,11 @@ func keys(app App) {
 			})
 		}
 	})
+	return func(repeated bool) {
+		if space != nil {
+			space(repeated)
+		}
+	}
 }
 
 // seekStep is how far Shift and an arrow move in the song.

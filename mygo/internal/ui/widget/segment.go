@@ -21,6 +21,24 @@ func BarTip[V ui.StringValue](b ui.Element, label V) ui.Element {
 	return b.Label(label).Tooltip(label).TooltipPlacement(BarTipPlace)
 }
 
+// PlayerSpace runs this window's Space shortcut, if bound.
+type PlayerSpace func(repeated bool)
+
+// Button leaves keyboard and assistive focus to the button. After a pointer
+// press, consume plain Space even when unbound: otherwise the button would
+// click again on key release.
+func (space PlayerSpace) Button(b ui.Element) ui.Element {
+	return b.OnKey(func(k ui.KeyEvent) bool {
+		if k.Key != ui.KeySpace || k.Mods != 0 || !b.Focused() || b.FocusVisible() {
+			return false
+		}
+		if space != nil {
+			space(k.Repeat)
+		}
+		return true
+	})
+}
+
 // SegmentLook is how the buttons of a player bar look.
 type SegmentLook struct {
 	Width, Height, Radius float32
@@ -29,6 +47,7 @@ type SegmentLook struct {
 	DotTop                float32 // where the dot of one that is on lies
 	// PopOn, if set, makes the icon pop as it changes, as the heart does.
 	PopOn func() bool
+	Space PlayerSpace
 }
 
 // SegmentState is what a button of a player bar shows.
@@ -42,7 +61,11 @@ type SegmentState struct {
 func Segment(look SegmentLook, iconSize float32, click func(), state func() SegmentState) ui.Element {
 	label := func() string { return state().Label }
 	color := s.Dynamic(func() s.Attr { return s.TextColor(state().Color) })
-	return BarTip(ui.ButtonBase(), label).OnClick(click).Style(
+	b := BarTip(ui.ButtonBase(), label)
+	if click != nil {
+		look.Space.Button(b)
+	}
+	return b.OnClick(click).Style(
 		look.Box, s.Width(look.Width), s.Height(look.Height), s.Radius(look.Radius), s.NoShrink(true),
 		s.Background(look.Rest), s.Hover(s.Background(look.Hover)), theme.FadeColors,
 	).Group().Children(func() {
