@@ -78,15 +78,8 @@ const (
 )
 
 // remember puts s in memory as key, and forgets the least recently used
-// past the caps, but for s itself. d.mu is held.
+// past the caps. An oversized answer bypasses memory. d.mu is held.
 func (d *Data) remember(key string, s stored) {
-	if d.mem == nil {
-		d.mem, d.used = map[string]stored{}, map[string]time.Time{}
-	}
-	d.forget(key)
-	d.mem[key] = s
-	d.memBytes += len(s.Data)
-	d.used[key] = time.Now()
 	limit, most := d.MaxEntries, d.MaxMemory
 	if limit <= 0 {
 		limit = DefaultMaxEntries
@@ -94,6 +87,16 @@ func (d *Data) remember(key string, s stored) {
 	if most <= 0 {
 		most = DefaultMaxMemory
 	}
+	d.forget(key)
+	if len(s.Data) > most {
+		return
+	}
+	if d.mem == nil {
+		d.mem, d.used = map[string]stored{}, map[string]time.Time{}
+	}
+	d.mem[key] = s
+	d.memBytes += len(s.Data)
+	d.used[key] = time.Now()
 	for len(d.mem) > 1 && (len(d.mem) > limit || d.memBytes > most) {
 		oldest, at := "", time.Time{}
 		for k, t := range d.used {
@@ -210,8 +213,13 @@ func (d *Data) store(key string, p Policy, raw json.RawMessage, gen uint64) {
 		return
 	}
 	b, _ := json.Marshal(s)
-	if os.WriteFile(f+".tmp", b, 0o644) == nil {
-		_ = os.Rename(f+".tmp", f)
+	if os.WriteFile(f+".tmp", b, 0o644) != nil || os.Rename(f+".tmp", f) != nil {
+		// An oversized replacement has no copy in memory to hide a stale file.
+		if _, kept := d.mem[key]; !kept {
+			if info, err := os.Lstat(f); err == nil && info.Mode().IsRegular() {
+				_ = os.Remove(f)
+			}
+		}
 	}
 	if d.trimming == nil {
 		d.trimming = time.AfterFunc(2*time.Second, func() {

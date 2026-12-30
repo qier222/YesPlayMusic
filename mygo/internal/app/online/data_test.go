@@ -262,12 +262,52 @@ func TestMemoryIsCappedByBytes(t *testing.T) {
 			t.Errorf("%s in memory = %v", k, ok)
 		}
 	}
-	big("d", 5000) // larger than the cap, it stays alone
-	if _, _, ok := d.peek("d", PolicyPlaylist); !ok || len(d.mem) != 1 {
-		t.Errorf("the newest there: %v, %d entries", ok, len(d.mem))
+	before := d.memBytes
+	title := strings.Repeat("x", 5000)
+	v, err := Get(d, "d", PolicyPlaylist, func() (*page, error) { return &page{title}, nil })
+	if err != nil || v == nil || v.Title != title {
+		t.Fatal("the caller did not receive the oversized answer", err)
 	}
-	if d.Invalidate("d"); d.memBytes != 0 || len(d.used) != 0 {
+	if d.memBytes != before || len(d.used) != 2 || d.mem["b"].Data == nil || d.mem["c"].Data == nil || d.mem["d"].Data != nil {
+		t.Errorf("oversized answer displaced small entries: %d bytes, %d entries", d.memBytes, len(d.mem))
+	}
+	d.Invalidate("b")
+	if d.Invalidate("c"); d.memBytes != 0 || len(d.used) != 0 {
 		t.Errorf("%d bytes counted in an empty memory", d.memBytes)
+	}
+}
+
+func TestOversizedReplacementStaysOnlyOnDisk(t *testing.T) {
+	d := &Data{Dir: t.TempDir(), MaxMemory: 4}
+	d.store("k", PolicyPlaylist, []byte("1234"), 0)
+	if d.memBytes != 4 || string(d.mem["k"].Data) != "1234" {
+		t.Fatal("a value at the limit must fit")
+	}
+	d.store("k", PolicyPlaylist, []byte("12345"), 0)
+	if len(d.mem) != 0 || d.memBytes != 0 || len(d.used) != 0 {
+		t.Fatal("oversized replacement left a value in memory")
+	}
+	if data, _, ok := d.peek("k", PolicyPlaylist); !ok || string(data) != "12345" {
+		t.Fatalf("read %s from disk", data)
+	}
+	if len(d.mem) != 0 || d.memBytes != 0 || len(d.used) != 0 {
+		t.Fatal("reading the file repopulated memory")
+	}
+}
+
+func TestOversizedWriteFailureDiscardsStaleFile(t *testing.T) {
+	d := &Data{Dir: t.TempDir(), MaxMemory: 4}
+	d.store("other", PolicyPlaylist, []byte("9"), 0)
+	d.store("k", PolicyPlaylist, []byte("1234"), 0)
+	if err := os.Mkdir(d.file("k")+".tmp", 0o755); err != nil {
+		t.Fatal(err)
+	}
+	d.store("k", PolicyPlaylist, []byte("12345"), 0)
+	if data, _, ok := d.peek("k", PolicyPlaylist); ok {
+		t.Fatalf("read stale data %s after replacing the entry", data)
+	}
+	if data, _, ok := d.peek("other", PolicyPlaylist); !ok || string(data) != "9" {
+		t.Error("lost an unrelated file")
 	}
 }
 
