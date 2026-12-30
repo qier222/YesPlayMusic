@@ -42,7 +42,7 @@ type SegmentState struct {
 func Segment(look SegmentLook, iconSize float32, click func(), state func() SegmentState) ui.Element {
 	label := func() string { return state().Label }
 	color := s.Dynamic(func() s.Attr { return s.TextColor(state().Color) })
-	return BarTip(ui.ButtonBase(), label).OnClick(click).Style(
+	return BarTip(ui.ButtonBase(), label).KeepFocus().OnClick(click).Style(
 		look.Box, s.Width(look.Width), s.Height(look.Height), s.Radius(look.Radius), s.NoShrink(true),
 		s.Background(look.Rest), s.Hover(s.Background(look.Hover)), theme.FadeColors,
 	).Group().Children(func() {

@@ -26,6 +26,38 @@ func playing(t *testing.T, changes ...func(*shell.App)) *window {
 	return w
 }
 
+// A pointer click changes the song. Space still belongs to the window,
+// unless the user deliberately focuses the button with the keyboard.
+func TestNextClickLeavesSpaceForPlayback(t *testing.T) {
+	w := playing(t)
+	w.Click("下一首")
+	w.step(time.Second)
+	if got := w.playback.Current().Peek().Title; got != "Song 2" {
+		t.Fatalf("click selected %q", got)
+	}
+	w.Key(0, ui.KeySpace)
+	w.step(time.Second)
+	if got := w.playback.Current().Peek().Title; got != "Song 2" || w.playback.Playing().Peek() {
+		t.Fatalf("Space left %q playing=%v, want Song 2 paused", got, w.playback.Playing().Peek())
+	}
+}
+
+func TestKeyboardCanStillActivateNext(t *testing.T) {
+	w := playing(t)
+	for range 80 {
+		w.Key(0, ui.KeyTab)
+		if w.Focused("下一首") {
+			w.Key(0, ui.KeySpace)
+			w.step(time.Second)
+			if got := w.playback.Current().Peek().Title; got != "Song 2" {
+				t.Fatalf("Space on Next selected %q", got)
+			}
+			return
+		}
+	}
+	t.Fatal("Tab never reached Next")
+}
+
 // along is a point of a control, at a fraction of its width and height.
 func (w *window) along(label string, x, y float32) ui.Point {
 	w.t.Helper()
