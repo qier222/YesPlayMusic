@@ -44,12 +44,38 @@ func RunShortcut(app App, a shortcuts.Action) {
 // keys listens to the shortcuts in the window: the user's first, then those
 // built in that no binding of theirs takes. While a field takes text only
 // searching works, as in Flutter.
-func keys(app App) {
+func keys(app App, root ui.Element) {
 	sc := app.Shortcuts
 	if sc == nil {
 		return
 	}
 	c := ui.Current()
+
+	// MyGo activates a focused button before window shortcuts. After a
+	// click, give the bound Space key priority as it bubbles up. Tab
+	// returns Space to the button the keyboard user chose.
+	pointerFocus := false
+	root.OnPressInside(func() { pointerFocus = root.FocusWithin() })
+	root.OnFocusLeave(func() {
+		// Switching windows leaves the same control focused on return.
+		if !root.FocusWithin() {
+			pointerFocus = false
+		}
+	})
+	root.OnKey(func(k ui.KeyEvent) bool {
+		if k.Key == ui.KeyTab && k.Mods&^ui.Shift == 0 {
+			pointerFocus = false
+		}
+		if !pointerFocus || k.Key != ui.KeySpace || k.Mods != 0 || sc.Editing() || c.FocusTakesText() {
+			return false
+		}
+		a, bound := sc.Peek().Conflict(shortcuts.AppScope, shortcuts.Binding{Key: "Space"}, "")
+		if bound && (!k.Repeat || a.Repeatable()) {
+			RunShortcut(app, a)
+		}
+		return bound
+	})
+
 	nav := app.Navigation
 	ui.DynamicOn(sc.Version, func(int) {
 		cfg := sc.Peek()
