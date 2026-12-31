@@ -13,6 +13,8 @@ import (
 type Caption struct {
 	Minimize, Zoom, Close func()
 	Maximized             ui.Reader[bool]
+	// FullScreen tells whether the window is in full screen; nil for never.
+	FullScreen ui.Reader[bool]
 }
 
 // captionFonts are the icons of Windows 11, then of Windows 10.
@@ -29,20 +31,23 @@ const (
 // view draws the buttons as Windows 11 does its own.
 func (c *Caption) view() {
 	active := ui.Current().WindowActive()
-	ui.Row().Style(s.Position(s.Absolute), s.Top(0), s.Right(0)).Children(func() {
-		captionButton(func() string { return glyphMinimize }, l10n.WindowMinimize, false, active, c.Minimize)
-		captionButton(func() string {
-			if c.Maximized.Get() {
-				return glyphRestore
-			}
-			return glyphMaximize
-		}, func() string {
-			if c.Maximized.Get() {
-				return l10n.WindowRestore()
-			}
-			return l10n.WindowMaximize()
-		}, false, active, c.Zoom).MaximizeButton()
-		captionButton(func() string { return glyphClose }, l10n.ActionClose, true, active, c.Close)
+	shown := func() bool { return c.FullScreen == nil || !c.FullScreen.Get() }
+	ui.Show(shown, func() {
+		ui.Row().Style(s.Position(s.Absolute), s.Top(0), s.Right(0)).Children(func() {
+			captionButton(func() string { return glyphMinimize }, l10n.WindowMinimize, false, active, c.Minimize)
+			captionButton(func() string {
+				if c.Maximized.Get() {
+					return glyphRestore
+				}
+				return glyphMaximize
+			}, func() string {
+				if c.Maximized.Get() {
+					return l10n.WindowRestore()
+				}
+				return l10n.WindowMaximize()
+			}, false, active, c.Zoom).MaximizeButton()
+			captionButton(func() string { return glyphClose }, l10n.ActionClose, true, active, c.Close)
+		})
 	})
 }
 
