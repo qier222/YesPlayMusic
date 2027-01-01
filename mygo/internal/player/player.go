@@ -8,6 +8,7 @@ import (
 	"maps"
 	"net/http"
 	"os"
+	"runtime"
 	"slices"
 	"strconv"
 	"strings"
@@ -295,9 +296,9 @@ func (p *Player) next() (call, bool) {
 	return c, true
 }
 
-func (p *Player) run() {
-	defer close(p.stopped)
-	m, err := openMPV([][2]string{
+// mpvOptions are libmpv's options at start.
+func mpvOptions(goos string) [][2]string {
+	opts := [][2]string{
 		{"config", "no"},
 		{"terminal", "no"},
 		{"idle", "yes"},
@@ -319,7 +320,18 @@ func (p *Player) run() {
 		{"input-media-keys", "no"},
 		{"media-controls", "no"},
 		{"audio-client-name", "YesPlayMusic"},
-	})
+	}
+	// mpv's next Windows driver, OpenAL, crashes the process when another app
+	// holds the audio device exclusively. Stay on WASAPI and fail the load.
+	if goos == "windows" {
+		opts = append(opts, [2]string{"ao", "wasapi"})
+	}
+	return opts
+}
+
+func (p *Player) run() {
+	defer close(p.stopped)
+	m, err := openMPV(mpvOptions(runtime.GOOS))
 	if err == nil {
 		err = m.check(m.hookAdd(m.handle, 0, "on_load", 0))
 		if err == nil && p.silent {

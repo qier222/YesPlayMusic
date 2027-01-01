@@ -358,6 +358,27 @@ func TestStreamsGoThroughTheProxy(t *testing.T) {
 	}
 }
 
+// mpv must not fall back to OpenAL on Windows: when another app holds the
+// audio device exclusively, OpenAL crashes the process.
+func TestWindowsAudioStaysOnWASAPI(t *testing.T) {
+	ao := func(goos string) string {
+		for _, o := range mpvOptions(goos) {
+			if o[0] == "ao" {
+				return o[1]
+			}
+		}
+		return ""
+	}
+	if got := ao("windows"); got != "wasapi" {
+		t.Errorf("Windows plays through %q, want wasapi", got)
+	}
+	for _, goos := range []string{"darwin", "linux"} {
+		if got := ao(goos); got != "" {
+			t.Errorf("%s is limited to audio driver %q", goos, got)
+		}
+	}
+}
+
 func TestCloseBeforeStartDoesNotLaunchThePlayer(t *testing.T) {
 	p := New(func(Event) { t.Error("unexpected playback event") })
 	p.SetVolume(.5)
