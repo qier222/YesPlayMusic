@@ -142,3 +142,46 @@ func TestPlayerSpaceWhileEditing(t *testing.T) {
 		t.Fatal("Space did not resume after editing")
 	}
 }
+
+// The arrow keys seek the song by five seconds; holding one keeps seeking,
+// and a field taking text or a widget taking the arrows keeps them.
+func TestArrowKeysSeek(t *testing.T) {
+	w := playing(t)
+	w.Key(0, ui.KeyRight)
+	if len(w.engine.seeks) != 1 || w.engine.seeks[0] != 5*time.Second {
+		t.Fatalf("Right sought %v, want 5s", w.engine.seeks)
+	}
+	if got := w.playback.Position().Peek(); got != 5*time.Second {
+		t.Fatalf("Right moved to %v, want 5s", got)
+	}
+	w.Key(0, ui.KeyLeft)
+	w.Key(0, ui.KeyLeft)
+	if len(w.engine.seeks) != 3 || w.engine.seeks[1] != 0 || w.engine.seeks[2] != 0 {
+		t.Fatalf("Left sought %v, want 0 twice", w.engine.seeks)
+	}
+	// A held key seeks on as it repeats.
+	w.engine.seeks = nil
+	w.KeyPress(0, ui.KeyRight)
+	w.KeyRepeat(0, ui.KeyRight)
+	w.KeyRepeat(0, ui.KeyRight)
+	w.KeyRelease(0, ui.KeyRight)
+	want := []time.Duration{5 * time.Second, 10 * time.Second, 15 * time.Second}
+	if len(w.engine.seeks) != len(want) {
+		t.Fatalf("held Right sought %v, want %v", w.engine.seeks, want)
+	}
+	for i, at := range want {
+		if w.engine.seeks[i] != at {
+			t.Fatalf("held Right sought %v, want %v", w.engine.seeks, want)
+		}
+	}
+	// Arrows while a field takes text seek nothing.
+	w.Key(ui.Cmd, ui.KeyF)
+	w.until(func() bool { return w.Focused("搜索歌曲、专辑、歌手和歌单") })
+	w.engine.seeks = nil
+	at := w.playback.Position().Peek()
+	w.Key(0, ui.KeyRight)
+	w.Key(0, ui.KeyLeft)
+	if len(w.engine.seeks) != 0 || w.playback.Position().Peek() != at {
+		t.Fatalf("arrows in a field sought %v, position %v -> %v", w.engine.seeks, at, w.playback.Position().Peek())
+	}
+}
