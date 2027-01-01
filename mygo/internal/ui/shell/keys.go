@@ -93,6 +93,8 @@ func keys(app App) func(bool) {
 		typing = false
 		bind(ui.Shift, ui.KeyRight, true, func() { app.seekBy(seekStep) })
 		bind(ui.Shift, ui.KeyLeft, true, func() { app.seekBy(-seekStep) })
+		bind(0, ui.KeyRight, true, func() { app.seekBy(seekStep) })
+		bind(0, ui.KeyLeft, true, func() { app.seekBy(-seekStep) })
 		bind(ui.Cmd, ui.KeyS, false, app.Playback.ToggleShuffle)
 		bind(ui.Cmd, ui.KeyR, false, app.Playback.CycleRepeat)
 		bind(ui.Cmd, ui.KeyP, false, app.toggleNowPlaying)
